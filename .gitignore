@@ -1,0 +1,28 @@
+# Python 字节码与缓存
+__pycache__/
+.pytest_cache/
+*.pyc
+*.py[cod]
+*$py.class
+*.egg-info/
+.coverage
+htmlcov/
+
+# 虚拟环境与本地环境变量
+.venv/
+.env
+
+# 各包运行期调试日志
+packages/*/debug.log
+
+# 引擎工程本地缓存与生成物
+packages/gah_godot/godot_project/**/.godot/
+packages/gah_ue/ue5_project/**/Saved/
+packages/gah_ue/ue5_project/**/Intermediate/
+packages/gah_ue/ue5_project/**/DerivedDataCache/
+packages/gah_ue/ue5_project/**/Binaries/
+
+# 工作流与操作系统临时目录
+.superpowers/
+.DS_Store
+Thumbs.db
