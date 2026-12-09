@@ -1,0 +1,58 @@
+{
+  "ue": {
+    "repo": "..\\ue5_agent_harness",
+    "tag": "v0.5.0",
+    "commit": "8d91130a035171fc4f4b18d697152fb97db3ef4d",
+    "collected": 1508,
+    "summary": {
+      "passed": 1506,
+      "failed": 0,
+      "skipped": 2,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "errors": 0
+    },
+    "duration_s": 224.03,
+    "pytest_args": [
+      "-q",
+      "-p",
+      "no:cacheprovider"
+    ]
+  },
+  "godot": {
+    "repo": "..\\godot_agent_harness",
+    "tag": "v0.5.1-modality-multirun",
+    "commit": "8fd7826766fb21e8afeb1fccdcf22bfd46e7146d",
+    "collected": 195,
+    "summary": {
+      "passed": 195,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "errors": 0
+    },
+    "duration_s": 38.83,
+    "pytest_args": [
+      "-q",
+      "-p",
+      "no:cacheprovider"
+    ]
+  },
+  "token_baseline": {
+    "ue": 289,
+    "godot": 290
+  },
+  "ablation": {
+    "ue": {
+      "command": "python -B evals/run_reproducible_evals.py --seed 42 --output-dir <external_temp_dir>",
+      "results_sha256": "b112a8b0a2c46044db6f61ca67eb6ac41578ea5fe96996eebdfa4fb6cda6f38a"
+    },
+    "godot": {
+      "command": "python -B evals/run_reproducible_evals.py --seed 42 --output-dir <external_temp_dir>",
+      "results_sha256": "7f2627a0032411911bd3aed78534d28980655b04ae30c45591743d1bd01b2b4b"
+    }
+  }
+}
