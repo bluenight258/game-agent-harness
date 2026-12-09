@@ -1,5 +1,15 @@
 """Godot Agent Harness 核心控制平面导出入口。"""
 
+import importlib.util as _importlib_util
+import pathlib as _pathlib
+import sys as _sys
+
+# 单仓库未全局安装时，为仅将 packages/gah_godot/src 放入 sys.path/PYTHONPATH 的 CLI 子进程兜底定位 gah_core
+if _importlib_util.find_spec("gah_core") is None:
+    _gah_core_src = _pathlib.Path(__file__).resolve().parents[3] / "gah_core" / "src"
+    if _gah_core_src.is_dir() and str(_gah_core_src) not in _sys.path:
+        _sys.path.append(str(_gah_core_src))
+
 from godot_harness.config import HarnessConfig
 from godot_harness.gateway import (
     HEAVY_OP_TOOLS,

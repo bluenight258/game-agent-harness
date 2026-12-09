@@ -1,16 +1,22 @@
-"""Godot Agent Harness 全局默认配置与安全边界常量。"""
+"""Godot Agent Harness 全局默认配置与安全边界常量（共享安全与阈值常量自 gah_core.config 显式导入）。"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Literal
 
+from gah_core.config import (
+    ALLOWED_LOOPBACK_HOST,
+    BANNED_LOCAL_HOSTS,
+    BATCH_HOMOGENEOUS_THRESHOLD,
+    CIRCUIT_BREAKER_FAILURE_THRESHOLD,
+    DEFAULT_TIMEOUT_FLOOR_S,
+    DESTRUCTIVE_ASSET_COUNT_THRESHOLD,
+    HEAVY_TIMEOUT_FLOOR_S,
+)
 from godot_harness.models import BudgetConfig
 
 HOST_PYTHON_EXE = r"python"
-
-ALLOWED_LOOPBACK_HOST = "127.0.0.1"
-BANNED_LOCAL_HOSTS = frozenset({"localhost", "::1", "[::1]", "0.0.0.0"})
 
 DEFAULT_ENDPOINTS: dict[str, str] = {
     "mcp": "http://127.0.0.1:8776/mcp",
@@ -19,12 +25,6 @@ DEFAULT_ENDPOINTS: dict[str, str] = {
     "godot_ws": "ws://127.0.0.1:19091",
     "system_tools": "http://127.0.0.1:8775/api/system-tools/",
 }
-
-DEFAULT_TIMEOUT_FLOOR_S = 30.0
-HEAVY_TIMEOUT_FLOOR_S = 120.0
-CIRCUIT_BREAKER_FAILURE_THRESHOLD = 3
-BATCH_HOMOGENEOUS_THRESHOLD = 5
-DESTRUCTIVE_ASSET_COUNT_THRESHOLD = 10
 
 PROTECTED_HARNESS_ADDON_PREFIX = "res://addons/godot_agent_harness/"
 
@@ -38,7 +38,7 @@ DESTRUCTIVE_INTERNAL_DIRS = frozenset({".godot"})
 
 @dataclass(frozen=True, slots=True)
 class HarnessConfig:
-    """Harness 控制核心运行时不可变配置。"""
+    """Godot Harness 控制核心运行时不可变配置。"""
 
     project_root: str = "."
     godot_project_dir: str = "godot_project/HarnessSandbox"

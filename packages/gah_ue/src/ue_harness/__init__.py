@@ -1,5 +1,15 @@
 """UE5 AI Agent Harness 核心控制平面导出入口。"""
 
+import importlib.util as _importlib_util
+import pathlib as _pathlib
+import sys as _sys
+
+# 单仓库未全局安装时，为仅将 packages/gah_ue/src 放入 sys.path/PYTHONPATH 的 CLI 子进程兜底定位 gah_core
+if _importlib_util.find_spec("gah_core") is None:
+    _gah_core_src = _pathlib.Path(__file__).resolve().parents[3] / "gah_core" / "src"
+    if _gah_core_src.is_dir() and str(_gah_core_src) not in _sys.path:
+        _sys.path.append(str(_gah_core_src))
+
 from ue_harness.adapters.base import UEEngineAdapter
 from ue_harness.config import HarnessConfig
 from ue_harness.gateway import BudgetGuard, HarnessOrchestrator, RiskGate, SchemaValidator
