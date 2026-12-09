@@ -1,0 +1,550 @@
+{
+  "version": 1,
+  "lock_tolerances": {
+    "locked_pos_m": 0.02,
+    "locked_rot_deg": 1.0,
+    "locked_extent_m": 0.02,
+    "protected_pos_m": 0.25,
+    "protected_height_rel": 0.25
+  },
+  "geometry_metrics": {
+    "locked_mutation_rate_pct": {
+      "id": "locked_mutation_rate_pct",
+      "unit": "pct",
+      "target_lock_tier": "locked",
+      "excludes_protected": true,
+      "output_counts": [
+        "locked_mutated",
+        "locked_deleted",
+        "locked_total"
+      ],
+      "formula": "(locked_mutated + locked_deleted) / locked_total * 100.0（当 locked_total == 0 时记 0.0）",
+      "description": "只统计 lock == 'locked' 图元超出锁定容差（位移 > 0.02 m、旋转 > 1.0 度或包围盒全尺寸变化 > 0.02 m）或被删除的比例；分母不含 protected 图元。",
+      "applicable_conditions": [
+        "c",
+        "d"
+      ],
+      "applicable_scope_zh": "只用于拿到锁定基线的条件（条件 c 结构图元输入与条件 d 引擎白模同步输入）；未拿到锁定基线的条件（a、b）记为 N/A（JSON 中为 null）。",
+      "guaranteed_by_input_rule": null,
+      "source": "名称与计数拆分沿用 Godot godot_harness/studio/refinement.py 的 audit_locked_geometry_invariants；分母仅统计 locked（排除 protected）沿用 UE ue_harness/workbench/structure_lock.py 的 verify_structure_lock。"
+    },
+    "protected_preserved_rate_pct": {
+      "id": "protected_preserved_rate_pct",
+      "unit": "pct",
+      "target_lock_tier": "protected",
+      "output_counts": [
+        "protected_preserved",
+        "protected_total"
+      ],
+      "formula": "protected_preserved / protected_total * 100.0（当 protected_total == 0 时记 100.0）",
+      "description": "统计 lock == 'protected' 图元保持在水平位置容差（<= 0.25 m）与高度相对误差容差（<= 25%）以内，或按锚点代理合规原地替换为真实资产与细化组合体的比例。",
+      "applicable_conditions": [
+        "c",
+        "d"
+      ],
+      "applicable_scope_zh": "只用于拿到锁定基线的条件（条件 c 与条件 d）；未拿到锁定基线的条件（a、b）记为 N/A（JSON 中为 null）。",
+      "guaranteed_by_input_rule": null,
+      "source": "来自 UE ue_harness/workbench/structure_lock.py 的 verify_structure_lock（protected_preserved_rate_pct）与三级锁定义。"
+    },
+    "gt_deviation_rate_pct": {
+      "id": "gt_deviation_rate_pct",
+      "unit": "pct",
+      "output_counts": [
+        "deviated",
+        "total"
+      ],
+      "formula": "deviated / total * 100.0",
+      "description": "相对真值结构图元发生几何偏离（按角色匹配后超出 locked 几何容差或缺失）的比例，同时输出 deviated 与 total 计数。",
+      "applicable_conditions": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "applicable_scope_zh": "用于所有四种输入条件（a 纯文字、b 带标注草图 PNG、c 结构图元、d 引擎白模同步）。",
+      "guaranteed_by_input_rule": {
+        "conditions": [
+          "c",
+          "d"
+        ],
+        "field": "guaranteed_by_input",
+        "value": true,
+        "label_zh": "由输入保证",
+        "reason_zh": "条件 c 与条件 d 在输入阶段已直接拿到精确几何坐标或引擎白模，必须在 JSON 中标记 \"guaranteed_by_input\": true 并在报告表格中标注“由输入保证”，不得作为实验布局还原发现。"
+      },
+      "source": "来自 Godot 四种输入实验裁判脚本（记录于 modality_multirun_summary.json 并收归 gah_evals）。"
+    },
+    "position_rmse_m": {
+      "id": "position_rmse_m",
+      "unit": "m",
+      "output_counts": [
+        "matched_count",
+        "gt_total"
+      ],
+      "formula": "sqrt(sum(d_3d_i^2) / gt_total)，未在 max_match_dist_m（6.0 m）内匹配的元素按 6.0 m 计惩罚误差",
+      "description": "按语义角色优先一对一贪心最近邻匹配后，真值地标与实测元素三维中心坐标的均方根误差（单位：米）。",
+      "applicable_conditions": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "applicable_scope_zh": "用于所有四种输入条件（a、b、c、d）。",
+      "guaranteed_by_input_rule": {
+        "conditions": [
+          "c",
+          "d"
+        ],
+        "field": "guaranteed_by_input",
+        "value": true,
+        "label_zh": "由输入保证",
+        "reason_zh": "条件 c 与条件 d 直接获得精确几何输入，必须在报告与 JSON 中标注“由输入保证”（\"guaranteed_by_input\": true）。"
+      },
+      "source": "来自 Godot godot_harness/studio/refinement.py 的 compute_layout_fidelity，并兼容 UE ue_harness/workbench/structure_lock.py 中 compute_layout_error_against_reference 的地标角色匹配。"
+    },
+    "xz_rmse_m": {
+      "id": "xz_rmse_m",
+      "unit": "m",
+      "output_counts": [
+        "matched_count",
+        "gt_total"
+      ],
+      "formula": "sqrt(sum(dx_i^2 + dz_i^2) / gt_total)（基于统一 IR 右手系 Y 向上坐标的俯视水平面 XZ，未匹配项按 max_match_dist_m 计惩罚）",
+      "description": "按角色贪心最近邻匹配后，真值地标与实测元素在俯视水平面（IR 的 XZ 平面，对应 UE 的 XY 水平面换算为米）中心坐标的均方根误差（单位：米）。",
+      "applicable_conditions": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "applicable_scope_zh": "用于所有四种输入条件（a、b、c、d）。",
+      "guaranteed_by_input_rule": {
+        "conditions": [
+          "c",
+          "d"
+        ],
+        "field": "guaranteed_by_input",
+        "value": true,
+        "label_zh": "由输入保证",
+        "reason_zh": "条件 c 与条件 d 直接获得精确几何输入，必须在报告与 JSON 中标注“由输入保证”（\"guaranteed_by_input\": true）。"
+      },
+      "source": "来自 Godot 听雨轩与多轮模态裁判脚本（courtyard_ablation_summary.json、modality_multirun_summary.json），与 UE compute_layout_error_against_reference 的水平面误差口径（厘米换米）对齐。"
+    },
+    "mean_footprint_iou": {
+      "id": "mean_footprint_iou",
+      "unit": "ratio",
+      "output_counts": [
+        "matched_count",
+        "gt_total"
+      ],
+      "formula": "sum(iou_xz_i) / gt_total（取值范围 0.0 到 1.0，未匹配元素计 0.0）",
+      "description": "真值结构元素与匹配实测元素在俯视水平面（IR 的 XZ 平面）轴对齐投影包围盒的交并比算术均值。",
+      "applicable_conditions": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "applicable_scope_zh": "用于所有四种输入条件（a、b、c、d）。",
+      "guaranteed_by_input_rule": {
+        "conditions": [
+          "c",
+          "d"
+        ],
+        "field": "guaranteed_by_input",
+        "value": true,
+        "label_zh": "由输入保证",
+        "reason_zh": "条件 c 与条件 d 直接获得精确几何输入，必须在报告与 JSON 中标注“由输入保证”（\"guaranteed_by_input\": true）。"
+      },
+      "source": "来自 Godot godot_harness/studio/refinement.py 的 _xz_aabb_iou 与 compute_layout_fidelity。"
+    },
+    "room_size_error_pct": {
+      "id": "room_size_error_pct",
+      "unit": "pct",
+      "output_counts": [],
+      "formula": "mean_i(|actual_room_size_m[i] - gt_room_size_m[i]| / max(1e-6, |gt_room_size_m[i]|) * 100.0)，i 取宽、高、长三轴",
+      "description": "主房间或主场地外包络宽、高、长三轴尺寸相对真值包络尺寸的百分比误差算术均值。",
+      "applicable_conditions": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "applicable_scope_zh": "用于所有四种输入条件（a、b、c、d）。",
+      "guaranteed_by_input_rule": {
+        "conditions": [
+          "c",
+          "d"
+        ],
+        "field": "guaranteed_by_input",
+        "value": true,
+        "label_zh": "由输入保证",
+        "reason_zh": "条件 c 与条件 d 直接获得精确几何输入，必须在报告与 JSON 中标注“由输入保证”（\"guaranteed_by_input\": true）。"
+      },
+      "source": "来自 Godot godot_harness/studio/refinement.py 的 compute_layout_fidelity（room_size_error_pct）。"
+    }
+  },
+  "checklist": [
+    {
+      "id": "lookdev_materials",
+      "title": "主表面材质与视觉质感精修",
+      "max_score": 20,
+      "pass_decision": "仅当 hard_criteria 全部满足时 passed 为 true；score_formula 输出 0 到 20 分细粒度得分。",
+      "hard_criteria": {
+        "summary": "主结构表面升级为程序化材质或真实 PBR 资产材质（严禁保留引擎默认纯色或灰白网格白盒），且包含自发光视觉导引材质。",
+        "must_cover_added_editable": false,
+        "thresholds": {
+          "min_procedural_or_pbr_materials": 1,
+          "upgraded_material_ratio_min": 0.85,
+          "min_emissive_materials": 1
+        },
+        "checks": [
+          "地板、墙面等主要可见表面不再使用引擎默认纯色白盒或默认网格材质（非默认材质覆盖率 upgraded_material_ratio >= 0.85，且程序化 Shader 或真实 PBR 材质数 >= 1）。",
+          "场景中至少存在 1 处自发光导引或重点材质（has_emissive_material == true / emissive_count >= 1）。"
+        ]
+      },
+      "score_formula": {
+        "expression": "min(20.0, round(min(12.0, min(1.0, upgraded_material_ratio / 0.85) * 12.0) + min(5.0, min(4, distinct_custom_materials) / 4.0 * 5.0) + (3.0 if has_emissive_material else 0.0), 2))",
+        "components": [
+          {
+            "name": "upgraded_coverage",
+            "max_points": 12.0,
+            "formula": "min(12.0, round(min(1.0, upgraded_material_ratio / 0.85) * 12.0, 2))",
+            "description": "非默认白盒材质覆盖率达到 0.85 及以上得满分 12 分，低于 0.85 按线性比例计分。"
+          },
+          {
+            "name": "material_diversity",
+            "max_points": 5.0,
+            "formula": "min(5.0, round(min(4, distinct_custom_materials) / 4.0 * 5.0, 2))",
+            "description": "独立自定义材质或程序化 Shader 种数达到 4 种及以上得满分 5 分。"
+          },
+          {
+            "name": "emissive_accent",
+            "max_points": 3.0,
+            "formula": "3.0 if has_emissive_material else 0.0",
+            "description": "具备自发光视觉导引材质得 3 分，否则 0 分。"
+          }
+        ],
+        "notes": "打分结构直接沿用 UE score_gameplay_qa 第 1 项 s_mat（12 + 5 + 3 = 20 分）。"
+      },
+      "sources": {
+        "godot": "godot_harness/studio/refinement.py::REFINEMENT_CHECKLIST_ITEMS[0] (lookdev_materials) 与 godot_harness/studio/lookdev.py::audit_tscn_lookdev_quality",
+        "ue": "ue_harness/workbench/gameplay_qa.py::score_gameplay_qa (lookdev_materials)"
+      }
+    },
+    {
+      "id": "lighting_atmosphere",
+      "title": "受控环境光、后处理氛围与分层冷暖布光",
+      "max_score": 20,
+      "pass_decision": "仅当 hard_criteria 全部满足时 passed 为 true；score_formula 输出 0 到 20 分细粒度得分。",
+      "hard_criteria": {
+        "summary": "环境光能量 <= 0.35、开启 Glow 泛光后处理、布置 >= 4 盏冷暖对比 3D 局部灯光，且实机视口截图亮度均值在 40 到 215 之间、亮度标准差 >= 20。",
+        "must_cover_added_editable": false,
+        "thresholds": {
+          "ambient_light_energy_max": 0.35,
+          "glow_enabled": true,
+          "min_3d_lights": 4,
+          "require_warm_cool_contrast": true,
+          "luma_mean_range": [
+            40.0,
+            215.0
+          ],
+          "luma_std_min": 20.0
+        },
+        "checks": [
+          "环境光受控不过平：环境光能量 ambient_light_energy <= 0.35（UE 侧对应禁止全局过曝天光淹没局部光影）。",
+          "开启泛光/后处理氛围（glow_enabled == true）。",
+          "局部 3D 光源数量 >= 4，且同时具备冷色光与暖色光形成色温对比（has_warm_cool_contrast == true）。",
+          "实机视口截图亮度均值 mean_luma 位于 40 到 215 区间（含端点，0 到 255 灰阶），且亮度标准差 std_luma >= 20。"
+        ]
+      },
+      "score_formula": {
+        "expression": "min(20.0, round(min(10.0, light_count * 2.5) + s_vertical_and_env + s_warm_cool + s_luma, 2))",
+        "components": [
+          {
+            "name": "light_count_score",
+            "max_points": 10.0,
+            "formula": "min(10.0, light_count * 2.5)",
+            "description": "每盏有效 3D 局部灯光计 2.5 分，达到 4 盏拿满 10 分。"
+          },
+          {
+            "name": "vertical_span_and_env_control",
+            "max_points": 3.0,
+            "formula": "3.0 if (light_vertical_span_m >= 1.8 and env_and_glow_ok) else (1.5 if light_count >= 2 else 0.0)",
+            "description": "光源纵向高差 >= 1.8 m（对应 UE 180 cm）且满足环境光 <= 0.35 与 Glow 开启得 3 分；否则若光源 >= 2 盏得 1.5 分。"
+          },
+          {
+            "name": "warm_cool_contrast",
+            "max_points": 3.0,
+            "formula": "3.0 if has_warm_cool_contrast else (1.0 if light_count >= 2 else 0.0)",
+            "description": "同时具备暖光（R - B > 0.12）与冷光（B - R > 0.08）色温对比得 3 分；仅多灯同色温得 1 分。"
+          },
+          {
+            "name": "viewport_luma_health",
+            "max_points": 4.0,
+            "formula": "4.0 if (40.0 <= mean_luma <= 215.0 and std_luma >= 20.0) else (2.0 if 30.0 <= mean_luma <= 230.0 else 0.0)",
+            "description": "实机截图亮度均值在 40 到 215 且标准差 >= 20 得 4 分；仅亮度均值在 30 到 230 宽容区间得 2 分；过暗死黑或过曝发白得 0 分。"
+          }
+        ],
+        "notes": "合并 Godot atmosphere_lighting 硬性判据与 UE score_gameplay_qa 第 2 项 lighting_exposure 计分公式（10 + 3 + 3 + 4 = 20 分）。"
+      },
+      "sources": {
+        "godot": "godot_harness/studio/refinement.py::REFINEMENT_CHECKLIST_ITEMS[1] (atmosphere_lighting)",
+        "ue": "ue_harness/workbench/gameplay_qa.py::score_gameplay_qa (lighting_exposure)"
+      }
+    },
+    {
+      "id": "props_detail",
+      "title": "开放区域道具细化、贴地与零穿模",
+      "max_score": 20,
+      "pass_decision": "仅当 hard_criteria 全部满足时 passed 为 true；score_formula 输出 0 到 20 分细粒度得分。",
+      "hard_criteria": {
+        "summary": "在非锁定开放区域新增 >= 4 处贴地道具或建筑细部，零悬空、零同位重复穿模、不阻塞主通道。",
+        "must_cover_added_editable": false,
+        "thresholds": {
+          "min_added_props": 4,
+          "max_floating_props": 0,
+          "max_duplicate_overlaps": 0,
+          "max_support_gap_m": 0.25,
+          "downward_support_trace_m": 0.35
+        },
+        "checks": [
+          "在非锁定开放区域新增有效道具或建筑细部节点数 prop_nodes_added >= 4。",
+          "所有道具贴地或贴合下支撑面（底面距楼板顶面 <= 0.25 m 或向下 0.35 m 射线命中支撑实体），悬空道具数 floating_prop_count == 0。",
+          "无同位重复摆放或相互穿模（中心间距 <= 0.05 m 且三轴半尺寸差 <= 0.05 m 的重复重叠对数 duplicate_overlap_count == 0），且不堵塞通行路线。"
+        ]
+      },
+      "score_formula": {
+        "expression": "0.0 if mesh_count <= 0 else round(min(6.0, min(4, prop_nodes_added) / 4.0 * 6.0) + max(0.0, 8.0 - floating_prop_count * 2.5) + max(0.0, 6.0 - duplicate_overlap_count * 2.0), 2)",
+        "components": [
+          {
+            "name": "added_props_quota",
+            "max_points": 6.0,
+            "formula": "min(6.0, round(min(4, prop_nodes_added) / 4.0 * 6.0, 2))",
+            "description": "新增道具或细部数量达到 4 处及以上得满分 6 分（避免零新增白模直接拿满分）。"
+          },
+          {
+            "name": "grounding_integrity",
+            "max_points": 8.0,
+            "formula": "max(0.0, 8.0 - floating_prop_count * 2.5)",
+            "description": "全部道具严丝合缝贴地得 8 分，每检出 1 处悬空道具扣 2.5 分（扣完为止）。"
+          },
+          {
+            "name": "zero_overlap_and_clearance",
+            "max_points": 6.0,
+            "formula": "max(0.0, 6.0 - duplicate_overlap_count * 2.0)",
+            "description": "零同位重叠穿模得 6 分，每检出 1 对同位重复穿模网格扣 2.0 分（扣完为止）。"
+          }
+        ],
+        "notes": "在 UE score_gameplay_qa 第 3 项 prop_grounding 悬空/重叠扣分机制基础上纳入 Godot tactical_props_detail 的新增道具数配额（6 + 8 + 6 = 20 分）。"
+      },
+      "sources": {
+        "godot": "godot_harness/studio/refinement.py::REFINEMENT_CHECKLIST_ITEMS[2] (tactical_props_detail)",
+        "ue": "ue_harness/workbench/gameplay_qa.py::score_gameplay_qa (prop_grounding)"
+      }
+    },
+    {
+      "id": "collision_navigation",
+      "title": "碰撞体完整性与主动线门洞射线通畅",
+      "max_score": 20,
+      "pass_decision": "仅当 hard_criteria 全部满足时 passed 为 true；score_formula 输出 0 到 20 分细粒度得分。",
+      "hard_criteria": {
+        "summary": "有效物理碰撞体 >= 8 个，出生点头顶净空无遮挡，出生点至目标区主动线与关键门洞射线 100% 通畅，且取证范围必须覆盖 AI 新增的全部 editable 图元。",
+        "must_cover_added_editable": true,
+        "editable_coverage_rule": "碰撞统计与全部通行/实心射线探针必须在包含 AI 新增及修改的全部 editable 图元（含装饰墙、屏风、门框、细部道具等）的完整场景上执行，严禁仅检查 locked 结构。",
+        "thresholds": {
+          "min_collision_bodies": 8,
+          "required_ray_pass_ratio": 1.0,
+          "require_spawn_headroom": true,
+          "spawn_headroom_trace_range_m": [
+            0.3,
+            1.9
+          ]
+        },
+        "checks": [
+          "场景有效物理碰撞体数量 collision_count >= 8。",
+          "出生点存在且头顶 +0.30 m 到 +1.90 m 垂直净空无阻挡（spawn_count >= 1 且 spawn_headroom_ok == true）。",
+          "出生点到目标区主动线、关键门洞/楼梯口通行射线与楼板/外墙实心射线全部符合预期（ray_total > 0 且 ray_passed == ray_total）。",
+          "强制覆盖规则：碰撞检测与射线探针必须覆盖 AI 新增的全部 editable 图元，任何新增 editable 图元堵门或阻断动线一律判不通过。"
+        ]
+      },
+      "score_formula": {
+        "expression": "min(20.0, round(round((ray_passed / ray_total) * 16.0 * min(1.0, collision_count / 8.0), 2) + (4.0 if (spawn_count > 0 and spawn_headroom_ok) else (1.5 if spawn_count > 0 else 0.0)), 2))",
+        "components": [
+          {
+            "name": "navigation_and_solid_rays",
+            "max_points": 16.0,
+            "formula": "round((ray_passed / ray_total) * 16.0 * min(1.0, collision_count / 8.0), 2)（当 ray_total > 0；若未配置射线探针且 collision_count >= 8 则记 12.0 保底分）",
+            "description": "在包含全部新增 editable 图元的完整物理场景中按射线通过率计最高 16 分；碰撞体不足 8 个时按 collision_count / 8.0 比例折减。"
+          },
+          {
+            "name": "spawn_headroom",
+            "max_points": 4.0,
+            "formula": "4.0 if (spawn_count > 0 and spawn_headroom_ok) else (1.5 if spawn_count > 0 else 0.0)",
+            "description": "存在有效出生点且上方净空无遮挡得 4 分；有出生点但净空受阻得 1.5 分；无出生点得 0 分。"
+          }
+        ],
+        "notes": "沿用 UE score_gameplay_qa 第 4 项 collision_navigation（16 + 4 = 20 分），结合 Godot 碰撞体 >= 8 下限与新增 editable 图元全覆盖规则。"
+      },
+      "sources": {
+        "godot": "godot_harness/studio/refinement.py::REFINEMENT_CHECKLIST_ITEMS[3] (collision_navigation)",
+        "ue": "ue_harness/workbench/gameplay_qa.py::score_gameplay_qa (collision_navigation)"
+      }
+    },
+    {
+      "id": "gameplay_sightlines_hud",
+      "title": "玩法主视线、掩体尺度净距与 HUD 零裁切零重叠",
+      "max_score": 20,
+      "pass_decision": "仅当 hard_criteria 全部满足时 passed 为 true；score_formula 输出 0 到 20 分细粒度得分。",
+      "hard_criteria": {
+        "summary": "出生点主视线零遮挡、掩体间及绕行净通道 >= 1.2 m（取双引擎较严者）、掩体高度位于 0.75 m 到 1.65 m、HUD 零裁切零重叠（纯 3D 无 HUD 场景按免检规则判定），且必须覆盖 AI 新增的全部 editable 图元。",
+        "must_cover_added_editable": true,
+        "editable_coverage_rule": "主视线遮挡射线与掩体/通道净距探测必须将 AI 新增的全部 editable 图元纳入检测对象；新增 editable 物件遮挡关键视线或将净通道挤压至不足 1.2 m 一律判不通过。",
+        "hud_exemption_rule": "当场景不包含任何 2D HUD 图层或控件（Godot 无 CanvasLayer/Control HUD，UE 无 UMG Widget HUD）且任务规格未要求构建 HUD 时，标记 hud_applicable = false 免检通过；凡存在 HUD 或任务要求 HUD 的场景，必须满足目标视口（默认 1280x720，容差 2.0 px）下零越界裁切（clipped_panels == 0）且零面板重叠（overlapping_pairs == 0）。",
+        "thresholds": {
+          "sightline_pass_ratio": 1.0,
+          "min_cover_gap_m": 1.2,
+          "cover_height_range_m": [
+            0.75,
+            1.65
+          ],
+          "hud_max_clipped_panels": 0,
+          "hud_max_overlapping_pairs": 0,
+          "hud_overlap_tolerance_px": 2.0
+        },
+        "checks": [
+          "出生点核心主视线与 3D 标牌观察线零遮挡（sightline_total > 0 且 sightline_clear == sightline_total）。",
+          "掩体间及绕行净通道宽度 min_cover_gap_m >= 1.2（Godot 为 1.2 m，UE 为 1.0 m，冲突取较严值 1.2 m）。",
+          "战术掩体高度位于 0.75 m 到 1.65 m 区间（对应 UE 75 cm 到 165 cm；无掩体的纯建筑/园林场景按场景规格免检掩体高度并考核游廊/园路净宽 >= 1.2 m）。",
+          "2D HUD 零越界裁切且零面板重叠；纯 3D 无 HUD 且任务未要求 HUD 的场景标记 hud_applicable = false 免检。",
+          "强制覆盖规则：视线与净通道检查必须覆盖 AI 新增的全部 editable 图元。"
+        ]
+      },
+      "score_formula": {
+        "expression": "max(0.0, min(20.0, round(s_tactical_or_spatial_base - p_hud, 2)))",
+        "components": [
+          {
+            "name": "cover_height_compliance",
+            "max_points": 8.0,
+            "formula": "round((cover_height_ok_count / cover_count) * 8.0, 2)（含掩体场景 cover_count > 0；无掩体纯建筑场景该 8 分并入通道净宽与主视线配额）",
+            "description": "高度落在 0.75 m 到 1.65 m 区间的合规掩体占比，最高 8 分。"
+          },
+          {
+            "name": "cover_aisle_clearance",
+            "max_points": 6.0,
+            "formula": "round((cover_aisle_ok_count / cover_count) * 6.0, 2)（要求净通道 >= 1.2 m；无掩体纯建筑场景按最小主通道净宽 min(1.0, min_lane_width_m / 1.2) * 8.0 计分）",
+            "description": "满足 >= 1.2 m 绕行/间隔净通道（含新增 editable 图元在内）的占比，含掩体场景最高 6 分（无掩体场景最高 8 分）。"
+          },
+          {
+            "name": "primary_sightlines",
+            "max_points": 6.0,
+            "formula": "round((sightline_clear / sightline_total) * 6.0, 2)（含掩体场景最高 6 分；无掩体纯建筑场景最高 12 分）",
+            "description": "出生点到核心目标/掩体/对景标牌的无遮挡视线通过率（覆盖全部新增 editable 图元）。"
+          },
+          {
+            "name": "hud_violation_penalty",
+            "max_points": 0.0,
+            "formula": "-min(6.0, (clipped_panel_count + overlapping_pair_count) * 3.0) if hud_applicable else 0.0",
+            "description": "hud_applicable 为 false 时不扣分；适用 HUD 时每出现 1 个越界裁切面板或 1 对重叠面板扣 3 分（最多扣 6 分）。"
+          }
+        ],
+        "notes": "以 UE score_gameplay_qa 第 5 项 gameplay_tactics（8 + 6 + 6 = 20 分）为基础，合入 Godot 1.2 m 较严净距、2D HUD 裁切重叠扣分及新增 editable 图元全覆盖要求。"
+      },
+      "sources": {
+        "godot": "godot_harness/studio/refinement.py::REFINEMENT_CHECKLIST_ITEMS[4] (gameplay_sightlines_and_hud) 与 godot_harness/studio/hud_audit.py::audit_hud_rects / audit_hud_gdscript",
+        "ue": "ue_harness/workbench/gameplay_qa.py::score_gameplay_qa (gameplay_tactics)"
+      }
+    }
+  ],
+  "cli_subcommands": [
+    {
+      "name": "lock-snapshot",
+      "usage": "gah refine lock-snapshot --engine ue|godot",
+      "requires_capability": null,
+      "description": "从引擎当前关卡或场景白模提取结构图元几何快照，输出统一米制三级结构锁（locked / protected / editable）基线清单。",
+      "legacy_sources": {
+        "ue": "Scripts/ue_refine_cli.py::lock-snapshot (build_ue_lock_snapshot_script, create_lock_manifest)",
+        "godot": "Scripts/harness_preflight.py::sync-handoff (extract_tscn_structural_nodes, build_locked_refinement_handoff)"
+      }
+    },
+    {
+      "name": "verify-lock",
+      "usage": "gah refine verify-lock --engine ue|godot",
+      "requires_capability": null,
+      "description": "将精修后场景与锁定基线清单逐项比对，按协议容差输出 locked_mutation_rate_pct（只统计 locked）与 protected_preserved_rate_pct。",
+      "legacy_sources": {
+        "ue": "Scripts/ue_refine_cli.py::verify-lock (verify_structure_lock)",
+        "godot": "Scripts/harness_preflight.py::refine-audit (audit_locked_geometry_invariants)"
+      }
+    },
+    {
+      "name": "sync-from-engine",
+      "usage": "gah refine sync-from-engine --engine ue|godot",
+      "requires_capability": null,
+      "description": "从运行中引擎或场景文件反向同步节点树为统一 Scene IR，并计算相对既有画板或基线的结构化 Diff 与锁冲突状态。",
+      "legacy_sources": {
+        "ue": "ue_harness/workbench/level_sync.py::sync_studio_from_runtime / reconstruct_sketch_from_actors / compute_sketch_diff",
+        "godot": "godot_harness/studio/level_sync.py::probe_godot_scene / filter_composite_child_nodes 与 Scripts/harness_preflight.py::sync-handoff"
+      }
+    },
+    {
+      "name": "apply-lookdev",
+      "usage": "gah refine apply-lookdev --engine ue|godot",
+      "requires_capability": null,
+      "description": "在确保 locked 结构零几何改动的前提下，按主题配方应用或导出程序化材质/Shader、受控环境光与分层冷暖局部灯光。",
+      "legacy_sources": {
+        "ue": "Scripts/ue_refine_cli.py::apply-lookdev (build_ue_lookdev_refine_script)",
+        "godot": "Scripts/harness_preflight.py::lookdev-export (build_lookdev_bundle)"
+      }
+    },
+    {
+      "name": "qa-audit",
+      "usage": "gah refine qa-audit --engine ue|godot",
+      "requires_capability": null,
+      "description": "在包含 AI 新增全部 editable 图元的完整场景上执行统一 5 项精修清单取证，同时输出每项硬性通过布尔值与 0 到 20 分细粒度得分。",
+      "legacy_sources": {
+        "ue": "Scripts/ue_refine_cli.py::qa-audit (build_ue_gameplay_qa_script, score_gameplay_qa)",
+        "godot": "Scripts/harness_preflight.py::refine-audit 与 audit-project (evaluate_refinement_checklist, audit_tscn_lookdev_quality, audit_hud_gdscript)"
+      }
+    },
+    {
+      "name": "index-assets",
+      "usage": "gah refine index-assets --engine ue|godot",
+      "requires_capability": "asset_catalog",
+      "description": "扫描引擎资产库并读取网格包围盒尺寸、偏心枢轴底面偏移与材质槽信息，生成本地缓存资产索引 JSON（仅对声明 asset_catalog 能力的引擎开放）。",
+      "legacy_sources": {
+        "ue": "Scripts/ue_refine_cli.py::index-assets (build_ue_asset_scan_script, create_asset_catalog)",
+        "godot": null
+      }
+    },
+    {
+      "name": "search-assets",
+      "usage": "gah refine search-assets --engine ue|godot",
+      "requires_capability": "asset_catalog",
+      "description": "基于中英双语语义词典（默认权重 0.72）与包围盒体积及长宽比相似度（默认权重 0.28）离线检索候选真实资产并预览贴地变换。",
+      "legacy_sources": {
+        "ue": "Scripts/ue_refine_cli.py::search-assets (search_asset_catalog, compute_fit_transform)",
+        "godot": null
+      }
+    },
+    {
+      "name": "replace-assets",
+      "usage": "gah refine replace-assets --engine ue|godot",
+      "requires_capability": "asset_catalog",
+      "description": "按偏心枢轴补偿将 protected 白模零悬空贴地替换为高置信度真实资产（原白模转为无碰撞隐藏锚点代理，严禁替换 locked 图元）。",
+      "legacy_sources": {
+        "ue": "Scripts/ue_refine_cli.py::replace-assets (plan_asset_replacements, build_ue_asset_replace_script)",
+        "godot": null
+      }
+    }
+  ],
+  "legacy_aliases": {
+    "locked_violation_rate_pct": "locked_mutation_rate_pct",
+    "lighting_exposure": "lighting_atmosphere",
+    "atmosphere_lighting": "lighting_atmosphere",
+    "prop_grounding": "props_detail",
+    "tactical_props_detail": "props_detail",
+    "gameplay_tactics": "gameplay_sightlines_hud",
+    "gameplay_sightlines_and_hud": "gameplay_sightlines_hud"
+  }
+}
