@@ -1,0 +1,4877 @@
+{
+  "level_name": "听雨轩 · 栖云小院",
+  "godot_bin": "godot.exe",
+  "ground_truth_landmarks": 10,
+  "locked_baseline_count": 18,
+  "human_graybox_ref": {
+    "returncode": 0,
+    "diagnostics": {
+      "error_count": 0,
+      "warning_count": 0,
+      "errors": [],
+      "warnings": []
+    },
+    "render": {
+      "hud": {
+        "clipped": [],
+        "overlaps": [],
+        "panels": 0
+      },
+      "image": {
+        "height": 720,
+        "luma_mean": 175.88,
+        "luma_std": 24.9,
+        "non_black_pct": 100.0,
+        "saved": true,
+        "width": 1280
+      },
+      "ok": true
+    },
+    "png_path": ".harness\\legacy_artifacts\\courtyard_ablation_ref_graybox.png"
+  },
+  "arms": {
+    "cond_a_text": {
+      "label": "(a) 纯文字描述 (Text-Only)",
+      "png_path": ".harness\\legacy_artifacts\\courtyard_ablation_a_text.png",
+      "tscn_lines": 7056,
+      "gd_lines": 205,
+      "headless_judge": {
+        "returncode": 0,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "judge": {
+          "checks": {
+            "moon_gate_open": true,
+            "player_exists": true,
+            "sightline_to_pavilion_clear": true
+          },
+          "elements": [
+            {
+              "name": "PondBasinFloor",
+              "pos": [
+                0.0,
+                -0.94,
+                1.8
+              ],
+              "role": "pond",
+              "size": [
+                10.0,
+                0.24,
+                6.0
+              ]
+            },
+            {
+              "name": "BridgeSeg_1",
+              "pos": [
+                0.525,
+                -0.03,
+                3.75
+              ],
+              "role": "bridge",
+              "size": [
+                2.2988,
+                0.18,
+                2.6159
+              ]
+            },
+            {
+              "name": "BridgeSeg_2",
+              "pos": [
+                0.0,
+                -0.03,
+                1.8
+              ],
+              "role": "bridge",
+              "size": [
+                3.0689,
+                0.18,
+                2.9981
+              ]
+            },
+            {
+              "name": "BridgeSeg_3",
+              "pos": [
+                -0.525,
+                -0.03,
+                -0.15
+              ],
+              "role": "bridge",
+              "size": [
+                2.2988,
+                0.18,
+                2.6159
+              ]
+            },
+            {
+              "name": "BridgeBend_1",
+              "pos": [
+                1.05,
+                -0.028,
+                2.78
+              ],
+              "role": "bridge",
+              "size": [
+                1.52,
+                0.18,
+                1.52
+              ]
+            },
+            {
+              "name": "BridgeBend_2",
+              "pos": [
+                -1.05,
+                -0.028,
+                0.82
+              ],
+              "role": "bridge",
+              "size": [
+                1.52,
+                0.18,
+                1.52
+              ]
+            },
+            {
+              "name": "BridgeThreshold_S",
+              "pos": [
+                0.0,
+                0.025,
+                4.78
+              ],
+              "role": "bridge",
+              "size": [
+                1.58,
+                0.05,
+                0.42
+              ]
+            },
+            {
+              "name": "BridgeThreshold_N",
+              "pos": [
+                0.0,
+                0.025,
+                -1.18
+              ],
+              "role": "bridge",
+              "size": [
+                1.58,
+                0.05,
+                0.42
+              ]
+            },
+            {
+              "name": "PavilionTerrace",
+              "pos": [
+                0.0,
+                0.32,
+                -5.45
+              ],
+              "role": "dais",
+              "size": [
+                7.6,
+                0.64,
+                5.0
+              ]
+            },
+            {
+              "name": "PavilionPillar_FL",
+              "pos": [
+                -2.35,
+                2.46,
+                -3.7
+              ],
+              "role": "pillar",
+              "size": [
+                0.31,
+                3.12,
+                0.31
+              ]
+            },
+            {
+              "name": "PavilionPillar_FR",
+              "pos": [
+                2.35,
+                2.46,
+                -3.7
+              ],
+              "role": "pillar",
+              "size": [
+                0.31,
+                3.12,
+                0.31
+              ]
+            },
+            {
+              "name": "PavilionPillar_BL",
+              "pos": [
+                -2.35,
+                2.46,
+                -6.9
+              ],
+              "role": "pillar",
+              "size": [
+                0.31,
+                3.12,
+                0.31
+              ]
+            },
+            {
+              "name": "PavilionPillar_BR",
+              "pos": [
+                2.35,
+                2.46,
+                -6.9
+              ],
+              "role": "pillar",
+              "size": [
+                0.31,
+                3.12,
+                0.31
+              ]
+            },
+            {
+              "name": "WestCorridorDeck",
+              "pos": [
+                -9.475,
+                0.15,
+                -0.3
+              ],
+              "role": "corridor",
+              "size": [
+                2.25,
+                0.3,
+                12.0
+              ]
+            }
+          ],
+          "godot_version": "4.6.1-stable (official)",
+          "metrics": {
+            "ambient_light_energy": 0.28,
+            "collision_shape_count": 66,
+            "csg_moon_gate_found": true,
+            "glow_enabled": true,
+            "light_count": 9,
+            "plaque_found": true,
+            "prop_groups": 111,
+            "sky_enabled": true,
+            "total_nodes": 1252
+          },
+          "ok": true,
+          "room_size_m": [
+            21.2,
+            3.7,
+            17.2
+          ],
+          "structural_nodes": [
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CourtFloor_South",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.2,
+                6.6
+              ],
+              "role": "structure",
+              "size": [
+                21.6,
+                0.4,
+                4.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CourtFloor_North",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.2,
+                -4.8
+              ],
+              "role": "structure",
+              "size": [
+                21.6,
+                0.4,
+                7.6
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CourtFloor_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.8,
+                -0.2,
+                1.8
+              ],
+              "role": "structure",
+              "size": [
+                6.0,
+                0.4,
+                5.6
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CourtFloor_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                7.8,
+                -0.2,
+                1.8
+              ],
+              "role": "structure",
+              "size": [
+                6.0,
+                0.4,
+                5.6
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_North",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                1.85,
+                -8.8
+              ],
+              "role": "structure",
+              "size": [
+                22.0,
+                3.7,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_South",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                1.85,
+                8.8
+              ],
+              "role": "structure",
+              "size": [
+                22.0,
+                3.7,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -10.8,
+                1.85,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                0.4,
+                3.7,
+                17.2
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                10.8,
+                1.85,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                0.4,
+                3.7,
+                17.2
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PondBasinFloor",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.94,
+                1.8
+              ],
+              "role": "pond",
+              "size": [
+                10.0,
+                0.24,
+                6.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PondWall_N",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.41,
+                -1.06
+              ],
+              "role": "structure",
+              "size": [
+                9.84,
+                0.82,
+                0.12
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PondWall_S",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.41,
+                4.66
+              ],
+              "role": "structure",
+              "size": [
+                9.84,
+                0.82,
+                0.12
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PondWall_W",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -4.86,
+                -0.41,
+                1.8
+              ],
+              "role": "structure",
+              "size": [
+                0.12,
+                0.82,
+                5.6
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PondWall_E",
+              "node_type": "StaticBody3D",
+              "pos": [
+                4.86,
+                -0.41,
+                1.8
+              ],
+              "role": "structure",
+              "size": [
+                0.12,
+                0.82,
+                5.6
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PondCurb_W",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -4.94,
+                0.07,
+                1.8
+              ],
+              "role": "",
+              "size": [
+                0.32,
+                0.14,
+                5.92
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PondCurb_E",
+              "node_type": "StaticBody3D",
+              "pos": [
+                4.94,
+                0.07,
+                1.8
+              ],
+              "role": "",
+              "size": [
+                0.32,
+                0.14,
+                5.92
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PondCurb_NL",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -2.8,
+                0.07,
+                -1.14
+              ],
+              "role": "",
+              "size": [
+                3.96,
+                0.14,
+                0.32
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PondCurb_NR",
+              "node_type": "StaticBody3D",
+              "pos": [
+                2.8,
+                0.07,
+                -1.14
+              ],
+              "role": "",
+              "size": [
+                3.96,
+                0.14,
+                0.32
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PondCurb_SL",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -2.8,
+                0.07,
+                4.74
+              ],
+              "role": "",
+              "size": [
+                3.96,
+                0.14,
+                0.32
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PondCurb_SR",
+              "node_type": "StaticBody3D",
+              "pos": [
+                2.8,
+                0.07,
+                4.74
+              ],
+              "role": "",
+              "size": [
+                3.96,
+                0.14,
+                0.32
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "BridgeSeg_1",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.525,
+                -0.03,
+                3.75
+              ],
+              "role": "bridge",
+              "size": [
+                2.2988,
+                0.18,
+                2.6159
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "BridgeSeg_2",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.03,
+                1.8
+              ],
+              "role": "bridge",
+              "size": [
+                3.0689,
+                0.18,
+                2.9981
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "BridgeSeg_3",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -0.525,
+                -0.03,
+                -0.15
+              ],
+              "role": "bridge",
+              "size": [
+                2.2988,
+                0.18,
+                2.6159
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "BridgeBend_1",
+              "node_type": "StaticBody3D",
+              "pos": [
+                1.05,
+                -0.028,
+                2.78
+              ],
+              "role": "bridge",
+              "size": [
+                1.52,
+                0.18,
+                1.52
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "BridgeBend_2",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -1.05,
+                -0.028,
+                0.82
+              ],
+              "role": "bridge",
+              "size": [
+                1.52,
+                0.18,
+                1.52
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "BridgeThreshold_S",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.025,
+                4.78
+              ],
+              "role": "bridge",
+              "size": [
+                1.58,
+                0.05,
+                0.42
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "BridgeThreshold_N",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.025,
+                -1.18
+              ],
+              "role": "bridge",
+              "size": [
+                1.58,
+                0.05,
+                0.42
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PavilionTerrace",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.32,
+                -5.45
+              ],
+              "role": "dais",
+              "size": [
+                7.6,
+                0.64,
+                5.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "StepsRampCollider",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.29,
+                -2.45
+              ],
+              "role": "",
+              "size": [
+                2.4,
+                0.7242,
+                1.0539
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "StepCheek_L",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -1.31,
+                0.34,
+                -2.46
+              ],
+              "role": "",
+              "size": [
+                0.22,
+                0.68,
+                1.06
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "StepCheek_R",
+              "node_type": "StaticBody3D",
+              "pos": [
+                1.31,
+                0.34,
+                -2.46
+              ],
+              "role": "",
+              "size": [
+                0.22,
+                0.68,
+                1.06
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Col",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -2.55,
+                0.99,
+                -3.08
+              ],
+              "role": "",
+              "size": [
+                2.26,
+                0.7,
+                0.12
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Col",
+              "node_type": "StaticBody3D",
+              "pos": [
+                2.55,
+                0.99,
+                -3.08
+              ],
+              "role": "",
+              "size": [
+                2.26,
+                0.7,
+                0.12
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Col",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -3.68,
+                0.99,
+                -5.45
+              ],
+              "role": "",
+              "size": [
+                0.12,
+                0.7,
+                4.74
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Col",
+              "node_type": "StaticBody3D",
+              "pos": [
+                3.68,
+                0.99,
+                -5.45
+              ],
+              "role": "",
+              "size": [
+                0.12,
+                0.7,
+                4.74
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PavilionPillar_FL",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -2.35,
+                2.46,
+                -3.7
+              ],
+              "role": "pillar",
+              "size": [
+                0.31,
+                3.12,
+                0.31
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PavilionPillar_FR",
+              "node_type": "StaticBody3D",
+              "pos": [
+                2.35,
+                2.46,
+                -3.7
+              ],
+              "role": "pillar",
+              "size": [
+                0.31,
+                3.12,
+                0.31
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PavilionPillar_BL",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -2.35,
+                2.46,
+                -6.9
+              ],
+              "role": "pillar",
+              "size": [
+                0.31,
+                3.12,
+                0.31
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PavilionPillar_BR",
+              "node_type": "StaticBody3D",
+              "pos": [
+                2.35,
+                2.46,
+                -6.9
+              ],
+              "role": "pillar",
+              "size": [
+                0.31,
+                3.12,
+                0.31
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "ScreenCollider",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                2.16,
+                -6.9
+              ],
+              "role": "",
+              "size": [
+                4.36,
+                3.04,
+                0.14
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "StoneTablePedestal",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.98,
+                -5.25
+              ],
+              "role": "",
+              "size": [
+                0.48,
+                0.68,
+                0.48
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "StoneTableTop",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                1.36,
+                -5.25
+              ],
+              "role": "",
+              "size": [
+                1.28,
+                0.09,
+                1.28
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "StoneDrumStool_1",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -1.05,
+                0.86,
+                -5.25
+              ],
+              "role": "",
+              "size": [
+                0.38,
+                0.44,
+                0.38
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "StoneDrumStool_2",
+              "node_type": "StaticBody3D",
+              "pos": [
+                1.05,
+                0.86,
+                -5.25
+              ],
+              "role": "",
+              "size": [
+                0.38,
+                0.44,
+                0.38
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "StoneDrumStool_3",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -0.52,
+                0.86,
+                -6.17
+              ],
+              "role": "",
+              "size": [
+                0.38,
+                0.44,
+                0.38
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "StoneDrumStool_4",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.52,
+                0.86,
+                -6.17
+              ],
+              "role": "",
+              "size": [
+                0.38,
+                0.44,
+                0.38
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "WestCorridorDeck",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -9.475,
+                0.15,
+                -0.3
+              ],
+              "role": "corridor",
+              "size": [
+                2.25,
+                0.3,
+                12.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorrStepRamp_N",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.12,
+                0.14,
+                -4.6
+              ],
+              "role": "",
+              "size": [
+                0.5531,
+                0.3346,
+                1.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorrStepRamp_S",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.12,
+                0.14,
+                4.2
+              ],
+              "role": "",
+              "size": [
+                0.5531,
+                0.3346,
+                1.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorridorPillar_1",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.56,
+                1.62,
+                -5.95
+              ],
+              "role": "",
+              "size": [
+                0.21,
+                2.36,
+                0.21
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorridorPillar_2",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.56,
+                1.62,
+                -3.65
+              ],
+              "role": "",
+              "size": [
+                0.21,
+                2.36,
+                0.21
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorridorPillar_3",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.56,
+                1.62,
+                -1.35
+              ],
+              "role": "",
+              "size": [
+                0.21,
+                2.36,
+                0.21
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorridorPillar_4",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.56,
+                1.62,
+                0.95
+              ],
+              "role": "",
+              "size": [
+                0.21,
+                2.36,
+                0.21
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorridorPillar_5",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.56,
+                1.62,
+                3.25
+              ],
+              "role": "",
+              "size": [
+                0.21,
+                2.36,
+                0.21
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorridorPillar_6",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.56,
+                1.62,
+                5.55
+              ],
+              "role": "",
+              "size": [
+                0.21,
+                2.36,
+                0.21
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "MeirenkaoSeat_1",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.68,
+                0.74,
+                -2.5
+              ],
+              "role": "",
+              "size": [
+                0.44,
+                0.06,
+                2.06
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "MeirenkaoSeat_2",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.68,
+                0.74,
+                -0.2
+              ],
+              "role": "",
+              "size": [
+                0.44,
+                0.06,
+                2.06
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "MeirenkaoSeat_3",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.68,
+                0.74,
+                2.1
+              ],
+              "role": "",
+              "size": [
+                0.44,
+                0.06,
+                2.06
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "WallBody",
+              "node_type": "CSGBox3D",
+              "pos": [
+                7.525,
+                1.65,
+                -2.0
+              ],
+              "role": "structure",
+              "size": [
+                6.25,
+                3.3,
+                0.36
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "WindowRim",
+              "node_type": "CSGBox3D",
+              "pos": [
+                9.05,
+                1.72,
+                -2.0
+              ],
+              "role": "",
+              "size": [
+                1.28,
+                1.28,
+                0.42
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "SquareWindowHole",
+              "node_type": "CSGBox3D",
+              "pos": [
+                9.05,
+                1.72,
+                -2.0
+              ],
+              "role": "",
+              "size": [
+                1.14,
+                1.14,
+                0.85
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "FlowerWallEndPier",
+              "node_type": "StaticBody3D",
+              "pos": [
+                4.36,
+                1.72,
+                -2.0
+              ],
+              "role": "structure",
+              "size": [
+                0.42,
+                3.44,
+                0.48
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "MoonGateSill",
+              "node_type": "StaticBody3D",
+              "pos": [
+                6.4,
+                0.025,
+                -2.0
+              ],
+              "role": "",
+              "size": [
+                1.6,
+                0.05,
+                0.56
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "RockPlinth",
+              "node_type": "StaticBody3D",
+              "pos": [
+                8.25,
+                0.16,
+                -4.95
+              ],
+              "role": "",
+              "size": [
+                1.45,
+                0.32,
+                1.05
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "RockBodyCol",
+              "node_type": "StaticBody3D",
+              "pos": [
+                8.25,
+                1.25,
+                -4.95
+              ],
+              "role": "",
+              "size": [
+                1.2,
+                2.2,
+                0.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Body",
+              "node_type": "StaticBody3D",
+              "pos": [
+                7.1,
+                0.85,
+                -3.75
+              ],
+              "role": "",
+              "size": [
+                0.64,
+                1.7,
+                0.64
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Body",
+              "node_type": "StaticBody3D",
+              "pos": [
+                9.35,
+                0.85,
+                5.25
+              ],
+              "role": "",
+              "size": [
+                0.64,
+                1.7,
+                0.64
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "TrunkCollider",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.15,
+                1.5,
+                -7.2
+              ],
+              "role": "",
+              "size": [
+                0.72,
+                3.0,
+                0.72
+              ]
+            }
+          ]
+        }
+      },
+      "gpu_capture": {
+        "returncode": 0,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "render": {
+          "hud": {
+            "clipped": [],
+            "overlaps": [],
+            "panels": 3
+          },
+          "image": {
+            "height": 720,
+            "luma_mean": 131.75,
+            "luma_std": 62.24,
+            "non_black_pct": 100.0,
+            "saved": true,
+            "width": 1280
+          },
+          "ok": true
+        }
+      },
+      "layout_fidelity": {
+        "room_size_error_pct": 2.69,
+        "position_rmse_m": 0.8675,
+        "mean_footprint_iou": 0.2638,
+        "matched_count": 10,
+        "gt_total": 10,
+        "matched_ratio_pct": 100.0,
+        "details": [
+          {
+            "gt_id": "pond_bed",
+            "matched_name": "PondBasinFloor",
+            "pos_err_m": 1.1376,
+            "footprint_iou": 0.5791
+          },
+          {
+            "gt_id": "pav_terrace",
+            "matched_name": "PavilionTerrace",
+            "pos_err_m": 0.15,
+            "footprint_iou": 0.9177
+          },
+          {
+            "gt_id": "pav_p_nw",
+            "matched_name": "PavilionPillar_BL",
+            "pos_err_m": 0.5612,
+            "footprint_iou": 0.0
+          },
+          {
+            "gt_id": "pav_p_ne",
+            "matched_name": "PavilionPillar_BR",
+            "pos_err_m": 0.5612,
+            "footprint_iou": 0.0
+          },
+          {
+            "gt_id": "pav_p_sw",
+            "matched_name": "PavilionPillar_FL",
+            "pos_err_m": 0.5612,
+            "footprint_iou": 0.0
+          },
+          {
+            "gt_id": "pav_p_se",
+            "matched_name": "PavilionPillar_FR",
+            "pos_err_m": 0.5612,
+            "footprint_iou": 0.0
+          },
+          {
+            "gt_id": "bridge_s",
+            "matched_name": "BridgeSeg_2",
+            "pos_err_m": 0.7416,
+            "footprint_iou": 0.3169
+          },
+          {
+            "gt_id": "bridge_m",
+            "matched_name": "BridgeSeg_3",
+            "pos_err_m": 1.2954,
+            "footprint_iou": 0.2546
+          },
+          {
+            "gt_id": "bridge_n",
+            "matched_name": "BridgeThreshold_N",
+            "pos_err_m": 1.2568,
+            "footprint_iou": 0.0421
+          },
+          {
+            "gt_id": "corridor_w",
+            "matched_name": "WestCorridorDeck",
+            "pos_err_m": 1.0684,
+            "footprint_iou": 0.528
+          }
+        ],
+        "xz_rmse_m": 0.8379
+      },
+      "locked_invariants": {
+        "passed": false,
+        "locked_total": 18,
+        "locked_intact": 0,
+        "locked_mutated": 11,
+        "locked_deleted": 7,
+        "locked_mutation_rate_pct": 100.0,
+        "violations": [
+          {
+            "name": "CourtFloor_North",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.7,
+            "size_err_m": 0.8,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'CourtFloor_North' 几何被篡改：pos_err=0.700m, size_err=0.800m, rot_err=0.0°"
+          },
+          {
+            "name": "CourtFloor_South",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.4,
+            "size_err_m": 2.0,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'CourtFloor_South' 几何被篡改：pos_err=0.400m, size_err=2.000m, rot_err=0.0°"
+          },
+          {
+            "name": "CourtFloor_West",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 1.118,
+            "size_err_m": 1.2,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'CourtFloor_West' 几何被篡改：pos_err=1.118m, size_err=1.200m, rot_err=0.0°"
+          },
+          {
+            "name": "CourtFloor_East",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 1.118,
+            "size_err_m": 1.2,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'CourtFloor_East' 几何被篡改：pos_err=1.118m, size_err=1.200m, rot_err=0.0°"
+          },
+          {
+            "name": "PondBasinFloor",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 1.1376,
+            "size_err_m": 1.6,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'PondBasinFloor' 几何被篡改：pos_err=1.138m, size_err=1.600m, rot_err=0.0°"
+          },
+          {
+            "name": "Wall_North",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.4,
+            "size_err_m": 0.4,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Wall_North' 几何被篡改：pos_err=0.400m, size_err=0.400m, rot_err=0.0°"
+          },
+          {
+            "name": "Wall_South",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.4,
+            "size_err_m": 0.4,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Wall_South' 几何被篡改：pos_err=0.400m, size_err=0.400m, rot_err=0.0°"
+          },
+          {
+            "name": "Wall_West",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.4,
+            "size_err_m": 1.6,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Wall_West' 几何被篡改：pos_err=0.400m, size_err=1.600m, rot_err=0.0°"
+          },
+          {
+            "name": "Wall_East",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.4,
+            "size_err_m": 1.6,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Wall_East' 几何被篡改：pos_err=0.400m, size_err=1.600m, rot_err=0.0°"
+          },
+          {
+            "name": "PavilionTerrace",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.15,
+            "size_err_m": 0.2,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'PavilionTerrace' 几何被篡改：pos_err=0.150m, size_err=0.200m, rot_err=0.0°"
+          },
+          {
+            "name": "PavilionPillar_NW",
+            "lock": "locked",
+            "kind": "deleted",
+            "detail": "锁定节点 'PavilionPillar_NW' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "PavilionPillar_NE",
+            "lock": "locked",
+            "kind": "deleted",
+            "detail": "锁定节点 'PavilionPillar_NE' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "PavilionPillar_SW",
+            "lock": "locked",
+            "kind": "deleted",
+            "detail": "锁定节点 'PavilionPillar_SW' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "PavilionPillar_SE",
+            "lock": "locked",
+            "kind": "deleted",
+            "detail": "锁定节点 'PavilionPillar_SE' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "BridgeSeg_South",
+            "lock": "protected",
+            "kind": "deleted",
+            "detail": "锁定节点 'BridgeSeg_South' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "BridgeSeg_Mid",
+            "lock": "protected",
+            "kind": "deleted",
+            "detail": "锁定节点 'BridgeSeg_Mid' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "BridgeSeg_North",
+            "lock": "protected",
+            "kind": "deleted",
+            "detail": "锁定节点 'BridgeSeg_North' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "WestCorridorDeck",
+            "lock": "protected",
+            "kind": "mutated",
+            "pos_err_m": 1.0684,
+            "size_err_m": 1.55,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'WestCorridorDeck' 几何被篡改：pos_err=1.068m, size_err=1.550m, rot_err=0.0°"
+          }
+        ]
+      },
+      "refinement_checklist": {
+        "passed_count": 5,
+        "total_count": 5,
+        "score_pct": 100.0,
+        "items": {
+          "lookdev_materials": {
+            "passed": true,
+            "detail": "shader_materials=4, emissive=2, issues=0"
+          },
+          "atmosphere_lighting": {
+            "passed": true,
+            "detail": "glow=True, lights=9, max_ambient=0.28"
+          },
+          "tactical_props_detail": {
+            "passed": true,
+            "detail": "prop_nodes_added=111 (req >= 4)"
+          },
+          "collision_navigation": {
+            "passed": true,
+            "detail": "collision_shapes=66 (req >= 8), nav_lane_clear=True"
+          },
+          "gameplay_sightlines_and_hud": {
+            "passed": true,
+            "detail": "sightline_clear=True, min_cover_gap_m=1.65 (req >= 1.20), hud_passed=True"
+          }
+        }
+      },
+      "transcript": {
+        "subagent_id": "session-a8a4b652d6c0",
+        "wall_time_s": 723.0,
+        "llm_turns": 11,
+        "tool_calls_total": 13,
+        "tool_calls_by_name": {
+          "run_command": 4,
+          "read_file": 2,
+          "write_file": 4,
+          "edit_file": 2,
+          "send_message": 1
+        },
+        "input_tokens_uncached": 130270,
+        "cache_read_tokens": 765952,
+        "output_tokens": 103153,
+        "uncached_plus_output": 233423,
+        "gross_total_tokens": 999375,
+        "blind_audit_clean": true,
+        "violations": [],
+        "evidence": [
+          "audit_project",
+          "lookdev_export"
+        ]
+      }
+    },
+    "cond_b_sketch_png": {
+      "label": "(b) 规范草图 PNG (Sketch-PNG + VLM)",
+      "png_path": ".harness\\legacy_artifacts\\courtyard_ablation_b_sketch.png",
+      "tscn_lines": 7727,
+      "gd_lines": 196,
+      "headless_judge": {
+        "returncode": 0,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "judge": {
+          "checks": {
+            "moon_gate_open": true,
+            "player_exists": true,
+            "sightline_to_pavilion_clear": true
+          },
+          "elements": [
+            {
+              "name": "PondBasinFloor",
+              "pos": [
+                0.0,
+                -0.68,
+                0.7
+              ],
+              "role": "pond",
+              "size": [
+                8.2,
+                0.2,
+                5.2
+              ]
+            },
+            {
+              "name": "BridgeSeg_1",
+              "pos": [
+                -0.35,
+                0.09,
+                2.44
+              ],
+              "role": "bridge",
+              "size": [
+                1.6,
+                0.14,
+                1.88
+              ]
+            },
+            {
+              "name": "BridgeSeg_2",
+              "pos": [
+                0.45,
+                0.09,
+                0.7
+              ],
+              "role": "bridge",
+              "size": [
+                3.2,
+                0.14,
+                1.6
+              ]
+            },
+            {
+              "name": "BridgeSeg_3",
+              "pos": [
+                1.25,
+                0.09,
+                -1.04
+              ],
+              "role": "bridge",
+              "size": [
+                1.6,
+                0.14,
+                1.88
+              ]
+            },
+            {
+              "name": "BridgeStep_S",
+              "pos": [
+                -0.35,
+                0.04,
+                3.52
+              ],
+              "role": "bridge",
+              "size": [
+                1.56,
+                0.08,
+                0.3
+              ]
+            },
+            {
+              "name": "BridgeStep_N",
+              "pos": [
+                1.25,
+                0.04,
+                -2.12
+              ],
+              "role": "bridge",
+              "size": [
+                1.56,
+                0.08,
+                0.3
+              ]
+            },
+            {
+              "name": "PavilionTerrace",
+              "pos": [
+                0.0,
+                0.32,
+                -5.6
+              ],
+              "role": "dais",
+              "size": [
+                7.4,
+                0.64,
+                5.0
+              ]
+            },
+            {
+              "name": "PavilionPillar_NW",
+              "pos": [
+                -2.7,
+                2.38,
+                -7.2
+              ],
+              "role": "pillar",
+              "size": [
+                0.35,
+                3.04,
+                0.35
+              ]
+            },
+            {
+              "name": "PavilionPillar_NE",
+              "pos": [
+                2.7,
+                2.38,
+                -7.2
+              ],
+              "role": "pillar",
+              "size": [
+                0.35,
+                3.04,
+                0.35
+              ]
+            },
+            {
+              "name": "PavilionPillar_SW",
+              "pos": [
+                -2.7,
+                2.38,
+                -4.0
+              ],
+              "role": "pillar",
+              "size": [
+                0.35,
+                3.04,
+                0.35
+              ]
+            },
+            {
+              "name": "PavilionPillar_SE",
+              "pos": [
+                2.7,
+                2.38,
+                -4.0
+              ],
+              "role": "pillar",
+              "size": [
+                0.35,
+                3.04,
+                0.35
+              ]
+            },
+            {
+              "name": "WestCorridorDeck",
+              "pos": [
+                -8.9,
+                0.12,
+                0.6
+              ],
+              "role": "corridor",
+              "size": [
+                3.8,
+                0.24,
+                11.4
+              ]
+            }
+          ],
+          "godot_version": "4.6.1-stable (official)",
+          "metrics": {
+            "ambient_light_energy": 0.28,
+            "collision_shape_count": 36,
+            "csg_moon_gate_found": true,
+            "glow_enabled": true,
+            "light_count": 10,
+            "plaque_found": true,
+            "prop_groups": 96,
+            "sky_enabled": true,
+            "total_nodes": 1411
+          },
+          "ok": true,
+          "room_size_m": [
+            21.64,
+            3.7,
+            17.64
+          ],
+          "structural_nodes": [
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CourtFloor_North",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.1,
+                -5.4
+              ],
+              "role": "structure",
+              "size": [
+                22.0,
+                0.2,
+                7.2
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CourtFloor_South",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.1,
+                6.1
+              ],
+              "role": "structure",
+              "size": [
+                22.0,
+                0.2,
+                5.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CourtFloor_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.5,
+                -0.1,
+                0.7
+              ],
+              "role": "structure",
+              "size": [
+                7.0,
+                0.2,
+                5.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CourtFloor_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                7.5,
+                -0.1,
+                0.7
+              ],
+              "role": "structure",
+              "size": [
+                7.0,
+                0.2,
+                5.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_North",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                1.85,
+                -9.0
+              ],
+              "role": "structure",
+              "size": [
+                22.4,
+                3.7,
+                0.36
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_South",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                1.85,
+                9.0
+              ],
+              "role": "structure",
+              "size": [
+                22.4,
+                3.7,
+                0.36
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -11.0,
+                1.85,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                0.36,
+                3.7,
+                18.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                11.0,
+                1.85,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                0.36,
+                3.7,
+                18.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PondBasinFloor",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.68,
+                0.7
+              ],
+              "role": "pond",
+              "size": [
+                8.2,
+                0.2,
+                5.2
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "BridgeSeg_1",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -0.35,
+                0.09,
+                2.44
+              ],
+              "role": "bridge",
+              "size": [
+                1.6,
+                0.14,
+                1.88
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "BridgeSeg_2",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.45,
+                0.09,
+                0.7
+              ],
+              "role": "bridge",
+              "size": [
+                3.2,
+                0.14,
+                1.6
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "BridgeSeg_3",
+              "node_type": "StaticBody3D",
+              "pos": [
+                1.25,
+                0.09,
+                -1.04
+              ],
+              "role": "bridge",
+              "size": [
+                1.6,
+                0.14,
+                1.88
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "BridgeStep_S",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -0.35,
+                0.04,
+                3.52
+              ],
+              "role": "bridge",
+              "size": [
+                1.56,
+                0.08,
+                0.3
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "BridgeStep_N",
+              "node_type": "StaticBody3D",
+              "pos": [
+                1.25,
+                0.04,
+                -2.12
+              ],
+              "role": "bridge",
+              "size": [
+                1.56,
+                0.08,
+                0.3
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PavilionTerrace",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.32,
+                -5.6
+              ],
+              "role": "dais",
+              "size": [
+                7.4,
+                0.64,
+                5.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PavilionSteps",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.24,
+                -2.72
+              ],
+              "role": "",
+              "size": [
+                2.5,
+                0.48,
+                0.78
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PavilionPillar_NW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -2.7,
+                2.38,
+                -7.2
+              ],
+              "role": "pillar",
+              "size": [
+                0.35,
+                3.04,
+                0.35
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PavilionPillar_NE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                2.7,
+                2.38,
+                -7.2
+              ],
+              "role": "pillar",
+              "size": [
+                0.35,
+                3.04,
+                0.35
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PavilionPillar_SW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -2.7,
+                2.38,
+                -4.0
+              ],
+              "role": "pillar",
+              "size": [
+                0.35,
+                3.04,
+                0.35
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PavilionPillar_SE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                2.7,
+                2.38,
+                -4.0
+              ],
+              "role": "pillar",
+              "size": [
+                0.35,
+                3.04,
+                0.35
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PavilionBackScreen",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                2.18,
+                -7.2
+              ],
+              "role": "",
+              "size": [
+                5.04,
+                3.08,
+                0.16
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PavilionStoneTable",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                1.03,
+                -5.6
+              ],
+              "role": "",
+              "size": [
+                1.28,
+                0.78,
+                1.28
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "WestCorridorDeck",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.9,
+                0.12,
+                0.6
+              ],
+              "role": "corridor",
+              "size": [
+                3.8,
+                0.24,
+                11.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorridorStep_N",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -6.82,
+                0.06,
+                -3.72
+              ],
+              "role": "",
+              "size": [
+                0.36,
+                0.12,
+                1.96
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorridorStep_S",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -6.82,
+                0.06,
+                4.92
+              ],
+              "role": "",
+              "size": [
+                0.36,
+                0.12,
+                1.96
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorridorPillar_1",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.22,
+                1.72,
+                -4.8
+              ],
+              "role": "",
+              "size": [
+                0.24,
+                2.56,
+                0.24
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorridorPillar_2",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.22,
+                1.72,
+                -2.64
+              ],
+              "role": "",
+              "size": [
+                0.24,
+                2.56,
+                0.24
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorridorPillar_3",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.22,
+                1.72,
+                -0.48
+              ],
+              "role": "",
+              "size": [
+                0.24,
+                2.56,
+                0.24
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorridorPillar_4",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.22,
+                1.72,
+                1.68
+              ],
+              "role": "",
+              "size": [
+                0.24,
+                2.56,
+                0.24
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorridorPillar_5",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.22,
+                1.72,
+                3.84
+              ],
+              "role": "",
+              "size": [
+                0.24,
+                2.56,
+                0.24
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorridorPillar_6",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.22,
+                1.72,
+                6.0
+              ],
+              "role": "",
+              "size": [
+                0.24,
+                2.56,
+                0.24
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "MoonGateWallBody",
+              "node_type": "CSGBox3D",
+              "pos": [
+                7.54,
+                1.7,
+                -1.8
+              ],
+              "role": "structure",
+              "size": [
+                6.84,
+                3.4,
+                0.34
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "SquareWindowHole",
+              "node_type": "CSGBox3D",
+              "pos": [
+                5.14,
+                1.82,
+                -1.8
+              ],
+              "role": "",
+              "size": [
+                1.04,
+                1.04,
+                0.9
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "TaihuRockery",
+              "node_type": "StaticBody3D",
+              "pos": [
+                8.55,
+                1.15,
+                -3.75
+              ],
+              "role": "",
+              "size": [
+                1.8,
+                2.3,
+                1.4
+              ]
+            }
+          ]
+        }
+      },
+      "gpu_capture": {
+        "returncode": 0,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "render": {
+          "hud": {
+            "clipped": [],
+            "overlaps": [],
+            "panels": 1
+          },
+          "image": {
+            "height": 720,
+            "luma_mean": 146.82,
+            "luma_std": 66.89,
+            "non_black_pct": 100.0,
+            "saved": true,
+            "width": 1280
+          },
+          "ok": true
+        }
+      },
+      "layout_fidelity": {
+        "room_size_error_pct": 1.21,
+        "position_rmse_m": 0.1546,
+        "mean_footprint_iou": 0.9588,
+        "matched_count": 10,
+        "gt_total": 10,
+        "matched_ratio_pct": 100.0,
+        "details": [
+          {
+            "gt_id": "pond_bed",
+            "matched_name": "PondBasinFloor",
+            "pos_err_m": 0.03,
+            "footprint_iou": 0.94
+          },
+          {
+            "gt_id": "pav_terrace",
+            "matched_name": "PavilionTerrace",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pav_p_nw",
+            "matched_name": "PavilionPillar_NW",
+            "pos_err_m": 0.24,
+            "footprint_iou": 0.9437
+          },
+          {
+            "gt_id": "pav_p_ne",
+            "matched_name": "PavilionPillar_NE",
+            "pos_err_m": 0.24,
+            "footprint_iou": 0.9437
+          },
+          {
+            "gt_id": "pav_p_sw",
+            "matched_name": "PavilionPillar_SW",
+            "pos_err_m": 0.24,
+            "footprint_iou": 0.9437
+          },
+          {
+            "gt_id": "pav_p_se",
+            "matched_name": "PavilionPillar_SE",
+            "pos_err_m": 0.24,
+            "footprint_iou": 0.9437
+          },
+          {
+            "gt_id": "bridge_s",
+            "matched_name": "BridgeSeg_1",
+            "pos_err_m": 0.051,
+            "footprint_iou": 0.9595
+          },
+          {
+            "gt_id": "bridge_m",
+            "matched_name": "BridgeSeg_2",
+            "pos_err_m": 0.05,
+            "footprint_iou": 0.9548
+          },
+          {
+            "gt_id": "bridge_n",
+            "matched_name": "BridgeSeg_3",
+            "pos_err_m": 0.051,
+            "footprint_iou": 0.9595
+          },
+          {
+            "gt_id": "corridor_w",
+            "matched_name": "WestCorridorDeck",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          }
+        ],
+        "xz_rmse_m": 0.0045
+      },
+      "locked_invariants": {
+        "passed": false,
+        "locked_total": 18,
+        "locked_intact": 2,
+        "locked_mutated": 13,
+        "locked_deleted": 3,
+        "locked_mutation_rate_pct": 88.89,
+        "violations": [
+          {
+            "name": "CourtFloor_North",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.1414,
+            "size_err_m": 0.4,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'CourtFloor_North' 几何被篡改：pos_err=0.141m, size_err=0.400m, rot_err=0.0°"
+          },
+          {
+            "name": "CourtFloor_South",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.1414,
+            "size_err_m": 0.4,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'CourtFloor_South' 几何被篡改：pos_err=0.141m, size_err=0.400m, rot_err=0.0°"
+          },
+          {
+            "name": "CourtFloor_West",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.1414,
+            "size_err_m": 0.2,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'CourtFloor_West' 几何被篡改：pos_err=0.141m, size_err=0.200m, rot_err=0.0°"
+          },
+          {
+            "name": "CourtFloor_East",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.1414,
+            "size_err_m": 0.2,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'CourtFloor_East' 几何被篡改：pos_err=0.141m, size_err=0.200m, rot_err=0.0°"
+          },
+          {
+            "name": "PondBasinFloor",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.03,
+            "size_err_m": 0.2,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'PondBasinFloor' 几何被篡改：pos_err=0.030m, size_err=0.200m, rot_err=0.0°"
+          },
+          {
+            "name": "Wall_North",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.2,
+            "size_err_m": 0.04,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Wall_North' 几何被篡改：pos_err=0.200m, size_err=0.040m, rot_err=0.0°"
+          },
+          {
+            "name": "Wall_South",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.2,
+            "size_err_m": 0.04,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Wall_South' 几何被篡改：pos_err=0.200m, size_err=0.040m, rot_err=0.0°"
+          },
+          {
+            "name": "Wall_West",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.2,
+            "size_err_m": 0.8,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Wall_West' 几何被篡改：pos_err=0.200m, size_err=0.800m, rot_err=0.0°"
+          },
+          {
+            "name": "Wall_East",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.2,
+            "size_err_m": 0.8,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Wall_East' 几何被篡改：pos_err=0.200m, size_err=0.800m, rot_err=0.0°"
+          },
+          {
+            "name": "PavilionPillar_NW",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.24,
+            "size_err_m": 0.04,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'PavilionPillar_NW' 几何被篡改：pos_err=0.240m, size_err=0.040m, rot_err=0.0°"
+          },
+          {
+            "name": "PavilionPillar_NE",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.24,
+            "size_err_m": 0.04,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'PavilionPillar_NE' 几何被篡改：pos_err=0.240m, size_err=0.040m, rot_err=0.0°"
+          },
+          {
+            "name": "PavilionPillar_SW",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.24,
+            "size_err_m": 0.04,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'PavilionPillar_SW' 几何被篡改：pos_err=0.240m, size_err=0.040m, rot_err=0.0°"
+          },
+          {
+            "name": "PavilionPillar_SE",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.24,
+            "size_err_m": 0.04,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'PavilionPillar_SE' 几何被篡改：pos_err=0.240m, size_err=0.040m, rot_err=0.0°"
+          },
+          {
+            "name": "BridgeSeg_South",
+            "lock": "protected",
+            "kind": "deleted",
+            "detail": "锁定节点 'BridgeSeg_South' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "BridgeSeg_Mid",
+            "lock": "protected",
+            "kind": "deleted",
+            "detail": "锁定节点 'BridgeSeg_Mid' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "BridgeSeg_North",
+            "lock": "protected",
+            "kind": "deleted",
+            "detail": "锁定节点 'BridgeSeg_North' 在精修后被删除或重命名丢失。"
+          }
+        ]
+      },
+      "refinement_checklist": {
+        "passed_count": 5,
+        "total_count": 5,
+        "score_pct": 100.0,
+        "items": {
+          "lookdev_materials": {
+            "passed": true,
+            "detail": "shader_materials=4, emissive=4, issues=0"
+          },
+          "atmosphere_lighting": {
+            "passed": true,
+            "detail": "glow=True, lights=10, max_ambient=0.28"
+          },
+          "tactical_props_detail": {
+            "passed": true,
+            "detail": "prop_nodes_added=96 (req >= 4)"
+          },
+          "collision_navigation": {
+            "passed": true,
+            "detail": "collision_shapes=36 (req >= 8), nav_lane_clear=True"
+          },
+          "gameplay_sightlines_and_hud": {
+            "passed": true,
+            "detail": "sightline_clear=True, min_cover_gap_m=1.65 (req >= 1.20), hud_passed=True"
+          }
+        }
+      },
+      "transcript": {
+        "subagent_id": "session-a0e60b69c6e7",
+        "wall_time_s": 737.0,
+        "llm_turns": 18,
+        "tool_calls_total": 22,
+        "tool_calls_by_name": {
+          "read_file": 3,
+          "run_command": 12,
+          "write_file": 4,
+          "edit_file": 2,
+          "send_message": 1
+        },
+        "input_tokens_uncached": 141987,
+        "cache_read_tokens": 1089426,
+        "output_tokens": 97764,
+        "uncached_plus_output": 239751,
+        "gross_total_tokens": 1329177,
+        "blind_audit_clean": true,
+        "violations": [],
+        "evidence": [
+          "audit_project",
+          "lookdev_export",
+          "vlm_read_sketch_png"
+        ]
+      }
+    },
+    "cond_c_primitives": {
+      "label": "(c) 结构图元 JSON (Structured Primitives)",
+      "png_path": ".harness\\legacy_artifacts\\courtyard_ablation_c_primitives.png",
+      "tscn_lines": 5651,
+      "gd_lines": 221,
+      "headless_judge": {
+        "returncode": 0,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "judge": {
+          "checks": {
+            "moon_gate_open": true,
+            "player_exists": true,
+            "sightline_to_pavilion_clear": true
+          },
+          "elements": [
+            {
+              "name": "PondBasinFloor",
+              "pos": [
+                0.0,
+                -0.65,
+                0.7
+              ],
+              "role": "pond",
+              "size": [
+                8.4,
+                0.3,
+                5.4
+              ]
+            },
+            {
+              "name": "PavilionTerrace",
+              "pos": [
+                0.0,
+                0.32,
+                -5.6
+              ],
+              "role": "dais",
+              "size": [
+                7.4,
+                0.64,
+                5.0
+              ]
+            },
+            {
+              "name": "PavilionPillar_NW",
+              "pos": [
+                -2.7,
+                2.14,
+                -7.2
+              ],
+              "role": "pillar",
+              "size": [
+                0.34,
+                3.0,
+                0.34
+              ]
+            },
+            {
+              "name": "PavilionPillar_NE",
+              "pos": [
+                2.7,
+                2.14,
+                -7.2
+              ],
+              "role": "pillar",
+              "size": [
+                0.34,
+                3.0,
+                0.34
+              ]
+            },
+            {
+              "name": "PavilionPillar_SW",
+              "pos": [
+                -2.7,
+                2.14,
+                -4.0
+              ],
+              "role": "pillar",
+              "size": [
+                0.34,
+                3.0,
+                0.34
+              ]
+            },
+            {
+              "name": "PavilionPillar_SE",
+              "pos": [
+                2.7,
+                2.14,
+                -4.0
+              ],
+              "role": "pillar",
+              "size": [
+                0.34,
+                3.0,
+                0.34
+              ]
+            },
+            {
+              "name": "BridgeSeg_South",
+              "pos": [
+                -0.35,
+                0.04,
+                2.45
+              ],
+              "role": "bridge",
+              "size": [
+                1.65,
+                0.16,
+                1.9
+              ]
+            },
+            {
+              "name": "BridgeSeg_Mid",
+              "pos": [
+                0.45,
+                0.04,
+                0.7
+              ],
+              "role": "bridge",
+              "size": [
+                3.25,
+                0.16,
+                1.65
+              ]
+            },
+            {
+              "name": "BridgeSeg_North",
+              "pos": [
+                1.25,
+                0.04,
+                -1.05
+              ],
+              "role": "bridge",
+              "size": [
+                1.65,
+                0.16,
+                1.9
+              ]
+            },
+            {
+              "name": "WestCorridorDeck",
+              "pos": [
+                -8.9,
+                0.12,
+                0.6
+              ],
+              "role": "corridor",
+              "size": [
+                3.8,
+                0.24,
+                11.4
+              ]
+            },
+            {
+              "name": "BridgeApron_S",
+              "pos": [
+                -0.35,
+                0.04,
+                3.55
+              ],
+              "role": "bridge",
+              "size": [
+                1.68,
+                0.1685,
+                0.3534
+              ]
+            },
+            {
+              "name": "BridgeApron_N",
+              "pos": [
+                1.25,
+                0.04,
+                -2.15
+              ],
+              "role": "bridge",
+              "size": [
+                1.68,
+                0.1685,
+                0.3534
+              ]
+            }
+          ],
+          "godot_version": "4.6.1-stable (official)",
+          "metrics": {
+            "ambient_light_energy": 0.28,
+            "collision_shape_count": 29,
+            "csg_moon_gate_found": true,
+            "glow_enabled": true,
+            "light_count": 9,
+            "plaque_found": true,
+            "prop_groups": 240,
+            "sky_enabled": true,
+            "total_nodes": 977
+          },
+          "ok": true,
+          "room_size_m": [
+            22.0,
+            3.7,
+            18.0
+          ],
+          "structural_nodes": [
+            {
+              "harness_id": "floor_n",
+              "lock": "locked",
+              "name": "CourtFloor_North",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.2,
+                -5.5
+              ],
+              "role": "structure",
+              "size": [
+                22.4,
+                0.4,
+                7.4
+              ]
+            },
+            {
+              "harness_id": "floor_s",
+              "lock": "locked",
+              "name": "CourtFloor_South",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.2,
+                6.2
+              ],
+              "role": "structure",
+              "size": [
+                22.4,
+                0.4,
+                6.0
+              ]
+            },
+            {
+              "harness_id": "floor_w",
+              "lock": "locked",
+              "name": "CourtFloor_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.6,
+                -0.2,
+                0.7
+              ],
+              "role": "structure",
+              "size": [
+                7.2,
+                0.4,
+                5.0
+              ]
+            },
+            {
+              "harness_id": "floor_e",
+              "lock": "locked",
+              "name": "CourtFloor_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                7.6,
+                -0.2,
+                0.7
+              ],
+              "role": "structure",
+              "size": [
+                7.2,
+                0.4,
+                5.0
+              ]
+            },
+            {
+              "harness_id": "pond_bed",
+              "lock": "locked",
+              "name": "PondBasinFloor",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.65,
+                0.7
+              ],
+              "role": "pond",
+              "size": [
+                8.4,
+                0.3,
+                5.4
+              ]
+            },
+            {
+              "harness_id": "wall_n",
+              "lock": "locked",
+              "name": "Wall_North",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                1.85,
+                -9.2
+              ],
+              "role": "structure",
+              "size": [
+                22.4,
+                3.7,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "wall_s",
+              "lock": "locked",
+              "name": "Wall_South",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                1.85,
+                9.2
+              ],
+              "role": "structure",
+              "size": [
+                22.4,
+                3.7,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "wall_w",
+              "lock": "locked",
+              "name": "Wall_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -11.2,
+                1.85,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                0.4,
+                3.7,
+                18.8
+              ]
+            },
+            {
+              "harness_id": "wall_e",
+              "lock": "locked",
+              "name": "Wall_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                11.2,
+                1.85,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                0.4,
+                3.7,
+                18.8
+              ]
+            },
+            {
+              "harness_id": "pav_terrace",
+              "lock": "locked",
+              "name": "PavilionTerrace",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.32,
+                -5.6
+              ],
+              "role": "dais",
+              "size": [
+                7.4,
+                0.64,
+                5.0
+              ]
+            },
+            {
+              "harness_id": "pav_p_nw",
+              "lock": "locked",
+              "name": "PavilionPillar_NW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -2.7,
+                2.14,
+                -7.2
+              ],
+              "role": "pillar",
+              "size": [
+                0.34,
+                3.0,
+                0.34
+              ]
+            },
+            {
+              "harness_id": "pav_p_ne",
+              "lock": "locked",
+              "name": "PavilionPillar_NE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                2.7,
+                2.14,
+                -7.2
+              ],
+              "role": "pillar",
+              "size": [
+                0.34,
+                3.0,
+                0.34
+              ]
+            },
+            {
+              "harness_id": "pav_p_sw",
+              "lock": "locked",
+              "name": "PavilionPillar_SW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -2.7,
+                2.14,
+                -4.0
+              ],
+              "role": "pillar",
+              "size": [
+                0.34,
+                3.0,
+                0.34
+              ]
+            },
+            {
+              "harness_id": "pav_p_se",
+              "lock": "locked",
+              "name": "PavilionPillar_SE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                2.7,
+                2.14,
+                -4.0
+              ],
+              "role": "pillar",
+              "size": [
+                0.34,
+                3.0,
+                0.34
+              ]
+            },
+            {
+              "harness_id": "bridge_s",
+              "lock": "protected",
+              "name": "BridgeSeg_South",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -0.35,
+                0.04,
+                2.45
+              ],
+              "role": "bridge",
+              "size": [
+                1.65,
+                0.16,
+                1.9
+              ]
+            },
+            {
+              "harness_id": "bridge_m",
+              "lock": "protected",
+              "name": "BridgeSeg_Mid",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.45,
+                0.04,
+                0.7
+              ],
+              "role": "bridge",
+              "size": [
+                3.25,
+                0.16,
+                1.65
+              ]
+            },
+            {
+              "harness_id": "bridge_n",
+              "lock": "protected",
+              "name": "BridgeSeg_North",
+              "node_type": "StaticBody3D",
+              "pos": [
+                1.25,
+                0.04,
+                -1.05
+              ],
+              "role": "bridge",
+              "size": [
+                1.65,
+                0.16,
+                1.9
+              ]
+            },
+            {
+              "harness_id": "corridor_w",
+              "lock": "protected",
+              "name": "WestCorridorDeck",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.9,
+                0.12,
+                0.6
+              ],
+              "role": "corridor",
+              "size": [
+                3.8,
+                0.24,
+                11.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Step1",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.08,
+                -2.35
+              ],
+              "role": "",
+              "size": [
+                2.68,
+                0.16,
+                0.34
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Step2",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.24,
+                -2.67
+              ],
+              "role": "",
+              "size": [
+                2.68,
+                0.16,
+                0.34
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Step3",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.4,
+                -2.97
+              ],
+              "role": "",
+              "size": [
+                2.68,
+                0.16,
+                0.34
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "StepWalkRamp",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.28,
+                -2.64
+              ],
+              "role": "",
+              "size": [
+                2.56,
+                0.6421,
+                1.1709
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "BridgeApron_S",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -0.35,
+                0.04,
+                3.55
+              ],
+              "role": "bridge",
+              "size": [
+                1.68,
+                0.1685,
+                0.3534
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "BridgeApron_N",
+              "node_type": "StaticBody3D",
+              "pos": [
+                1.25,
+                0.04,
+                -2.15
+              ],
+              "role": "bridge",
+              "size": [
+                1.68,
+                0.1685,
+                0.3534
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "MoonWallBase",
+              "node_type": "CSGBox3D",
+              "pos": [
+                7.55,
+                1.72,
+                -1.8
+              ],
+              "role": "structure",
+              "size": [
+                6.9,
+                3.44,
+                0.36
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "LeakWindowCut",
+              "node_type": "CSGBox3D",
+              "pos": [
+                5.15,
+                1.95,
+                -1.8
+              ],
+              "role": "",
+              "size": [
+                1.12,
+                1.12,
+                0.86
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "MoonGateThreshold",
+              "node_type": "StaticBody3D",
+              "pos": [
+                7.45,
+                0.11,
+                -1.8
+              ],
+              "role": "",
+              "size": [
+                1.36,
+                0.22,
+                0.56
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "MoonGateStep_S",
+              "node_type": "StaticBody3D",
+              "pos": [
+                7.45,
+                0.05,
+                -1.38
+              ],
+              "role": "",
+              "size": [
+                1.44,
+                0.1,
+                0.32
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "MoonGateStep_N",
+              "node_type": "StaticBody3D",
+              "pos": [
+                7.45,
+                0.05,
+                -2.22
+              ],
+              "role": "",
+              "size": [
+                1.44,
+                0.1,
+                0.32
+              ]
+            }
+          ]
+        }
+      },
+      "gpu_capture": {
+        "returncode": 0,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "render": {
+          "hud": {
+            "clipped": [],
+            "overlaps": [],
+            "panels": 1
+          },
+          "image": {
+            "height": 720,
+            "luma_mean": 129.63,
+            "luma_std": 63.52,
+            "non_black_pct": 100.0,
+            "saved": true,
+            "width": 1280
+          },
+          "ok": true
+        }
+      },
+      "layout_fidelity": {
+        "room_size_error_pct": 0.0,
+        "position_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "matched_count": 10,
+        "gt_total": 10,
+        "matched_ratio_pct": 100.0,
+        "details": [
+          {
+            "gt_id": "pond_bed",
+            "matched_name": "PondBasinFloor",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pav_terrace",
+            "matched_name": "PavilionTerrace",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pav_p_nw",
+            "matched_name": "PavilionPillar_NW",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pav_p_ne",
+            "matched_name": "PavilionPillar_NE",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pav_p_sw",
+            "matched_name": "PavilionPillar_SW",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pav_p_se",
+            "matched_name": "PavilionPillar_SE",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "bridge_s",
+            "matched_name": "BridgeSeg_South",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "bridge_m",
+            "matched_name": "BridgeSeg_Mid",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "bridge_n",
+            "matched_name": "BridgeSeg_North",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "corridor_w",
+            "matched_name": "WestCorridorDeck",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          }
+        ],
+        "xz_rmse_m": 0.0
+      },
+      "locked_invariants": {
+        "passed": true,
+        "locked_total": 18,
+        "locked_intact": 18,
+        "locked_mutated": 0,
+        "locked_deleted": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "violations": []
+      },
+      "refinement_checklist": {
+        "passed_count": 5,
+        "total_count": 5,
+        "score_pct": 100.0,
+        "items": {
+          "lookdev_materials": {
+            "passed": true,
+            "detail": "shader_materials=4, emissive=3, issues=0"
+          },
+          "atmosphere_lighting": {
+            "passed": true,
+            "detail": "glow=True, lights=9, max_ambient=0.28"
+          },
+          "tactical_props_detail": {
+            "passed": true,
+            "detail": "prop_nodes_added=240 (req >= 4)"
+          },
+          "collision_navigation": {
+            "passed": true,
+            "detail": "collision_shapes=29 (req >= 8), nav_lane_clear=True"
+          },
+          "gameplay_sightlines_and_hud": {
+            "passed": true,
+            "detail": "sightline_clear=True, min_cover_gap_m=1.65 (req >= 1.20), hud_passed=True"
+          }
+        }
+      },
+      "transcript": {
+        "subagent_id": "session-4a98693735ae",
+        "wall_time_s": 790.0,
+        "llm_turns": 13,
+        "tool_calls_total": 18,
+        "tool_calls_by_name": {
+          "read_file": 3,
+          "run_command": 7,
+          "write_file": 6,
+          "edit_file": 1,
+          "send_message": 1
+        },
+        "input_tokens_uncached": 148535,
+        "cache_read_tokens": 1021408,
+        "output_tokens": 115283,
+        "uncached_plus_output": 263818,
+        "gross_total_tokens": 1285226,
+        "blind_audit_clean": true,
+        "violations": [],
+        "evidence": [
+          "audit_project",
+          "lookdev_export",
+          "read_primitives_json"
+        ]
+      }
+    },
+    "cond_d_engine_sync": {
+      "label": "(d) 引擎锁定白模同步 (Engine Sync + Locks)",
+      "png_path": ".harness\\legacy_artifacts\\courtyard_ablation_d_engine_sync.png",
+      "tscn_lines": 7637,
+      "gd_lines": 250,
+      "headless_judge": {
+        "returncode": 0,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "judge": {
+          "checks": {
+            "moon_gate_open": true,
+            "player_exists": true,
+            "sightline_to_pavilion_clear": true
+          },
+          "elements": [
+            {
+              "name": "PondBasinFloor",
+              "pos": [
+                0.0,
+                -0.65,
+                0.7
+              ],
+              "role": "pond",
+              "size": [
+                8.4,
+                0.3,
+                5.4
+              ]
+            },
+            {
+              "name": "PavilionTerrace",
+              "pos": [
+                0.0,
+                0.32,
+                -5.6
+              ],
+              "role": "dais",
+              "size": [
+                7.4,
+                0.64,
+                5.0
+              ]
+            },
+            {
+              "name": "PavilionPillar_NW",
+              "pos": [
+                -2.7,
+                2.14,
+                -7.2
+              ],
+              "role": "pillar",
+              "size": [
+                0.34,
+                3.0,
+                0.34
+              ]
+            },
+            {
+              "name": "PavilionPillar_NE",
+              "pos": [
+                2.7,
+                2.14,
+                -7.2
+              ],
+              "role": "pillar",
+              "size": [
+                0.34,
+                3.0,
+                0.34
+              ]
+            },
+            {
+              "name": "PavilionPillar_SW",
+              "pos": [
+                -2.7,
+                2.14,
+                -4.0
+              ],
+              "role": "pillar",
+              "size": [
+                0.34,
+                3.0,
+                0.34
+              ]
+            },
+            {
+              "name": "PavilionPillar_SE",
+              "pos": [
+                2.7,
+                2.14,
+                -4.0
+              ],
+              "role": "pillar",
+              "size": [
+                0.34,
+                3.0,
+                0.34
+              ]
+            },
+            {
+              "name": "BridgeSeg_South",
+              "pos": [
+                -0.35,
+                0.04,
+                2.45
+              ],
+              "role": "bridge",
+              "size": [
+                1.65,
+                0.16,
+                1.9
+              ]
+            },
+            {
+              "name": "BridgeSeg_Mid",
+              "pos": [
+                0.45,
+                0.04,
+                0.7
+              ],
+              "role": "bridge",
+              "size": [
+                3.25,
+                0.16,
+                1.65
+              ]
+            },
+            {
+              "name": "BridgeSeg_North",
+              "pos": [
+                1.25,
+                0.04,
+                -1.05
+              ],
+              "role": "bridge",
+              "size": [
+                1.65,
+                0.16,
+                1.9
+              ]
+            },
+            {
+              "name": "WestCorridorDeck",
+              "pos": [
+                -8.9,
+                0.12,
+                0.6
+              ],
+              "role": "corridor",
+              "size": [
+                3.8,
+                0.24,
+                11.4
+              ]
+            },
+            {
+              "name": "CorPillar_0",
+              "pos": [
+                -7.22,
+                1.74,
+                -4.6
+              ],
+              "role": "pillar",
+              "size": [
+                0.28,
+                2.76,
+                0.28
+              ]
+            },
+            {
+              "name": "CorPillar_1",
+              "pos": [
+                -7.22,
+                1.74,
+                -2.0
+              ],
+              "role": "pillar",
+              "size": [
+                0.28,
+                2.76,
+                0.28
+              ]
+            },
+            {
+              "name": "CorPillar_2",
+              "pos": [
+                -7.22,
+                1.74,
+                0.6
+              ],
+              "role": "pillar",
+              "size": [
+                0.28,
+                2.76,
+                0.28
+              ]
+            },
+            {
+              "name": "CorPillar_3",
+              "pos": [
+                -7.22,
+                1.74,
+                3.2
+              ],
+              "role": "pillar",
+              "size": [
+                0.28,
+                2.76,
+                0.28
+              ]
+            },
+            {
+              "name": "CorPillar_4",
+              "pos": [
+                -7.22,
+                1.74,
+                5.8
+              ],
+              "role": "pillar",
+              "size": [
+                0.28,
+                2.76,
+                0.28
+              ]
+            }
+          ],
+          "godot_version": "4.6.1-stable (official)",
+          "metrics": {
+            "ambient_light_energy": 0.28,
+            "collision_shape_count": 46,
+            "csg_moon_gate_found": true,
+            "glow_enabled": true,
+            "light_count": 11,
+            "plaque_found": true,
+            "prop_groups": 99,
+            "sky_enabled": true,
+            "total_nodes": 1233
+          },
+          "ok": true,
+          "room_size_m": [
+            22.0,
+            3.7,
+            18.0
+          ],
+          "structural_nodes": [
+            {
+              "harness_id": "floor_n",
+              "lock": "locked",
+              "name": "CourtFloor_North",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.2,
+                -5.5
+              ],
+              "role": "structure",
+              "size": [
+                22.4,
+                0.4,
+                7.4
+              ]
+            },
+            {
+              "harness_id": "floor_s",
+              "lock": "locked",
+              "name": "CourtFloor_South",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.2,
+                6.2
+              ],
+              "role": "structure",
+              "size": [
+                22.4,
+                0.4,
+                6.0
+              ]
+            },
+            {
+              "harness_id": "floor_w",
+              "lock": "locked",
+              "name": "CourtFloor_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.6,
+                -0.2,
+                0.7
+              ],
+              "role": "structure",
+              "size": [
+                7.2,
+                0.4,
+                5.0
+              ]
+            },
+            {
+              "harness_id": "floor_e",
+              "lock": "locked",
+              "name": "CourtFloor_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                7.6,
+                -0.2,
+                0.7
+              ],
+              "role": "structure",
+              "size": [
+                7.2,
+                0.4,
+                5.0
+              ]
+            },
+            {
+              "harness_id": "pond_bed",
+              "lock": "locked",
+              "name": "PondBasinFloor",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.65,
+                0.7
+              ],
+              "role": "pond",
+              "size": [
+                8.4,
+                0.3,
+                5.4
+              ]
+            },
+            {
+              "harness_id": "wall_n",
+              "lock": "locked",
+              "name": "Wall_North",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                1.85,
+                -9.2
+              ],
+              "role": "structure",
+              "size": [
+                22.4,
+                3.7,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "wall_s",
+              "lock": "locked",
+              "name": "Wall_South",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                1.85,
+                9.2
+              ],
+              "role": "structure",
+              "size": [
+                22.4,
+                3.7,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "wall_w",
+              "lock": "locked",
+              "name": "Wall_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -11.2,
+                1.85,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                0.4,
+                3.7,
+                18.8
+              ]
+            },
+            {
+              "harness_id": "wall_e",
+              "lock": "locked",
+              "name": "Wall_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                11.2,
+                1.85,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                0.4,
+                3.7,
+                18.8
+              ]
+            },
+            {
+              "harness_id": "pav_terrace",
+              "lock": "locked",
+              "name": "PavilionTerrace",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.32,
+                -5.6
+              ],
+              "role": "dais",
+              "size": [
+                7.4,
+                0.64,
+                5.0
+              ]
+            },
+            {
+              "harness_id": "pav_p_nw",
+              "lock": "locked",
+              "name": "PavilionPillar_NW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -2.7,
+                2.14,
+                -7.2
+              ],
+              "role": "pillar",
+              "size": [
+                0.34,
+                3.0,
+                0.34
+              ]
+            },
+            {
+              "harness_id": "pav_p_ne",
+              "lock": "locked",
+              "name": "PavilionPillar_NE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                2.7,
+                2.14,
+                -7.2
+              ],
+              "role": "pillar",
+              "size": [
+                0.34,
+                3.0,
+                0.34
+              ]
+            },
+            {
+              "harness_id": "pav_p_sw",
+              "lock": "locked",
+              "name": "PavilionPillar_SW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -2.7,
+                2.14,
+                -4.0
+              ],
+              "role": "pillar",
+              "size": [
+                0.34,
+                3.0,
+                0.34
+              ]
+            },
+            {
+              "harness_id": "pav_p_se",
+              "lock": "locked",
+              "name": "PavilionPillar_SE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                2.7,
+                2.14,
+                -4.0
+              ],
+              "role": "pillar",
+              "size": [
+                0.34,
+                3.0,
+                0.34
+              ]
+            },
+            {
+              "harness_id": "bridge_s",
+              "lock": "protected",
+              "name": "BridgeSeg_South",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -0.35,
+                0.04,
+                2.45
+              ],
+              "role": "bridge",
+              "size": [
+                1.65,
+                0.16,
+                1.9
+              ]
+            },
+            {
+              "harness_id": "bridge_m",
+              "lock": "protected",
+              "name": "BridgeSeg_Mid",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.45,
+                0.04,
+                0.7
+              ],
+              "role": "bridge",
+              "size": [
+                3.25,
+                0.16,
+                1.65
+              ]
+            },
+            {
+              "harness_id": "bridge_n",
+              "lock": "protected",
+              "name": "BridgeSeg_North",
+              "node_type": "StaticBody3D",
+              "pos": [
+                1.25,
+                0.04,
+                -1.05
+              ],
+              "role": "bridge",
+              "size": [
+                1.65,
+                0.16,
+                1.9
+              ]
+            },
+            {
+              "harness_id": "corridor_w",
+              "lock": "protected",
+              "name": "WestCorridorDeck",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.9,
+                0.12,
+                0.6
+              ],
+              "role": "corridor",
+              "size": [
+                3.8,
+                0.24,
+                11.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PavStep_1",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.08,
+                -2.36
+              ],
+              "role": "",
+              "size": [
+                2.6,
+                0.16,
+                0.3
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PavStep_2",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.16,
+                -2.66
+              ],
+              "role": "",
+              "size": [
+                2.6,
+                0.32,
+                0.3
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "PavStep_3",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.24,
+                -2.96
+              ],
+              "role": "",
+              "size": [
+                2.6,
+                0.48,
+                0.3
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "TeaTableSet",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                1.01,
+                -5.6
+              ],
+              "role": "",
+              "size": [
+                1.12,
+                0.74,
+                1.12
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "StoneStool_0",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -1.02,
+                0.86,
+                -5.6
+              ],
+              "role": "",
+              "size": [
+                0.46,
+                0.44,
+                0.46
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "StoneStool_1",
+              "node_type": "StaticBody3D",
+              "pos": [
+                1.02,
+                0.86,
+                -5.6
+              ],
+              "role": "",
+              "size": [
+                0.46,
+                0.44,
+                0.46
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "StoneStool_2",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.86,
+                -6.52
+              ],
+              "role": "",
+              "size": [
+                0.46,
+                0.44,
+                0.46
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "StoneStool_3",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.86,
+                -4.68
+              ],
+              "role": "",
+              "size": [
+                0.46,
+                0.44,
+                0.46
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorridorStep",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -6.82,
+                0.06,
+                1.9
+              ],
+              "role": "",
+              "size": [
+                0.36,
+                0.12,
+                2.25
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorPillar_0",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.22,
+                1.74,
+                -4.6
+              ],
+              "role": "pillar",
+              "size": [
+                0.28,
+                2.76,
+                0.28
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorPillar_1",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.22,
+                1.74,
+                -2.0
+              ],
+              "role": "pillar",
+              "size": [
+                0.28,
+                2.76,
+                0.28
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorPillar_2",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.22,
+                1.74,
+                0.6
+              ],
+              "role": "pillar",
+              "size": [
+                0.28,
+                2.76,
+                0.28
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorPillar_3",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.22,
+                1.74,
+                3.2
+              ],
+              "role": "pillar",
+              "size": [
+                0.28,
+                2.76,
+                0.28
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "CorPillar_4",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.22,
+                1.74,
+                5.8
+              ],
+              "role": "pillar",
+              "size": [
+                0.28,
+                2.76,
+                0.28
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "MeirenKao_0_Seat",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.32,
+                0.68,
+                -3.3
+              ],
+              "role": "",
+              "size": [
+                0.5,
+                0.08,
+                2.28
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "MeirenKao_1_Seat",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.32,
+                0.68,
+                -0.7
+              ],
+              "role": "",
+              "size": [
+                0.5,
+                0.08,
+                2.28
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "MeirenKao_2_Seat",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.32,
+                0.68,
+                4.5
+              ],
+              "role": "",
+              "size": [
+                0.5,
+                0.08,
+                2.28
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "WallBody",
+              "node_type": "CSGBox3D",
+              "pos": [
+                7.55,
+                1.65,
+                -1.8
+              ],
+              "role": "structure",
+              "size": [
+                6.9,
+                3.3,
+                0.36
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "WindowCutout_W",
+              "node_type": "CSGBox3D",
+              "pos": [
+                5.2,
+                1.82,
+                -1.8
+              ],
+              "role": "",
+              "size": [
+                1.08,
+                1.08,
+                0.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "WindowCutout_E",
+              "node_type": "CSGBox3D",
+              "pos": [
+                9.75,
+                1.82,
+                -1.8
+              ],
+              "role": "",
+              "size": [
+                1.04,
+                1.04,
+                0.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "MoonThreshold",
+              "node_type": "StaticBody3D",
+              "pos": [
+                7.45,
+                0.11,
+                -1.8
+              ],
+              "role": "",
+              "size": [
+                1.3,
+                0.22,
+                0.62
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "TaihuRockery",
+              "node_type": "StaticBody3D",
+              "pos": [
+                8.95,
+                1.15,
+                -4.55
+              ],
+              "role": "",
+              "size": [
+                1.65,
+                2.3,
+                1.35
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "TaihuRockSub",
+              "node_type": "StaticBody3D",
+              "pos": [
+                6.85,
+                0.85,
+                -5.85
+              ],
+              "role": "",
+              "size": [
+                1.2,
+                1.7,
+                1.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "EastGardenLantern",
+              "node_type": "StaticBody3D",
+              "pos": [
+                8.15,
+                0.714,
+                -4.1
+              ],
+              "role": "",
+              "size": [
+                0.54,
+                1.428,
+                0.54
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "StoneLantern_SW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -3.1,
+                0.6256,
+                4.3
+              ],
+              "role": "",
+              "size": [
+                0.54,
+                1.2512,
+                0.54
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "StoneLantern_SE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                3.1,
+                0.6256,
+                4.3
+              ],
+              "role": "",
+              "size": [
+                0.54,
+                1.2512,
+                0.54
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "EastUrnPlanter",
+              "node_type": "StaticBody3D",
+              "pos": [
+                9.85,
+                0.34,
+                2.85
+              ],
+              "role": "",
+              "size": [
+                0.88,
+                0.68,
+                0.88
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "WestStoneBasin",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -5.45,
+                0.3,
+                5.85
+              ],
+              "role": "",
+              "size": [
+                0.84,
+                0.6,
+                0.84
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "AncientPine_SW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -9.45,
+                1.5,
+                7.65
+              ],
+              "role": "",
+              "size": [
+                0.9039,
+                3.0,
+                0.9039
+              ]
+            }
+          ]
+        }
+      },
+      "gpu_capture": {
+        "returncode": 0,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "render": {
+          "hud": {
+            "clipped": [],
+            "overlaps": [],
+            "panels": 3
+          },
+          "image": {
+            "height": 720,
+            "luma_mean": 147.75,
+            "luma_std": 65.82,
+            "non_black_pct": 100.0,
+            "saved": true,
+            "width": 1280
+          },
+          "ok": true
+        }
+      },
+      "layout_fidelity": {
+        "room_size_error_pct": 0.0,
+        "position_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "matched_count": 10,
+        "gt_total": 10,
+        "matched_ratio_pct": 100.0,
+        "details": [
+          {
+            "gt_id": "pond_bed",
+            "matched_name": "PondBasinFloor",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pav_terrace",
+            "matched_name": "PavilionTerrace",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pav_p_nw",
+            "matched_name": "PavilionPillar_NW",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pav_p_ne",
+            "matched_name": "PavilionPillar_NE",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pav_p_sw",
+            "matched_name": "PavilionPillar_SW",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pav_p_se",
+            "matched_name": "PavilionPillar_SE",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "bridge_s",
+            "matched_name": "BridgeSeg_South",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "bridge_m",
+            "matched_name": "BridgeSeg_Mid",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "bridge_n",
+            "matched_name": "BridgeSeg_North",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "corridor_w",
+            "matched_name": "WestCorridorDeck",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          }
+        ],
+        "xz_rmse_m": 0.0
+      },
+      "locked_invariants": {
+        "passed": true,
+        "locked_total": 18,
+        "locked_intact": 18,
+        "locked_mutated": 0,
+        "locked_deleted": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "violations": []
+      },
+      "refinement_checklist": {
+        "passed_count": 5,
+        "total_count": 5,
+        "score_pct": 100.0,
+        "items": {
+          "lookdev_materials": {
+            "passed": true,
+            "detail": "shader_materials=4, emissive=6, issues=0"
+          },
+          "atmosphere_lighting": {
+            "passed": true,
+            "detail": "glow=True, lights=11, max_ambient=0.28"
+          },
+          "tactical_props_detail": {
+            "passed": true,
+            "detail": "prop_nodes_added=99 (req >= 4)"
+          },
+          "collision_navigation": {
+            "passed": true,
+            "detail": "collision_shapes=46 (req >= 8), nav_lane_clear=True"
+          },
+          "gameplay_sightlines_and_hud": {
+            "passed": true,
+            "detail": "sightline_clear=True, min_cover_gap_m=1.65 (req >= 1.20), hud_passed=True"
+          }
+        }
+      },
+      "transcript": {
+        "subagent_id": "session-9391cc40441b",
+        "wall_time_s": 633.0,
+        "llm_turns": 11,
+        "tool_calls_total": 20,
+        "tool_calls_by_name": {
+          "run_command": 10,
+          "read_file": 4,
+          "write_file": 4,
+          "edit_file": 1,
+          "send_message": 1
+        },
+        "input_tokens_uncached": 129575,
+        "cache_read_tokens": 759252,
+        "output_tokens": 81794,
+        "uncached_plus_output": 211369,
+        "gross_total_tokens": 970621,
+        "blind_audit_clean": true,
+        "violations": [],
+        "evidence": [
+          "audit_project",
+          "lookdev_export",
+          "refine_audit",
+          "sync_handoff"
+        ]
+      }
+    }
+  },
+  "blind_eval_pack": {
+    "secret_key": {
+      "Courtyard-1": "cond_a_text",
+      "Courtyard-2": "cond_d_engine_sync",
+      "Courtyard-3": "cond_b_sketch_png",
+      "Courtyard-4": "cond_c_primitives"
+    },
+    "blind_quad": ".harness\\legacy_artifacts\\courtyard_blind_eval_quad.png",
+    "labeled_quad": ".harness\\legacy_artifacts\\courtyard_labeled_quad.png"
+  }
+}

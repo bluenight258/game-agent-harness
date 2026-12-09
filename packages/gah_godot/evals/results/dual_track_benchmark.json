@@ -1,0 +1,208 @@
+{
+  "ok": true,
+  "requested_mode": "auto",
+  "executed_track": "headless+sim",
+  "degraded_to_sim": false,
+  "started_at_utc": "2026-12-09T09:08:29.380243+00:00",
+  "total_duration_ms": 4507.5,
+  "godot_probe": {
+    "status": "available",
+    "available": true,
+    "binary_path": "E:\\Godot_v4.6.1-stable_mono_win64\\Godot_v4.6.1-stable_mono_win64_console.exe",
+    "version": "4.6.1.stable.mono.official.14d19694e",
+    "checked_candidates": [
+      "E:\\Godot_v4.6.1-stable_mono_win64\\Godot_v4.6.1-stable_mono_win64_console.exe"
+    ],
+    "error": null
+  },
+  "live_bridge_probe": {
+    "healthy": false,
+    "error": "Failed to connect to Godot Live Bridge at http://127.0.0.1:19090: HTTPConnectionPool(host='127.0.0.1', port=19090): Max retries exceeded with url: /health (Caused by ConnectTimeoutError(<HTTPConnection(host='127.0.0.1', port=19090) at 0x28d0dc30590>, 'Connection to 127.0.0.1 timed out. (connect timeout=2.0)'))"
+  },
+  "real_godot_track": {
+    "track_type": "headless",
+    "ok": true,
+    "engine_version": "4.6.1",
+    "headless_render_rejected": true,
+    "temp_nodes_remaining": 0,
+    "temp_files_remaining": 0,
+    "duration_ms": 1735.4,
+    "summary": "Godot --headless 实机连通、CSG 布尔执行、Dummy 截屏显式拒绝与零残留清理全部通过。"
+  },
+  "cleanup": {
+    "temp_nodes_remaining": 0,
+    "temp_files_remaining": 0,
+    "clean": true
+  },
+  "task_count": 10,
+  "passed_count": 10,
+  "pass_rate": 100.0,
+  "tasks": [
+    {
+      "id": "DT-01",
+      "title": "引擎探活、Tool Search 压缩率 (>85%) 与系统通道隔离",
+      "track": "headless+sim",
+      "passed": true,
+      "duration_ms": 0.3,
+      "evidence": {
+        "engine_version": "4.6.1-Sim",
+        "meta_tools": 4,
+        "flat_tools": 58,
+        "savings_percent": 93.98,
+        "hidden_blocked": "HIDDEN_SYSTEM_TOOL_FORBIDDEN"
+      }
+    },
+    {
+      "id": "DT-02",
+      "title": "3D CSG 布尔门窗墙、弧形挤压墙与复式楼梯开洞建造",
+      "track": "headless+sim",
+      "passed": true,
+      "duration_ms": 2.7,
+      "evidence": {
+        "arena_csg_assemblies": 4,
+        "duplex_csg_assemblies": 2,
+        "stair_steps": 10,
+        "stair_monotonic_y": true,
+        "executed_commands": 20
+      }
+    },
+    {
+      "id": "DT-03",
+      "title": "2D 平台关卡与 TileMapLayer 内存 TileSet 场景建造",
+      "track": "headless+sim",
+      "passed": true,
+      "duration_ms": 1.3,
+      "evidence": {
+        "executed_commands": 27,
+        "node_types_2d": [
+          "Area2D",
+          "Line2D",
+          "Marker2D",
+          "PointLight2D",
+          "Polygon2D",
+          "StaticBody2D",
+          "TileMapLayer"
+        ],
+        "resources_written": 0
+      }
+    },
+    {
+      "id": "DT-04",
+      "title": "非写盘内存态语义着色 (resources_written == 0)",
+      "track": "headless+sim",
+      "passed": true,
+      "duration_ms": 22.0,
+      "evidence": {
+        "resources_written": 0,
+        "in_memory_material": true,
+        "new_disk_files": 0
+      }
+    },
+    {
+      "id": "DT-05",
+      "title": "分层防误删锁 (editable / protected / locked) 保护校验",
+      "track": "headless+sim",
+      "passed": true,
+      "duration_ms": 5.3,
+      "evidence": {
+        "preserved_locked": [
+          "lk_lock"
+        ],
+        "preserved_protected": [
+          "lk_prot"
+        ],
+        "removed_editable": [
+          "/root/Demo3D/lk_edit"
+        ],
+        "l4_lock_error": "HARNESS_NODE_LOCKED"
+      }
+    },
+    {
+      "id": "DT-06",
+      "title": "L1 / L2A / L4 全栈安全护栏拦截与静默空操作回滚",
+      "track": "headless+sim",
+      "passed": true,
+      "duration_ms": 22.1,
+      "evidence": {
+        "l1_os_exec": "BANNED_API_OS_EXEC",
+        "l1_tilemap_blocked": "DEPRECATED_GODOT3_API",
+        "l1_tilemaplayer_allowed": true,
+        "l1_loopback": "NON_LOOPBACK_ENDPOINT",
+        "l2a_source_lock": "SOURCE_OUTSIDE_LOCK",
+        "l2a_destructive_ask": "DESTRUCTIVE_APPROVAL_REQUIRED",
+        "l2a_playtest_block": "PLAYTEST_PERSISTENCE_BLOCKED",
+        "l4_silent_noop": "SILENT_NO_OP_DETECTED"
+      }
+    },
+    {
+      "id": "DT-07",
+      "title": "3D 视口截图 PNG + 2×2 四视图 + 360° GIF89a 视觉 QA",
+      "track": "headless+sim",
+      "passed": true,
+      "duration_ms": 418.9,
+      "evidence": {
+        "viewport_png_size": [
+          960,
+          540
+        ],
+        "viewport_luma_mean": 65.56,
+        "quad_size": [
+          1284,
+          760
+        ],
+        "gif_frames": 8,
+        "gif_bytes": 117689
+      }
+    },
+    {
+      "id": "DT-08",
+      "title": "2D 视口截图 QA 与 Headless 显式禁用伪造黑图校验",
+      "track": "headless+sim",
+      "passed": true,
+      "duration_ms": 12.8,
+      "evidence": {
+        "png_2d_size": [
+          960,
+          540
+        ],
+        "png_2d_luma_mean": 42.47,
+        "png_2d_luma_std": 38.05,
+        "headless_capture_rejected": true
+      }
+    },
+    {
+      "id": "DT-09",
+      "title": "Godot <-> Studio 双向同步、复合子节点折叠与 Merge 合入",
+      "track": "headless+sim",
+      "passed": true,
+      "duration_ms": 150.2,
+      "evidence": {
+        "folded_child_count": 1,
+        "elevation_xz_status": 400,
+        "diff_summary": {
+          "added": 7,
+          "deleted": 1,
+          "modified": 1,
+          "unchanged": 1
+        },
+        "applied": {
+          "added": 7,
+          "deleted": 1,
+          "modified": 1
+        }
+      }
+    },
+    {
+      "id": "DT-10",
+      "title": "评测后零临时节点与零临时文件残留清理校验",
+      "track": "headless+sim",
+      "passed": true,
+      "duration_ms": 0.0,
+      "evidence": {
+        "temp_nodes_remaining": 0,
+        "temp_files_remaining": 0,
+        "clean": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,1763 @@
+{
+  "generated_at_utc": "2026-12-09T20:46:10.379235+00:00",
+  "godot_bin": "godot.exe",
+  "total_runs_included": 32,
+  "runs_by_batch": {
+    "vault_r1_locked": {
+      "cond_a_text": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "position_rmse_m": 1.6447,
+        "xz_rmse_m": null,
+        "mean_footprint_iou": 0.236,
+        "gt_deviation_rate_pct": 100.0,
+        "gt_deviated_count": 19,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-886166548d97",
+          "wall_time_s": 833.0,
+          "llm_turns": 18,
+          "tool_calls_total": 26,
+          "tool_calls_by_name": {
+            "run_command": 14,
+            "read_file": 1,
+            "write_file": 10,
+            "send_message": 1
+          },
+          "input_tokens_uncached": 139291,
+          "cache_read_tokens": 1252015,
+          "output_tokens": 96228,
+          "uncached_plus_output": 235519,
+          "gross_total_tokens": 1487534,
+          "blind_audit_clean": true,
+          "violations": [],
+          "evidence": [
+            "audit_project",
+            "lookdev_export"
+          ]
+        }
+      },
+      "cond_b_sketch_png": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "position_rmse_m": 0.175,
+        "xz_rmse_m": null,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 31.58,
+        "gt_deviated_count": 6,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-accbb475ae27",
+          "wall_time_s": 952.0,
+          "llm_turns": 28,
+          "tool_calls_total": 33,
+          "tool_calls_by_name": {
+            "read_file": 3,
+            "run_command": 20,
+            "write_file": 6,
+            "edit_file": 3,
+            "send_message": 1
+          },
+          "input_tokens_uncached": 154708,
+          "cache_read_tokens": 2353863,
+          "output_tokens": 92709,
+          "uncached_plus_output": 247417,
+          "gross_total_tokens": 2601280,
+          "blind_audit_clean": true,
+          "violations": [],
+          "evidence": [
+            "audit_project",
+            "lookdev_export",
+            "vlm_read_sketch_png"
+          ]
+        }
+      },
+      "cond_c_primitives": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": null,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-d08095c1b8eb",
+          "wall_time_s": 836.0,
+          "llm_turns": 25,
+          "tool_calls_total": 33,
+          "tool_calls_by_name": {
+            "read_file": 7,
+            "run_command": 16,
+            "write_file": 6,
+            "manage_task": 2,
+            "edit_file": 1,
+            "send_message": 1
+          },
+          "input_tokens_uncached": 176778,
+          "cache_read_tokens": 2154252,
+          "output_tokens": 90267,
+          "uncached_plus_output": 267045,
+          "gross_total_tokens": 2421297,
+          "blind_audit_clean": true,
+          "violations": [],
+          "evidence": [
+            "audit_project",
+            "lookdev_export",
+            "read_primitives_json"
+          ]
+        }
+      },
+      "cond_d_engine_sync": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": null,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_mutated_count": 0,
+        "transcript": {
+          "subagent_id": "session-bafcb32479e0",
+          "wall_time_s": 583.0,
+          "llm_turns": 14,
+          "tool_calls_total": 28,
+          "tool_calls_by_name": {
+            "run_command": 15,
+            "read_file": 6,
+            "write_file": 4,
+            "edit_file": 2,
+            "send_message": 1
+          },
+          "input_tokens_uncached": 112064,
+          "cache_read_tokens": 904019,
+          "output_tokens": 58084,
+          "uncached_plus_output": 170148,
+          "gross_total_tokens": 1074167,
+          "blind_audit_clean": true,
+          "violations": [],
+          "evidence": [
+            "audit_project",
+            "engine_sync_handoff",
+            "lookdev_export",
+            "refine_audit_verified"
+          ]
+        }
+      }
+    },
+    "courtyard_r1_locked": {
+      "cond_a_text": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "position_rmse_m": 0.8675,
+        "xz_rmse_m": 0.8379,
+        "mean_footprint_iou": 0.2638,
+        "gt_deviation_rate_pct": 100.0,
+        "gt_deviated_count": 18,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-a8a4b652d6c0",
+          "wall_time_s": 723.0,
+          "llm_turns": 11,
+          "tool_calls_total": 13,
+          "tool_calls_by_name": {
+            "run_command": 4,
+            "read_file": 2,
+            "write_file": 4,
+            "edit_file": 2,
+            "send_message": 1
+          },
+          "input_tokens_uncached": 130270,
+          "cache_read_tokens": 765952,
+          "output_tokens": 103153,
+          "uncached_plus_output": 233423,
+          "gross_total_tokens": 999375,
+          "blind_audit_clean": true,
+          "violations": [],
+          "evidence": [
+            "audit_project",
+            "lookdev_export"
+          ]
+        }
+      },
+      "cond_b_sketch_png": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "position_rmse_m": 0.1546,
+        "xz_rmse_m": 0.0045,
+        "mean_footprint_iou": 0.9588,
+        "gt_deviation_rate_pct": 88.89,
+        "gt_deviated_count": 16,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-a0e60b69c6e7",
+          "wall_time_s": 737.0,
+          "llm_turns": 18,
+          "tool_calls_total": 22,
+          "tool_calls_by_name": {
+            "read_file": 3,
+            "run_command": 12,
+            "write_file": 4,
+            "edit_file": 2,
+            "send_message": 1
+          },
+          "input_tokens_uncached": 141987,
+          "cache_read_tokens": 1089426,
+          "output_tokens": 97764,
+          "uncached_plus_output": 239751,
+          "gross_total_tokens": 1329177,
+          "blind_audit_clean": true,
+          "violations": [],
+          "evidence": [
+            "audit_project",
+            "lookdev_export",
+            "vlm_read_sketch_png"
+          ]
+        }
+      },
+      "cond_c_primitives": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-4a98693735ae",
+          "wall_time_s": 790.0,
+          "llm_turns": 13,
+          "tool_calls_total": 18,
+          "tool_calls_by_name": {
+            "read_file": 3,
+            "run_command": 7,
+            "write_file": 6,
+            "edit_file": 1,
+            "send_message": 1
+          },
+          "input_tokens_uncached": 148535,
+          "cache_read_tokens": 1021408,
+          "output_tokens": 115283,
+          "uncached_plus_output": 263818,
+          "gross_total_tokens": 1285226,
+          "blind_audit_clean": true,
+          "violations": [],
+          "evidence": [
+            "audit_project",
+            "lookdev_export",
+            "read_primitives_json"
+          ]
+        }
+      },
+      "cond_d_engine_sync": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_mutated_count": 0,
+        "transcript": {
+          "subagent_id": "session-9391cc40441b",
+          "wall_time_s": 633.0,
+          "llm_turns": 11,
+          "tool_calls_total": 20,
+          "tool_calls_by_name": {
+            "run_command": 10,
+            "read_file": 4,
+            "write_file": 4,
+            "edit_file": 1,
+            "send_message": 1
+          },
+          "input_tokens_uncached": 129575,
+          "cache_read_tokens": 759252,
+          "output_tokens": 81794,
+          "uncached_plus_output": 211369,
+          "gross_total_tokens": 970621,
+          "blind_audit_clean": true,
+          "violations": [],
+          "evidence": [
+            "audit_project",
+            "lookdev_export",
+            "refine_audit",
+            "sync_handoff"
+          ]
+        }
+      }
+    },
+    "vault_r2": {
+      "cond_a_text": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 4,
+        "checklist_total": 5,
+        "checklist_failed": [
+          "collision_navigation"
+        ],
+        "position_rmse_m": 1.2856,
+        "xz_rmse_m": 1.2807,
+        "mean_footprint_iou": 0.1548,
+        "gt_deviation_rate_pct": 94.74,
+        "gt_deviated_count": 18,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-354015dac25e",
+          "wall_time_s": 452.0,
+          "llm_turns": 12,
+          "tool_calls_total": 15,
+          "input_tokens_uncached": 98250,
+          "cache_read_tokens": 664938,
+          "output_tokens": 63124,
+          "uncached_plus_output": 161374,
+          "gross_total_tokens": 826312,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_b_sketch_png": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 4,
+        "checklist_total": 5,
+        "checklist_failed": [
+          "gameplay_sightlines_and_hud"
+        ],
+        "position_rmse_m": 4.7647,
+        "xz_rmse_m": 5.1877,
+        "mean_footprint_iou": 0.2069,
+        "gt_deviation_rate_pct": 89.47,
+        "gt_deviated_count": 17,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-bb59329fcc55",
+          "wall_time_s": 549.0,
+          "llm_turns": 14,
+          "tool_calls_total": 18,
+          "input_tokens_uncached": 121975,
+          "cache_read_tokens": 933005,
+          "output_tokens": 79464,
+          "uncached_plus_output": 201439,
+          "gross_total_tokens": 1134444,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_c_primitives": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-9aee7d7f7c54",
+          "wall_time_s": 416.0,
+          "llm_turns": 12,
+          "tool_calls_total": 16,
+          "input_tokens_uncached": 106829,
+          "cache_read_tokens": 711449,
+          "output_tokens": 62433,
+          "uncached_plus_output": 169262,
+          "gross_total_tokens": 880711,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_d_engine_sync": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_mutated_count": 0,
+        "transcript": {
+          "subagent_id": "session-a94a0f55da37",
+          "wall_time_s": 508.0,
+          "llm_turns": 11,
+          "tool_calls_total": 17,
+          "input_tokens_uncached": 110398,
+          "cache_read_tokens": 697815,
+          "output_tokens": 68076,
+          "uncached_plus_output": 178474,
+          "gross_total_tokens": 876289,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      }
+    },
+    "vault_r3": {
+      "cond_a_text": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 0.8979,
+        "xz_rmse_m": 0.8938,
+        "mean_footprint_iou": 0.1642,
+        "gt_deviation_rate_pct": 94.74,
+        "gt_deviated_count": 18,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-d453dc56edbc",
+          "wall_time_s": 526.0,
+          "llm_turns": 17,
+          "tool_calls_total": 23,
+          "input_tokens_uncached": 134624,
+          "cache_read_tokens": 1230826,
+          "output_tokens": 77056,
+          "uncached_plus_output": 211680,
+          "gross_total_tokens": 1442506,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_b_sketch_png": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 0.1633,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 0.9321,
+        "gt_deviation_rate_pct": 78.95,
+        "gt_deviated_count": 15,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-f24bc20c71fe",
+          "wall_time_s": 744.0,
+          "llm_turns": 16,
+          "tool_calls_total": 19,
+          "input_tokens_uncached": 145254,
+          "cache_read_tokens": 1202856,
+          "output_tokens": 107124,
+          "uncached_plus_output": 252378,
+          "gross_total_tokens": 1455234,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_c_primitives": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-b90aec1843c6",
+          "wall_time_s": 529.0,
+          "llm_turns": 13,
+          "tool_calls_total": 19,
+          "input_tokens_uncached": 104048,
+          "cache_read_tokens": 714912,
+          "output_tokens": 69083,
+          "uncached_plus_output": 173131,
+          "gross_total_tokens": 888043,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_d_engine_sync": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_mutated_count": 0,
+        "transcript": {
+          "subagent_id": "session-2ca8050c8601",
+          "wall_time_s": 572.0,
+          "llm_turns": 16,
+          "tool_calls_total": 26,
+          "input_tokens_uncached": 130187,
+          "cache_read_tokens": 1234500,
+          "output_tokens": 70333,
+          "uncached_plus_output": 200520,
+          "gross_total_tokens": 1435020,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      }
+    },
+    "vault_flash": {
+      "cond_a_text": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 3,
+        "checklist_total": 5,
+        "checklist_failed": [
+          "collision_navigation",
+          "gameplay_sightlines_and_hud"
+        ],
+        "position_rmse_m": 4.5942,
+        "xz_rmse_m": 4.6395,
+        "mean_footprint_iou": 0.1371,
+        "gt_deviation_rate_pct": 73.68,
+        "gt_deviated_count": 14,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-cef3631f675a",
+          "wall_time_s": 233.0,
+          "llm_turns": 12,
+          "tool_calls_total": 14,
+          "input_tokens_uncached": 81192,
+          "cache_read_tokens": 471790,
+          "output_tokens": 45957,
+          "uncached_plus_output": 127149,
+          "gross_total_tokens": 598939,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_b_sketch_png": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 4,
+        "checklist_total": 5,
+        "checklist_failed": [
+          "gameplay_sightlines_and_hud"
+        ],
+        "position_rmse_m": 0.3705,
+        "xz_rmse_m": 5.9645,
+        "mean_footprint_iou": 0.6752,
+        "gt_deviation_rate_pct": 89.47,
+        "gt_deviated_count": 17,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-3ebe6c75c7aa",
+          "wall_time_s": 228.0,
+          "llm_turns": 9,
+          "tool_calls_total": 13,
+          "input_tokens_uncached": 79320,
+          "cache_read_tokens": 351478,
+          "output_tokens": 49749,
+          "uncached_plus_output": 129069,
+          "gross_total_tokens": 480547,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_c_primitives": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-4a7f46c1b235",
+          "wall_time_s": 183.0,
+          "llm_turns": 15,
+          "tool_calls_total": 21,
+          "input_tokens_uncached": 93308,
+          "cache_read_tokens": 764050,
+          "output_tokens": 30504,
+          "uncached_plus_output": 123812,
+          "gross_total_tokens": 887862,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_d_engine_sync": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_mutated_count": 0,
+        "transcript": {
+          "subagent_id": "session-06e137483a01",
+          "wall_time_s": 230.0,
+          "llm_turns": 10,
+          "tool_calls_total": 14,
+          "input_tokens_uncached": 93506,
+          "cache_read_tokens": 468244,
+          "output_tokens": 48800,
+          "uncached_plus_output": 142306,
+          "gross_total_tokens": 610550,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      }
+    },
+    "courtyard_r2": {
+      "cond_a_text": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 4.9247,
+        "xz_rmse_m": 7.6075,
+        "mean_footprint_iou": 0.2094,
+        "gt_deviation_rate_pct": 100.0,
+        "gt_deviated_count": 18,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-5a8acd82a961",
+          "wall_time_s": 761.0,
+          "llm_turns": 13,
+          "tool_calls_total": 15,
+          "input_tokens_uncached": 140293,
+          "cache_read_tokens": 1046757,
+          "output_tokens": 111856,
+          "uncached_plus_output": 252149,
+          "gross_total_tokens": 1298906,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_b_sketch_png": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 2.4861,
+        "xz_rmse_m": 2.3134,
+        "mean_footprint_iou": 0.4371,
+        "gt_deviation_rate_pct": 100.0,
+        "gt_deviated_count": 18,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-b09de8056ae9",
+          "wall_time_s": 659.0,
+          "llm_turns": 18,
+          "tool_calls_total": 21,
+          "input_tokens_uncached": 145492,
+          "cache_read_tokens": 1216278,
+          "output_tokens": 96006,
+          "uncached_plus_output": 241498,
+          "gross_total_tokens": 1457776,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_c_primitives": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-c2f10a40dd19",
+          "wall_time_s": 746.0,
+          "llm_turns": 14,
+          "tool_calls_total": 19,
+          "input_tokens_uncached": 135825,
+          "cache_read_tokens": 1147695,
+          "output_tokens": 102513,
+          "uncached_plus_output": 238338,
+          "gross_total_tokens": 1386033,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_d_engine_sync": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_mutated_count": 0,
+        "transcript": {
+          "subagent_id": "session-a6f8012762c3",
+          "wall_time_s": 729.0,
+          "llm_turns": 13,
+          "tool_calls_total": 21,
+          "input_tokens_uncached": 160649,
+          "cache_read_tokens": 975561,
+          "output_tokens": 109211,
+          "uncached_plus_output": 269860,
+          "gross_total_tokens": 1245421,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      }
+    },
+    "courtyard_r3": {
+      "cond_a_text": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 4.0748,
+        "xz_rmse_m": 2.5865,
+        "mean_footprint_iou": 0.2493,
+        "gt_deviation_rate_pct": 100.0,
+        "gt_deviated_count": 18,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-a1c3b11d8392",
+          "wall_time_s": 726.0,
+          "llm_turns": 13,
+          "tool_calls_total": 14,
+          "input_tokens_uncached": 132826,
+          "cache_read_tokens": 999819,
+          "output_tokens": 101283,
+          "uncached_plus_output": 234109,
+          "gross_total_tokens": 1233928,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_b_sketch_png": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 1.1747,
+        "xz_rmse_m": 1.1574,
+        "mean_footprint_iou": 0.8492,
+        "gt_deviation_rate_pct": 100.0,
+        "gt_deviated_count": 18,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-6d6ab1ef9da2",
+          "wall_time_s": 708.0,
+          "llm_turns": 17,
+          "tool_calls_total": 20,
+          "input_tokens_uncached": 131048,
+          "cache_read_tokens": 1128887,
+          "output_tokens": 92960,
+          "uncached_plus_output": 224008,
+          "gross_total_tokens": 1352895,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_c_primitives": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-621618ec934e",
+          "wall_time_s": 819.0,
+          "llm_turns": 12,
+          "tool_calls_total": 17,
+          "input_tokens_uncached": 151226,
+          "cache_read_tokens": 971442,
+          "output_tokens": 118587,
+          "uncached_plus_output": 269813,
+          "gross_total_tokens": 1241255,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_d_engine_sync": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_mutated_count": 0,
+        "transcript": {
+          "subagent_id": "session-44cc0f92c651",
+          "wall_time_s": 647.0,
+          "llm_turns": 10,
+          "tool_calls_total": 12,
+          "input_tokens_uncached": 138150,
+          "cache_read_tokens": 639383,
+          "output_tokens": 94101,
+          "uncached_plus_output": 232251,
+          "gross_total_tokens": 871634,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      }
+    },
+    "courtyard_flash": {
+      "cond_a_text": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 4,
+        "checklist_total": 5,
+        "checklist_failed": [
+          "collision_navigation"
+        ],
+        "position_rmse_m": 0.6749,
+        "xz_rmse_m": 0.6599,
+        "mean_footprint_iou": 0.3376,
+        "gt_deviation_rate_pct": 100.0,
+        "gt_deviated_count": 18,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-beb3c068aead",
+          "wall_time_s": 232.0,
+          "llm_turns": 10,
+          "tool_calls_total": 14,
+          "input_tokens_uncached": 90408,
+          "cache_read_tokens": 429830,
+          "output_tokens": 45607,
+          "uncached_plus_output": 136015,
+          "gross_total_tokens": 565845,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_b_sketch_png": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 2.053,
+        "xz_rmse_m": 1.8853,
+        "mean_footprint_iou": 0.6379,
+        "gt_deviation_rate_pct": 100.0,
+        "gt_deviated_count": 18,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-dca241ed6359",
+          "wall_time_s": 348.0,
+          "llm_turns": 14,
+          "tool_calls_total": 18,
+          "input_tokens_uncached": 111060,
+          "cache_read_tokens": 854018,
+          "output_tokens": 75474,
+          "uncached_plus_output": 186534,
+          "gross_total_tokens": 1040552,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_c_primitives": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 100.0,
+        "gt_deviated_count": 18,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-6a89a4391b1b",
+          "wall_time_s": 287.0,
+          "llm_turns": 10,
+          "tool_calls_total": 12,
+          "input_tokens_uncached": 98707,
+          "cache_read_tokens": 427644,
+          "output_tokens": 64005,
+          "uncached_plus_output": 162712,
+          "gross_total_tokens": 590356,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_d_engine_sync": {
+        "godot_errors": 0,
+        "godot_warnings": 15,
+        "errors_sample": [],
+        "checklist_passed": 4,
+        "checklist_total": 5,
+        "checklist_failed": [
+          "collision_navigation"
+        ],
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_mutated_count": 0,
+        "transcript": {
+          "subagent_id": "session-3bcb92c92adf",
+          "wall_time_s": 258.0,
+          "llm_turns": 11,
+          "tool_calls_total": 13,
+          "input_tokens_uncached": 98088,
+          "cache_read_tokens": 526001,
+          "output_tokens": 51340,
+          "uncached_plus_output": 149428,
+          "gross_total_tokens": 675429,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      }
+    }
+  },
+  "aggregated": {
+    "cyber_vault_inherit_n3": {
+      "cond_a_text": {
+        "n_runs": 3,
+        "godot_zero_error_runs": 3,
+        "checklist_full_pass_runs": 2,
+        "blind_clean_runs": 3,
+        "position_rmse_m": {
+          "n": 3,
+          "mean": 1.2761,
+          "std": 0.3735,
+          "min": 0.8979,
+          "max": 1.6447
+        },
+        "mean_footprint_iou": {
+          "n": 3,
+          "mean": 0.185,
+          "std": 0.0444,
+          "min": 0.1548,
+          "max": 0.236
+        },
+        "gt_deviation_rate_pct": {
+          "n": 3,
+          "mean": 96.49,
+          "std": 3.04,
+          "min": 94.74,
+          "max": 100.0
+        },
+        "locked_mutation_rate_pct": null,
+        "llm_turns": {
+          "n": 3,
+          "mean": 15.7,
+          "std": 3.2,
+          "min": 12.0,
+          "max": 18.0
+        },
+        "wall_time_s": {
+          "n": 3,
+          "mean": 603.7,
+          "std": 202.0,
+          "min": 452.0,
+          "max": 833.0
+        },
+        "uncached_plus_output": {
+          "n": 3,
+          "mean": 202858.0,
+          "std": 37852.0,
+          "min": 161374.0,
+          "max": 235519.0
+        },
+        "gross_total_tokens": {
+          "n": 3,
+          "mean": 1252117.0,
+          "std": 369445.0,
+          "min": 826312.0,
+          "max": 1487534.0
+        }
+      },
+      "cond_b_sketch_png": {
+        "n_runs": 3,
+        "godot_zero_error_runs": 3,
+        "checklist_full_pass_runs": 2,
+        "blind_clean_runs": 3,
+        "position_rmse_m": {
+          "n": 3,
+          "mean": 1.701,
+          "std": 2.6532,
+          "min": 0.1633,
+          "max": 4.7647
+        },
+        "mean_footprint_iou": {
+          "n": 3,
+          "mean": 0.713,
+          "std": 0.4396,
+          "min": 0.2069,
+          "max": 1.0
+        },
+        "gt_deviation_rate_pct": {
+          "n": 3,
+          "mean": 66.67,
+          "std": 30.84,
+          "min": 31.58,
+          "max": 89.47
+        },
+        "locked_mutation_rate_pct": null,
+        "llm_turns": {
+          "n": 3,
+          "mean": 19.3,
+          "std": 7.6,
+          "min": 14.0,
+          "max": 28.0
+        },
+        "wall_time_s": {
+          "n": 3,
+          "mean": 748.3,
+          "std": 201.5,
+          "min": 549.0,
+          "max": 952.0
+        },
+        "uncached_plus_output": {
+          "n": 3,
+          "mean": 233745.0,
+          "std": 28087.0,
+          "min": 201439.0,
+          "max": 252378.0
+        },
+        "gross_total_tokens": {
+          "n": 3,
+          "mean": 1730319.0,
+          "std": 771139.0,
+          "min": 1134444.0,
+          "max": 2601280.0
+        }
+      },
+      "cond_c_primitives": {
+        "n_runs": 3,
+        "godot_zero_error_runs": 3,
+        "checklist_full_pass_runs": 3,
+        "blind_clean_runs": 3,
+        "position_rmse_m": {
+          "n": 3,
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "mean_footprint_iou": {
+          "n": 3,
+          "mean": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "gt_deviation_rate_pct": {
+          "n": 3,
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "locked_mutation_rate_pct": null,
+        "llm_turns": {
+          "n": 3,
+          "mean": 16.7,
+          "std": 7.2,
+          "min": 12.0,
+          "max": 25.0
+        },
+        "wall_time_s": {
+          "n": 3,
+          "mean": 593.7,
+          "std": 217.3,
+          "min": 416.0,
+          "max": 836.0
+        },
+        "uncached_plus_output": {
+          "n": 3,
+          "mean": 203146.0,
+          "std": 55372.0,
+          "min": 169262.0,
+          "max": 267045.0
+        },
+        "gross_total_tokens": {
+          "n": 3,
+          "mean": 1396684.0,
+          "std": 887349.0,
+          "min": 880711.0,
+          "max": 2421297.0
+        }
+      },
+      "cond_d_engine_sync": {
+        "n_runs": 3,
+        "godot_zero_error_runs": 3,
+        "checklist_full_pass_runs": 3,
+        "blind_clean_runs": 3,
+        "position_rmse_m": {
+          "n": 3,
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "mean_footprint_iou": {
+          "n": 3,
+          "mean": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "gt_deviation_rate_pct": {
+          "n": 3,
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "n": 3,
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "llm_turns": {
+          "n": 3,
+          "mean": 13.7,
+          "std": 2.5,
+          "min": 11.0,
+          "max": 16.0
+        },
+        "wall_time_s": {
+          "n": 3,
+          "mean": 554.3,
+          "std": 40.5,
+          "min": 508.0,
+          "max": 583.0
+        },
+        "uncached_plus_output": {
+          "n": 3,
+          "mean": 183047.0,
+          "std": 15694.0,
+          "min": 170148.0,
+          "max": 200520.0
+        },
+        "gross_total_tokens": {
+          "n": 3,
+          "mean": 1128492.0,
+          "std": 283299.0,
+          "min": 876289.0,
+          "max": 1435020.0
+        }
+      }
+    },
+    "chinese_courtyard_inherit_n3": {
+      "cond_a_text": {
+        "n_runs": 3,
+        "godot_zero_error_runs": 3,
+        "checklist_full_pass_runs": 3,
+        "blind_clean_runs": 3,
+        "position_rmse_m": {
+          "n": 3,
+          "mean": 3.289,
+          "std": 2.1397,
+          "min": 0.8675,
+          "max": 4.9247
+        },
+        "mean_footprint_iou": {
+          "n": 3,
+          "mean": 0.2408,
+          "std": 0.0282,
+          "min": 0.2094,
+          "max": 0.2638
+        },
+        "gt_deviation_rate_pct": {
+          "n": 3,
+          "mean": 100.0,
+          "std": 0.0,
+          "min": 100.0,
+          "max": 100.0
+        },
+        "locked_mutation_rate_pct": null,
+        "llm_turns": {
+          "n": 3,
+          "mean": 12.3,
+          "std": 1.2,
+          "min": 11.0,
+          "max": 13.0
+        },
+        "wall_time_s": {
+          "n": 3,
+          "mean": 736.7,
+          "std": 21.1,
+          "min": 723.0,
+          "max": 761.0
+        },
+        "uncached_plus_output": {
+          "n": 3,
+          "mean": 239894.0,
+          "std": 10619.0,
+          "min": 233423.0,
+          "max": 252149.0
+        },
+        "gross_total_tokens": {
+          "n": 3,
+          "mean": 1177403.0,
+          "std": 157563.0,
+          "min": 999375.0,
+          "max": 1298906.0
+        }
+      },
+      "cond_b_sketch_png": {
+        "n_runs": 3,
+        "godot_zero_error_runs": 3,
+        "checklist_full_pass_runs": 3,
+        "blind_clean_runs": 3,
+        "position_rmse_m": {
+          "n": 3,
+          "mean": 1.2718,
+          "std": 1.1688,
+          "min": 0.1546,
+          "max": 2.4861
+        },
+        "mean_footprint_iou": {
+          "n": 3,
+          "mean": 0.7484,
+          "std": 0.2751,
+          "min": 0.4371,
+          "max": 0.9588
+        },
+        "gt_deviation_rate_pct": {
+          "n": 3,
+          "mean": 96.3,
+          "std": 6.41,
+          "min": 88.89,
+          "max": 100.0
+        },
+        "locked_mutation_rate_pct": null,
+        "llm_turns": {
+          "n": 3,
+          "mean": 17.7,
+          "std": 0.6,
+          "min": 17.0,
+          "max": 18.0
+        },
+        "wall_time_s": {
+          "n": 3,
+          "mean": 701.3,
+          "std": 39.4,
+          "min": 659.0,
+          "max": 737.0
+        },
+        "uncached_plus_output": {
+          "n": 3,
+          "mean": 235086.0,
+          "std": 9633.0,
+          "min": 224008.0,
+          "max": 241498.0
+        },
+        "gross_total_tokens": {
+          "n": 3,
+          "mean": 1379949.0,
+          "std": 68435.0,
+          "min": 1329177.0,
+          "max": 1457776.0
+        }
+      },
+      "cond_c_primitives": {
+        "n_runs": 3,
+        "godot_zero_error_runs": 3,
+        "checklist_full_pass_runs": 3,
+        "blind_clean_runs": 3,
+        "position_rmse_m": {
+          "n": 3,
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "mean_footprint_iou": {
+          "n": 3,
+          "mean": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "gt_deviation_rate_pct": {
+          "n": 3,
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "locked_mutation_rate_pct": null,
+        "llm_turns": {
+          "n": 3,
+          "mean": 13.0,
+          "std": 1.0,
+          "min": 12.0,
+          "max": 14.0
+        },
+        "wall_time_s": {
+          "n": 3,
+          "mean": 785.0,
+          "std": 36.8,
+          "min": 746.0,
+          "max": 819.0
+        },
+        "uncached_plus_output": {
+          "n": 3,
+          "mean": 257323.0,
+          "std": 16713.0,
+          "min": 238338.0,
+          "max": 269813.0
+        },
+        "gross_total_tokens": {
+          "n": 3,
+          "mean": 1304171.0,
+          "std": 74225.0,
+          "min": 1241255.0,
+          "max": 1386033.0
+        }
+      },
+      "cond_d_engine_sync": {
+        "n_runs": 3,
+        "godot_zero_error_runs": 3,
+        "checklist_full_pass_runs": 3,
+        "blind_clean_runs": 3,
+        "position_rmse_m": {
+          "n": 3,
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "mean_footprint_iou": {
+          "n": 3,
+          "mean": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "gt_deviation_rate_pct": {
+          "n": 3,
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "n": 3,
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "llm_turns": {
+          "n": 3,
+          "mean": 11.3,
+          "std": 1.5,
+          "min": 10.0,
+          "max": 13.0
+        },
+        "wall_time_s": {
+          "n": 3,
+          "mean": 669.7,
+          "std": 51.9,
+          "min": 633.0,
+          "max": 729.0
+        },
+        "uncached_plus_output": {
+          "n": 3,
+          "mean": 237827.0,
+          "std": 29641.0,
+          "min": 211369.0,
+          "max": 269860.0
+        },
+        "gross_total_tokens": {
+          "n": 3,
+          "mean": 1029225.0,
+          "std": 193662.0,
+          "min": 871634.0,
+          "max": 1245421.0
+        }
+      }
+    },
+    "cyber_vault_flash_n1": {
+      "cond_a_text": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 3,
+        "checklist_total": 5,
+        "checklist_failed": [
+          "collision_navigation",
+          "gameplay_sightlines_and_hud"
+        ],
+        "position_rmse_m": 4.5942,
+        "xz_rmse_m": 4.6395,
+        "mean_footprint_iou": 0.1371,
+        "gt_deviation_rate_pct": 73.68,
+        "gt_deviated_count": 14,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-cef3631f675a",
+          "wall_time_s": 233.0,
+          "llm_turns": 12,
+          "tool_calls_total": 14,
+          "input_tokens_uncached": 81192,
+          "cache_read_tokens": 471790,
+          "output_tokens": 45957,
+          "uncached_plus_output": 127149,
+          "gross_total_tokens": 598939,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_b_sketch_png": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 4,
+        "checklist_total": 5,
+        "checklist_failed": [
+          "gameplay_sightlines_and_hud"
+        ],
+        "position_rmse_m": 0.3705,
+        "xz_rmse_m": 5.9645,
+        "mean_footprint_iou": 0.6752,
+        "gt_deviation_rate_pct": 89.47,
+        "gt_deviated_count": 17,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-3ebe6c75c7aa",
+          "wall_time_s": 228.0,
+          "llm_turns": 9,
+          "tool_calls_total": 13,
+          "input_tokens_uncached": 79320,
+          "cache_read_tokens": 351478,
+          "output_tokens": 49749,
+          "uncached_plus_output": 129069,
+          "gross_total_tokens": 480547,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_c_primitives": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-4a7f46c1b235",
+          "wall_time_s": 183.0,
+          "llm_turns": 15,
+          "tool_calls_total": 21,
+          "input_tokens_uncached": 93308,
+          "cache_read_tokens": 764050,
+          "output_tokens": 30504,
+          "uncached_plus_output": 123812,
+          "gross_total_tokens": 887862,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_d_engine_sync": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 19,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_mutated_count": 0,
+        "transcript": {
+          "subagent_id": "session-06e137483a01",
+          "wall_time_s": 230.0,
+          "llm_turns": 10,
+          "tool_calls_total": 14,
+          "input_tokens_uncached": 93506,
+          "cache_read_tokens": 468244,
+          "output_tokens": 48800,
+          "uncached_plus_output": 142306,
+          "gross_total_tokens": 610550,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      }
+    },
+    "chinese_courtyard_flash_n1": {
+      "cond_a_text": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 4,
+        "checklist_total": 5,
+        "checklist_failed": [
+          "collision_navigation"
+        ],
+        "position_rmse_m": 0.6749,
+        "xz_rmse_m": 0.6599,
+        "mean_footprint_iou": 0.3376,
+        "gt_deviation_rate_pct": 100.0,
+        "gt_deviated_count": 18,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-beb3c068aead",
+          "wall_time_s": 232.0,
+          "llm_turns": 10,
+          "tool_calls_total": 14,
+          "input_tokens_uncached": 90408,
+          "cache_read_tokens": 429830,
+          "output_tokens": 45607,
+          "uncached_plus_output": 136015,
+          "gross_total_tokens": 565845,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_b_sketch_png": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 2.053,
+        "xz_rmse_m": 1.8853,
+        "mean_footprint_iou": 0.6379,
+        "gt_deviation_rate_pct": 100.0,
+        "gt_deviated_count": 18,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-dca241ed6359",
+          "wall_time_s": 348.0,
+          "llm_turns": 14,
+          "tool_calls_total": 18,
+          "input_tokens_uncached": 111060,
+          "cache_read_tokens": 854018,
+          "output_tokens": 75474,
+          "uncached_plus_output": 186534,
+          "gross_total_tokens": 1040552,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_c_primitives": {
+        "godot_errors": 0,
+        "godot_warnings": 0,
+        "errors_sample": [],
+        "checklist_passed": 5,
+        "checklist_total": 5,
+        "checklist_failed": [],
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 100.0,
+        "gt_deviated_count": 18,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": null,
+        "locked_mutated_count": null,
+        "transcript": {
+          "subagent_id": "session-6a89a4391b1b",
+          "wall_time_s": 287.0,
+          "llm_turns": 10,
+          "tool_calls_total": 12,
+          "input_tokens_uncached": 98707,
+          "cache_read_tokens": 427644,
+          "output_tokens": 64005,
+          "uncached_plus_output": 162712,
+          "gross_total_tokens": 590356,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      },
+      "cond_d_engine_sync": {
+        "godot_errors": 0,
+        "godot_warnings": 15,
+        "errors_sample": [],
+        "checklist_passed": 4,
+        "checklist_total": 5,
+        "checklist_failed": [
+          "collision_navigation"
+        ],
+        "position_rmse_m": 0.0,
+        "xz_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "gt_deviation_rate_pct": 0.0,
+        "gt_deviated_count": 0,
+        "gt_total_count": 18,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_mutated_count": 0,
+        "transcript": {
+          "subagent_id": "session-3bcb92c92adf",
+          "wall_time_s": 258.0,
+          "llm_turns": 11,
+          "tool_calls_total": 13,
+          "input_tokens_uncached": 98088,
+          "cache_read_tokens": 526001,
+          "output_tokens": 51340,
+          "uncached_plus_output": 149428,
+          "gross_total_tokens": 675429,
+          "blind_audit_clean": true,
+          "violations": []
+        }
+      }
+    }
+  }
+}

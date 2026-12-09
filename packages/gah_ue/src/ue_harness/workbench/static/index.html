@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="obsidian" data-fx="ultra" data-backend="sim">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <title>UE5 Agent Harness 桌面 AI 工作台</title>
+  <link rel="icon" type="image/png" href="/static/workbench_icon.png" id="app-favicon" />
+  <link rel="stylesheet" href="/static/app.css" />
+  <script src="/static/fx.js" defer></script>
+  <script src="/static/app.js" defer></script>
+  <script src="/static/studio.js" defer></script>
+</head>
+<body>
+  <!-- 多层纯离线动态视觉氛围层（零外链、GPU 合成、支持降级与省电档） -->
+  <div class="ambient-stage" aria-hidden="true">
+    <div class="ambient-aurora">
+      <span class="aurora-orb orb-1"></span>
+      <span class="aurora-orb orb-2"></span>
+      <span class="aurora-orb orb-3"></span>
+    </div>
+    <canvas id="ambient-canvas" class="ambient-canvas"></canvas>
+    <div class="ambient-vignette"></div>
+    <div id="noise-overlay" class="noise-overlay"></div>
+    <div class="scanline-overlay"></div>
+  </div>
+
+  <!-- 悬浮 SVG 图表交互提示框 -->
+  <div id="chart-tooltip" class="chart-tooltip hidden" role="tooltip"></div>
+
+  <div class="app-root">
+    <!-- 顶部精密遥测状态栏 -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-emblem-wrap" title="UE5 Agent Harness · 五层确定性安全护栏核心">
+          <span class="brand-emblem-ring" aria-hidden="true"></span>
+          <img class="brand-logo-img" src="/static/workbench_icon.png" alt="" aria-hidden="true" width="32" height="32" />
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1 class="brand-title">UE5 Agent Harness 桌面 AI 工作台</h1>
+            <span class="studio-tag">PRO</span>
+          </div>
+          <span class="version-pill" id="workbench-version-pill">v0.4 · UE 5.8.4 · 127.0.0.1</span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <!-- 后端模式切换（带平滑滑动胶囊指示器） -->
+        <div class="segmented-control has-slider" id="backend-switch" role="group" aria-label="引擎后端模式">
+          <span class="seg-slider" aria-hidden="true"></span>
+          <button id="btn-backend-sim" type="button" class="seg-btn active" data-mode="sim">
+            <span class="seg-dot sim"></span>
+            <span>Sim 仿真</span>
+          </button>
+          <button id="btn-backend-live" type="button" class="seg-btn" data-mode="ue5_live">
+            <span class="seg-dot live"></span>
+            <span>UE 5.8.4 实机</span>
+          </button>
+        </div>
+
+        <!-- 4 盏实时本地端口健康灯 -->
+        <div class="port-health-bar" id="port-health-bar" aria-label="本地端口健康状态">
+          <span class="port-chip" id="port-8765" title="正在探测 127.0.0.1:8765 系统通道...">
+            <span class="port-dot pending"></span>
+            <span class="port-label">8765 系统通道</span>
+          </span>
+          <span class="port-chip" id="port-8766" title="127.0.0.1:8766 工作台 HTTP 与 Streamable MCP 网关">
+            <span class="port-dot online"></span>
+            <span class="port-label">8766 MCP网关</span>
+          </span>
+          <span class="port-chip" id="port-30010" title="正在探测 127.0.0.1:30010 UE Remote Control...">
+            <span class="port-dot pending"></span>
+            <span class="port-label">30010 UE Remote</span>
+          </span>
+          <span class="port-chip" id="port-8000" title="正在探测 127.0.0.1:8000 UE MCP...">
+            <span class="port-dot pending"></span>
+            <span class="port-label">8000 UE MCP</span>
+          </span>
+        </div>
+
+        <!-- 预算步数与 Token 节省徽标 -->
+        <div class="topbar-badges">
+          <span class="metric-pill" id="badge-budget" title="Layer 2B 运行步数与熔断器状态">步数 0/50</span>
+          <span class="metric-pill accent" id="badge-token-savings" title="4 元工具渐进式发现相对 50 扁平工具的 Schema Token 节省率">Token 节省 91.9%</span>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="btn-open-palette" type="button" class="btn btn-cmd btn-sm" title="打开全局命令面板 (Ctrl+K)">
+            <svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+              <path d="M10.5 10.5 L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <span class="kbd-cap">Ctrl K</span>
+          </button>
+
+          <div class="appearance-wrap">
+            <button id="btn-appearance-menu" type="button" class="btn btn-ghost btn-sm" aria-haspopup="true" aria-expanded="false" title="主题配色、动效档位与合成音效">
+              <svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 2a6 6 0 1 0 5.1 9.1c.4-.6-.1-1.4-.8-1.4h-1.2a1.6 1.6 0 0 1-1.6-1.6c0-.4.2-.9.5-1.2a1.7 1.7 0 0 0-.3-2.6A5.9 5.9 0 0 0 8 2z" fill="none" stroke="currentColor" stroke-width="1.4" />
+                <circle cx="5.6" cy="7.2" r="0.9" fill="currentColor" />
+                <circle cx="7.9" cy="5.2" r="0.9" fill="currentColor" />
+                <circle cx="5.7" cy="10.4" r="0.9" fill="currentColor" />
+              </svg>
+              <span>视效</span>
+            </button>
+
+            <div id="appearance-popover" class="appearance-popover hidden" role="dialog" aria-label="视觉主题与动效设置">
+              <div class="pop-section">
+                <div class="pop-title">工作室主题配色</div>
+                <div class="theme-grid">
+                  <button type="button" class="theme-card active" data-set-theme="obsidian">
+                    <span class="theme-swatch sw-obsidian"></span>
+                    <span class="theme-name">极曜黑曜</span>
+                  </button>
+                  <button type="button" class="theme-card" data-set-theme="unreal-gold">
+                    <span class="theme-swatch sw-gold"></span>
+                    <span class="theme-name">虚幻钛金</span>
+                  </button>
+                  <button type="button" class="theme-card" data-set-theme="cyber-violet">
+                    <span class="theme-swatch sw-violet"></span>
+                    <span class="theme-name">量子星云</span>
+                  </button>
+                  <button type="button" class="theme-card" data-set-theme="arctic-slate">
+                    <span class="theme-swatch sw-arctic"></span>
+                    <span class="theme-name">极昼霜白</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="pop-section">
+                <div class="pop-title">GPU 动效档位</div>
+                <div class="fx-tier-row">
+                  <button type="button" class="fx-chip active" data-set-fx="ultra">极致炫彩</button>
+                  <button type="button" class="fx-chip" data-set-fx="balanced">沉浸微动</button>
+                  <button type="button" class="fx-chip" data-set-fx="minimal">极简省电</button>
+                </div>
+              </div>
+
+              <div class="pop-section pop-row">
+                <div>
+                  <div class="pop-title">微交互合成音效</div>
+                  <div class="pop-sub">离线 Web Audio 琉璃触感</div>
+                </div>
+                <label class="toggle-switch">
+                  <input id="toggle-ui-sound" type="checkbox" />
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-open-settings" type="button" class="btn btn-secondary btn-sm">模型设置</button>
+          <button id="btn-refresh-state" type="button" class="btn btn-ghost btn-sm" title="刷新端口与运行时状态">
+            <svg class="btn-icon refresh-svg" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7M13.5 2.5v2.8h-2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>刷新状态</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 全局悬浮玻璃态非阻塞提示条 -->
+    <div id="global-toast" class="global-toast hidden" role="status" aria-live="polite">
+      <span class="toast-indicator" aria-hidden="true"></span>
+      <span id="global-toast-text"></span>
+      <button id="btn-close-toast" type="button" class="toast-close" aria-label="关闭提示">×</button>
+      <span id="toast-progress" class="toast-progress" aria-hidden="true"></span>
+    </div>
+
+    <!-- 主工作区：左侧边栏 + 右侧视图 -->
+    <div class="workspace-shell">
+      <aside class="sidebar">
+        <div class="sidebar-top">
+          <div class="sidebar-section-label">工作台视图</div>
+          <nav class="sidebar-nav" id="sidebar-nav" aria-label="工作台视图导航">
+            <span class="nav-active-rail" id="nav-active-rail" aria-hidden="true"></span>
+            <button id="tab-chat" type="button" class="nav-tab active" data-view="chat">
+              <span class="nav-icon-box">
+                <svg class="nav-icon" viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M3 4.5C3 3.67 3.67 3 4.5 3h11c.83 0 1.5.67 1.5 1.5v8c0 .83-.67 1.5-1.5 1.5H7.8L4 17v-3h-.5A1.5 1.5 0 0 1 2 12.5v-8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span class="nav-label">AI 对话工作台</span>
+              <span class="nav-kbd">1</span>
+              <span id="nav-approval-badge" class="badge-danger hidden" title="待人工审批请求数">0</span>
+            </button>
+
+            <button id="tab-tools" type="button" class="nav-tab" data-view="tools">
+              <span class="nav-icon-box">
+                <svg class="nav-icon" viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M12.5 3.5a4 4 0 0 0-4.9 5.5L3.3 13.3a1.4 1.4 0 0 0 2 2l4.3-4.3a4 4 0 0 0 5.5-4.9l-2.1 2.1-2-2 1.5-2.7z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span class="nav-label">工具演练台</span>
+              <span class="nav-kbd">2</span>
+            </button>
+
+            <button id="tab-monitor" type="button" class="nav-tab" data-view="monitor">
+              <span class="nav-icon-box">
+                <svg class="nav-icon" viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M2.5 10h3l2-5 3.5 10 2.5-6 1.5 1h2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span class="nav-label">agy &amp; 日志监控</span>
+              <span class="nav-kbd">3</span>
+            </button>
+
+            <button id="tab-ablation" type="button" class="nav-tab" data-view="ablation">
+              <span class="nav-icon-box">
+                <svg class="nav-icon" viewBox="0 0 20 20" aria-hidden="true">
+                  <rect x="3" y="10" width="3" height="6.5" rx="0.8" fill="currentColor" opacity="0.65" />
+                  <rect x="8.5" y="6.5" width="3" height="10" rx="0.8" fill="currentColor" opacity="0.85" />
+                  <rect x="14" y="3.5" width="3" height="13" rx="0.8" fill="currentColor" />
+                </svg>
+              </span>
+              <span class="nav-label">消融与论文</span>
+              <span class="nav-kbd">4</span>
+            </button>
+
+            <button id="tab-studio" type="button" class="nav-tab" data-view="studio">
+              <span class="nav-icon-box">
+                <svg class="nav-icon" viewBox="0 0 20 20" aria-hidden="true">
+                  <rect x="3" y="3" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.4" />
+                  <path d="M3 8h14M8 3v14" fill="none" stroke="currentColor" stroke-width="1.15" opacity="0.55" />
+                  <path d="M11 14.2l4.1-4.1 1.3 1.3-4.1 4.1-1.6.35z" fill="currentColor" />
+                </svg>
+              </span>
+              <span class="nav-label">创作工坊</span>
+              <span class="nav-kbd">5</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- 常驻全息光导五层护栏流水线卡片 -->
+        <section id="guardrail-pipeline-card" class="guardrail-card spotlight-surface" aria-label="实时五层护栏流水线">
+          <div class="guardrail-header">
+            <div class="guardrail-title-wrap">
+              <span class="live-pulse-dot" id="guardrail-live-dot" aria-hidden="true"></span>
+              <h2 class="guardrail-title">实时五层护栏流水线</h2>
+            </div>
+            <span id="guardrail-source-badge" class="source-pill">待命</span>
+          </div>
+
+          <div class="guardrail-tool-row">
+            <div id="guardrail-last-tool" class="guardrail-last-tool">等待最近一次工具调用...</div>
+          </div>
+
+          <!-- 实时遥测波形示波器 -->
+          <div class="sparkline-shell" title="实时护栏执行与心跳脉冲波形">
+            <canvas id="telemetry-sparkline" class="telemetry-sparkline" width="246" height="32" aria-hidden="true"></canvas>
+            <span class="sparkline-label">TELEMETRY · LIVE</span>
+          </div>
+
+          <div class="pipeline-conduit-wrap">
+            <div class="conduit-track" aria-hidden="true">
+              <div id="conduit-beam" class="conduit-beam"></div>
+            </div>
+            <ol class="guardrail-steps">
+              <li id="layer-card-L1" class="layer-step idle">
+                <span class="layer-node-dot" aria-hidden="true"></span>
+                <div class="layer-body">
+                  <div class="layer-row">
+                    <span class="layer-name">L1 Schema 校验</span>
+                    <span id="layer-status-L1" class="layer-state">IDLE</span>
+                  </div>
+                  <div id="layer-detail-L1" class="layer-detail">参数信封、坐标系与禁用 API 拦截</div>
+                </div>
+              </li>
+              <li id="layer-card-L2A" class="layer-step idle">
+                <span class="layer-node-dot" aria-hidden="true"></span>
+                <div class="layer-body">
+                  <div class="layer-row">
+                    <span class="layer-name">L2A RiskGate 风险</span>
+                    <span id="layer-status-L2A" class="layer-state">IDLE</span>
+                  </div>
+                  <div id="layer-detail-L2A" class="layer-detail">READ / WRITE / ASK 门禁与 PIE 禁存盘</div>
+                </div>
+              </li>
+              <li id="layer-card-L2B" class="layer-step idle">
+                <span class="layer-node-dot" aria-hidden="true"></span>
+                <div class="layer-body">
+                  <div class="layer-row">
+                    <span class="layer-name">L2B Budget 预算</span>
+                    <span id="layer-status-L2B" class="layer-state">IDLE</span>
+                  </div>
+                  <div id="layer-detail-L2B" class="layer-detail">步数 / Token / 费用上限与连续失败熔断</div>
+                </div>
+              </li>
+              <li id="layer-card-L3" class="layer-step idle">
+                <span class="layer-node-dot" aria-hidden="true"></span>
+                <div class="layer-body">
+                  <div class="layer-row">
+                    <span class="layer-name">L3 Serial 串行</span>
+                    <span id="layer-status-L3" class="layer-state">IDLE</span>
+                  </div>
+                  <div id="layer-detail-L3" class="layer-detail">Game Thread FIFO 串行锁与批处理建议</div>
+                </div>
+              </li>
+              <li id="layer-card-L4" class="layer-step idle">
+                <span class="layer-node-dot" aria-hidden="true"></span>
+                <div class="layer-body">
+                  <div class="layer-row">
+                    <span class="layer-name">L4 Tx + 回读Diff</span>
+                    <span id="layer-status-L4" class="layer-state">IDLE</span>
+                  </div>
+                  <div id="layer-detail-L4" class="layer-detail">事务写入、静默空操作检测与自动回滚</div>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <div class="sidebar-budget-bar">
+            <div class="budget-meta">
+              <span>步数预算水位</span>
+              <span id="sidebar-budget-text" class="mono-num">0 / 50 (0%)</span>
+            </div>
+            <div class="budget-track">
+              <div id="sidebar-budget-fill" class="budget-fill"></div>
+            </div>
+          </div>
+        </section>
+
+        <div class="sidebar-footer">
+          <span class="shield-pill">
+            <svg class="shield-svg" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 1.5 L13.5 3.6 V7.8 C13.5 11.2 11.2 13.8 8 14.8 C4.8 13.8 2.5 11.2 2.5 7.8 V3.6 Z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" />
+              <path d="M5.7 8.1 L7.3 9.7 L10.5 6.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>127.0.0.1 回环隔离</span>
+          </span>
+          <span class="fx-indicator-label" id="sidebar-fx-badge">FX · 极致</span>
+        </div>
+      </aside>
+
+      <main class="main-stage">
+        <!-- 视图 1：AI 对话工作台 -->
+        <section id="view-chat" class="view-pane active" aria-label="AI 对话工作台">
+          <div class="view-toolbar spotlight-surface">
+            <div class="toolbar-left">
+              <span id="chat-provider-badge" class="provider-badge">Mock 免 Key 演练 · mock-ue5-harness</span>
+              <span id="chat-token-summary" class="muted-note">4 元工具 289 tokens vs 50 扁平工具 3,586 tokens (节省 91.9%)</span>
+            </div>
+            <div class="toolbar-right">
+              <button id="btn-chat-settings" type="button" class="btn btn-secondary btn-sm">模型设置</button>
+              <button id="btn-chat-clear" type="button" class="btn btn-ghost btn-sm">清空会话</button>
+            </div>
+          </div>
+
+          <div class="quick-prompts" id="quick-prompts" aria-label="快捷演练指令">
+            <button type="button" class="prompt-pill tone-cyan" data-prompt="查询当前关卡与工具集">
+              <span class="pill-dot"></span>查询当前关卡与工具集
+            </button>
+            <button type="button" class="prompt-pill tone-emerald" data-prompt="沿 X 轴摆放 6 根 SM_Pillar 柱子">
+              <span class="pill-dot"></span>沿 X 轴摆放 6 根 SM_Pillar 柱子
+            </button>
+            <button type="button" class="prompt-pill tone-amber" data-prompt="删除 12 个旧资产（触发 ASK 审批）">
+              <span class="pill-dot"></span>删除 12 个旧资产（触发 ASK 审批）
+            </button>
+            <button type="button" class="prompt-pill tone-rose" data-prompt="演练 PIE 期间禁存盘拦截">
+              <span class="pill-dot"></span>演练 PIE 期间禁存盘拦截
+            </button>
+            <button type="button" class="prompt-pill tone-violet" data-prompt="演练静默写检测与回滚">
+              <span class="pill-dot"></span>演练静默写检测与回滚
+            </button>
+            <button type="button" class="prompt-pill tone-slate" data-prompt="撤销上一笔事务 (Undo)">
+              <span class="pill-dot"></span>撤销上一笔事务 (Undo)
+            </button>
+          </div>
+
+          <!-- 内联人工 ASK 审批卡片（旋转警示流光边框） -->
+          <div id="chat-approval-card" class="approval-card conic-hazard hidden" role="region" aria-label="待人工审批高危操作">
+            <div class="approval-card-header">
+              <div class="approval-title-wrap">
+                <span class="risk-tag">ASK 高危拦截 · DESTRUCTIVE_APPROVAL_REQUIRED</span>
+                <strong id="approval-tool-name" class="approval-tool-title">delete_assets</strong>
+                <span id="approval-id-badge" class="mono-badge">apr-...</span>
+              </div>
+              <span id="approval-meta-badge" class="muted-note">来源: workbench_chat</span>
+            </div>
+            <p id="approval-reason" class="approval-reason">该操作涉及高危资产变更或批量删除，已被 Layer 2A RiskGate 挂起，等待人工确认。</p>
+            <div class="approval-details">
+              <div class="approval-paths-wrap">
+                <div class="sub-label">影响路径 / 目标对象：</div>
+                <ul id="approval-paths-list" class="approval-paths-list"></ul>
+              </div>
+              <div class="approval-args-wrap">
+                <div class="sub-label">完整参数快照（已脱敏）：</div>
+                <pre id="approval-args-preview" class="code-block compact"></pre>
+              </div>
+            </div>
+            <div class="approval-actions">
+              <button id="btn-approve-action" type="button" class="btn btn-danger-confirm">批准并继续</button>
+              <button id="btn-reject-action" type="button" class="btn btn-secondary">拒绝操作</button>
+            </div>
+          </div>
+
+          <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+
+          <!-- 工具链实时扫描等待条 -->
+          <div id="chat-thinking-bar" class="thinking-bar hidden" aria-live="polite">
+            <div class="thinking-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+            <span class="thinking-text">五层安全护栏正在串行校验并调度 Game Thread 工具链...</span>
+            <span id="chat-thinking-timer" class="thinking-timer">0.0s</span>
+          </div>
+
+          <form id="chat-composer" class="chat-composer conic-focus">
+            <div id="chat-attachment-strip" class="chat-attachment-strip hidden" aria-label="已挂载草图附件"></div>
+            <textarea
+              id="chat-input"
+              class="chat-input"
+              rows="2"
+              placeholder="输入自然语言 UE5 操作指令，按 Ctrl + K 呼出全局命令面板，或点击上方快捷演练胶囊（Ctrl + Enter 发送）..."
+            ></textarea>
+            <div class="composer-footer">
+              <div class="composer-meta">
+                <span class="composer-pulse" aria-hidden="true"></span>
+                <span id="chat-busy-hint" class="muted-note">Model proposes — Harness executes · 严格串行安全执行</span>
+              </div>
+              <div class="composer-actions">
+                <button id="btn-chat-open-studio" type="button" class="btn btn-secondary btn-sm" title="前往创作工坊绘制草图或生成白盒">创作工坊 / 画草图</button>
+                <span id="chat-char-count" class="char-counter">0 字符</span>
+                <button id="btn-chat-send" type="submit" class="btn btn-primary btn-glow">发送</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- 视图 2：工具演练台 -->
+        <section id="view-tools" class="view-pane" aria-label="工具演练台">
+          <div class="token-economy-banner spotlight-surface" id="tools-token-banner">
+            <div class="economy-ring-wrap" aria-hidden="true">
+              <svg class="economy-ring-svg" viewBox="0 0 56 56">
+                <defs>
+                  <linearGradient id="ecoRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#10b981" />
+                    <stop offset="100%" stop-color="#38bdf8" />
+                  </linearGradient>
+                </defs>
+                <circle class="ring-bg" cx="28" cy="28" r="22" />
+                <circle id="economy-ring-arc" class="ring-fg" cx="28" cy="28" r="22" stroke="url(#ecoRingGrad)" />
+              </svg>
+              <span id="economy-ring-text" class="ring-value">91.9%</span>
+            </div>
+            <div class="economy-body">
+              <div class="economy-metrics">
+                <div class="economy-title-group">
+                  <span class="economy-title">渐进式 Tool Search Token 经济性对比</span>
+                  <span class="mono-badge" id="tools-raw-bytes-pill">14,343 raw chars</span>
+                </div>
+                <span class="economy-numbers" id="tools-economy-numbers">
+                  平铺 50 工具：<strong>3,586 tokens</strong> vs Tool Search 4 元工具：<strong>289 tokens</strong>（节省 <strong>91.9%</strong>）
+                </span>
+              </div>
+              <div class="economy-bar-track" aria-hidden="true">
+                <div class="economy-bar-flat" title="平铺 50 工具: 3,586 tokens"></div>
+                <div class="economy-bar-meta" id="tools-economy-meta-bar" title="Tool Search 4 元工具: 289 tokens"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tools-split">
+            <div class="panel catalog-panel spotlight-surface">
+              <div class="panel-header">
+                <h2 class="panel-title">16 个语义工具集</h2>
+                <div class="catalog-head-right">
+                  <span id="catalog-count-label" class="muted-note">16 工具集 · 50 工具</span>
+                  <button id="btn-toggle-all-toolsets" type="button" class="btn btn-ghost btn-xs" title="展开或折叠全部工具集">全展开</button>
+                </div>
+              </div>
+              <div class="search-wrap">
+                <svg class="search-icon" viewBox="0 0 16 16" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M10.5 10.5 L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+                <input
+                  id="tool-search-input"
+                  type="search"
+                  class="text-input search-input-padded"
+                  placeholder="搜索英文名或中文（如 灯光 / 蓝图 / 柱子 / 审批）..."
+                  aria-label="搜索工具"
+                />
+              </div>
+              <div class="risk-filter-bar" id="catalog-risk-filters" role="group" aria-label="按风险级别筛选工具">
+                <button type="button" class="filter-chip active" data-risk-filter="all">全部</button>
+                <button type="button" class="filter-chip" data-risk-filter="read">只读</button>
+                <button type="button" class="filter-chip" data-risk-filter="write">事务写</button>
+                <button type="button" class="filter-chip" data-risk-filter="ask">高危审批</button>
+              </div>
+              <div id="toolset-list" class="toolset-list"></div>
+            </div>
+
+            <div class="panel runner-panel spotlight-surface">
+              <div class="panel-header">
+                <h2 class="panel-title">手动元工具演练与写后回读</h2>
+                <div class="runner-head-btns">
+                  <button id="btn-format-json" type="button" class="btn btn-ghost btn-sm">格式化 JSON</button>
+                  <button id="btn-fill-example" type="button" class="btn btn-secondary btn-sm">填入示例参数</button>
+                </div>
+              </div>
+
+              <div class="runner-form">
+                <div class="form-row-grid">
+                  <label class="field-group">
+                    <span class="field-label">元工具入口</span>
+                    <select id="manual-meta-tool" class="select-input">
+                      <option value="call_tool">call_tool（通过网关执行工具）</option>
+                      <option value="list_toolsets">list_toolsets（列出 16 工具集）</option>
+                      <option value="describe_toolsets">describe_toolsets（查看工具集摘要）</option>
+                      <option value="describe_tools">describe_tools（按需加载 Schema）</option>
+                    </select>
+                  </label>
+                  <label class="field-group">
+                    <span class="field-label">目标工具名</span>
+                    <input id="manual-tool-name" type="text" class="text-input" value="get_scene_info" />
+                  </label>
+                </div>
+
+                <div class="form-row-grid three-cols">
+                  <label class="field-group">
+                    <span class="field-label">工具集 (toolset)</span>
+                    <input id="manual-toolset" type="text" class="text-input" placeholder="自动或手动指定" />
+                  </label>
+                  <label class="field-group">
+                    <span class="field-label">批次数 (batch_count)</span>
+                    <input id="manual-batch-count" type="number" min="1" step="1" class="text-input" value="1" />
+                  </label>
+                  <label class="field-group checkbox-group">
+                    <input id="manual-is-homogeneous" type="checkbox" />
+                    <span>同构批量 (is_homogeneous)</span>
+                  </label>
+                </div>
+
+                <div id="manual-schema-desc" class="schema-hint-box">
+                  从左侧选择任意工具，将自动填充目标工具名、中文 Schema 说明、护栏风险级别与示例 JSON 参数。
+                </div>
+
+                <label class="field-group">
+                  <span class="field-label">参数 JSON（arguments）</span>
+                  <textarea id="manual-args-json" class="code-textarea" rows="6">{}</textarea>
+                </label>
+
+                <div class="runner-actions">
+                  <button id="btn-manual-run" type="button" class="btn btn-primary btn-glow">一键执行</button>
+                  <button id="btn-copy-manual-result" type="button" class="btn btn-ghost btn-sm">复制响应 JSON</button>
+                </div>
+              </div>
+
+              <div id="manual-result-box" class="manual-result-box">
+                <div class="result-header">
+                  <span id="manual-result-status" class="status-pill neutral">等待执行</span>
+                  <div id="manual-result-layers" class="mini-layers"></div>
+                </div>
+                <div id="manual-diff-box" class="diff-box hidden"></div>
+                <div id="manual-approval-box" class="manual-approval-box hidden">
+                  <span id="manual-approval-text">触发高危审批拦截，可直接放行重放：</span>
+                  <div class="manual-approval-btns">
+                    <button id="btn-manual-approve" type="button" class="btn btn-danger-confirm btn-sm">批准并继续</button>
+                    <button id="btn-manual-reject" type="button" class="btn btn-secondary btn-sm">拒绝操作</button>
+                  </div>
+                </div>
+                <pre id="manual-result-json" class="code-block">点击「一键执行」后将展示五层护栏结果、写后回读 diff 与高亮 JSON 响应。</pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 视图 3：agy & 日志监控 -->
+        <section id="view-monitor" class="view-pane" aria-label="agy 与日志监控">
+          <!-- 实时遥测指挥条 -->
+          <div class="monitor-kpi-strip">
+            <div class="kpi-tile spotlight-surface">
+              <span class="kpi-label">统一审计事件</span>
+              <strong class="kpi-value" id="mon-kpi-total">0</strong>
+              <span class="kpi-sub">内存环形缓冲 · 最高 300 条</span>
+            </div>
+            <div class="kpi-tile spotlight-surface tone-violet">
+              <span class="kpi-label">agy 外部 MCP</span>
+              <strong class="kpi-value" id="mon-kpi-external">0</strong>
+              <span class="kpi-sub">Streamable HTTP / Stdio</span>
+            </div>
+            <div class="kpi-tile spotlight-surface tone-emerald">
+              <span class="kpi-label">放行 / 拦截</span>
+              <strong class="kpi-value" id="mon-kpi-ratio">0 / 0</strong>
+              <span class="kpi-sub">五层护栏实时判决统计</span>
+            </div>
+            <div class="kpi-tile kpi-osc-tile spotlight-surface">
+              <div class="osc-head">
+                <span class="kpi-label">实时链路脉搏示波器</span>
+                <span class="osc-badge">60 FPS</span>
+              </div>
+              <canvas id="monitor-oscilloscope" class="monitor-oscilloscope" width="380" height="44" aria-hidden="true"></canvas>
+            </div>
+          </div>
+
+          <div class="panel mcp-connect-panel spotlight-surface" id="mcp-connect-panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">外部 Agent 一键接入（agy / Claude Code / Cursor）</h2>
+                <span class="muted-note">所有外部 MCP 调用均实时受五层护栏与 127.0.0.1 隔离通道保护</span>
+              </div>
+              <div class="mcp-controls">
+                <select id="mcp-client-select" class="select-input compact" aria-label="客户端配置模板">
+                  <option value="agy">agy 客户端</option>
+                  <option value="claude_code">Claude Code</option>
+                  <option value="cursor">Cursor</option>
+                </select>
+                <div class="segmented-control compact has-slider" id="mcp-tab-switch" role="group" aria-label="MCP 接入方式">
+                  <span class="seg-slider" aria-hidden="true"></span>
+                  <button id="tab-mcp-http" type="button" class="seg-btn active" data-mcp-tab="http">Streamable HTTP MCP (127.0.0.1:8766/mcp)</button>
+                  <button id="tab-mcp-stdio" type="button" class="seg-btn" data-mcp-tab="stdio">Stdio 桥接 (mcp_stdio_bridge.py)</button>
+                </div>
+                <button id="btn-copy-mcp-config" type="button" class="btn btn-primary btn-sm btn-glow">一键复制 JSON 配置</button>
+              </div>
+            </div>
+            <div id="mcp-copy-feedback" class="muted-note copy-feedback"></div>
+            <pre id="mcp-snippet-preview" class="code-block compact"></pre>
+          </div>
+
+          <div class="monitor-split">
+            <div class="panel audit-panel spotlight-surface" id="audit-stream-panel">
+              <div class="panel-header">
+                <h2 class="panel-title">实时统一审计流</h2>
+                <div class="audit-controls">
+                  <select id="event-source-filter" class="select-input compact" aria-label="按事件来源筛选">
+                    <option value="all">全部来源</option>
+                    <option value="external_mcp">external_mcp (agy)</option>
+                    <option value="workbench_chat">workbench_chat</option>
+                    <option value="workbench_manual">workbench_manual</option>
+                    <option value="workbench_studio">workbench_studio (创作工坊)</option>
+                    <option value="system">system</option>
+                  </select>
+                  <button id="btn-toggle-poll" type="button" class="btn btn-ghost btn-sm poll-active">轮询中 (2s)</button>
+                  <button id="btn-refresh-events" type="button" class="btn btn-secondary btn-sm">立即刷新</button>
+                </div>
+              </div>
+              <div id="audit-events-list" class="audit-events-list"></div>
+            </div>
+
+            <div class="panel system-tools-panel terminal-panel spotlight-surface" id="system-tools-panel">
+              <div class="panel-header">
+                <div class="terminal-title-wrap">
+                  <span class="term-dots" aria-hidden="true">
+                    <i class="td-r"></i><i class="td-y"></i><i class="td-g"></i>
+                  </span>
+                  <h2 class="panel-title">8765 隐藏系统通道与日志环</h2>
+                </div>
+                <button id="btn-refresh-system-logs" type="button" class="btn btn-secondary btn-sm">刷新日志</button>
+              </div>
+              <div id="system-health-summary" class="system-health-summary">正在查询 127.0.0.1:8765 状态与共享租约...</div>
+              <pre id="system-logs-tail" class="code-block log-tail terminal-log"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 视图 4：消融与论文仪表盘 -->
+        <section id="view-ablation" class="view-pane" aria-label="消融与论文仪表盘">
+          <div class="view-toolbar spotlight-surface">
+            <div class="toolbar-left">
+              <h2 class="panel-title">18 项黄金任务消融实验与论文一致性校验</h2>
+              <span id="ablation-status-pill" class="metric-pill">基线数据加载中...</span>
+            </div>
+            <div class="toolbar-right">
+              <button id="btn-run-ablation" type="button" class="btn btn-primary btn-sm btn-glow">重新复现消融 (--seed 42)</button>
+              <button id="btn-run-self-check" type="button" class="btn btn-secondary btn-sm">运行论文与 AAIF 规范自检</button>
+            </div>
+          </div>
+
+          <!-- 论文级 4 卡核心 KPI 英雄行 -->
+          <div class="ablation-kpi-grid">
+            <div class="kpi-tile tilt-card spotlight-surface tone-emerald">
+              <span class="kpi-label">完整护栏任务通过率</span>
+              <strong class="kpi-value" id="abl-kpi-success">100.0%</strong>
+              <span class="kpi-delta positive">▲ +83.3 pp vs 无保护基线</span>
+            </div>
+            <div class="kpi-tile tilt-card spotlight-surface tone-cyan">
+              <span class="kpi-label">Schema Token 压缩率</span>
+              <strong class="kpi-value" id="abl-kpi-savings">91.9%</strong>
+              <span class="kpi-delta accent">3,586 → 289 tokens (4 元工具)</span>
+            </div>
+            <div class="kpi-tile tilt-card spotlight-surface tone-violet">
+              <span class="kpi-label">静默故障捕获 &amp; 回滚</span>
+              <strong class="kpi-value" id="abl-kpi-catch">100.0%</strong>
+              <span class="kpi-delta positive">Write → Read-Back → Diff</span>
+            </div>
+            <div class="kpi-tile tilt-card spotlight-surface tone-amber">
+              <span class="kpi-label">确定性逐字节复现</span>
+              <strong class="kpi-value" id="abl-kpi-seed">SEED 42</strong>
+              <span class="kpi-delta" id="abl-kpi-hash-hint">SHA-256 锁定基线</span>
+            </div>
+          </div>
+
+          <!-- 纯原生内联 SVG 高级发光图表（含五维雷达图） -->
+          <div id="ablation-charts" class="charts-grid charts-grid-3">
+            <div class="panel chart-card spotlight-surface">
+              <div class="chart-head">
+                <div class="chart-title">18 项黄金任务成功率对比</div>
+                <span class="mono-badge pass-chip">+83.3% ↑</span>
+              </div>
+              <svg id="chart-success-rate" class="ablation-svg" viewBox="0 0 560 250" role="img" aria-label="18 项黄金任务成功率对比柱状图"></svg>
+            </div>
+            <div class="panel chart-card spotlight-surface">
+              <div class="chart-head">
+                <div class="chart-title">Schema 输入 Token 压缩对比</div>
+                <span class="mono-badge cyan-chip">-91.9% ↓</span>
+              </div>
+              <svg id="chart-schema-tokens" class="ablation-svg" viewBox="0 0 560 250" role="img" aria-label="Schema 输入 Token 压缩对比柱状图"></svg>
+            </div>
+            <div class="panel chart-card spotlight-surface">
+              <div class="chart-head">
+                <div class="chart-title">五维安全护栏能力雷达图</div>
+                <span class="mono-badge violet-chip">5 Axes</span>
+              </div>
+              <svg id="chart-capability-radar" class="ablation-svg" viewBox="0 0 360 250" role="img" aria-label="三组消融配置五维能力雷达图"></svg>
+            </div>
+          </div>
+
+          <!-- 核心指标表 -->
+          <div class="panel table-panel spotlight-surface">
+            <div class="panel-header">
+              <h3 class="panel-title">三组消融配置核心指标汇总</h3>
+              <span id="ablation-baseline-sha" class="muted-note mono-num"></span>
+            </div>
+            <div class="table-scroll">
+              <table id="ablation-table" class="metrics-table">
+                <thead>
+                  <tr>
+                    <th>实验配置模式</th>
+                    <th>暴露工具数</th>
+                    <th>任务通过率</th>
+                    <th>静默故障捕获</th>
+                    <th>护栏拦截准确</th>
+                    <th>回滚完整性</th>
+                    <th>并发保护</th>
+                    <th>Schema Tokens</th>
+                    <th>总 Tokens</th>
+                  </tr>
+                </thead>
+                <tbody id="ablation-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="ablation-reports-grid" class="reports-grid">
+            <div class="panel report-card spotlight-surface">
+              <h3 class="panel-title">可复现消融隔离校验 (--seed 42)</h3>
+              <div id="ablation-run-report" class="report-body muted-note">点击「重新复现消融 (--seed 42)」可在临时隔离目录执行全量 18 任务评估并与仓内基线比对 SHA-256。</div>
+            </div>
+            <div class="panel report-card spotlight-surface">
+              <h3 class="panel-title">论文一致性 &amp; AAIF 规范自检报告</h3>
+              <div id="self-check-report" class="report-body muted-note">点击「运行论文与 AAIF 规范自检」可一键核验 check-paper 与 skill_validator 全量规则。</div>
+            </div>
+          </div>
+
+          <div id="live-benchmark-panel" class="panel table-panel live-bench-panel spotlight-surface">
+            <div class="panel-header live-bench-head">
+              <div class="live-bench-title-group">
+                <h3 class="panel-title">UE 5.8 端到端实机评测基准（10 项任务 · 独立于锁定论文基线）</h3>
+                <span id="live-benchmark-badge" class="metric-pill">尚未加载报告</span>
+              </div>
+              <div class="toolbar-right">
+                <button id="btn-run-live-bench-sim" type="button" class="btn btn-secondary btn-xs">Sim 离线 10 题自检</button>
+                <button id="btn-run-live-bench-ue" type="button" class="btn btn-primary btn-xs btn-glow">运行 UE 5.8 实机 10 题基准</button>
+              </div>
+            </div>
+            <div id="live-benchmark-body" class="report-body muted-note">覆盖探活快照 (LT-01)、三层复式+楼梯+开洞 (LT-02)、单层三重标签隔离 (LT-03)、L1/L2A 安全门禁 (LT-04)、4 套零插件深度配方 (LT-05)、视口截图亮度回读 (LT-06)、GeometryScript 布尔建模与旋转开洞楼板 (LT-07)、360° 环拍 GIF / 四视图巡检 (LT-08)、布尔门窗墙+弧形挤压墙+语义着色 (LT-09) 及 UE5 双向同步与 Diff 合并闭环 (LT-10)，绝不保存 .umap。</div>
+          </div>
+        </section>
+
+        <!-- 视图 5：创作工坊（Prompt & Sketch Studio） -->
+        <section id="view-studio" class="view-pane" aria-label="创作工坊">
+          <div class="studio-topbar view-toolbar spotlight-surface">
+            <div class="studio-top-group">
+              <label class="studio-top-field">
+                <span class="studio-top-label">配方</span>
+                <select id="studio-recipe-select" class="select-input compact" aria-label="选择创作配方"></select>
+              </label>
+
+              <div class="studio-preset-wrap">
+                <label class="studio-top-field">
+                  <span class="studio-top-label">预设</span>
+                  <select id="studio-preset-select" class="select-input compact" aria-label="选择已保存预设"></select>
+                </label>
+                <button id="btn-studio-preset-save" type="button" class="btn btn-secondary btn-xs">保存</button>
+                <button id="btn-studio-preset-save-as" type="button" class="btn btn-ghost btn-xs">另存为</button>
+                <button id="btn-studio-preset-delete" type="button" class="btn btn-ghost btn-xs">删除</button>
+              </div>
+            </div>
+
+            <div class="studio-top-group">
+              <div class="segmented-control compact has-slider" id="studio-mode-switch" role="group" aria-label="画板视角模式">
+                <span class="seg-slider" aria-hidden="true"></span>
+                <button id="btn-studio-mode-xy" type="button" class="seg-btn active" data-studio-mode="topdown_xy">俯视 XY · 关卡白盒</button>
+                <button id="btn-studio-mode-xz" type="button" class="seg-btn" data-studio-mode="elevation_xz">立面 XZ · 自由造型</button>
+                <button id="btn-studio-mode-3d" type="button" class="seg-btn" data-studio-mode="preview_3d">3D 实时预览</button>
+              </div>
+
+              <div class="studio-sync-top-wrap" role="group" aria-label="UE5 双向同步控件">
+                <button id="btn-studio-sync-ue" type="button" class="btn btn-secondary btn-xs" title="从 UE 5.8 实机或 Sim 场景实时回读 Actor 并对比画板 Diff">从 UE 同步</button>
+                <label class="studio-floor-check" title="勾选后额外导入场景中无 UEH_Studio 标签的外部手动 Actor（自动过滤系统灯光与天空）">
+                  <input id="studio-sync-untagged-toggle" type="checkbox" />
+                  <span>含外部</span>
+                </label>
+              </div>
+
+              <label class="studio-top-field">
+                <span class="studio-top-label">示例</span>
+                <select id="studio-sample-select" class="select-input compact" aria-label="载入示例草图"></select>
+              </label>
+            </div>
+          </div>
+
+          <div id="studio-preset-inline-form" class="studio-inline-bar hidden" role="region" aria-label="预设名称输入或删除确认"></div>
+
+          <div class="studio-grid">
+            <!-- 左栏：意图、稳定积木与配方滑块 -->
+            <div class="panel studio-col-left spotlight-surface">
+              <div class="studio-section-head">
+                <h2 class="panel-title">创作意图与稳定积木</h2>
+                <div class="studio-head-actions">
+                  <button id="btn-studio-block-add" type="button" class="btn btn-secondary btn-xs">+ 新建块</button>
+                  <button id="btn-studio-block-reset" type="button" class="btn btn-ghost btn-xs">重置默认</button>
+                </div>
+              </div>
+
+              <textarea
+                id="studio-intent-input"
+                class="text-input studio-intent-input"
+                rows="2"
+                placeholder="一句话描述本轮创作目标（如：生成带门洞与霓虹顶棚的战术靶场）..."
+                aria-label="一句话创作意图"
+              ></textarea>
+
+              <div id="studio-block-add-form" class="studio-inline-card hidden" aria-label="新建自定义文本块"></div>
+              <div id="studio-block-reset-confirm" class="studio-inline-bar hidden" aria-label="确认重置内置文本块"></div>
+
+              <div id="studio-blocks-list" class="studio-blocks-list" aria-label="稳定提示词积木列表"></div>
+
+              <div class="studio-sliders-header">
+                <h3 class="studio-sub-title">配方参数调节</h3>
+                <span id="studio-recipe-hint" class="muted-note">实时联动编译</span>
+              </div>
+              <div id="studio-sliders-panel" class="studio-sliders-panel" aria-label="配方参数滑块面板"></div>
+            </div>
+
+            <!-- 中栏：双轨交互画板 Canvas -->
+            <div class="panel studio-col-center spotlight-surface">
+              <div id="studio-canvas-toolbar" class="studio-canvas-toolbar" role="toolbar" aria-label="画板绘图与编辑工具栏">
+                <div class="studio-tool-group" role="group" aria-label="结构白盒图元工具">
+                  <button type="button" class="studio-tool-btn active" data-studio-tool="select" title="选择与拖拽移动图元">选择</button>
+                  <button type="button" class="studio-tool-btn" data-studio-tool="wall" title="绘制墙体或立面斜撑">墙/梁</button>
+                  <button type="button" class="studio-tool-btn" data-studio-tool="door" title="放置门洞（自动对齐并切割邻近墙体，选中可切换矩形/圆拱）">门洞</button>
+                  <button type="button" class="studio-tool-btn window-tool" data-studio-tool="window" title="放置窗洞（自动对齐邻近墙体并支持窗台/窗楣或真布尔开窗）">窗洞</button>
+                  <button type="button" class="studio-tool-btn" data-studio-tool="pillar" title="放置圆柱或方柱">柱子</button>
+                  <button type="button" class="studio-tool-btn" data-studio-tool="cover" title="自由绘制掩体（手绘异形 / 拖拽矩形 / 折线点选，名字即语义标签给 AI 理解）">掩体</button>
+                  <button type="button" class="studio-tool-btn stair-tool" data-studio-tool="stair" title="放置可走楼梯（直跑/螺旋，选中可切换样式与级数）">楼梯</button>
+                  <button type="button" class="studio-tool-btn opening-tool" data-studio-tool="opening" title="放置楼板开洞（楼梯井/天井，自动断头台裁剪楼板并配护栏）">开洞</button>
+                  <button type="button" class="studio-tool-btn" data-studio-tool="light" title="放置点光源">灯光</button>
+                  <button type="button" class="studio-tool-btn" data-studio-tool="spawn" title="放置玩家出生点">出生</button>
+                  <button type="button" class="studio-tool-btn" data-studio-tool="target" title="放置靶标">靶标</button>
+                  <button type="button" class="studio-tool-btn custom-tool" data-studio-tool="custom" title="放置自定义语义元素（只需取名，AI 自动理解并可选生成占位块）">★ 自定义</button>
+                </div>
+
+                <div class="studio-tool-group" role="group" aria-label="自由造型与标注工具">
+                  <button type="button" class="studio-tool-btn" data-studio-tool="stroke" title="自由画笔描摹曲线与创意轮廓">画笔</button>
+                  <button type="button" class="studio-tool-btn" data-studio-tool="zone" title="拖拽矩形语义分区">分区</button>
+                  <button type="button" class="studio-tool-btn" data-studio-tool="label" title="点击添加文字标注">标注</button>
+                  <button type="button" class="studio-tool-btn danger" data-studio-tool="erase" title="橡皮：点击或扫过擦除元素">橡皮</button>
+                </div>
+
+                <div id="studio-stroke-options" class="studio-tool-group studio-stroke-options" aria-label="自由画笔角色与颜色">
+                  <select id="studio-stroke-role" class="select-input compact" aria-label="自由笔划角色">
+                    <option value="silhouette">轮廓 silhouette</option>
+                    <option value="terrain">地形 terrain</option>
+                    <option value="prop">道具 prop</option>
+                    <option value="path">路径 path</option>
+                    <option value="accent">点缀 accent</option>
+                  </select>
+                  <div class="studio-swatch-row" role="group" aria-label="画笔霓虹色板">
+                    <button type="button" class="studio-swatch active" data-stroke-color="#22d3ee" style="background:#22d3ee" title="霓虹青 #22d3ee" aria-label="霓虹青"></button>
+                    <button type="button" class="studio-swatch" data-stroke-color="#38bdf8" style="background:#38bdf8" title="虚幻蓝 #38bdf8" aria-label="虚幻蓝"></button>
+                    <button type="button" class="studio-swatch" data-stroke-color="#a855f7" style="background:#a855f7" title="星云紫 #a855f7" aria-label="星云紫"></button>
+                    <button type="button" class="studio-swatch" data-stroke-color="#f59e0b" style="background:#f59e0b" title="流金琥珀 #f59e0b" aria-label="流金琥珀"></button>
+                    <button type="button" class="studio-swatch" data-stroke-color="#10b981" style="background:#10b981" title="翡翠绿 #10b981" aria-label="翡翠绿"></button>
+                  </div>
+                  <input id="studio-stroke-label-input" type="text" maxlength="64" class="text-input studio-stroke-label-input" placeholder="画笔标签(如:弧棚/沙袋)" aria-label="画笔语义标签" />
+                  <input id="studio-stroke-height-input" type="number" min="10" max="2000" step="10" class="text-input studio-sel-num" placeholder="高cm" title="可选拉伸高度 (cm)" aria-label="画笔高度" />
+                </div>
+
+                <div class="studio-tool-group studio-canvas-ops" role="group" aria-label="网格吸附与画布历史">
+                  <label class="studio-snap-label" title="吸附到网格刻度">
+                    <input id="studio-snap-toggle" type="checkbox" checked />
+                    <span>吸附</span>
+                  </label>
+                  <select id="studio-grid-select" class="select-input compact" aria-label="网格粒度">
+                    <option value="50">50 cm</option>
+                    <option value="100" selected>100 cm</option>
+                    <option value="200">200 cm</option>
+                  </select>
+                  <button id="btn-studio-undo" type="button" class="btn btn-ghost btn-xs" title="撤销 (Ctrl+Z)">撤销</button>
+                  <button id="btn-studio-redo" type="button" class="btn btn-ghost btn-xs" title="重做 (Ctrl+Y)">重做</button>
+                  <button id="btn-studio-clear-strokes" type="button" class="btn btn-ghost btn-xs" title="仅清空自由笔划/分区/标注层">清自由层</button>
+                  <button id="btn-studio-clear-all" type="button" class="btn btn-ghost btn-xs" title="清空全部图元与自由层">清空画布</button>
+                  <button id="btn-studio-fit" type="button" class="btn btn-secondary btn-xs" title="视图居中适配">居中</button>
+                </div>
+              </div>
+
+              <div id="studio-floor-bar" class="studio-floor-bar" role="region" aria-label="多楼层建筑与层高管理">
+                <div class="studio-floor-tabs-wrap">
+                  <span class="studio-floor-badge-label">楼层</span>
+                  <div id="studio-floor-tabs" class="studio-floor-tabs" role="tablist" aria-label="切换编辑楼层"></div>
+                  <button id="btn-studio-floor-add" type="button" class="btn btn-secondary btn-xs" title="在顶层上方新增一层（最多 8 层）">+ 加层</button>
+                  <button id="btn-studio-floor-add-b" type="button" class="btn btn-ghost btn-xs" title="在底层下方新增地下室（负标高）">+ 地下</button>
+                  <button id="btn-studio-floor-del" type="button" class="btn btn-ghost btn-xs" title="删除当前楼层（至少保留 1 层）">- 删层</button>
+                </div>
+                <div class="studio-floor-controls">
+                  <label class="studio-floor-field" title="当前楼层净高 (cm)，新绘墙体与柱子自动匹配此高度">
+                    <span>层高</span>
+                    <input id="studio-floor-height" type="number" class="text-input studio-floor-num" min="10" max="5000" step="10" value="360" aria-label="当前楼层层高" />
+                    <span class="studio-floor-unit">cm</span>
+                  </label>
+                  <label class="studio-floor-field" title="当前楼层起始标高 UE_Z (cm)，地下室支持负值">
+                    <span>标高</span>
+                    <input id="studio-floor-elev" type="number" class="text-input studio-floor-num" min="-20000" max="20000" step="10" value="0" aria-label="当前楼层起始标高" />
+                    <span class="studio-floor-unit">cm</span>
+                  </label>
+                  <label class="studio-floor-check" title="开启后修改当前层高会自动顺延上方所有楼层的起始标高；关闭可做错层或夹层">
+                    <input id="studio-floor-autostack" type="checkbox" checked />
+                    <span>自动顺延</span>
+                  </label>
+                  <label class="studio-floor-check" title="直出 UE5 白盒时为当前楼层铺设 20 cm 厚楼板">
+                    <input id="studio-floor-slab" type="checkbox" checked />
+                    <span>楼板</span>
+                  </label>
+                  <label class="studio-floor-check" title="在俯视 XY 模式下淡显相邻下层结构虚影作为对齐参考（不可选中）">
+                    <input id="studio-onion-toggle" type="checkbox" checked />
+                    <span>洋葱皮透视</span>
+                  </label>
+                  <button id="btn-studio-copy-lower" type="button" class="btn btn-ghost btn-xs" title="将相邻下层的墙体与柱子复制到当前楼层，自动匹配当前层高">复制下层墙/柱</button>
+                </div>
+              </div>
+
+              <div id="studio-floor-confirm-bar" class="studio-inline-bar hidden" role="region" aria-label="删除楼层确认"></div>
+
+              <div id="studio-custom-bar" class="studio-custom-bar hidden" role="region" aria-label="自由造型绘制与语义标签条">
+                <span id="studio-custom-bar-badge" class="studio-custom-badge">★ 自由造型</span>
+                <div id="studio-shape-draw-mode" class="studio-shape-mode-group" role="group" aria-label="自由造型绘制方式">
+                  <button type="button" class="studio-shape-mode-btn active" data-shape-draw="freehand" title="按住手绘任意轮廓：靠近起点松手自动闭合为实心多边形，否则生成折线体块">手绘自由形</button>
+                  <button type="button" class="studio-shape-mode-btn" data-shape-draw="rect" title="按住拖拽框选任意长宽矩形（轻点放置默认尺寸）">拖拽矩形</button>
+                  <button type="button" class="studio-shape-mode-btn" data-shape-draw="poly_click" title="逐点单击画精确折线/多边形：点起点闭合，双击或 Enter 完成，Esc 取消">折线点选</button>
+                </div>
+                <input
+                  id="studio-custom-name-input"
+                  type="text"
+                  maxlength="64"
+                  class="text-input studio-custom-name-input"
+                  placeholder="语义标签（如：战术掩体、L形沙袋、吧台），自由绘制造型..."
+                  aria-label="语义标签名称"
+                />
+                <label class="studio-shape-dim-label" title="造型高度 (cm)">
+                  <span>高</span>
+                  <input id="studio-shape-height-input" type="number" min="10" max="2000" step="10" value="115" class="text-input studio-sel-num" aria-label="造型高度" />
+                </label>
+                <label class="studio-shape-dim-label" title="开放折线路径厚度 (cm)">
+                  <span>厚</span>
+                  <input id="studio-shape-thick-input" type="number" min="10" max="400" step="5" value="50" class="text-input studio-sel-num" aria-label="折线厚度" />
+                </label>
+                <input id="studio-custom-color-input" type="color" class="studio-custom-color" value="#10b981" title="语义标记颜色" aria-label="语义标记颜色" />
+                <div id="studio-custom-recent-chips" class="studio-custom-recent-chips" aria-label="常用语义标签快捷胶囊"></div>
+              </div>
+
+              <div id="studio-selection-bar" class="studio-selection-bar hidden" aria-label="当前选中图元属性"></div>
+
+              <div id="studio-sync-diff-panel" class="studio-sync-diff-panel hidden" role="region" aria-label="UE5 双向同步差异审查面板"></div>
+
+              <div class="studio-canvas-stage" id="studio-canvas-stage">
+                <canvas id="studio-canvas" class="studio-canvas" tabindex="0" aria-label="UE5 双轨交互画板"></canvas>
+                <div id="studio-3d-hud" class="studio-3d-hud hidden" role="toolbar" aria-label="离线 3D 预览控制栏">
+                  <span id="studio-3d-angle-badge" class="mono-num">3D 轨道 · 方位 38° · 俯仰 28°</span>
+                  <select id="studio-3d-floor-filter" class="select-input compact" aria-label="3D 预览楼层显示范围">
+                    <option value="all" selected>全部楼层</option>
+                    <option value="active">仅当前层</option>
+                    <option value="cutaway">切开上层透视</option>
+                  </select>
+                  <label class="studio-floor-check" title="在 3D 预览中启用按楼层与类型的低饱和度语义着色">
+                    <input id="studio-3d-semantic-toggle" type="checkbox" checked />
+                    <span>语义配色</span>
+                  </label>
+                  <button id="btn-studio-3d-reset" type="button" class="btn btn-ghost btn-xs" title="重置为标准 3/4 等轴视角">重置视角</button>
+                </div>
+                <div id="studio-inline-label-box" class="studio-inline-label-box hidden" role="dialog" aria-label="输入场景文字标注"></div>
+              </div>
+
+              <div class="studio-canvas-footer">
+                <span id="studio-cursor-coords" class="studio-cursor-coords mono-num">X: 0 cm · Y: 0 cm | 图元 0 · 笔划 0</span>
+                <div class="studio-png-actions">
+                  <button id="btn-studio-save-png" type="button" class="btn btn-secondary btn-xs">保存 PNG</button>
+                  <button id="btn-studio-copy-png-path" type="button" class="btn btn-ghost btn-xs">复制 PNG 路径</button>
+                  <button id="btn-studio-download-png" type="button" class="btn btn-ghost btn-xs">下载 PNG</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右栏：实时编译、遥测与双出口 -->
+            <div class="panel studio-col-right spotlight-surface">
+              <div class="studio-telemetry-row">
+                <span id="studio-token-badge" class="metric-pill">估算 0 tokens</span>
+                <span id="studio-actor-badge" class="metric-pill accent">预计 0 Actors</span>
+                <span id="studio-ast-badge" class="status-pill pass">AST PASS</span>
+              </div>
+
+              <div class="studio-preview-controls">
+                <div class="segmented-control compact has-slider" id="studio-preview-tabs" role="tablist" aria-label="编译结果预览页签">
+                  <span class="seg-slider" aria-hidden="true"></span>
+                  <button type="button" class="seg-btn active" data-studio-tab="prompt" role="tab" aria-selected="true">提示词预览</button>
+                  <button type="button" class="seg-btn" data-studio-tab="python" role="tab" aria-selected="false">Python 脚本</button>
+                  <button type="button" class="seg-btn" data-studio-tab="summary" role="tab" aria-selected="false">草图摘要</button>
+                </div>
+                <select id="studio-lang-select" class="select-input compact" aria-label="提示词输出语言策略">
+                  <option value="zh_ue">中文 + UE 术语</option>
+                  <option value="bilingual">双语结构化</option>
+                </select>
+              </div>
+
+              <div id="studio-handoff-banner" class="studio-handoff-banner">
+                <label class="studio-handoff-toggle">
+                  <input id="studio-include-handoff" type="checkbox" />
+                  <span id="studio-handoff-text">接力上下文：尚未直出白盒（直出后自动注入保护标签）</span>
+                </label>
+              </div>
+
+              <div id="studio-warnings-box" class="studio-warnings-box hidden" role="status"></div>
+
+              <div class="studio-preview-body">
+                <pre id="studio-preview-prompt" class="code-block studio-preview-pane"></pre>
+                <pre id="studio-preview-python" class="code-block studio-preview-pane hidden"></pre>
+                <div id="studio-preview-summary" class="studio-preview-pane studio-summary-pane hidden"></div>
+              </div>
+
+              <div id="studio-exec-status" class="studio-exec-status hidden" role="status"></div>
+
+              <div class="studio-exports">
+                <label class="studio-attach-row">
+                  <input id="studio-attach-png-toggle" type="checkbox" checked />
+                  <span>发送 / 填入对话时附带画板 PNG（多层自动合并 2 列分镜宫格图）</span>
+                </label>
+                <div id="studio-floor-scope-row" class="studio-scope-row">
+                  <label class="studio-scope-field">
+                    <span>直出范围</span>
+                    <select id="studio-floor-scope-select" class="select-input compact" aria-label="直出楼层范围">
+                      <option value="all">全部楼层 (all)</option>
+                      <option value="active">仅当前层 (active)</option>
+                    </select>
+                  </label>
+                  <label class="studio-floor-check" title="开启后自定义元素直出带 UEH_Custom 标签的方块占位 Actor；关闭则仅写入提示词">
+                    <input id="studio-custom-placeholder-toggle" type="checkbox" checked />
+                    <span>占位块</span>
+                  </label>
+                  <label class="studio-floor-check" title="开启后按自定义元素名称（如旋转楼梯/全息战术台/拱门/反应堆）自动展开为多部件白盒轮廓">
+                    <input id="studio-smart-custom-toggle" type="checkbox" />
+                    <span>智能几何</span>
+                  </label>
+                  <label class="studio-floor-check" title="开启后优先调用 UE 5.8 原生 GeometryScript 将带开洞（含斜向旋转开洞）的楼板布尔挖成单体 DynamicMeshActor，无插件时自动降级断头台切片">
+                    <input id="studio-gs-slab-toggle" type="checkbox" />
+                    <span>布尔楼板</span>
+                  </label>
+                  <label class="studio-floor-check" title="开启后优先调用 UE 5.8 原生 GeometryScript 将带门洞（矩形/圆拱）与窗洞的墙体布尔挖成单体 DynamicMeshActor，无插件自动降级多段切分">
+                    <input id="studio-gs-wall-toggle" type="checkbox" />
+                    <span>布尔门窗</span>
+                  </label>
+                  <label class="studio-floor-check" title="开启后将 silhouette / terrain 自由画笔路径挤压为连续弧形墙（优先单体 DynamicMeshActor，失败回退折线墙段+拐角柱）">
+                    <input id="studio-curved-wall-toggle" type="checkbox" />
+                    <span>弧形挤压</span>
+                  </label>
+                  <label class="studio-floor-check" title="开启后在 UE 5.8 端为白盒创建纯内存级 MaterialInstanceDynamic 低饱和语义着色（零磁盘资产写入、PIE 安全）">
+                    <input id="studio-semantic-color-toggle" type="checkbox" />
+                    <span>语义着色</span>
+                  </label>
+                </div>
+                <div id="studio-viewport-row" class="studio-viewport-row">
+                  <select id="studio-capture-angle" class="select-input compact" aria-label="视口截图机位视角" title="自动对准白盒包围盒的观察机位">
+                    <option value="iso_overview">等轴俯瞰 (3/4)</option>
+                    <option value="topdown_check">正顶视校验</option>
+                    <option value="entry_pov">入口人视</option>
+                    <option value="current">当前编辑器视角</option>
+                  </select>
+                  <button id="btn-studio-capture-viewport" type="button" class="btn btn-secondary btn-xs" title="截取 UE 5.8.4 实机视口或 Sim 3D 预览 PNG">截视口</button>
+                  <label class="studio-floor-check" title="每次直出白盒成功后自动截取一张视口 PNG 供对比">
+                    <input id="studio-auto-capture-toggle" type="checkbox" />
+                    <span>直出后自截</span>
+                  </label>
+                </div>
+                <div id="studio-viewport-preview-card" class="studio-viewport-card hidden" role="region" aria-label="最新视口截图与视觉自检">
+                  <img id="studio-viewport-thumb" class="studio-viewport-thumb" alt="视口截图缩略图（点击放大）" title="点击放大查看视口截图" />
+                  <div class="studio-viewport-info">
+                    <div id="studio-viewport-meta" class="studio-viewport-meta mono-num">视口截图就绪</div>
+                    <button id="btn-studio-visual-review" type="button" class="btn btn-primary btn-xs" title="同时挂载草图/分镜 PNG 与视口截图 PNG 发起多模态 AI 视觉自检">双图 AI 视觉自检</button>
+                  </div>
+                </div>
+                <div id="studio-orbit-row" class="studio-viewport-row studio-orbit-row">
+                  <select id="studio-orbit-frames" class="select-input compact" aria-label="360度环拍模式与帧数" title="选择环拍帧数或四视角立体巡检">
+                    <option value="8:turntable_360" selected>8 帧 · 360° 环拍</option>
+                    <option value="12:turntable_360">12 帧 · 丝滑环拍</option>
+                    <option value="4:quad_inspection">4 视 · 三轴+顶视</option>
+                  </select>
+                  <button id="btn-studio-capture-orbit" type="button" class="btn btn-secondary btn-xs" title="连续环绕拍摄 360° 动画 GIF 与 2×2 四视图巡检 PNG">360° 环拍 GIF</button>
+                </div>
+                <div id="studio-orbit-preview-card" class="studio-viewport-card studio-orbit-card hidden" role="region" aria-label="360度环拍动图与四视图巡检">
+                  <img id="studio-orbit-thumb" class="studio-viewport-thumb studio-orbit-thumb" alt="360° 环拍动图缩略图（点击灯箱播放）" title="点击灯箱放大播放 360° 环拍" />
+                  <div class="studio-viewport-info">
+                    <div id="studio-orbit-meta" class="studio-viewport-meta mono-num">环拍就绪</div>
+                    <div class="studio-orbit-actions">
+                      <button id="btn-studio-orbit-review" type="button" class="btn btn-primary btn-xs" title="挂载 2D 分镜草图 PNG + 2×2 四视图巡检 PNG 发起 360° 双图 AI 巡检">四视图巡检</button>
+                      <button id="btn-studio-view-orbit-quad" type="button" class="btn btn-secondary btn-xs" title="在灯箱中查看 2×2 四视图巡检高清 PNG">四视 PNG</button>
+                      <a id="btn-studio-download-orbit-gif" class="btn btn-secondary btn-xs hidden" download="ue5_orbit_turntable.gif" title="下载 360° 环拍动画 GIF">下 GIF</a>
+                    </div>
+                  </div>
+                </div>
+                <div class="studio-export-grid">
+                  <button id="btn-studio-copy-prompt" type="button" class="btn btn-secondary btn-sm">复制提示词</button>
+                  <button id="btn-studio-fill-chat" type="button" class="btn btn-secondary btn-sm">填入对话</button>
+                  <button id="btn-studio-send-chat" type="button" class="btn btn-primary btn-sm">携带草图发对话</button>
+                  <button id="btn-studio-execute" type="button" class="btn btn-primary btn-glow studio-exec-btn">
+                    <span class="studio-exec-title">⚡ 直出白盒到 UE5</span>
+                    <span id="studio-execute-sub" class="studio-exec-sub">Sim 仿真演练 · UEH_Studio_Arena</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 模型配置弹窗（磨砂玻璃态） -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-backdrop" id="settings-modal-backdrop"></div>
+    <form id="settings-form" class="modal-dialog spotlight-surface">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-accent-dot" aria-hidden="true"></span>
+          <h2 id="settings-modal-title" class="panel-title">大模型 Provider 与运行参数设置</h2>
+        </div>
+        <button id="btn-close-settings-x" type="button" class="toast-close" aria-label="关闭设置弹窗">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-row-grid">
+          <label class="field-group">
+            <span class="field-label">推理 Provider</span>
+            <select id="setting-provider" class="select-input">
+              <option value="mock_demo">Mock 免 Key 演练 (mock_demo)</option>
+              <option value="openai_compat">OpenAI 兼容 (openai_compat)</option>
+              <option value="gemini">Gemini REST (gemini)</option>
+            </select>
+          </label>
+          <label class="field-group">
+            <span class="field-label">模型名称 (Model)</span>
+            <input id="setting-model" type="text" class="text-input" placeholder="例如 mock-ue5-harness / gpt-4o-mini / gemini-2.5-flash" />
+          </label>
+        </div>
+
+        <div class="preset-bar">
+          <span class="sub-label">常用网关预设：</span>
+          <button type="button" class="preset-btn" data-preset="mock">Mock 免 Key</button>
+          <button type="button" class="preset-btn" data-preset="openai">OpenAI</button>
+          <button type="button" class="preset-btn" data-preset="deepseek">DeepSeek</button>
+          <button type="button" class="preset-btn" data-preset="ollama">Ollama 本地 (127.0.0.1:11434/v1)</button>
+          <button type="button" class="preset-btn" data-preset="gemini">Gemini</button>
+        </div>
+
+        <label class="field-group">
+          <span class="field-label">Base URL</span>
+          <input id="setting-base-url" type="text" class="text-input" placeholder="留空使用默认接口，或填入自定义兼容网关地址" />
+        </label>
+
+        <label class="field-group">
+          <span class="field-label">API Key（仅在输入新密钥时更新）</span>
+          <input id="setting-api-key" type="password" class="text-input" autocomplete="off" placeholder="留空则保持已保存密钥不变" />
+          <span id="setting-key-status" class="muted-note">未配置 API Key（Mock 模式无需密钥）</span>
+        </label>
+
+        <div class="form-row-grid">
+          <label class="field-group">
+            <span class="field-label">Temperature (0.0 – 2.0)</span>
+            <input id="setting-temperature" type="number" min="0" max="2" step="0.1" class="text-input" value="0.2" />
+          </label>
+          <label class="field-group">
+            <span class="field-label">单轮最大工具步数 (1–20)</span>
+            <input id="setting-max-rounds" type="number" min="1" max="20" step="1" class="text-input" value="8" />
+          </label>
+        </div>
+
+        <div id="settings-feedback" class="settings-feedback hidden"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-test-settings" type="button" class="btn btn-secondary">测试连接</button>
+        <div class="modal-footer-right">
+          <button id="btn-close-settings" type="button" class="btn btn-ghost">取消</button>
+          <button id="btn-save-settings" type="button" class="btn btn-primary btn-glow">保存设置</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Raycast 风格全局命令面板 (Ctrl+K) -->
+  <div id="command-palette" class="modal palette-modal hidden" role="dialog" aria-modal="true" aria-label="全局命令面板">
+    <div class="modal-backdrop" id="palette-backdrop"></div>
+    <div class="palette-dialog spotlight-surface">
+      <div class="palette-search-row">
+        <svg class="palette-search-icon" viewBox="0 0 20 20" aria-hidden="true">
+          <circle cx="9" cy="9" r="5.8" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path d="M13.5 13.5 L17.5 17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <input id="palette-input" type="search" class="palette-input" placeholder="输入命令、视图、主题或 50 个 UE5 中英文工具名..." autocomplete="off" />
+        <span class="kbd-cap">ESC</span>
+      </div>
+      <div id="palette-results" class="palette-results" role="listbox"></div>
+      <div class="palette-footer">
+        <span><kbd>↑</kbd><kbd>↓</kbd> 导航</span>
+        <span><kbd>Enter</kbd> 执行</span>
+        <span><kbd>Alt+1..5</kbd> 速切视图</span>
+        <span class="palette-count" id="palette-count"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 草图 PNG 放大预览灯箱 -->
+  <div id="sketch-lightbox" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sketch-lightbox-caption">
+    <div class="modal-backdrop" id="sketch-lightbox-backdrop"></div>
+    <div class="modal-dialog lightbox-dialog spotlight-surface">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-accent-dot" aria-hidden="true"></span>
+          <span id="sketch-lightbox-caption" class="panel-title">草图预览</span>
+        </div>
+        <button id="btn-close-lightbox" type="button" class="toast-close" aria-label="关闭草图灯箱">×</button>
+      </div>
+      <div class="lightbox-body">
+        <img id="sketch-lightbox-img" class="lightbox-img" alt="画板草图放大预览" />
+      </div>
+    </div>
+  </div>
+</body>
+</html>

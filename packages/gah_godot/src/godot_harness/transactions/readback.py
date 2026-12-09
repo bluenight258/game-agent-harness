@@ -1,0 +1,172 @@
+"""Layer 4 — 写后三级回读校验、容差递归比对与结构化 Diff 生成。"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+import hashlib
+import math
+from typing import Any
+
+DEFAULT_ABS_TOL: float = 1e-4
+DEFAULT_REL_TOL: float = 1e-5
+UNSET: object = object()
+
+NODE_SNAPSHOT_PROPERTY = "__node_snapshot__"
+FILE_SHA256_PROPERTY = "__file_sha256__"
+
+
+def compute_text_sha256(content: str) -> str:
+    """计算 UTF-8 文本内容的 SHA-256 十六进制摘要。"""
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+
+def _is_numeric_non_bool(val: Any) -> bool:
+    return isinstance(val, (int, float)) and not isinstance(val, bool)
+
+
+def _validate_tolerance(val: float, name: str) -> float:
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        raise ValueError(f"{name} must be a finite number >= 0, got {val!r}")
+    try:
+        fval = float(val)
+    except OverflowError as exc:
+        raise ValueError(f"{name} overflows float, got {val!r}") from exc
+    if not math.isfinite(fval) or fval < 0.0:
+        raise ValueError(f"{name} must be finite and >= 0, got {fval!r}")
+    return fval
+
+
+def values_equal(
+    a: Any,
+    b: Any,
+    abs_tol: float = DEFAULT_ABS_TOL,
+    rel_tol: float = DEFAULT_REL_TOL,
+) -> bool:
+    """
+    递归值相等判定：
+    - 严格隔离 bool 与 int/float，绝不将 True == 1.0 误判相等；
+    - 支持浮点/2D-3D 向量/颜色字典容差比对（abs_tol=1e-4, rel_tol=1e-5）；
+    - 支持 dict/Mapping 与 list/tuple 递归比对。
+    """
+    abs_tol = _validate_tolerance(abs_tol, "abs_tol")
+    rel_tol = _validate_tolerance(rel_tol, "rel_tol")
+    if isinstance(a, bool) or isinstance(b, bool):
+        return isinstance(a, bool) and isinstance(b, bool) and a is b
+
+    if _is_numeric_non_bool(a) and _is_numeric_non_bool(b):
+        try:
+            fa, fb = float(a), float(b)
+        except OverflowError:
+            return isinstance(a, int) and isinstance(b, int) and a == b
+        if math.isnan(fa) and math.isnan(fb):
+            return True
+        if math.isnan(fa) or math.isnan(fb):
+            return False
+        return math.isclose(fa, fb, rel_tol=rel_tol, abs_tol=abs_tol)
+
+    if isinstance(a, Mapping) and isinstance(b, Mapping):
+        if set(a.keys()) != set(b.keys()):
+            return False
+        return all(
+            values_equal(a[k], b[k], abs_tol=abs_tol, rel_tol=rel_tol) for k in a
+        )
+
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        if len(a) != len(b):
+            return False
+        return all(
+            values_equal(x, y, abs_tol=abs_tol, rel_tol=rel_tol) for x, y in zip(a, b)
+        )
+
+    return (
+        bool(type(a) is type(b) and a == b)
+        if isinstance(a, (int, float)) or isinstance(b, (int, float))
+        else bool(a == b)
+    )
+
+
+def _scalar_diff(before: Any, after: Any) -> dict[str, Any]:
+    entry: dict[str, Any] = {"before": before, "after": after}
+    if _is_numeric_non_bool(before) and _is_numeric_non_bool(after):
+        entry["delta"] = after - before
+    return entry
+
+
+def compute_diff(
+    before: Any,
+    after: Any,
+    abs_tol: float = DEFAULT_ABS_TOL,
+    rel_tol: float = DEFAULT_REL_TOL,
+) -> dict[str, Any]:
+    """计算结构化 diff；仅当 values_equal(before, after) 为 True 时返回空字典 {}。"""
+    abs_tol = _validate_tolerance(abs_tol, "abs_tol")
+    rel_tol = _validate_tolerance(rel_tol, "rel_tol")
+    if values_equal(before, after, abs_tol=abs_tol, rel_tol=rel_tol):
+        return {}
+
+    if isinstance(before, Mapping) and isinstance(after, Mapping):
+        diff: dict[str, Any] = {}
+        all_keys = list(dict.fromkeys([*before.keys(), *after.keys()]))
+        for key in all_keys:
+            key_str = str(key)
+            if key not in before:
+                diff[key_str] = {"status": "added", "after": after[key]}
+            elif key not in after:
+                diff[key_str] = {"status": "removed", "before": before[key]}
+            else:
+                sub_diff = compute_diff(
+                    before[key], after[key], abs_tol=abs_tol, rel_tol=rel_tol
+                )
+                if sub_diff:
+                    diff[key_str] = sub_diff
+        return diff
+
+    if isinstance(before, (list, tuple)) and isinstance(after, (list, tuple)):
+        if len(before) != len(after):
+            return {
+                "length": {"before": len(before), "after": len(after)},
+                "before": list(before),
+                "after": list(after),
+            }
+        seq_diff: dict[str, Any] = {}
+        for idx, (b_item, a_item) in enumerate(zip(before, after)):
+            sub_diff = compute_diff(
+                b_item, a_item, abs_tol=abs_tol, rel_tol=rel_tol
+            )
+            if sub_diff:
+                seq_diff[str(idx)] = sub_diff
+        return seq_diff
+
+    return _scalar_diff(before, after)
+
+
+def evaluate_write_readback(
+    before: Any,
+    after: Any,
+    expected: Any = UNSET,
+    abs_tol: float = DEFAULT_ABS_TOL,
+    rel_tol: float = DEFAULT_REL_TOL,
+) -> tuple[bool, dict[str, Any], str | None]:
+    """
+    评估写后回读结果，返回 (verified, diff, failure_kind)：
+    - 若提供 expected：after 需与 expected 在容差内一致（合法幂等写返回 verified=True）；
+      不一致时若 before 与 after 相等则 failure_kind="unchanged"，否则 "mismatch"。
+    - 若未提供 expected：要求属性或快照发生可观测变化，否则 verified=False, failure_kind="unchanged"。
+    """
+    abs_tol = _validate_tolerance(abs_tol, "abs_tol")
+    rel_tol = _validate_tolerance(rel_tol, "rel_tol")
+    diff = compute_diff(before, after, abs_tol=abs_tol, rel_tol=rel_tol)
+
+    if expected is not UNSET:
+        if values_equal(after, expected, abs_tol=abs_tol, rel_tol=rel_tol):
+            return True, diff, None
+        failure_kind = (
+            "unchanged"
+            if values_equal(before, after, abs_tol=abs_tol, rel_tol=rel_tol)
+            else "mismatch"
+        )
+        return False, diff, failure_kind
+
+    if values_equal(before, after, abs_tol=abs_tol, rel_tol=rel_tol):
+        return False, diff, "unchanged"
+    return True, diff, None

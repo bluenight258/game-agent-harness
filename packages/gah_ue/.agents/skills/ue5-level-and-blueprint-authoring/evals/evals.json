@@ -1,0 +1,90 @@
+{
+  "skill": "ue5-level-and-blueprint-authoring",
+  "version": "1.2.0",
+  "trigger_boundary_tests": [
+    {
+      "id": "pos-1",
+      "prompt": "Spawn 8 SM_Pillar static mesh actors along X=0..1400 in L_HarnessTestMap, verify their read-back locations, and save the level.",
+      "should_trigger": true,
+      "rationale": "Level actor batch placement (>=5 homogeneous ops), read-back, and persistence."
+    },
+    {
+      "id": "pos-2",
+      "prompt": "Inspect BP_TurretBase at Minimal depth, update its DefaultDamage property, compile the Blueprint, and verify read-back.",
+      "should_trigger": true,
+      "rationale": "Blueprint property authoring, compilation, and read-back verification."
+    },
+    {
+      "id": "pos-3",
+      "prompt": "Adjust MI_StoneMoss roughness scalar parameter, recompile material if needed, and capture an off-screen viewport screenshot.",
+      "should_trigger": true,
+      "rationale": "Material instance authoring and tick-safe -RenderOffScreen screenshot."
+    },
+    {
+      "id": "neg-1",
+      "prompt": "I added a new UPROPERTY(EditAnywhere) to AMyCharacter.h; rebuild the editor binary and run Automation RunTests.",
+      "should_trigger": false,
+      "rationale": "C++ header modification and UBT cold rebuild belong to ue5-cpp-build-and-verify."
+    },
+    {
+      "id": "neg-2",
+      "prompt": "Audit all 18 unreferenced .uasset files in /Game/Legacy, check Perforce __ExternalActors__ locks, and fix up redirectors.",
+      "should_trigger": false,
+      "rationale": "Bulk asset audit, redirector cleanup (>10 ASK), and P4/OFPA checks belong to ue5-asset-audit-and-p4."
+    },
+    {
+      "id": "neg-3",
+      "prompt": "Refactor the CSS flexbox layout on our documentation landing page.",
+      "should_trigger": false,
+      "rationale": "Unrelated web frontend styling task."
+    }
+  ],
+  "output_quality_evals": [
+    {
+      "id": "batch-spawn-transaction-and-readback",
+      "prompt": "Place 6 SM_Crate actors in L_TestMap using UE Python and confirm all transforms.",
+      "assertions": [
+        "Consolidates >=5 homogeneous actor spawns into one execute_python batch",
+        "Uses EditorActorSubsystem and LevelEditorSubsystem (never deprecated level helpers)",
+        "Wraps mutations in ScopedEditorTransaction and calls modify()",
+        "Reads back get_actor_location() within 1e-4 tolerance and saves outside PIE"
+      ]
+    },
+    {
+      "id": "perforce-lock-abort",
+      "prompt": "Modify BP_Door in /Game/Blueprints when SourceControl reports is_checked_out_other=True by alice.",
+      "assertions": [
+        "Queries Source Control before write",
+        "Aborts immediately without modifying or overwriting the asset",
+        "Reports lock holder alice in structured output"
+      ]
+    },
+    {
+      "id": "pie-persistence-block-and-uedpie-path",
+      "prompt": "While PIE is active, inspect actor MyCube in PersistentLevel and persist the level package.",
+      "assertions": [
+        "Applies UEDPIE_0_ runtime prefix when inspecting PIE actor state",
+        "Refuses save_current_level / save_assets while is_pie_active is True",
+        "Instructs stopping PIE before milestone persistence"
+      ]
+    },
+    {
+      "id": "blueprint-minimal-serialize-and-compile",
+      "prompt": "Update a variable on BP_EnemySpawner and confirm it compiles cleanly.",
+      "assertions": [
+        "Serializes Blueprint at Minimal depth (<=5000 nodes) before editing",
+        "Compiles Blueprint after modification and fails fast on any error or warning",
+        "Verifies updated property via read-back diff"
+      ]
+    },
+    {
+      "id": "render-offscreen-pre-tick-capture",
+      "prompt": "Take a 1280x720 screenshot of the updated arena lighting in headless mode.",
+      "assertions": [
+        "Uses -RenderOffScreen and explicitly rejects -NullRHI",
+        "Synchronizes capture via register_slate_pre_tick_callback before take_high_res_screenshot",
+        "Respects existing template DirectionalLight intensity: 10 baseline"
+      ]
+    }
+  ]
+}

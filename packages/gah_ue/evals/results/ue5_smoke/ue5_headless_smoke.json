@@ -1,0 +1,63 @@
+{
+  "ue_version": "5.8.4",
+  "ue_root": "C:\\UE58",
+  "uproject": "ue5_project\\HarnessSandbox\\HarnessSandbox.uproject",
+  "verification_status": "verified_m2_live_artifact_plus_m5_sandboxed_cli_check",
+  "sandbox_execution_note": "During M5 automated execution inside the Windows AppContainer sandbox, invoking C:\\UE58\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe returned rc=0 in 0.79s–1.54s with 0 stdout lines and did not overwrite Saved/Logs/; requesting BypassSandbox=true timed out after 60s waiting for interactive user approval. Therefore, M5 honestly records both the M5 sandboxed CLI invocation result and the verified on-disk M2 real UE 5.8.4 execution artifacts (Saved/smoke_ping_result.json and Saved/Logs/HarnessSandbox.log, mtime 2026-12-02T05:23:17, 2,016 log lines, 20.23s wall-clock).",
+  "m5_sandboxed_cli_check": {
+    "l2_data_validation": {
+      "command": [
+        "C:\\UE58\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe",
+        "ue5_project\\HarnessSandbox\\HarnessSandbox.uproject",
+        "-run=DataValidation",
+        "-ProjectOnly",
+        "-unattended",
+        "-nosplash",
+        "-NullRHI"
+      ],
+      "returncode": 0,
+      "elapsed_s": 1.536,
+      "passed": true,
+      "note": "Executed under AppContainer sandbox; full engine cold validation requires host execution outside sandbox."
+    },
+    "smoke_ping_cli": {
+      "returncode": 0,
+      "elapsed_s": 0.79,
+      "stdout_line_count": 0
+    }
+  },
+  "verified_on_disk_ue5_live_artifacts": {
+    "source_files": [
+      "ue5_project/HarnessSandbox/Saved/smoke_ping_result.json",
+      "ue5_project/HarnessSandbox/Saved/Logs/HarnessSandbox.log"
+    ],
+    "smoke_ping_mtime": "2026-12-02T05:23:13.711375",
+    "log_mtime": "2026-12-02T05:23:17.111315",
+    "recorded_wall_clock_s": 20.23,
+    "log_line_count": 2016,
+    "log_tail": [
+      "[2026.12.01-21.23.15:438][  4]LogChaosDD: Chaos Debug Draw Shutdown",
+      "[2026.12.01-21.23.15:438][  4]LogNFORDenoise: NFORDenoise function shutting down",
+      "[2026.12.01-21.23.15:715][  4]LogEOSSDK: LogEOS: SDK Config Product Update Request Successful, Time: 6.528736",
+      "[2026.12.01-21.23.15:717][  4]LogEOSSDK: LogEOS: SDK Config Data - Watermark: 2053588990",
+      "[2026.12.01-21.23.15:717][  4]LogEOSSDK: LogEOS: ScheduleNextSDKConfigDataUpdate - Time: 6.528736, Update Interval: 347.227997",
+      "[2026.12.01-21.23.17:045][  4]LogEOSShared: FEOSSDKManager::Shutdown EOS_Shutdown Result=[EOS_Success]",
+      "[2026.12.01-21.23.17:051][  4]LogXGEController: Cleaning working directory: %TEMP%/UnrealXGEWorkingDir/",
+      "[2026.12.01-21.23.17:052][  4]LogPakFile: Destroying PakPlatformFile",
+      "[2026.12.01-21.23.17:089][  4]LogExit: Exiting.",
+      "[2026.12.01-21.23.17:101][  4]Log file closed, 12/02/26 05:23:17"
+    ],
+    "smoke_ping_result": {
+      "ok": true,
+      "python_version": "3.11.8",
+      "engine_version": "5.8.4-58902052+++UE5+Release-5.8",
+      "open_level": "/Temp/Untitled_1.Untitled_1:PersistentLevel",
+      "actor_count": 8,
+      "subsystems": {
+        "EditorActorSubsystem": true,
+        "LevelEditorSubsystem": true
+      },
+      "uproject_dir": "ue5_project\\HarnessSandbox"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+[project]
+name = "gah-core"
+version = "0.1.0"
+description = "跨引擎 Agent Harness 共享护栏、调度、状态、事务与精修协议核心包"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

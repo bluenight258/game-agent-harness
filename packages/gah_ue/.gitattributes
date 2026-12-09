@@ -1,0 +1,12 @@
+# Ensure SHA-256 locked ablation baselines preserve exact bytes across OSes
+evals/results/* -text
+
+# Unreal Engine binary assets & showcase images
+*.uasset binary
+*.umap binary
+*.png binary
+*.jpg binary
+*.ico binary
+
+# Windows batch scripts keep CRLF
+*.bat text eol=crlf

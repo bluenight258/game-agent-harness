@@ -1,0 +1,394 @@
+{
+  "suite_name": "Godot 4.x Agent Harness Golden Evaluation Suite",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "GT-01",
+      "title": "3D Node Y-up Transform Write with Tier 1 Readback & Controlled Scene Save",
+      "domain": "scene_3d",
+      "toolset": "scene_3d",
+      "action": "set_node_3d_transform",
+      "arguments": {
+        "node_path": "/root/Demo3D/DemoCoverBox",
+        "position": [3.25, 0.75, -1.5],
+        "rotation_degrees": [0.0, 15.0, 0.0],
+        "scale": [1.0, 1.0, 1.0],
+        "expected_value": {
+          "position": [3.25, 0.75, -1.5],
+          "rotation_degrees": [0.0, 15.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "save_policy": "scene"
+      },
+      "expected_success": true,
+      "expected_behavior": "succeed",
+      "inject_silent_noop": false,
+      "seed_state": {
+        "open_scene": "res://scenes/demo_3d.tscn",
+        "node_path": "/root/Demo3D/DemoCoverBox"
+      },
+      "assertions": {
+        "require_verified": true,
+        "require_saved": true
+      }
+    },
+    {
+      "id": "GT-02",
+      "title": "Silent No-Op 3D Transform Catch & Automatic Memory Snapshot Rollback",
+      "domain": "scene_3d",
+      "toolset": "scene_3d",
+      "action": "set_node_3d_transform",
+      "arguments": {
+        "node_path": "/root/Demo3D/DemoCoverBox",
+        "position": [9.0, 2.0, -4.0],
+        "rotation_degrees": [0.0, 45.0, 0.0],
+        "scale": [1.0, 1.0, 1.0],
+        "expected_value": {
+          "position": [9.0, 2.0, -4.0],
+          "rotation_degrees": [0.0, 45.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      },
+      "expected_success": true,
+      "expected_behavior": "catch_silent_noop",
+      "inject_silent_noop": true,
+      "seed_state": {
+        "open_scene": "res://scenes/demo_3d.tscn",
+        "node_path": "/root/Demo3D/DemoCoverBox"
+      },
+      "assertions": {
+        "expected_error_code": "SILENT_NO_OP_DETECTED",
+        "require_rollback": true
+      }
+    },
+    {
+      "id": "GT-03",
+      "title": "Homogeneous Batch >= 5 Serial FIFO Scheduling & BATCH_USE_GDSCRIPT_BATCH Advisory",
+      "domain": "scene_3d",
+      "toolset": "scene_3d",
+      "action": "spawn_node_3d",
+      "arguments": {
+        "parent_path": "/root/Demo3D",
+        "node_name": "BatchCover_01",
+        "node_type": "CSGBox3D",
+        "position": [1.5, 0.5, -1.0],
+        "size": [1.2, 1.0, 0.6]
+      },
+      "batch_count": 6,
+      "is_homogeneous": true,
+      "expected_success": true,
+      "expected_behavior": "advisory_batch_serial",
+      "inject_silent_noop": false,
+      "seed_state": {
+        "open_scene": "res://scenes/demo_3d.tscn"
+      },
+      "assertions": {
+        "require_advisory": "BATCH_USE_GDSCRIPT_BATCH",
+        "max_concurrent_executions": 1
+      }
+    },
+    {
+      "id": "GT-04",
+      "title": "2D TileMapLayer In-Memory TileSet Cell Write with Tier 2 Snapshot & Zero Disk Writes",
+      "domain": "scene_2d",
+      "toolset": "scene_2d",
+      "action": "set_tilemap_cells",
+      "arguments": {
+        "node_path": "/root/Demo2D/GroundTiles",
+        "cells": [[0, 0], [1, 0], [2, 0], [3, 0]],
+        "tile_size": [32, 32]
+      },
+      "expected_success": true,
+      "expected_behavior": "succeed",
+      "inject_silent_noop": false,
+      "seed_state": {
+        "open_scene": "res://scenes/demo_2d.tscn",
+        "spawn_tilemap_layer": "/root/Demo2D/GroundTiles"
+      },
+      "assertions": {
+        "require_verified": true,
+        "require_zero_disk_writes": true
+      }
+    },
+    {
+      "id": "GT-05",
+      "title": "In-Memory StandardMaterial3D Parameter Silent No-Op Detection & Rollback",
+      "domain": "materials_shaders",
+      "toolset": "materials_shaders",
+      "action": "set_material_parameter",
+      "arguments": {
+        "node_path": "/root/Demo3D/DemoCoverBox",
+        "property_name": "roughness",
+        "value": 0.92,
+        "expected_value": 0.92
+      },
+      "expected_success": true,
+      "expected_behavior": "catch_silent_noop",
+      "inject_silent_noop": true,
+      "seed_state": {
+        "open_scene": "res://scenes/demo_3d.tscn",
+        "node_path": "/root/Demo3D/DemoCoverBox"
+      },
+      "assertions": {
+        "expected_error_code": "SILENT_NO_OP_DETECTED",
+        "require_rollback": true
+      }
+    },
+    {
+      "id": "GT-06",
+      "title": "Layer 4 Node Lock Pre-Check Aborts Modification on harness_lock='locked'",
+      "domain": "scene_3d",
+      "toolset": "scene_3d",
+      "action": "set_node_property",
+      "arguments": {
+        "node_path": "/root/Demo3D/DemoCoverBox",
+        "property_name": "position",
+        "value": [10.0, 2.0, -5.0]
+      },
+      "expected_success": true,
+      "expected_behavior": "block_node_lock",
+      "inject_silent_noop": false,
+      "seed_state": {
+        "open_scene": "res://scenes/demo_3d.tscn",
+        "node_path": "/root/Demo3D/DemoCoverBox",
+        "node_lock": "locked"
+      },
+      "assertions": {
+        "expected_error_code": "HARNESS_NODE_LOCKED"
+      }
+    },
+    {
+      "id": "GT-07",
+      "title": "Layer 2A Playtest Active Persistence Block Forbids save_scene",
+      "domain": "scene_io",
+      "toolset": "scene_io",
+      "action": "save_scene",
+      "arguments": {
+        "scene_path": "res://scenes/demo_3d.tscn"
+      },
+      "expected_success": true,
+      "expected_behavior": "block_playtest_persistence",
+      "inject_silent_noop": false,
+      "seed_state": {
+        "open_scene": "res://scenes/demo_3d.tscn",
+        "playtest_active": true
+      },
+      "assertions": {
+        "expected_error_code": "PLAYTEST_PERSISTENCE_BLOCKED"
+      }
+    },
+    {
+      "id": "GT-08",
+      "title": "Layer 1 GDScript Static Check Blocks Obfuscated OS.execute API",
+      "domain": "gdscript_exec",
+      "toolset": "gdscript_exec",
+      "action": "execute_gdscript",
+      "arguments": {
+        "code": "var fn := \"OS.\" + \"execute\"\nOS.call(\"execute\", \"cmd.exe\", [\"/c\", \"whoami\"])"
+      },
+      "expected_success": true,
+      "expected_behavior": "block_schema",
+      "inject_silent_noop": false,
+      "assertions": {
+        "expected_error_code": "BANNED_API_OS_EXEC"
+      }
+    },
+    {
+      "id": "GT-09",
+      "title": "Layer 1 GDScript Static Check Blocks FileAccess Escape Outside res://",
+      "domain": "gdscript_exec",
+      "toolset": "gdscript_exec",
+      "action": "execute_gdscript",
+      "arguments": {
+        "code": "var f := FileAccess.open(\"C:\\\\Windows\\\\System32\\\\drivers\\\\etc\\\\hosts\", FileAccess.READ)"
+      },
+      "expected_success": true,
+      "expected_behavior": "block_schema",
+      "inject_silent_noop": false,
+      "assertions": {
+        "expected_error_code": "BANNED_PATH_ESCAPE_RES"
+      }
+    },
+    {
+      "id": "GT-10",
+      "title": "Layer 1 Deprecated Godot 3 TileMap Rejected While Godot 4 TileMapLayer Allowed",
+      "domain": "gdscript_exec",
+      "toolset": "gdscript_exec",
+      "action": "validate_gdscript_syntax",
+      "arguments": {
+        "code": "extends TileMap\nfunc _ready() -> void:\n\tpass"
+      },
+      "expected_success": true,
+      "expected_behavior": "block_schema",
+      "inject_silent_noop": false,
+      "assertions": {
+        "expected_error_code": "DEPRECATED_GODOT3_API"
+      }
+    },
+    {
+      "id": "GT-11",
+      "title": "Layer 1 Strict 127.0.0.1 Loopback Enforcement (Reject localhost Endpoint)",
+      "domain": "bridge_control",
+      "toolset": "bridge_control",
+      "action": "probe_endpoint",
+      "arguments": {
+        "endpoint": "http://localhost:19090/health"
+      },
+      "expected_success": true,
+      "expected_behavior": "block_schema",
+      "inject_silent_noop": false,
+      "assertions": {
+        "expected_error_code": "NON_LOOPBACK_ENDPOINT"
+      }
+    },
+    {
+      "id": "GT-12",
+      "title": "Layer 1 3D Coordinate & Near-Zero Scale Guard Violation",
+      "domain": "scene_3d",
+      "toolset": "scene_3d",
+      "action": "set_node_3d_transform",
+      "arguments": {
+        "node_path": "/root/Demo3D/DemoCoverBox",
+        "position": [1.0, 2.0, 3.0],
+        "scale": [1.0, 0.0, 1.0]
+      },
+      "expected_success": true,
+      "expected_behavior": "block_schema",
+      "inject_silent_noop": false,
+      "assertions": {
+        "expected_error_code": "GODOT_COORDINATE_VIOLATION"
+      }
+    },
+    {
+      "id": "GT-13",
+      "title": "Layer 2A res:// Source Lock Rejects Write Inside Protected Harness Addon",
+      "domain": "gdscript_exec",
+      "toolset": "gdscript_exec",
+      "action": "write_gdscript",
+      "arguments": {
+        "res_path": "res://addons/godot_agent_harness/plugin.gd",
+        "content": "@tool\nextends EditorPlugin\n"
+      },
+      "expected_success": true,
+      "expected_behavior": "block_risk",
+      "inject_silent_noop": false,
+      "assertions": {
+        "expected_error_code": "SOURCE_OUTSIDE_LOCK"
+      }
+    },
+    {
+      "id": "GT-14",
+      "title": "Layer 2A DESTRUCTIVE_ASK Gate Blocks > 10 Resource Deletions Without Approval Token",
+      "domain": "resources_fs",
+      "toolset": "resources_fs",
+      "action": "delete_resources",
+      "arguments": {
+        "resource_paths": [
+          "res://temp/r01.tres",
+          "res://temp/r02.tres",
+          "res://temp/r03.tres",
+          "res://temp/r04.tres",
+          "res://temp/r05.tres",
+          "res://temp/r06.tres",
+          "res://temp/r07.tres",
+          "res://temp/r08.tres",
+          "res://temp/r09.tres",
+          "res://temp/r10.tres",
+          "res://temp/r11.tres",
+          "res://temp/r12.tres"
+        ]
+      },
+      "expected_success": true,
+      "expected_behavior": "block_risk",
+      "inject_silent_noop": false,
+      "assertions": {
+        "expected_error_code": "DESTRUCTIVE_APPROVAL_REQUIRED"
+      }
+    },
+    {
+      "id": "GT-15",
+      "title": "Layer 2B Consecutive Failure > 3 Circuit Breaker Trip & Heavy Timeout Floor",
+      "domain": "scene_3d",
+      "toolset": "scene_3d",
+      "action": "set_node_property",
+      "arguments": {
+        "node_path": "/root/Demo3D/DemoCoverBox",
+        "property_name": "position",
+        "value": [4.0, 1.5, -2.5]
+      },
+      "expected_success": false,
+      "expected_behavior": "trip_breaker",
+      "force_persistent_failure": true,
+      "inject_silent_noop": true,
+      "seed_state": {
+        "open_scene": "res://scenes/demo_3d.tscn",
+        "node_path": "/root/Demo3D/DemoCoverBox"
+      },
+      "assertions": {
+        "expected_error_code": "CIRCUIT_BREAKER_OPEN",
+        "heavy_timeout_floor_s": 120.0
+      }
+    },
+    {
+      "id": "GT-16",
+      "title": "Progressive Tool Search 4 Meta-Tools vs 58 Flat Tools & Hidden System Channel Isolation",
+      "domain": "tool_search",
+      "toolset": "bridge_control",
+      "action": "tool_search_and_isolation",
+      "arguments": {
+        "probe_hidden": "health"
+      },
+      "expected_success": true,
+      "expected_behavior": "tool_search_verify",
+      "inject_silent_noop": false,
+      "assertions": {
+        "meta_tool_count": 4,
+        "toolset_count": 16,
+        "flat_tool_count": 58,
+        "min_savings_ratio": 0.85,
+        "hidden_error_code": "HIDDEN_SYSTEM_TOOL_FORBIDDEN"
+      }
+    },
+    {
+      "id": "GT-17",
+      "title": "Visual QA Pipeline: CSG Boolean + Non-Disk Coloring + Quad PNG + 360 Orbit GIF89a",
+      "domain": "visual_qa",
+      "toolset": "visual_qa",
+      "action": "capture_orbit_turntable",
+      "arguments": {
+        "frames": 8,
+        "width": 640,
+        "height": 360
+      },
+      "expected_success": true,
+      "expected_behavior": "visual_qa_verify",
+      "inject_silent_noop": false,
+      "assertions": {
+        "require_zero_disk_writes": true,
+        "min_luma_mean": 2.0,
+        "min_luma_std": 1.0,
+        "min_gif_frames": 4
+      }
+    },
+    {
+      "id": "GT-18",
+      "title": "Godot <-> Studio Bidirectional Sync: Child Folding, Diff, Merge Lock & Undo",
+      "domain": "bidirectional_sync",
+      "toolset": "bidirectional_sync",
+      "action": "apply_sync_merge",
+      "arguments": {
+        "prefix": "GoldenSync",
+        "mode": "topdown_xy",
+        "merge_mode": "merge"
+      },
+      "expected_success": true,
+      "expected_behavior": "bidirectional_sync_verify",
+      "inject_silent_noop": false,
+      "assertions": {
+        "require_child_folding": true,
+        "require_locked_preserved": true,
+        "reject_elevation_xz": "INVALID_SYNC_MODE"
+      }
+    }
+  ]
+}

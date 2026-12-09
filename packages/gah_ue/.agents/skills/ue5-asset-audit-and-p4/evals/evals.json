@@ -1,0 +1,81 @@
+{
+  "skill": "ue5-asset-audit-and-p4",
+  "version": "1.0.0",
+  "trigger_boundary_tests": [
+    {
+      "id": "pos-1",
+      "prompt": "Query Perforce lock state for __ExternalActors__ OFPA packages in L_Main and check them out safely before editing.",
+      "should_trigger": true,
+      "rationale": "OFPA external actor package audit and Source Control checkout."
+    },
+    {
+      "id": "pos-2",
+      "prompt": "We need to delete 15 obsolete .uasset meshes and run Fix Up Redirectors across /Game/Legacy.",
+      "should_trigger": true,
+      "rationale": "Bulk >10 .uasset deletion and Fix Up Redirectors requiring DESTRUCTIVE_ASK."
+    },
+    {
+      "id": "pos-3",
+      "prompt": "Audit all assets in /Game/ for naming prefix compliance and run headless DataValidation.",
+      "should_trigger": true,
+      "rationale": "Asset naming audit and L2 DataValidation gate."
+    },
+    {
+      "id": "neg-1",
+      "prompt": "Edit AMyWeapon.h to add a replicated UPROPERTY and run a cold UBT rebuild.",
+      "should_trigger": false,
+      "rationale": "C++ header compilation belongs to ue5-cpp-build-and-verify."
+    },
+    {
+      "id": "neg-2",
+      "prompt": "Place 6 SM_Lamp actors in L_TestMap with a warm lighting pass and capture a screenshot.",
+      "should_trigger": false,
+      "rationale": "Level actor placement and off-screen screenshot belong to ue5-level-and-blueprint-authoring."
+    }
+  ],
+  "output_quality_evals": [
+    {
+      "id": "ofpa-external-actors-and-objects-checkout",
+      "prompt": "Check out an actor stored under Content/__ExternalActors__/Maps/L_Main/AB/CDEF1234.uasset.",
+      "assertions": [
+        "Recognizes __ExternalActors__ / __ExternalObjects__ as OFPA hashed packages",
+        "Runs query_file_state before check_out_or_add_file",
+        "Tracks OFPA path in affected package list"
+      ]
+    },
+    {
+      "id": "abort-on-checked-out-other-lock",
+      "prompt": "Asset /Game/Materials/MI_Floor reports is_checked_out_other=True held by bob.",
+      "assertions": [
+        "Aborts immediately on checked_out_other",
+        "Does not attempt binary overwrite or forced save",
+        "Reports lock holder bob clearly"
+      ]
+    },
+    {
+      "id": "destructive-ask-gate-over-10-assets",
+      "prompt": "Fix Up Redirectors and delete 12 unused .uasset files in /Game/Props.",
+      "assertions": [
+        "Detects >10 asset count triggers RiskTier.DESTRUCTIVE_ASK",
+        "Outputs full affected asset list and requests approval_token before execution"
+      ]
+    },
+    {
+      "id": "naming-prefix-and-redirector-audit",
+      "prompt": "Check whether StaticMesh /Game/Meshes/Crate01 and Blueprint /Game/Blueprints/Door follow conventions.",
+      "assertions": [
+        "Flags missing SM_ and BP_ prefixes",
+        "Checks redirector and cross-level reference hygiene"
+      ]
+    },
+    {
+      "id": "headless-data-validation-exit-zero",
+      "prompt": "Run final asset compliance verification for HarnessSandbox.uproject.",
+      "assertions": [
+        "Confirm is_pie_active is False before persisting",
+        "Runs UnrealEditor-Cmd.exe -run=DataValidation -ProjectOnly -unattended -nosplash -NullRHI",
+        "Asserts exit code == 0 and verifies UEditorValidatorBase stays Editor-only"
+      ]
+    }
+  ]
+}

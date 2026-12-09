@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+.coverage
+htmlcov/
+
+# Environment & local secrets / logs
+.env
+.env.*
+*.log
+debug.log
+
+# UE5 Agent Harness runtime state (settings, API keys, sketches, presets, audit logs)
+.harness/
+
+# Unreal Engine 5 generated artifacts
+ue5_project/**/Saved/*
+!ue5_project/HarnessSandbox/Saved/smoke_ping_result.json
+ue5_project/**/Intermediate/
+ue5_project/**/DerivedDataCache/
+ue5_project/**/Binaries/
+ue5_project/**/Platforms/**/Intermediate/
+ue5_project/**/.vs/
+ue5_project/**/.vscode/
+ue5_project/**/*.sln
+*.sln
+*.suo
+*.user
+*.pdb
+*.opensdf
+*.sdf
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -17,7 +17,8 @@ packages/*/debug.log
 
 # 引擎工程本地缓存与生成物
 packages/gah_godot/godot_project/**/.godot/
-packages/gah_ue/ue5_project/**/Saved/
+packages/gah_ue/ue5_project/**/Saved/*
+!packages/gah_ue/ue5_project/HarnessSandbox/Saved/smoke_ping_result.json
 packages/gah_ue/ue5_project/**/Intermediate/
 packages/gah_ue/ue5_project/**/DerivedDataCache/
 packages/gah_ue/ue5_project/**/Binaries/

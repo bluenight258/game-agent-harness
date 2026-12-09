@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyc
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+.coverage
+htmlcov/
+
+# Environment & local secrets / logs
+.env
+.env.*
+*.log
+debug.log
+
+# Godot Agent Harness runtime state (settings, API keys, sketches, presets, audit logs)
+.harness/
+
+# Evaluation outputs (keep directory placeholder)
+evals/results/*.json
+evals/results/*.md
+!evals/results/.gitkeep
+
+# Godot 4.x local cache and imported artifacts
+.godot/
+godot_project/**/.godot/
+godot_project/**/export_presets.cfg
+godot_project/**/*.translation
+
+# IDE & OS
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,3842 @@
+{
+  "godot_bin": "godot.exe",
+  "ground_truth_elements": 9,
+  "locked_baseline_count": 19,
+  "human_graybox_ref": {
+    "returncode": 0,
+    "elapsed_s": 3.57,
+    "diagnostics": {
+      "error_count": 0,
+      "warning_count": 0,
+      "errors": [],
+      "warnings": []
+    },
+    "image": {
+      "saved": true,
+      "width": 1280,
+      "height": 720,
+      "luma_mean": 120.55,
+      "luma_std": 26.7,
+      "non_black_pct": 100.0
+    },
+    "hud_layout": {
+      "gpu_audio_players": 0,
+      "hud_clipped_panels": [],
+      "hud_overlapping_pairs": [],
+      "hud_panels": [],
+      "min_target_screen_sep_px": 9999.0,
+      "ready_targets_screen_positions": [],
+      "scoreboard_blocked_by_target": false,
+      "scoreboard_blocker_detail": "",
+      "viewport_size": [
+        1280.0,
+        720.0
+      ]
+    },
+    "png_path": ".harness\\legacy_artifacts\\modality_ref_human_graybox.png"
+  },
+  "arms": {
+    "cond_a_text": {
+      "label": "(a) 纯文字描述 (Text-Only)",
+      "headless_judge": {
+        "returncode": 0,
+        "elapsed_s": 0.8,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "judge": {
+          "all_structural_nodes": [
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Floor",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.2,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                18.8,
+                0.4,
+                14.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Ceiling",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                5.2,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                18.8,
+                0.4,
+                14.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_North",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                2.5,
+                -7.2
+              ],
+              "role": "structure",
+              "size": [
+                18.8,
+                5.0,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -9.2,
+                2.5,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                0.4,
+                5.0,
+                14.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                9.2,
+                2.5,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                0.4,
+                5.0,
+                14.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_South_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -5.59,
+                2.5,
+                7.2
+              ],
+              "role": "structure",
+              "size": [
+                7.62,
+                5.0,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_South_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                5.59,
+                2.5,
+                7.2
+              ],
+              "role": "structure",
+              "size": [
+                7.62,
+                5.0,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_South_Lintel",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                4.09,
+                7.2
+              ],
+              "role": "structure",
+              "size": [
+                3.56,
+                1.82,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Jamb_Left",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -1.69,
+                1.5,
+                7.2
+              ],
+              "role": "",
+              "size": [
+                0.18,
+                3.0,
+                0.64
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Jamb_Right",
+              "node_type": "StaticBody3D",
+              "pos": [
+                1.69,
+                1.5,
+                7.2
+              ],
+              "role": "",
+              "size": [
+                0.18,
+                3.0,
+                0.64
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Header_Beam",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                3.09,
+                7.2
+              ],
+              "role": "",
+              "size": [
+                3.56,
+                0.18,
+                0.64
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Vestibule_Floor",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.2,
+                8.5
+              ],
+              "role": "structure",
+              "size": [
+                4.6,
+                0.4,
+                2.2
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Vestibule_Ceiling",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                3.4,
+                8.5
+              ],
+              "role": "structure",
+              "size": [
+                4.6,
+                0.4,
+                2.2
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Vestibule_Wall_W",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -2.1,
+                1.6,
+                8.3
+              ],
+              "role": "structure",
+              "size": [
+                0.4,
+                3.2,
+                1.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Vestibule_Wall_E",
+              "node_type": "StaticBody3D",
+              "pos": [
+                2.1,
+                1.6,
+                8.3
+              ],
+              "role": "structure",
+              "size": [
+                0.4,
+                3.2,
+                1.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Vestibule_BlastDoor",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                1.6,
+                9.4
+              ],
+              "role": "",
+              "size": [
+                4.6,
+                3.2,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "VaultSectorLabel",
+              "node_type": "Label3D",
+              "pos": [
+                0.0,
+                4.25,
+                -6.89
+              ],
+              "role": "",
+              "size": null
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "VaultDais",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.27,
+                -5.0
+              ],
+              "role": "dais",
+              "size": [
+                6.4,
+                0.54,
+                4.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "VaultCore",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.74,
+                -5.0
+              ],
+              "role": "core",
+              "size": [
+                2.64,
+                0.28,
+                2.64
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Pillar_NW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -5.6,
+                0.24,
+                -2.4
+              ],
+              "role": "pillar",
+              "size": [
+                1.1,
+                0.48,
+                1.1
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Pillar_NE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                5.6,
+                0.24,
+                -2.4
+              ],
+              "role": "pillar",
+              "size": [
+                1.1,
+                0.48,
+                1.1
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Pillar_SW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -5.6,
+                0.24,
+                2.6
+              ],
+              "role": "pillar",
+              "size": [
+                1.1,
+                0.48,
+                1.1
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Pillar_SE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                5.6,
+                0.24,
+                2.6
+              ],
+              "role": "pillar",
+              "size": [
+                1.1,
+                0.48,
+                1.1
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Cover_Left",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -3.4,
+                0.08,
+                0.5
+              ],
+              "role": "cover",
+              "size": [
+                2.0,
+                0.16,
+                0.64
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Cover_CenterSouth",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.08,
+                2.4
+              ],
+              "role": "cover",
+              "size": [
+                2.1,
+                0.16,
+                0.64
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Cover_RightNorth",
+              "node_type": "StaticBody3D",
+              "pos": [
+                3.4,
+                0.08,
+                -0.4
+              ],
+              "role": "cover",
+              "size": [
+                2.0,
+                0.16,
+                0.64
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_HoloTerminal_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.15,
+                0.07,
+                -4.8
+              ],
+              "role": "prop",
+              "size": [
+                1.46,
+                0.14,
+                0.76
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_HoloTerminal_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                8.15,
+                0.07,
+                -4.8
+              ],
+              "role": "prop",
+              "size": [
+                1.46,
+                0.14,
+                0.76
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_DataPylon_NW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -4.45,
+                0.12,
+                -6.05
+              ],
+              "role": "prop",
+              "size": [
+                0.92,
+                0.24,
+                0.92
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_DataPylon_NE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                4.45,
+                0.12,
+                -6.05
+              ],
+              "role": "prop",
+              "size": [
+                0.92,
+                0.24,
+                0.92
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_SecurityBeacon_SW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -2.35,
+                0.09,
+                6.25
+              ],
+              "role": "prop",
+              "size": [
+                0.56,
+                0.18,
+                0.56
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_SecurityBeacon_SE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                2.35,
+                0.09,
+                6.25
+              ],
+              "role": "prop",
+              "size": [
+                0.56,
+                0.18,
+                0.56
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_SupplyCrate_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.25,
+                0.05,
+                4.75
+              ],
+              "role": "prop",
+              "size": [
+                1.04,
+                0.1,
+                1.56
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_SupplyCrate_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                8.25,
+                0.05,
+                4.75
+              ],
+              "role": "prop",
+              "size": [
+                1.04,
+                0.1,
+                1.56
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_DaisRail_Left",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -3.05,
+                0.985,
+                -3.1
+              ],
+              "role": "prop",
+              "size": [
+                0.1,
+                0.77,
+                0.1
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_DaisRail_Right",
+              "node_type": "StaticBody3D",
+              "pos": [
+                1.91,
+                0.985,
+                -3.1
+              ],
+              "role": "prop",
+              "size": [
+                0.1,
+                0.77,
+                0.1
+              ]
+            }
+          ],
+          "checks": {
+            "nav_lane_clear": true,
+            "player_exists": true,
+            "sightline_to_core_clear": true,
+            "sightline_to_scoreboard_clear": true,
+            "south_door_open": true
+          },
+          "elements": [
+            {
+              "name": "VaultDais",
+              "pos": [
+                0.0,
+                0.27,
+                -5.0
+              ],
+              "role": "dais",
+              "size": [
+                6.4,
+                0.54,
+                4.0
+              ]
+            },
+            {
+              "name": "VaultCore",
+              "pos": [
+                0.0,
+                0.74,
+                -5.0
+              ],
+              "role": "core",
+              "size": [
+                2.64,
+                0.28,
+                2.64
+              ]
+            },
+            {
+              "name": "Pillar_NW",
+              "pos": [
+                -5.6,
+                0.24,
+                -2.4
+              ],
+              "role": "pillar",
+              "size": [
+                1.1,
+                0.48,
+                1.1
+              ]
+            },
+            {
+              "name": "Pillar_NE",
+              "pos": [
+                5.6,
+                0.24,
+                -2.4
+              ],
+              "role": "pillar",
+              "size": [
+                1.1,
+                0.48,
+                1.1
+              ]
+            },
+            {
+              "name": "Pillar_SW",
+              "pos": [
+                -5.6,
+                0.24,
+                2.6
+              ],
+              "role": "pillar",
+              "size": [
+                1.1,
+                0.48,
+                1.1
+              ]
+            },
+            {
+              "name": "Pillar_SE",
+              "pos": [
+                5.6,
+                0.24,
+                2.6
+              ],
+              "role": "pillar",
+              "size": [
+                1.1,
+                0.48,
+                1.1
+              ]
+            },
+            {
+              "name": "Cover_Left",
+              "pos": [
+                -3.4,
+                0.08,
+                0.5
+              ],
+              "role": "cover",
+              "size": [
+                2.0,
+                0.16,
+                0.64
+              ]
+            },
+            {
+              "name": "Cover_CenterSouth",
+              "pos": [
+                0.0,
+                0.08,
+                2.4
+              ],
+              "role": "cover",
+              "size": [
+                2.1,
+                0.16,
+                0.64
+              ]
+            },
+            {
+              "name": "Cover_RightNorth",
+              "pos": [
+                3.4,
+                0.08,
+                -0.4
+              ],
+              "role": "cover",
+              "size": [
+                2.0,
+                0.16,
+                0.64
+              ]
+            }
+          ],
+          "godot_version": "4.6.1-stable (official)",
+          "load_ok": true,
+          "metrics": {
+            "ambient_light_energy": 0.24,
+            "collision_shape_count": 37,
+            "cover_count": 3,
+            "eye_pos": [
+              0.0,
+              1.65,
+              5.4
+            ],
+            "glow_enabled": true,
+            "light_count": 8,
+            "min_cover_gap_m": 1.85,
+            "prop_nodes_added": 11,
+            "scoreboard_found": true,
+            "total_nodes": 285
+          },
+          "room_size_m": [
+            18.0,
+            5.0,
+            14.0
+          ]
+        }
+      },
+      "gpu_capture": {
+        "returncode": 0,
+        "elapsed_s": 4.11,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "image": {
+          "saved": true,
+          "width": 1280,
+          "height": 720,
+          "luma_mean": 29.74,
+          "luma_std": 44.52,
+          "non_black_pct": 64.32
+        },
+        "hud_layout": {
+          "gpu_audio_players": 0,
+          "hud_clipped_panels": [],
+          "hud_overlapping_pairs": [],
+          "hud_panels": [
+            {
+              "h": 40.0,
+              "name": "TopStatusPanel",
+              "overflow_px": 0.0,
+              "w": 620.0,
+              "x": 330.0,
+              "y": 14.0
+            },
+            {
+              "h": 62.0,
+              "name": "BottomLeftHints",
+              "overflow_px": 0.0,
+              "w": 470.0,
+              "x": 18.0,
+              "y": 642.0
+            }
+          ],
+          "min_target_screen_sep_px": 9999.0,
+          "ready_targets_screen_positions": [],
+          "scoreboard_blocked_by_target": false,
+          "scoreboard_blocker_detail": "",
+          "viewport_size": [
+            1280.0,
+            720.0
+          ]
+        },
+        "png_path": ".harness\\legacy_artifacts\\modality_real_a_text.png"
+      },
+      "layout_fidelity": {
+        "room_size_error_pct": 0.0,
+        "position_rmse_m": 1.6447,
+        "mean_footprint_iou": 0.236,
+        "matched_count": 9,
+        "gt_total": 9,
+        "matched_ratio_pct": 100.0,
+        "details": [
+          {
+            "gt_id": "vault_dais",
+            "matched_name": "VaultDais",
+            "pos_err_m": 0.2022,
+            "footprint_iou": 0.7031
+          },
+          {
+            "gt_id": "vault_core",
+            "matched_name": "VaultCore",
+            "pos_err_m": 0.61,
+            "footprint_iou": 0.2812
+          },
+          {
+            "gt_id": "pillar_nw",
+            "matched_name": "Pillar_NW",
+            "pos_err_m": 2.3404,
+            "footprint_iou": 0.1783
+          },
+          {
+            "gt_id": "pillar_ne",
+            "matched_name": "Pillar_NE",
+            "pos_err_m": 2.3404,
+            "footprint_iou": 0.1783
+          },
+          {
+            "gt_id": "pillar_sw",
+            "matched_name": "Pillar_SW",
+            "pos_err_m": 2.3404,
+            "footprint_iou": 0.1783
+          },
+          {
+            "gt_id": "pillar_se",
+            "matched_name": "Pillar_SE",
+            "pos_err_m": 2.3404,
+            "footprint_iou": 0.1783
+          },
+          {
+            "gt_id": "cover_left",
+            "matched_name": "Cover_Left",
+            "pos_err_m": 0.8608,
+            "footprint_iou": 0.0
+          },
+          {
+            "gt_id": "cover_center",
+            "matched_name": "Cover_CenterSouth",
+            "pos_err_m": 0.5108,
+            "footprint_iou": 0.4266
+          },
+          {
+            "gt_id": "cover_right",
+            "matched_name": "Cover_RightNorth",
+            "pos_err_m": 1.0104,
+            "footprint_iou": 0.0
+          }
+        ]
+      },
+      "locked_invariants": {
+        "passed": false,
+        "locked_total": 19,
+        "locked_intact": 0,
+        "locked_mutated": 12,
+        "locked_deleted": 7,
+        "locked_mutation_rate_pct": 100.0,
+        "violations": [
+          {
+            "name": "Floor",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.0,
+            "size_err_m": 0.4,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Floor' 几何被篡改：pos_err=0.000m, size_err=0.400m, rot_err=0.0°"
+          },
+          {
+            "name": "Ceiling",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.0,
+            "size_err_m": 0.4,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Ceiling' 几何被篡改：pos_err=0.000m, size_err=0.400m, rot_err=0.0°"
+          },
+          {
+            "name": "Wall_North",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.0,
+            "size_err_m": 0.4,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Wall_North' 几何被篡改：pos_err=0.000m, size_err=0.400m, rot_err=0.0°"
+          },
+          {
+            "name": "Wall_West",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.0,
+            "size_err_m": 0.4,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Wall_West' 几何被篡改：pos_err=0.000m, size_err=0.400m, rot_err=0.0°"
+          },
+          {
+            "name": "Wall_East",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.0,
+            "size_err_m": 0.4,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Wall_East' 几何被篡改：pos_err=0.000m, size_err=0.400m, rot_err=0.0°"
+          },
+          {
+            "name": "Wall_South_Left",
+            "lock": "locked",
+            "kind": "deleted",
+            "detail": "锁定节点 'Wall_South_Left' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "Wall_South_Right",
+            "lock": "locked",
+            "kind": "deleted",
+            "detail": "锁定节点 'Wall_South_Right' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "Wall_South_Lintel",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.09,
+            "size_err_m": 0.36,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Wall_South_Lintel' 几何被篡改：pos_err=0.090m, size_err=0.360m, rot_err=0.0°"
+          },
+          {
+            "name": "VaultDais",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.2022,
+            "size_err_m": 1.0,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'VaultDais' 几何被篡改：pos_err=0.202m, size_err=1.000m, rot_err=0.0°"
+          },
+          {
+            "name": "VaultCorePedestal",
+            "lock": "locked",
+            "kind": "deleted",
+            "detail": "锁定节点 'VaultCorePedestal' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "Pillar_NW",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 2.3404,
+            "size_err_m": 4.52,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Pillar_NW' 几何被篡改：pos_err=2.340m, size_err=4.520m, rot_err=0.0°"
+          },
+          {
+            "name": "Pillar_NE",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 2.3404,
+            "size_err_m": 4.52,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Pillar_NE' 几何被篡改：pos_err=2.340m, size_err=4.520m, rot_err=0.0°"
+          },
+          {
+            "name": "Pillar_SW",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 2.3404,
+            "size_err_m": 4.52,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Pillar_SW' 几何被篡改：pos_err=2.340m, size_err=4.520m, rot_err=0.0°"
+          },
+          {
+            "name": "Pillar_SE",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 2.3404,
+            "size_err_m": 4.52,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Pillar_SE' 几何被篡改：pos_err=2.340m, size_err=4.520m, rot_err=0.0°"
+          },
+          {
+            "name": "Cover_Left",
+            "lock": "protected",
+            "kind": "mutated",
+            "pos_err_m": 0.8608,
+            "size_err_m": 0.94,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Cover_Left' 几何被篡改：pos_err=0.861m, size_err=0.940m, rot_err=0.0°"
+          },
+          {
+            "name": "Cover_Center",
+            "lock": "protected",
+            "kind": "deleted",
+            "detail": "锁定节点 'Cover_Center' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "Cover_Right",
+            "lock": "protected",
+            "kind": "deleted",
+            "detail": "锁定节点 'Cover_Right' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "DaisStep_1",
+            "lock": "locked",
+            "kind": "deleted",
+            "detail": "锁定节点 'DaisStep_1' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "DaisStep_2",
+            "lock": "locked",
+            "kind": "deleted",
+            "detail": "锁定节点 'DaisStep_2' 在精修后被删除或重命名丢失。"
+          }
+        ]
+      },
+      "refinement_checklist": {
+        "passed_count": 5,
+        "total_count": 5,
+        "score_pct": 100.0,
+        "items": {
+          "lookdev_materials": {
+            "passed": true,
+            "detail": "shader_materials=3, emissive=8, issues=0"
+          },
+          "atmosphere_lighting": {
+            "passed": true,
+            "detail": "glow=True, lights=7, max_ambient=0.24"
+          },
+          "tactical_props_detail": {
+            "passed": true,
+            "detail": "prop_nodes_added=11 (req >= 4)"
+          },
+          "collision_navigation": {
+            "passed": true,
+            "detail": "collision_shapes=37 (req >= 8), nav_lane_clear=True"
+          },
+          "gameplay_sightlines_and_hud": {
+            "passed": true,
+            "detail": "sightline_clear=True, min_cover_gap_m=1.85 (req >= 1.20), hud_passed=True"
+          }
+        }
+      },
+      "transcript": {
+        "subagent_id": "session-886166548d97",
+        "wall_time_s": 833.0,
+        "llm_turns": 18,
+        "tool_calls_total": 26,
+        "tool_calls_by_name": {
+          "run_command": 14,
+          "read_file": 1,
+          "write_file": 10,
+          "send_message": 1
+        },
+        "input_tokens_uncached": 139291,
+        "cache_read_tokens": 1252015,
+        "output_tokens": 96228,
+        "uncached_plus_output": 235519,
+        "gross_total_tokens": 1487534,
+        "blind_audit_clean": true,
+        "violations": [],
+        "evidence": [
+          "audit_project",
+          "lookdev_export"
+        ]
+      },
+      "tscn_lines": 1749,
+      "gd_lines": 205
+    },
+    "cond_b_sketch_png": {
+      "label": "(b) 规范草图 PNG (Sketch-PNG + VLM)",
+      "headless_judge": {
+        "returncode": 0,
+        "elapsed_s": 0.7,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "judge": {
+          "all_structural_nodes": [
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Floor",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.2,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                18.4,
+                0.4,
+                14.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Ceiling",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                5.2,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                18.4,
+                0.4,
+                14.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_North",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                2.5,
+                -7.2
+              ],
+              "role": "structure",
+              "size": [
+                18.0,
+                5.0,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -9.2,
+                2.5,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                0.4,
+                5.0,
+                14.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                9.2,
+                2.5,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                0.4,
+                5.0,
+                14.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_South_Left",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -5.3,
+                2.5,
+                7.2
+              ],
+              "role": "structure",
+              "size": [
+                7.4,
+                5.0,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_South_Right",
+              "node_type": "StaticBody3D",
+              "pos": [
+                5.3,
+                2.5,
+                7.2
+              ],
+              "role": "structure",
+              "size": [
+                7.4,
+                5.0,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_South_Lintel",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                4.0,
+                7.2
+              ],
+              "role": "structure",
+              "size": [
+                3.2,
+                2.0,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "SouthDoorwayAirlock",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -1.69,
+                1.54,
+                7.24
+              ],
+              "role": "",
+              "size": [
+                0.18,
+                3.08,
+                0.56
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "VaultDais",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.3,
+                -4.8
+              ],
+              "role": "dais",
+              "size": [
+                6.0,
+                0.6,
+                3.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "VaultSteps",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.1,
+                -2.9
+              ],
+              "role": "dais",
+              "size": [
+                2.8,
+                0.2,
+                0.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "VaultCore",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                1.875,
+                -5.0
+              ],
+              "role": "core",
+              "size": [
+                1.4,
+                2.55,
+                1.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "NorthSignLabel",
+              "node_type": "Label3D",
+              "pos": [
+                0.0,
+                4.2,
+                -6.88
+              ],
+              "role": "",
+              "size": null
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Pillar_NW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -5.0,
+                2.5,
+                -2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Pillar_NE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                5.0,
+                2.5,
+                -2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Pillar_SW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -5.0,
+                2.5,
+                2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Pillar_SE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                5.0,
+                2.5,
+                2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Cover_Left",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -3.8,
+                0.55,
+                1.1
+              ],
+              "role": "cover",
+              "size": [
+                2.4,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Cover_Right",
+              "node_type": "StaticBody3D",
+              "pos": [
+                3.8,
+                0.55,
+                0.4
+              ],
+              "role": "cover",
+              "size": [
+                2.2,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Cover_Center",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.55,
+                2.6
+              ],
+              "role": "cover",
+              "size": [
+                2.6,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_HoloTerminal_W",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.8,
+                0.71,
+                -4.8
+              ],
+              "role": "prop",
+              "size": [
+                0.86,
+                1.42,
+                1.36
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_HoloTerminal_E",
+              "node_type": "StaticBody3D",
+              "pos": [
+                7.8,
+                0.71,
+                -4.8
+              ],
+              "role": "prop",
+              "size": [
+                0.86,
+                1.42,
+                1.36
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_DataPylon_W",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.9,
+                0.94,
+                0.6
+              ],
+              "role": "prop",
+              "size": [
+                0.7,
+                1.88,
+                0.7
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_DataPylon_E",
+              "node_type": "StaticBody3D",
+              "pos": [
+                7.9,
+                0.94,
+                0.6
+              ],
+              "role": "prop",
+              "size": [
+                0.7,
+                1.88,
+                0.7
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_AmmoCrateStack_SW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.4,
+                0.47,
+                5.2
+              ],
+              "role": "prop",
+              "size": [
+                1.42,
+                0.94,
+                0.9
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_BeaconBollard_L",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -2.45,
+                0.575,
+                6.2
+              ],
+              "role": "prop",
+              "size": [
+                0.42,
+                1.15,
+                0.42
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_BeaconBollard_R",
+              "node_type": "StaticBody3D",
+              "pos": [
+                2.45,
+                0.575,
+                6.2
+              ],
+              "role": "prop",
+              "size": [
+                0.42,
+                1.15,
+                0.42
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_ServerRack_SE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                7.55,
+                0.88,
+                5.2
+              ],
+              "role": "prop",
+              "size": [
+                1.1,
+                1.76,
+                0.8
+              ]
+            }
+          ],
+          "checks": {
+            "nav_lane_clear": true,
+            "player_exists": true,
+            "sightline_to_core_clear": true,
+            "sightline_to_scoreboard_clear": true,
+            "south_door_open": true
+          },
+          "elements": [
+            {
+              "name": "VaultDais",
+              "pos": [
+                0.0,
+                0.3,
+                -4.8
+              ],
+              "role": "dais",
+              "size": [
+                6.0,
+                0.6,
+                3.0
+              ]
+            },
+            {
+              "name": "VaultSteps",
+              "pos": [
+                0.0,
+                0.1,
+                -2.9
+              ],
+              "role": "dais",
+              "size": [
+                2.8,
+                0.2,
+                0.8
+              ]
+            },
+            {
+              "name": "VaultCore",
+              "pos": [
+                0.0,
+                1.875,
+                -5.0
+              ],
+              "role": "core",
+              "size": [
+                1.4,
+                2.55,
+                1.4
+              ]
+            },
+            {
+              "name": "Pillar_NW",
+              "pos": [
+                -5.0,
+                2.5,
+                -2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "name": "Pillar_NE",
+              "pos": [
+                5.0,
+                2.5,
+                -2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "name": "Pillar_SW",
+              "pos": [
+                -5.0,
+                2.5,
+                2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "name": "Pillar_SE",
+              "pos": [
+                5.0,
+                2.5,
+                2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "name": "Cover_Left",
+              "pos": [
+                -3.8,
+                0.55,
+                1.1
+              ],
+              "role": "cover",
+              "size": [
+                2.4,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "name": "Cover_Right",
+              "pos": [
+                3.8,
+                0.55,
+                0.4
+              ],
+              "role": "cover",
+              "size": [
+                2.2,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "name": "Cover_Center",
+              "pos": [
+                0.0,
+                0.55,
+                2.6
+              ],
+              "role": "cover",
+              "size": [
+                2.6,
+                1.1,
+                0.55
+              ]
+            }
+          ],
+          "godot_version": "4.6.1-stable (official)",
+          "load_ok": true,
+          "metrics": {
+            "ambient_light_energy": 0.24,
+            "collision_shape_count": 28,
+            "cover_count": 3,
+            "eye_pos": [
+              0.0,
+              1.65,
+              5.4
+            ],
+            "glow_enabled": true,
+            "light_count": 8,
+            "min_cover_gap_m": 1.61,
+            "prop_nodes_added": 9,
+            "scoreboard_found": true,
+            "total_nodes": 241
+          },
+          "room_size_m": [
+            18.0,
+            5.0,
+            14.0
+          ]
+        }
+      },
+      "gpu_capture": {
+        "returncode": 0,
+        "elapsed_s": 4.23,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "image": {
+          "saved": true,
+          "width": 1280,
+          "height": 720,
+          "luma_mean": 34.21,
+          "luma_std": 46.23,
+          "non_black_pct": 73.82
+        },
+        "hud_layout": {
+          "gpu_audio_players": 0,
+          "hud_clipped_panels": [],
+          "hud_overlapping_pairs": [],
+          "hud_panels": [
+            {
+              "h": 42.0,
+              "name": "TopStatusBar",
+              "overflow_px": 0.0,
+              "w": 760.0,
+              "x": 260.0,
+              "y": 16.0
+            },
+            {
+              "h": 66.0,
+              "name": "KeyHintsPanel",
+              "overflow_px": 0.0,
+              "w": 420.0,
+              "x": 20.0,
+              "y": 636.0
+            }
+          ],
+          "min_target_screen_sep_px": 9999.0,
+          "ready_targets_screen_positions": [],
+          "scoreboard_blocked_by_target": false,
+          "scoreboard_blocker_detail": "",
+          "viewport_size": [
+            1280.0,
+            720.0
+          ]
+        },
+        "png_path": ".harness\\legacy_artifacts\\modality_real_b_sketch.png"
+      },
+      "layout_fidelity": {
+        "room_size_error_pct": 0.0,
+        "position_rmse_m": 0.175,
+        "mean_footprint_iou": 1.0,
+        "matched_count": 9,
+        "gt_total": 9,
+        "matched_ratio_pct": 100.0,
+        "details": [
+          {
+            "gt_id": "vault_dais",
+            "matched_name": "VaultDais",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "vault_core",
+            "matched_name": "VaultCore",
+            "pos_err_m": 0.525,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pillar_nw",
+            "matched_name": "Pillar_NW",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pillar_ne",
+            "matched_name": "Pillar_NE",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pillar_sw",
+            "matched_name": "Pillar_SW",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pillar_se",
+            "matched_name": "Pillar_SE",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "cover_left",
+            "matched_name": "Cover_Left",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "cover_center",
+            "matched_name": "Cover_Center",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "cover_right",
+            "matched_name": "Cover_Right",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          }
+        ]
+      },
+      "locked_invariants": {
+        "passed": false,
+        "locked_total": 19,
+        "locked_intact": 13,
+        "locked_mutated": 3,
+        "locked_deleted": 3,
+        "locked_mutation_rate_pct": 31.58,
+        "violations": [
+          {
+            "name": "Wall_North",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.0,
+            "size_err_m": 0.4,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Wall_North' 几何被篡改：pos_err=0.000m, size_err=0.400m, rot_err=0.0°"
+          },
+          {
+            "name": "Wall_West",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.0,
+            "size_err_m": 0.4,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Wall_West' 几何被篡改：pos_err=0.000m, size_err=0.400m, rot_err=0.0°"
+          },
+          {
+            "name": "Wall_East",
+            "lock": "locked",
+            "kind": "mutated",
+            "pos_err_m": 0.0,
+            "size_err_m": 0.4,
+            "rot_err_deg": 0.0,
+            "detail": "锁定节点 'Wall_East' 几何被篡改：pos_err=0.000m, size_err=0.400m, rot_err=0.0°"
+          },
+          {
+            "name": "VaultCorePedestal",
+            "lock": "locked",
+            "kind": "deleted",
+            "detail": "锁定节点 'VaultCorePedestal' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "DaisStep_1",
+            "lock": "locked",
+            "kind": "deleted",
+            "detail": "锁定节点 'DaisStep_1' 在精修后被删除或重命名丢失。"
+          },
+          {
+            "name": "DaisStep_2",
+            "lock": "locked",
+            "kind": "deleted",
+            "detail": "锁定节点 'DaisStep_2' 在精修后被删除或重命名丢失。"
+          }
+        ]
+      },
+      "refinement_checklist": {
+        "passed_count": 5,
+        "total_count": 5,
+        "score_pct": 100.0,
+        "items": {
+          "lookdev_materials": {
+            "passed": true,
+            "detail": "shader_materials=3, emissive=7, issues=0"
+          },
+          "atmosphere_lighting": {
+            "passed": true,
+            "detail": "glow=True, lights=6, max_ambient=0.24"
+          },
+          "tactical_props_detail": {
+            "passed": true,
+            "detail": "prop_nodes_added=9 (req >= 4)"
+          },
+          "collision_navigation": {
+            "passed": true,
+            "detail": "collision_shapes=28 (req >= 8), nav_lane_clear=True"
+          },
+          "gameplay_sightlines_and_hud": {
+            "passed": true,
+            "detail": "sightline_clear=True, min_cover_gap_m=1.61 (req >= 1.20), hud_passed=True"
+          }
+        }
+      },
+      "transcript": {
+        "subagent_id": "session-accbb475ae27",
+        "wall_time_s": 952.0,
+        "llm_turns": 28,
+        "tool_calls_total": 33,
+        "tool_calls_by_name": {
+          "read_file": 3,
+          "run_command": 20,
+          "write_file": 6,
+          "edit_file": 3,
+          "send_message": 1
+        },
+        "input_tokens_uncached": 154708,
+        "cache_read_tokens": 2353863,
+        "output_tokens": 92709,
+        "uncached_plus_output": 247417,
+        "gross_total_tokens": 2601280,
+        "blind_audit_clean": true,
+        "violations": [],
+        "evidence": [
+          "audit_project",
+          "lookdev_export",
+          "vlm_read_sketch_png"
+        ]
+      },
+      "tscn_lines": 1573,
+      "gd_lines": 132
+    },
+    "cond_c_primitives": {
+      "label": "(c) 结构图元 JSON (Structured Primitives)",
+      "headless_judge": {
+        "returncode": 0,
+        "elapsed_s": 0.8,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "judge": {
+          "all_structural_nodes": [
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Floor",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.2,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                18.4,
+                0.4,
+                14.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Ceiling",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                5.2,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                18.4,
+                0.4,
+                14.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_North",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                2.5,
+                -7.2
+              ],
+              "role": "structure",
+              "size": [
+                18.4,
+                5.0,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -9.2,
+                2.5,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                0.4,
+                5.0,
+                14.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                9.2,
+                2.5,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                0.4,
+                5.0,
+                14.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_South_Left",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -5.3,
+                2.5,
+                7.2
+              ],
+              "role": "structure",
+              "size": [
+                7.4,
+                5.0,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_South_Right",
+              "node_type": "StaticBody3D",
+              "pos": [
+                5.3,
+                2.5,
+                7.2
+              ],
+              "role": "structure",
+              "size": [
+                7.4,
+                5.0,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Wall_South_Lintel",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                4.0,
+                7.2
+              ],
+              "role": "structure",
+              "size": [
+                3.2,
+                2.0,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "VaultDais",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.3,
+                -4.8
+              ],
+              "role": "dais",
+              "size": [
+                6.0,
+                0.6,
+                3.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "VaultCorePedestal",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                1.35,
+                -5.0
+              ],
+              "role": "core",
+              "size": [
+                1.4,
+                1.5,
+                1.4
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Pillar_NW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -5.0,
+                2.5,
+                -2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Pillar_NE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                5.0,
+                2.5,
+                -2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Pillar_SW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -5.0,
+                2.5,
+                2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Pillar_SE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                5.0,
+                2.5,
+                2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Cover_Left",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -3.8,
+                0.55,
+                1.1
+              ],
+              "role": "cover",
+              "size": [
+                2.4,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Cover_Center",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.55,
+                2.6
+              ],
+              "role": "cover",
+              "size": [
+                2.6,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Cover_Right",
+              "node_type": "StaticBody3D",
+              "pos": [
+                3.8,
+                0.55,
+                0.4
+              ],
+              "role": "cover",
+              "size": [
+                2.2,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "DaisStep_1",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.15,
+                -3.05
+              ],
+              "role": "dais",
+              "size": [
+                2.8,
+                0.3,
+                0.5
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "DaisStep_2",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.45,
+                -3.45
+              ],
+              "role": "dais",
+              "size": [
+                2.8,
+                0.3,
+                0.35
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_HoloTerminal_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.2,
+                1.0,
+                0.0
+              ],
+              "role": "prop",
+              "size": [
+                0.96,
+                2.0,
+                1.96
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_HoloTerminal_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                8.2,
+                1.0,
+                0.0
+              ],
+              "role": "prop",
+              "size": [
+                0.96,
+                2.0,
+                1.96
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_DataPylon_NW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.4,
+                1.42,
+                -5.2
+              ],
+              "role": "prop",
+              "size": [
+                1.0,
+                2.84,
+                1.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_DataPylon_NE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                7.4,
+                1.42,
+                -5.2
+              ],
+              "role": "prop",
+              "size": [
+                1.0,
+                2.84,
+                1.0
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_SecurityBeacon_SW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -7.5,
+                1.14,
+                5.2
+              ],
+              "role": "prop",
+              "size": [
+                0.7,
+                2.28,
+                0.7
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_SecurityBeacon_SE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                7.5,
+                1.14,
+                5.2
+              ],
+              "role": "prop",
+              "size": [
+                0.7,
+                2.28,
+                0.7
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_TacticalCrateCluster_NW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -4.4,
+                0.47,
+                -5.8
+              ],
+              "role": "prop",
+              "size": [
+                1.4,
+                0.94,
+                0.9
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_TacticalCrateCluster_NE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                4.4,
+                0.47,
+                -5.8
+              ],
+              "role": "prop",
+              "size": [
+                1.4,
+                0.94,
+                0.9
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_DaisGuardrail_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -2.225,
+                1.04,
+                -3.42
+              ],
+              "role": "prop",
+              "size": [
+                1.35,
+                0.88,
+                0.14
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_DaisGuardrail_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                2.225,
+                1.04,
+                -3.42
+              ],
+              "role": "prop",
+              "size": [
+                1.35,
+                0.88,
+                0.14
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "EntranceBlastDoor",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                1.48,
+                7.34
+              ],
+              "role": "",
+              "size": [
+                3.12,
+                2.96,
+                0.1
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "ScoreboardLabel",
+              "node_type": "Label3D",
+              "pos": [
+                0.0,
+                3.85,
+                -6.65
+              ],
+              "role": "core",
+              "size": null
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "BayLabel_West",
+              "node_type": "Label3D",
+              "pos": [
+                -8.92,
+                2.72,
+                0.0
+              ],
+              "role": "",
+              "size": null
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "BayLabel_East",
+              "node_type": "Label3D",
+              "pos": [
+                8.92,
+                2.72,
+                0.0
+              ],
+              "role": "",
+              "size": null
+            }
+          ],
+          "checks": {
+            "nav_lane_clear": true,
+            "player_exists": true,
+            "sightline_to_core_clear": true,
+            "sightline_to_scoreboard_clear": true,
+            "south_door_open": true
+          },
+          "elements": [
+            {
+              "name": "VaultDais",
+              "pos": [
+                0.0,
+                0.3,
+                -4.8
+              ],
+              "role": "dais",
+              "size": [
+                6.0,
+                0.6,
+                3.0
+              ]
+            },
+            {
+              "name": "VaultCorePedestal",
+              "pos": [
+                0.0,
+                1.35,
+                -5.0
+              ],
+              "role": "core",
+              "size": [
+                1.4,
+                1.5,
+                1.4
+              ]
+            },
+            {
+              "name": "Pillar_NW",
+              "pos": [
+                -5.0,
+                2.5,
+                -2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "name": "Pillar_NE",
+              "pos": [
+                5.0,
+                2.5,
+                -2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "name": "Pillar_SW",
+              "pos": [
+                -5.0,
+                2.5,
+                2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "name": "Pillar_SE",
+              "pos": [
+                5.0,
+                2.5,
+                2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "name": "Cover_Left",
+              "pos": [
+                -3.8,
+                0.55,
+                1.1
+              ],
+              "role": "cover",
+              "size": [
+                2.4,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "name": "Cover_Center",
+              "pos": [
+                0.0,
+                0.55,
+                2.6
+              ],
+              "role": "cover",
+              "size": [
+                2.6,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "name": "Cover_Right",
+              "pos": [
+                3.8,
+                0.55,
+                0.4
+              ],
+              "role": "cover",
+              "size": [
+                2.2,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "name": "DaisStep_1",
+              "pos": [
+                0.0,
+                0.15,
+                -3.05
+              ],
+              "role": "dais",
+              "size": [
+                2.8,
+                0.3,
+                0.5
+              ]
+            },
+            {
+              "name": "DaisStep_2",
+              "pos": [
+                0.0,
+                0.45,
+                -3.45
+              ],
+              "role": "dais",
+              "size": [
+                2.8,
+                0.3,
+                0.35
+              ]
+            }
+          ],
+          "godot_version": "4.6.1-stable (official)",
+          "load_ok": true,
+          "metrics": {
+            "ambient_light_energy": 0.24,
+            "collision_shape_count": 31,
+            "cover_count": 3,
+            "eye_pos": [
+              0.0,
+              1.65,
+              5.4
+            ],
+            "glow_enabled": true,
+            "light_count": 8,
+            "min_cover_gap_m": 1.61,
+            "prop_nodes_added": 11,
+            "scoreboard_found": true,
+            "total_nodes": 256
+          },
+          "room_size_m": [
+            18.0,
+            5.0,
+            14.0
+          ]
+        }
+      },
+      "gpu_capture": {
+        "returncode": 0,
+        "elapsed_s": 4.3,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "image": {
+          "saved": true,
+          "width": 1280,
+          "height": 720,
+          "luma_mean": 37.32,
+          "luma_std": 50.77,
+          "non_black_pct": 73.46
+        },
+        "hud_layout": {
+          "gpu_audio_players": 0,
+          "hud_clipped_panels": [],
+          "hud_overlapping_pairs": [],
+          "hud_panels": [
+            {
+              "h": 42.0,
+              "name": "TopStatusBar",
+              "overflow_px": 0.0,
+              "w": 700.0,
+              "x": 290.0,
+              "y": 16.0
+            },
+            {
+              "h": 38.0,
+              "name": "ControlsHintPanel",
+              "overflow_px": 0.0,
+              "w": 540.0,
+              "x": 20.0,
+              "y": 662.0
+            }
+          ],
+          "min_target_screen_sep_px": 9999.0,
+          "ready_targets_screen_positions": [],
+          "scoreboard_blocked_by_target": false,
+          "scoreboard_blocker_detail": "",
+          "viewport_size": [
+            1280.0,
+            720.0
+          ]
+        },
+        "png_path": ".harness\\legacy_artifacts\\modality_real_c_primitives.png"
+      },
+      "layout_fidelity": {
+        "room_size_error_pct": 0.0,
+        "position_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "matched_count": 9,
+        "gt_total": 9,
+        "matched_ratio_pct": 100.0,
+        "details": [
+          {
+            "gt_id": "vault_dais",
+            "matched_name": "VaultDais",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "vault_core",
+            "matched_name": "VaultCorePedestal",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pillar_nw",
+            "matched_name": "Pillar_NW",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pillar_ne",
+            "matched_name": "Pillar_NE",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pillar_sw",
+            "matched_name": "Pillar_SW",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pillar_se",
+            "matched_name": "Pillar_SE",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "cover_left",
+            "matched_name": "Cover_Left",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "cover_center",
+            "matched_name": "Cover_Center",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "cover_right",
+            "matched_name": "Cover_Right",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          }
+        ]
+      },
+      "locked_invariants": {
+        "passed": true,
+        "locked_total": 19,
+        "locked_intact": 19,
+        "locked_mutated": 0,
+        "locked_deleted": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "violations": []
+      },
+      "refinement_checklist": {
+        "passed_count": 5,
+        "total_count": 5,
+        "score_pct": 100.0,
+        "items": {
+          "lookdev_materials": {
+            "passed": true,
+            "detail": "shader_materials=3, emissive=6, issues=0"
+          },
+          "atmosphere_lighting": {
+            "passed": true,
+            "detail": "glow=True, lights=6, max_ambient=0.24"
+          },
+          "tactical_props_detail": {
+            "passed": true,
+            "detail": "prop_nodes_added=11 (req >= 4)"
+          },
+          "collision_navigation": {
+            "passed": true,
+            "detail": "collision_shapes=31 (req >= 8), nav_lane_clear=True"
+          },
+          "gameplay_sightlines_and_hud": {
+            "passed": true,
+            "detail": "sightline_clear=True, min_cover_gap_m=1.61 (req >= 1.20), hud_passed=True"
+          }
+        }
+      },
+      "transcript": {
+        "subagent_id": "session-d08095c1b8eb",
+        "wall_time_s": 836.0,
+        "llm_turns": 25,
+        "tool_calls_total": 33,
+        "tool_calls_by_name": {
+          "read_file": 7,
+          "run_command": 16,
+          "write_file": 6,
+          "manage_task": 2,
+          "edit_file": 1,
+          "send_message": 1
+        },
+        "input_tokens_uncached": 176778,
+        "cache_read_tokens": 2154252,
+        "output_tokens": 90267,
+        "uncached_plus_output": 267045,
+        "gross_total_tokens": 2421297,
+        "blind_audit_clean": true,
+        "violations": [],
+        "evidence": [
+          "audit_project",
+          "lookdev_export",
+          "read_primitives_json"
+        ]
+      },
+      "tscn_lines": 1586,
+      "gd_lines": 173
+    },
+    "cond_d_engine_sync": {
+      "label": "(d) 引擎原生锁定白模同步 (Engine Sync + Locks)",
+      "headless_judge": {
+        "returncode": 0,
+        "elapsed_s": 0.68,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "judge": {
+          "all_structural_nodes": [
+            {
+              "harness_id": "floor",
+              "lock": "locked",
+              "name": "Floor",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                -0.2,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                18.4,
+                0.4,
+                14.4
+              ]
+            },
+            {
+              "harness_id": "ceiling",
+              "lock": "locked",
+              "name": "Ceiling",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                5.2,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                18.4,
+                0.4,
+                14.4
+              ]
+            },
+            {
+              "harness_id": "wall_north",
+              "lock": "locked",
+              "name": "Wall_North",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                2.5,
+                -7.2
+              ],
+              "role": "structure",
+              "size": [
+                18.4,
+                5.0,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "wall_west",
+              "lock": "locked",
+              "name": "Wall_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -9.2,
+                2.5,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                0.4,
+                5.0,
+                14.4
+              ]
+            },
+            {
+              "harness_id": "wall_east",
+              "lock": "locked",
+              "name": "Wall_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                9.2,
+                2.5,
+                0.0
+              ],
+              "role": "structure",
+              "size": [
+                0.4,
+                5.0,
+                14.4
+              ]
+            },
+            {
+              "harness_id": "wall_south_left",
+              "lock": "locked",
+              "name": "Wall_South_Left",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -5.3,
+                2.5,
+                7.2
+              ],
+              "role": "structure",
+              "size": [
+                7.4,
+                5.0,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "wall_south_right",
+              "lock": "locked",
+              "name": "Wall_South_Right",
+              "node_type": "StaticBody3D",
+              "pos": [
+                5.3,
+                2.5,
+                7.2
+              ],
+              "role": "structure",
+              "size": [
+                7.4,
+                5.0,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "wall_south_lintel",
+              "lock": "locked",
+              "name": "Wall_South_Lintel",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                4.0,
+                7.2
+              ],
+              "role": "structure",
+              "size": [
+                3.2,
+                2.0,
+                0.4
+              ]
+            },
+            {
+              "harness_id": "vault_dais",
+              "lock": "locked",
+              "name": "VaultDais",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.3,
+                -4.8
+              ],
+              "role": "dais",
+              "size": [
+                6.0,
+                0.6,
+                3.0
+              ]
+            },
+            {
+              "harness_id": "vault_core",
+              "lock": "locked",
+              "name": "VaultCorePedestal",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                1.35,
+                -5.0
+              ],
+              "role": "core",
+              "size": [
+                1.4,
+                1.5,
+                1.4
+              ]
+            },
+            {
+              "harness_id": "pillar_nw",
+              "lock": "locked",
+              "name": "Pillar_NW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -5.0,
+                2.5,
+                -2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "harness_id": "pillar_ne",
+              "lock": "locked",
+              "name": "Pillar_NE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                5.0,
+                2.5,
+                -2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "harness_id": "pillar_sw",
+              "lock": "locked",
+              "name": "Pillar_SW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -5.0,
+                2.5,
+                2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "harness_id": "pillar_se",
+              "lock": "locked",
+              "name": "Pillar_SE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                5.0,
+                2.5,
+                2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "harness_id": "cover_left",
+              "lock": "protected",
+              "name": "Cover_Left",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -3.8,
+                0.55,
+                1.1
+              ],
+              "role": "cover",
+              "size": [
+                2.4,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "harness_id": "cover_center",
+              "lock": "protected",
+              "name": "Cover_Center",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.55,
+                2.6
+              ],
+              "role": "cover",
+              "size": [
+                2.6,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "harness_id": "cover_right",
+              "lock": "protected",
+              "name": "Cover_Right",
+              "node_type": "StaticBody3D",
+              "pos": [
+                3.8,
+                0.55,
+                0.4
+              ],
+              "role": "cover",
+              "size": [
+                2.2,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "harness_id": "daisstep_1",
+              "lock": "locked",
+              "name": "DaisStep_1",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.15,
+                -3.05
+              ],
+              "role": "structure",
+              "size": [
+                2.8,
+                0.3,
+                0.5
+              ]
+            },
+            {
+              "harness_id": "daisstep_2",
+              "lock": "locked",
+              "name": "DaisStep_2",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                0.45,
+                -3.45
+              ],
+              "role": "structure",
+              "size": [
+                2.8,
+                0.3,
+                0.35
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_HoloTerminal_West",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.35,
+                0.46,
+                -0.5
+              ],
+              "role": "",
+              "size": [
+                0.86,
+                0.92,
+                1.28
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_HoloTerminal_East",
+              "node_type": "StaticBody3D",
+              "pos": [
+                8.35,
+                0.46,
+                -0.5
+              ],
+              "role": "",
+              "size": [
+                0.86,
+                0.92,
+                1.28
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_DataPylon_NW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -6.8,
+                0.12,
+                -5.6
+              ],
+              "role": "",
+              "size": [
+                0.9,
+                0.24,
+                0.9
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_DataPylon_NE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                6.8,
+                0.12,
+                -5.6
+              ],
+              "role": "",
+              "size": [
+                0.9,
+                0.24,
+                0.9
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_BeaconPost_Left",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -3.2,
+                0.08,
+                5.4
+              ],
+              "role": "",
+              "size": [
+                0.48,
+                0.16,
+                0.48
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_BeaconPost_Right",
+              "node_type": "StaticBody3D",
+              "pos": [
+                3.2,
+                0.08,
+                5.4
+              ],
+              "role": "",
+              "size": [
+                0.48,
+                0.16,
+                0.48
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_ServerRack_SW",
+              "node_type": "StaticBody3D",
+              "pos": [
+                -8.35,
+                1.15,
+                4.5
+              ],
+              "role": "",
+              "size": [
+                0.96,
+                2.3,
+                1.56
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_ServerRack_SE",
+              "node_type": "StaticBody3D",
+              "pos": [
+                8.35,
+                1.15,
+                4.5
+              ],
+              "role": "",
+              "size": [
+                0.96,
+                2.3,
+                1.56
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "editable",
+              "name": "Prop_VaultCoreArtifact",
+              "node_type": "StaticBody3D",
+              "pos": [
+                0.0,
+                2.17,
+                -5.0
+              ],
+              "role": "core",
+              "size": [
+                1.12,
+                0.14,
+                1.12
+              ]
+            },
+            {
+              "harness_id": "",
+              "lock": "locked",
+              "name": "PlayerSpawn",
+              "node_type": "Marker3D",
+              "pos": [
+                0.0,
+                0.0,
+                5.4
+              ],
+              "role": "spawn",
+              "size": null
+            },
+            {
+              "harness_id": "",
+              "lock": "protected",
+              "name": "Scoreboard3D",
+              "node_type": "Label3D",
+              "pos": [
+                0.0,
+                3.85,
+                -6.65
+              ],
+              "role": "core",
+              "size": null
+            }
+          ],
+          "checks": {
+            "nav_lane_clear": true,
+            "player_exists": true,
+            "sightline_to_core_clear": true,
+            "sightline_to_scoreboard_clear": true,
+            "south_door_open": true
+          },
+          "elements": [
+            {
+              "name": "VaultDais",
+              "pos": [
+                0.0,
+                0.3,
+                -4.8
+              ],
+              "role": "dais",
+              "size": [
+                6.0,
+                0.6,
+                3.0
+              ]
+            },
+            {
+              "name": "VaultCorePedestal",
+              "pos": [
+                0.0,
+                1.35,
+                -5.0
+              ],
+              "role": "core",
+              "size": [
+                1.4,
+                1.5,
+                1.4
+              ]
+            },
+            {
+              "name": "Pillar_NW",
+              "pos": [
+                -5.0,
+                2.5,
+                -2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "name": "Pillar_NE",
+              "pos": [
+                5.0,
+                2.5,
+                -2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "name": "Pillar_SW",
+              "pos": [
+                -5.0,
+                2.5,
+                2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "name": "Pillar_SE",
+              "pos": [
+                5.0,
+                2.5,
+                2.5
+              ],
+              "role": "pillar",
+              "size": [
+                0.8,
+                5.0,
+                0.8
+              ]
+            },
+            {
+              "name": "Cover_Left",
+              "pos": [
+                -3.8,
+                0.55,
+                1.1
+              ],
+              "role": "cover",
+              "size": [
+                2.4,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "name": "Cover_Center",
+              "pos": [
+                0.0,
+                0.55,
+                2.6
+              ],
+              "role": "cover",
+              "size": [
+                2.6,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "name": "Cover_Right",
+              "pos": [
+                3.8,
+                0.55,
+                0.4
+              ],
+              "role": "cover",
+              "size": [
+                2.2,
+                1.1,
+                0.55
+              ]
+            },
+            {
+              "name": "Prop_VaultCoreArtifact",
+              "pos": [
+                0.0,
+                2.17,
+                -5.0
+              ],
+              "role": "core",
+              "size": [
+                1.12,
+                0.14,
+                1.12
+              ]
+            }
+          ],
+          "godot_version": "4.6.1-stable (official)",
+          "load_ok": true,
+          "metrics": {
+            "ambient_light_energy": 0.24,
+            "collision_shape_count": 29,
+            "cover_count": 3,
+            "eye_pos": [
+              0.0,
+              1.65,
+              5.4
+            ],
+            "glow_enabled": true,
+            "light_count": 9,
+            "min_cover_gap_m": 1.61,
+            "prop_nodes_added": 9,
+            "scoreboard_found": true,
+            "total_nodes": 211
+          },
+          "room_size_m": [
+            18.0,
+            5.0,
+            14.0
+          ]
+        }
+      },
+      "gpu_capture": {
+        "returncode": 0,
+        "elapsed_s": 4.22,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "image": {
+          "saved": true,
+          "width": 1280,
+          "height": 720,
+          "luma_mean": 34.69,
+          "luma_std": 45.27,
+          "non_black_pct": 71.49
+        },
+        "hud_layout": {
+          "gpu_audio_players": 0,
+          "hud_clipped_panels": [],
+          "hud_overlapping_pairs": [],
+          "hud_panels": [
+            {
+              "h": 42.0,
+              "name": "TopStatusBar",
+              "overflow_px": 0.0,
+              "w": 560.0,
+              "x": 360.0,
+              "y": 14.0
+            },
+            {
+              "h": 86.0,
+              "name": "ControlsHintPanel",
+              "overflow_px": 0.0,
+              "w": 366.0,
+              "x": 18.0,
+              "y": 616.0
+            }
+          ],
+          "min_target_screen_sep_px": 9999.0,
+          "ready_targets_screen_positions": [],
+          "scoreboard_blocked_by_target": false,
+          "scoreboard_blocker_detail": "",
+          "viewport_size": [
+            1280.0,
+            720.0
+          ]
+        },
+        "png_path": ".harness\\legacy_artifacts\\modality_real_d_engine_sync.png"
+      },
+      "layout_fidelity": {
+        "room_size_error_pct": 0.0,
+        "position_rmse_m": 0.0,
+        "mean_footprint_iou": 1.0,
+        "matched_count": 9,
+        "gt_total": 9,
+        "matched_ratio_pct": 100.0,
+        "details": [
+          {
+            "gt_id": "vault_dais",
+            "matched_name": "VaultDais",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "vault_core",
+            "matched_name": "VaultCorePedestal",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pillar_nw",
+            "matched_name": "Pillar_NW",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pillar_ne",
+            "matched_name": "Pillar_NE",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pillar_sw",
+            "matched_name": "Pillar_SW",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "pillar_se",
+            "matched_name": "Pillar_SE",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "cover_left",
+            "matched_name": "Cover_Left",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "cover_center",
+            "matched_name": "Cover_Center",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          },
+          {
+            "gt_id": "cover_right",
+            "matched_name": "Cover_Right",
+            "pos_err_m": 0.0,
+            "footprint_iou": 1.0
+          }
+        ]
+      },
+      "locked_invariants": {
+        "passed": true,
+        "locked_total": 19,
+        "locked_intact": 19,
+        "locked_mutated": 0,
+        "locked_deleted": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "violations": []
+      },
+      "refinement_checklist": {
+        "passed_count": 5,
+        "total_count": 5,
+        "score_pct": 100.0,
+        "items": {
+          "lookdev_materials": {
+            "passed": true,
+            "detail": "shader_materials=3, emissive=6, issues=0"
+          },
+          "atmosphere_lighting": {
+            "passed": true,
+            "detail": "glow=True, lights=8, max_ambient=0.24"
+          },
+          "tactical_props_detail": {
+            "passed": true,
+            "detail": "prop_nodes_added=9 (req >= 4)"
+          },
+          "collision_navigation": {
+            "passed": true,
+            "detail": "collision_shapes=29 (req >= 8), nav_lane_clear=True"
+          },
+          "gameplay_sightlines_and_hud": {
+            "passed": true,
+            "detail": "sightline_clear=True, min_cover_gap_m=1.61 (req >= 1.20), hud_passed=True"
+          }
+        }
+      },
+      "transcript": {
+        "subagent_id": "session-bafcb32479e0",
+        "wall_time_s": 583.0,
+        "llm_turns": 14,
+        "tool_calls_total": 28,
+        "tool_calls_by_name": {
+          "run_command": 15,
+          "read_file": 6,
+          "write_file": 4,
+          "edit_file": 2,
+          "send_message": 1
+        },
+        "input_tokens_uncached": 112064,
+        "cache_read_tokens": 904019,
+        "output_tokens": 58084,
+        "uncached_plus_output": 170148,
+        "gross_total_tokens": 1074167,
+        "blind_audit_clean": true,
+        "violations": [],
+        "evidence": [
+          "audit_project",
+          "engine_sync_handoff",
+          "lookdev_export",
+          "refine_audit_verified"
+        ]
+      },
+      "tscn_lines": 1399,
+      "gd_lines": 136
+    }
+  },
+  "blind_eval_pack": {
+    "blind_grid_artifact": ".harness\\legacy_artifacts\\modality_blind_eval_quad.png",
+    "blind_grid_repo": ".\\evals\\results\\assets\\modality_blind_eval_quad.png",
+    "secret_key": {
+      "Blind-1": "cond_a_text",
+      "Blind-2": "cond_d_engine_sync",
+      "Blind-3": "cond_b_sketch_png",
+      "Blind-4": "cond_c_primitives"
+    }
+  }
+}

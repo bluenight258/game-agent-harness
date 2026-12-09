@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "python_version": "3.11.8",
+  "engine_version": "5.8.4-58902052+++UE5+Release-5.8",
+  "open_level": "/Temp/Untitled_1.Untitled_1:PersistentLevel",
+  "actor_count": 8,
+  "subsystems": {
+    "EditorActorSubsystem": true,
+    "LevelEditorSubsystem": true
+  },
+  "uproject_dir": "ue5_project\\HarnessSandbox"
+}

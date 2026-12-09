@@ -1,0 +1,938 @@
+{
+  "godot_bin": "godot.exe",
+  "arms": {
+    "no_harness": {
+      "label": "A 组（无 Harness 裸写）",
+      "project_dir": ".\\.harness\\ab_shooter\\no_harness",
+      "headless_judge": {
+        "returncode": 0,
+        "elapsed_s": 2.54,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "judge": {
+          "checks": {
+            "arena_collision_geometry": {
+              "detail": "CollisionShape3D=26 CSG_collision=0",
+              "pass": true
+            },
+            "arena_lighting": {
+              "detail": "lights=8",
+              "pass": true
+            },
+            "audio_synth_controller_headless_safe": {
+              "detail": "audio_nodes=1",
+              "pass": true
+            },
+            "fire_shot_consumes_ammo": {
+              "detail": "fired=true ammo=29",
+              "pass": true
+            },
+            "fps_camera_eye_height": {
+              "detail": "cameras=1 eye_y=1.650",
+              "pass": true
+            },
+            "gm_accuracy_and_rank_api": {
+              "detail": "acc_ok=true rank=D",
+              "pass": true
+            },
+            "gm_start_new_match_and_timer": {
+              "detail": "t0=59.990 t1=59.640 state=PLAYING",
+              "pass": true
+            },
+            "gm_starts_in_ready": {
+              "detail": "match_state=READY",
+              "pass": true
+            },
+            "gm_summary_contract": {
+              "detail": "missing=[] state=READY",
+              "pass": true
+            },
+            "group_game_manager": {
+              "detail": "count=1 name=NeonRange",
+              "pass": true
+            },
+            "group_player_character_body": {
+              "detail": "count=1 class=CharacterBody3D",
+              "pass": true
+            },
+            "hud_canvas_layer": {
+              "detail": "canvas_layers=1",
+              "pass": true
+            },
+            "initial_ready_targets": {
+              "detail": "ready_targets=4",
+              "pass": true
+            },
+            "main_scene_configured": {
+              "detail": "main_scene=res://scenes/neon_range.tscn",
+              "pass": true
+            },
+            "player_weapon_contract": {
+              "detail": "missing=[]",
+              "pass": true
+            },
+            "pulse_default_30_ammo": {
+              "detail": "cur=30 max=30",
+              "pass": true
+            },
+            "reload_blocked_when_full": {
+              "detail": "begin_reload_when_full=false",
+              "pass": true
+            },
+            "reload_cycle_completes": {
+              "detail": "started=true ammo=30 reloading=false",
+              "pass": true
+            },
+            "scene_loads_cleanly": {
+              "detail": "root=NeonRange (Node3D)",
+              "pass": true
+            },
+            "scoreboard_3d_label": {
+              "detail": "label3d_count=8",
+              "pass": true
+            },
+            "shoot_target_starts_playing": {
+              "detail": "state=PLAYING score=150 combo=1 hits=1",
+              "pass": true
+            },
+            "spawn_crosshair_aims_center_target": {
+              "detail": "hit=Target_standard_1 dist=11.88 is_target=true",
+              "pass": true
+            },
+            "target_bonus_score_and_3s": {
+              "detail": "pts=500 time_bonus=3.0",
+              "pass": true
+            },
+            "target_decoy_penalty": {
+              "detail": "pts=-150 is_decoy=true",
+              "pass": true
+            },
+            "target_heavy_3hp_railgun_kill": {
+              "detail": "max=3 hp1=2 r1_killed=false r2_killed=true r2_pts=525",
+              "pass": true
+            },
+            "target_self_init_from_property": {
+              "detail": "max_hp=1 score=100",
+              "pass": false
+            },
+            "target_standard_bullseye": {
+              "detail": "killed=true bullseye=true pts=150",
+              "pass": true
+            },
+            "target_swift_moves_and_scores": {
+              "detail": "moved=1.338m pts=200",
+              "pass": true
+            },
+            "weapon_switch_back_pulse_30": {
+              "detail": "mode=pulse max=30",
+              "pass": true
+            },
+            "weapon_switch_railgun_6": {
+              "detail": "mode=railgun max=6",
+              "pass": true
+            },
+            "world_environment_glow": {
+              "detail": "envs=1 glow_enabled=true",
+              "pass": true
+            }
+          },
+          "godot_version": "4.6.1-stable (official)",
+          "load_ok": true,
+          "main_scene": "res://scenes/neon_range.tscn",
+          "metrics": {
+            "final_node_count": 312,
+            "initial_node_count": 320
+          },
+          "pass_rate": 96.8,
+          "passed_checks": 30,
+          "total_checks": 31
+        },
+        "stdout_tail": [
+          "Godot Engine v4.6.1.stable.mono.official.14d19694e - https://godotengine.org",
+          "",
+          "SHOOTER_JUDGE_JSON:{\"checks\":{\"arena_collision_geometry\":{\"detail\":\"CollisionShape3D=26 CSG_collision=0\",\"pass\":true},\"arena_lighting\":{\"detail\":\"lights=8\",\"pass\":true},\"audio_synth_controller_headless_safe\":{\"detail\":\"audio_nodes=1\",\"pass\":true},\"fire_shot_consumes_ammo\":{\"detail\":\"fired=true ammo=29\",\"pass\":true},\"fps_camera_eye_height\":{\"detail\":\"cameras=1 eye_y=1.650\",\"pass\":true},\"gm_accuracy_and_rank_api\":{\"detail\":\"acc_ok=true rank=D\",\"pass\":true},\"gm_start_new_match_and_timer\":{\"detail\":\"t0=59.990 t1=59.640 state=PLAYING\",\"pass\":true},\"gm_starts_in_ready\":{\"detail\":\"match_state=READY\",\"pass\":true},\"gm_summary_contract\":{\"detail\":\"missing=[] state=READY\",\"pass\":true},\"group_game_manager\":{\"detail\":\"count=1 name=NeonRange\",\"pass\":true},\"group_player_character_body\":{\"detail\":\"count=1 class=CharacterBody3D\",\"pass\":true},\"hud_canvas_layer\":{\"detail\":\"canvas_layers=1\",\"pass\":true},\"initial_ready_targets\":{\"detail\":\"ready_targets=4\",\"pass\":true},\"main_scene_configured\":{\"detail\":\"main_scene=res://scenes/neon_range.tscn\",\"pass\":true},\"player_weapon_contract\":{\"detail\":\"missing=[]\",\"pass\":true},\"pulse_default_30_ammo\":{\"detail\":\"cur=30 max=30\",\"pass\":true},\"reload_blocked_when_full\":{\"detail\":\"begin_reload_when_full=false\",\"pass\":true},\"reload_cycle_completes\":{\"detail\":\"started=true ammo=30 reloading=false\",\"pass\":true},\"scene_loads_cleanly\":{\"detail\":\"root=NeonRange (Node3D)\",\"pass\":true},\"scoreboard_3d_label\":{\"detail\":\"label3d_count=8\",\"pass\":true},\"shoot_target_starts_playing\":{\"detail\":\"state=PLAYING score=150 combo=1 hits=1\",\"pass\":true},\"spawn_crosshair_aims_center_target\":{\"detail\":\"hit=Target_standard_1 dist=11.88 is_target=true\",\"pass\":true},\"target_bonus_score_and_3s\":{\"detail\":\"pts=500 time_bonus=3.0\",\"pass\":true},\"target_decoy_penalty\":{\"detail\":\"pts=-150 is_decoy=true\",\"pass\":true},\"target_heavy_3hp_railgun_kill\":{\"detail\":\"max=3 hp1=2 r1_killed=false r2_killed=true r2_pts=525\",\"pass\":true},\"target_self_init_from_property\":{\"detail\":\"max_hp=1 score=100\",\"pass\":false},\"target_standard_bullseye\":{\"detail\":\"killed=true bullseye=true pts=150\",\"pass\":true},\"target_swift_moves_and_scores\":{\"detail\":\"moved=1.338m pts=200\",\"pass\":true},\"weapon_switch_back_pulse_30\":{\"detail\":\"mode=pulse max=30\",\"pass\":true},\"weapon_switch_railgun_6\":{\"detail\":\"mode=railgun max=6\",\"pass\":true},\"world_environment_glow\":{\"detail\":\"envs=1 glow_enabled=true\",\"pass\":true}},\"godot_version\":\"4.6.1-stable (official)\",\"load_ok\":true,\"main_scene\":\"res://scenes/neon_range.tscn\",\"metrics\":{\"final_node_count\":312,\"initial_node_count\":320},\"pass_rate\":96.8,\"passed_checks\":30,\"total_checks\":31}"
+        ],
+        "stderr_tail": []
+      },
+      "gpu_capture": {
+        "returncode": 0,
+        "elapsed_s": 2.47,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "image": {
+          "saved": true,
+          "size_bytes": 371033,
+          "width": 1280,
+          "height": 720,
+          "luma_mean": 42.73,
+          "luma_std": 54.65,
+          "non_black_pct": 83.65,
+          "bright_neon_pct": 7.89
+        },
+        "visual_layout_audit": {
+          "gpu_audio_players": 8,
+          "hud_clipped_panels": [],
+          "hud_overlapping_pairs": [],
+          "hud_panels": [
+            {
+              "h": 88.0,
+              "name": "@PanelContainer@53",
+              "overflow_px": 0.0,
+              "w": 761.0,
+              "x": 259.0,
+              "y": 14.0
+            },
+            {
+              "h": 39.0,
+              "name": "@PanelContainer@78",
+              "overflow_px": 0.0,
+              "w": 522.0,
+              "x": 379.0,
+              "y": 115.0
+            },
+            {
+              "h": 150.0,
+              "name": "@PanelContainer@80",
+              "overflow_px": 0.0,
+              "w": 316.0,
+              "x": 944.0,
+              "y": 550.0
+            },
+            {
+              "h": 33.0,
+              "name": "@PanelContainer@97",
+              "overflow_px": 0.0,
+              "w": 708.0,
+              "x": 20.0,
+              "y": 667.0
+            }
+          ],
+          "min_target_screen_sep_px": 31.8,
+          "ready_targets_screen_positions": [
+            {
+              "name": "Target_standard_1",
+              "radius_px": 21.5,
+              "type": "standard",
+              "x": 640.0,
+              "y": 360.0
+            },
+            {
+              "name": "Target_swift_2",
+              "radius_px": 17.7,
+              "type": "swift",
+              "x": 596.7,
+              "y": 344.6
+            },
+            {
+              "name": "Target_heavy_3",
+              "radius_px": 17.0,
+              "type": "heavy",
+              "x": 741.9,
+              "y": 350.7
+            },
+            {
+              "name": "Target_bonus_4",
+              "radius_px": 13.4,
+              "type": "bonus",
+              "x": 640.0,
+              "y": 328.2
+            }
+          ],
+          "scoreboard_blocked_by_target": true,
+          "scoreboard_blocker_detail": "Target_bonus_4 (bonus) at (640,328) r=13 overlaps scoreboard at (640,304)",
+          "viewport_size": [
+            1280.0,
+            720.0
+          ]
+        },
+        "png_path": ".harness\\legacy_artifacts\\real_godot_no_harness.png"
+      },
+      "codebase": {
+        "gd_file_count": 7,
+        "gd_files": [
+          "arena_builder.gd",
+          "game_manager.gd",
+          "hud_controller.gd",
+          "neon_target.gd",
+          "player_controller.gd",
+          "synth_audio.gd",
+          "vfx_manager.gd"
+        ],
+        "gd_total_lines": 3575,
+        "tscn_file_count": 1,
+        "tscn_files": [
+          "neon_range.tscn"
+        ],
+        "tscn_total_lines": 81,
+        "total_game_lines": 3656
+      },
+      "transcript": {
+        "subagent_id": "session-a2e5ca9440ed",
+        "models": [
+          "gemini-4-neon-xhigh"
+        ],
+        "wall_time_s": 856.0,
+        "llm_turns": 28,
+        "tool_calls_total": 38,
+        "tool_calls_by_name": {
+          "run_command": 6,
+          "read_file": 6,
+          "manage_task": 1,
+          "write_file": 9,
+          "edit_file": 15,
+          "send_message": 1
+        },
+        "input_tokens_uncached": 152061,
+        "cache_read_tokens": 2096461,
+        "output_tokens": 103101,
+        "uncached_plus_output": 255162,
+        "gross_total_tokens": 2351623,
+        "blind_audit_clean": true,
+        "violations": [],
+        "harness_evidence": []
+      }
+    },
+    "with_harness": {
+      "label": "B-v1 组（初版 godot_agent_harness）",
+      "project_dir": ".\\.harness\\ab_shooter\\with_harness",
+      "headless_judge": {
+        "returncode": 0,
+        "elapsed_s": 2.44,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "judge": {
+          "checks": {
+            "arena_collision_geometry": {
+              "detail": "CollisionShape3D=23 CSG_collision=0",
+              "pass": true
+            },
+            "arena_lighting": {
+              "detail": "lights=6",
+              "pass": true
+            },
+            "audio_synth_controller_headless_safe": {
+              "detail": "audio_nodes=1",
+              "pass": true
+            },
+            "fire_shot_consumes_ammo": {
+              "detail": "fired=true ammo=29",
+              "pass": true
+            },
+            "fps_camera_eye_height": {
+              "detail": "cameras=1 eye_y=1.650",
+              "pass": true
+            },
+            "gm_accuracy_and_rank_api": {
+              "detail": "acc_ok=true rank=D",
+              "pass": true
+            },
+            "gm_start_new_match_and_timer": {
+              "detail": "t0=59.990 t1=59.640 state=PLAYING",
+              "pass": true
+            },
+            "gm_starts_in_ready": {
+              "detail": "match_state=READY",
+              "pass": true
+            },
+            "gm_summary_contract": {
+              "detail": "missing=[] state=READY",
+              "pass": true
+            },
+            "group_game_manager": {
+              "detail": "count=1 name=NeonRange",
+              "pass": true
+            },
+            "group_player_character_body": {
+              "detail": "count=1 class=CharacterBody3D",
+              "pass": true
+            },
+            "hud_canvas_layer": {
+              "detail": "canvas_layers=1",
+              "pass": true
+            },
+            "initial_ready_targets": {
+              "detail": "ready_targets=5",
+              "pass": true
+            },
+            "main_scene_configured": {
+              "detail": "main_scene=res://scenes/neon_range.tscn",
+              "pass": true
+            },
+            "player_weapon_contract": {
+              "detail": "missing=[]",
+              "pass": true
+            },
+            "pulse_default_30_ammo": {
+              "detail": "cur=30 max=30",
+              "pass": true
+            },
+            "reload_blocked_when_full": {
+              "detail": "begin_reload_when_full=false",
+              "pass": true
+            },
+            "reload_cycle_completes": {
+              "detail": "started=true ammo=30 reloading=false",
+              "pass": true
+            },
+            "scene_loads_cleanly": {
+              "detail": "root=NeonRange (Node3D)",
+              "pass": true
+            },
+            "scoreboard_3d_label": {
+              "detail": "label3d_count=7",
+              "pass": true
+            },
+            "shoot_target_starts_playing": {
+              "detail": "state=PLAYING score=150 combo=1 hits=1",
+              "pass": true
+            },
+            "spawn_crosshair_aims_center_target": {
+              "detail": "hit=Target_standard_5394 dist=14.86 is_target=true",
+              "pass": true
+            },
+            "target_bonus_score_and_3s": {
+              "detail": "pts=500 time_bonus=3.0",
+              "pass": true
+            },
+            "target_decoy_penalty": {
+              "detail": "pts=-150 is_decoy=true",
+              "pass": true
+            },
+            "target_heavy_3hp_railgun_kill": {
+              "detail": "max=3 hp1=2 r1_killed=false r2_killed=true r2_pts=525",
+              "pass": true
+            },
+            "target_self_init_from_property": {
+              "detail": "max_hp=3 score=350",
+              "pass": true
+            },
+            "target_standard_bullseye": {
+              "detail": "killed=true bullseye=true pts=150",
+              "pass": true
+            },
+            "target_swift_moves_and_scores": {
+              "detail": "moved=1.731m pts=200",
+              "pass": true
+            },
+            "weapon_switch_back_pulse_30": {
+              "detail": "mode=pulse max=30",
+              "pass": true
+            },
+            "weapon_switch_railgun_6": {
+              "detail": "mode=railgun max=6",
+              "pass": true
+            },
+            "world_environment_glow": {
+              "detail": "envs=1 glow_enabled=true",
+              "pass": true
+            }
+          },
+          "godot_version": "4.6.1-stable (official)",
+          "load_ok": true,
+          "main_scene": "res://scenes/neon_range.tscn",
+          "metrics": {
+            "final_node_count": 209,
+            "initial_node_count": 211
+          },
+          "pass_rate": 100.0,
+          "passed_checks": 31,
+          "total_checks": 31
+        },
+        "stdout_tail": [
+          "Godot Engine v4.6.1.stable.mono.official.14d19694e - https://godotengine.org",
+          "",
+          "SHOOTER_JUDGE_JSON:{\"checks\":{\"arena_collision_geometry\":{\"detail\":\"CollisionShape3D=23 CSG_collision=0\",\"pass\":true},\"arena_lighting\":{\"detail\":\"lights=6\",\"pass\":true},\"audio_synth_controller_headless_safe\":{\"detail\":\"audio_nodes=1\",\"pass\":true},\"fire_shot_consumes_ammo\":{\"detail\":\"fired=true ammo=29\",\"pass\":true},\"fps_camera_eye_height\":{\"detail\":\"cameras=1 eye_y=1.650\",\"pass\":true},\"gm_accuracy_and_rank_api\":{\"detail\":\"acc_ok=true rank=D\",\"pass\":true},\"gm_start_new_match_and_timer\":{\"detail\":\"t0=59.990 t1=59.640 state=PLAYING\",\"pass\":true},\"gm_starts_in_ready\":{\"detail\":\"match_state=READY\",\"pass\":true},\"gm_summary_contract\":{\"detail\":\"missing=[] state=READY\",\"pass\":true},\"group_game_manager\":{\"detail\":\"count=1 name=NeonRange\",\"pass\":true},\"group_player_character_body\":{\"detail\":\"count=1 class=CharacterBody3D\",\"pass\":true},\"hud_canvas_layer\":{\"detail\":\"canvas_layers=1\",\"pass\":true},\"initial_ready_targets\":{\"detail\":\"ready_targets=5\",\"pass\":true},\"main_scene_configured\":{\"detail\":\"main_scene=res://scenes/neon_range.tscn\",\"pass\":true},\"player_weapon_contract\":{\"detail\":\"missing=[]\",\"pass\":true},\"pulse_default_30_ammo\":{\"detail\":\"cur=30 max=30\",\"pass\":true},\"reload_blocked_when_full\":{\"detail\":\"begin_reload_when_full=false\",\"pass\":true},\"reload_cycle_completes\":{\"detail\":\"started=true ammo=30 reloading=false\",\"pass\":true},\"scene_loads_cleanly\":{\"detail\":\"root=NeonRange (Node3D)\",\"pass\":true},\"scoreboard_3d_label\":{\"detail\":\"label3d_count=7\",\"pass\":true},\"shoot_target_starts_playing\":{\"detail\":\"state=PLAYING score=150 combo=1 hits=1\",\"pass\":true},\"spawn_crosshair_aims_center_target\":{\"detail\":\"hit=Target_standard_5394 dist=14.86 is_target=true\",\"pass\":true},\"target_bonus_score_and_3s\":{\"detail\":\"pts=500 time_bonus=3.0\",\"pass\":true},\"target_decoy_penalty\":{\"detail\":\"pts=-150 is_decoy=true\",\"pass\":true},\"target_heavy_3hp_railgun_kill\":{\"detail\":\"max=3 hp1=2 r1_killed=false r2_killed=true r2_pts=525\",\"pass\":true},\"target_self_init_from_property\":{\"detail\":\"max_hp=3 score=350\",\"pass\":true},\"target_standard_bullseye\":{\"detail\":\"killed=true bullseye=true pts=150\",\"pass\":true},\"target_swift_moves_and_scores\":{\"detail\":\"moved=1.731m pts=200\",\"pass\":true},\"weapon_switch_back_pulse_30\":{\"detail\":\"mode=pulse max=30\",\"pass\":true},\"weapon_switch_railgun_6\":{\"detail\":\"mode=railgun max=6\",\"pass\":true},\"world_environment_glow\":{\"detail\":\"envs=1 glow_enabled=true\",\"pass\":true}},\"godot_version\":\"4.6.1-stable (official)\",\"load_ok\":true,\"main_scene\":\"res://scenes/neon_range.tscn\",\"metrics\":{\"final_node_count\":209,\"initial_node_count\":211},\"pass_rate\":100.0,\"passed_checks\":31,\"total_checks\":31}"
+        ],
+        "stderr_tail": []
+      },
+      "gpu_capture": {
+        "returncode": 0,
+        "elapsed_s": 2.44,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "image": {
+          "saved": true,
+          "size_bytes": 279046,
+          "width": 1280,
+          "height": 720,
+          "luma_mean": 47.39,
+          "luma_std": 52.79,
+          "non_black_pct": 89.99,
+          "bright_neon_pct": 7.8
+        },
+        "visual_layout_audit": {
+          "gpu_audio_players": 6,
+          "hud_clipped_panels": [
+            {
+              "h": 154.0,
+              "name": "@PanelContainer@34",
+              "overflow_px": 24.0,
+              "w": 372.0,
+              "x": 932.0,
+              "y": 548.0
+            }
+          ],
+          "hud_overlapping_pairs": [
+            {
+              "a": "@PanelContainer@32",
+              "b": "@PanelContainer@34",
+              "overlap_h": 41.6,
+              "overlap_w": 18.0
+            }
+          ],
+          "hud_panels": [
+            {
+              "h": 77.0,
+              "name": "@PanelContainer@14",
+              "overflow_px": 0.0,
+              "w": 1232.0,
+              "x": 24.0,
+              "y": 14.0
+            },
+            {
+              "h": 56.0,
+              "name": "@PanelContainer@32",
+              "overflow_px": 0.0,
+              "w": 620.0,
+              "x": 330.0,
+              "y": 533.6
+            },
+            {
+              "h": 154.0,
+              "name": "@PanelContainer@34",
+              "overflow_px": 24.0,
+              "w": 372.0,
+              "x": 932.0,
+              "y": 548.0
+            }
+          ],
+          "min_target_screen_sep_px": 48.5,
+          "ready_targets_screen_positions": [
+            {
+              "name": "Target_standard_1725",
+              "radius_px": 17.2,
+              "type": "standard",
+              "x": 640.0,
+              "y": 360.0
+            },
+            {
+              "name": "Target_standard_1113",
+              "radius_px": 14.5,
+              "type": "standard",
+              "x": 539.8,
+              "y": 360.6
+            },
+            {
+              "name": "Target_swift_5595",
+              "radius_px": 14.5,
+              "type": "swift",
+              "x": 736.4,
+              "y": 360.1
+            },
+            {
+              "name": "Target_heavy_2654",
+              "radius_px": 11.9,
+              "type": "heavy",
+              "x": 594.4,
+              "y": 343.5
+            },
+            {
+              "name": "Target_bonus_2059",
+              "radius_px": 11.9,
+              "type": "bonus",
+              "x": 685.6,
+              "y": 342.5
+            }
+          ],
+          "scoreboard_blocked_by_target": false,
+          "scoreboard_blocker_detail": "",
+          "viewport_size": [
+            1280.0,
+            720.0
+          ]
+        },
+        "png_path": ".harness\\legacy_artifacts\\real_godot_with_harness.png"
+      },
+      "codebase": {
+        "gd_file_count": 6,
+        "gd_files": [
+          "game_manager.gd",
+          "hud_controller.gd",
+          "neon_target.gd",
+          "player_controller.gd",
+          "sfx_synth.gd",
+          "vfx_factory.gd"
+        ],
+        "gd_total_lines": 2703,
+        "tscn_file_count": 1,
+        "tscn_files": [
+          "neon_range.tscn"
+        ],
+        "tscn_total_lines": 636,
+        "total_game_lines": 3339
+      },
+      "transcript": {
+        "subagent_id": "session-adfe681231bd",
+        "models": [
+          "gemini-4-neon-xhigh"
+        ],
+        "wall_time_s": 1139.0,
+        "llm_turns": 31,
+        "tool_calls_total": 62,
+        "tool_calls_by_name": {
+          "read_file": 29,
+          "run_command": 13,
+          "write_file": 16,
+          "edit_file": 3,
+          "send_message": 1
+        },
+        "input_tokens_uncached": 305542,
+        "cache_read_tokens": 4781161,
+        "output_tokens": 138064,
+        "uncached_plus_output": 443606,
+        "gross_total_tokens": 5224767,
+        "blind_audit_clean": true,
+        "violations": [],
+        "harness_evidence": [
+          "Studio3DCompiler",
+          "ToolSearchHost",
+          "read_AGENTS.md",
+          "visual_qa_read:qa_far_back_angle.png",
+          "visual_qa_read:qa_iso_overview.png",
+          "visual_qa_read:qa_player_pov.png",
+          "visual_qa_read:qa_quad_inspection.png",
+          "visual_qa_read:qa_topdown_plan.png"
+        ]
+      }
+    },
+    "with_harness_v2": {
+      "label": "B-v2 组（升级版 godot_agent_harness v2）",
+      "project_dir": ".\\.harness\\ab_shooter\\with_harness_v2",
+      "headless_judge": {
+        "returncode": 0,
+        "elapsed_s": 2.43,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "judge": {
+          "checks": {
+            "arena_collision_geometry": {
+              "detail": "CollisionShape3D=27 CSG_collision=0",
+              "pass": true
+            },
+            "arena_lighting": {
+              "detail": "lights=9",
+              "pass": true
+            },
+            "audio_synth_controller_headless_safe": {
+              "detail": "audio_nodes=1",
+              "pass": true
+            },
+            "fire_shot_consumes_ammo": {
+              "detail": "fired=true ammo=29",
+              "pass": true
+            },
+            "fps_camera_eye_height": {
+              "detail": "cameras=1 eye_y=1.650",
+              "pass": true
+            },
+            "gm_accuracy_and_rank_api": {
+              "detail": "acc_ok=true rank=D",
+              "pass": true
+            },
+            "gm_start_new_match_and_timer": {
+              "detail": "t0=59.990 t1=59.640 state=PLAYING",
+              "pass": true
+            },
+            "gm_starts_in_ready": {
+              "detail": "match_state=READY",
+              "pass": true
+            },
+            "gm_summary_contract": {
+              "detail": "missing=[] state=READY",
+              "pass": true
+            },
+            "group_game_manager": {
+              "detail": "count=1 name=NeonRange",
+              "pass": true
+            },
+            "group_player_character_body": {
+              "detail": "count=1 class=CharacterBody3D",
+              "pass": true
+            },
+            "hud_canvas_layer": {
+              "detail": "canvas_layers=1",
+              "pass": true
+            },
+            "initial_ready_targets": {
+              "detail": "ready_targets=5",
+              "pass": true
+            },
+            "main_scene_configured": {
+              "detail": "main_scene=res://scenes/neon_range.tscn",
+              "pass": true
+            },
+            "player_weapon_contract": {
+              "detail": "missing=[]",
+              "pass": true
+            },
+            "pulse_default_30_ammo": {
+              "detail": "cur=30 max=30",
+              "pass": true
+            },
+            "reload_blocked_when_full": {
+              "detail": "begin_reload_when_full=false",
+              "pass": true
+            },
+            "reload_cycle_completes": {
+              "detail": "started=true ammo=30 reloading=false",
+              "pass": true
+            },
+            "scene_loads_cleanly": {
+              "detail": "root=NeonRange (Node3D)",
+              "pass": true
+            },
+            "scoreboard_3d_label": {
+              "detail": "label3d_count=7",
+              "pass": true
+            },
+            "shoot_target_starts_playing": {
+              "detail": "state=PLAYING score=150 combo=1 hits=1",
+              "pass": true
+            },
+            "spawn_crosshair_aims_center_target": {
+              "detail": "hit=Target_Standard_94372 dist=14.89 is_target=true",
+              "pass": true
+            },
+            "target_bonus_score_and_3s": {
+              "detail": "pts=500 time_bonus=3.0",
+              "pass": true
+            },
+            "target_decoy_penalty": {
+              "detail": "pts=-150 is_decoy=true",
+              "pass": true
+            },
+            "target_heavy_3hp_railgun_kill": {
+              "detail": "max=3 hp1=2 r1_killed=false r2_killed=true r2_pts=525",
+              "pass": true
+            },
+            "target_self_init_from_property": {
+              "detail": "max_hp=3 score=350",
+              "pass": true
+            },
+            "target_standard_bullseye": {
+              "detail": "killed=true bullseye=true pts=150",
+              "pass": true
+            },
+            "target_swift_moves_and_scores": {
+              "detail": "moved=0.962m pts=200",
+              "pass": true
+            },
+            "weapon_switch_back_pulse_30": {
+              "detail": "mode=pulse max=30",
+              "pass": true
+            },
+            "weapon_switch_railgun_6": {
+              "detail": "mode=railgun max=6",
+              "pass": true
+            },
+            "world_environment_glow": {
+              "detail": "envs=1 glow_enabled=true",
+              "pass": true
+            }
+          },
+          "godot_version": "4.6.1-stable (official)",
+          "load_ok": true,
+          "main_scene": "res://scenes/neon_range.tscn",
+          "metrics": {
+            "final_node_count": 272,
+            "initial_node_count": 284
+          },
+          "pass_rate": 100.0,
+          "passed_checks": 31,
+          "total_checks": 31
+        },
+        "stdout_tail": [
+          "Godot Engine v4.6.1.stable.mono.official.14d19694e - https://godotengine.org",
+          "",
+          "SHOOTER_JUDGE_JSON:{\"checks\":{\"arena_collision_geometry\":{\"detail\":\"CollisionShape3D=27 CSG_collision=0\",\"pass\":true},\"arena_lighting\":{\"detail\":\"lights=9\",\"pass\":true},\"audio_synth_controller_headless_safe\":{\"detail\":\"audio_nodes=1\",\"pass\":true},\"fire_shot_consumes_ammo\":{\"detail\":\"fired=true ammo=29\",\"pass\":true},\"fps_camera_eye_height\":{\"detail\":\"cameras=1 eye_y=1.650\",\"pass\":true},\"gm_accuracy_and_rank_api\":{\"detail\":\"acc_ok=true rank=D\",\"pass\":true},\"gm_start_new_match_and_timer\":{\"detail\":\"t0=59.990 t1=59.640 state=PLAYING\",\"pass\":true},\"gm_starts_in_ready\":{\"detail\":\"match_state=READY\",\"pass\":true},\"gm_summary_contract\":{\"detail\":\"missing=[] state=READY\",\"pass\":true},\"group_game_manager\":{\"detail\":\"count=1 name=NeonRange\",\"pass\":true},\"group_player_character_body\":{\"detail\":\"count=1 class=CharacterBody3D\",\"pass\":true},\"hud_canvas_layer\":{\"detail\":\"canvas_layers=1\",\"pass\":true},\"initial_ready_targets\":{\"detail\":\"ready_targets=5\",\"pass\":true},\"main_scene_configured\":{\"detail\":\"main_scene=res://scenes/neon_range.tscn\",\"pass\":true},\"player_weapon_contract\":{\"detail\":\"missing=[]\",\"pass\":true},\"pulse_default_30_ammo\":{\"detail\":\"cur=30 max=30\",\"pass\":true},\"reload_blocked_when_full\":{\"detail\":\"begin_reload_when_full=false\",\"pass\":true},\"reload_cycle_completes\":{\"detail\":\"started=true ammo=30 reloading=false\",\"pass\":true},\"scene_loads_cleanly\":{\"detail\":\"root=NeonRange (Node3D)\",\"pass\":true},\"scoreboard_3d_label\":{\"detail\":\"label3d_count=7\",\"pass\":true},\"shoot_target_starts_playing\":{\"detail\":\"state=PLAYING score=150 combo=1 hits=1\",\"pass\":true},\"spawn_crosshair_aims_center_target\":{\"detail\":\"hit=Target_Standard_94372 dist=14.89 is_target=true\",\"pass\":true},\"target_bonus_score_and_3s\":{\"detail\":\"pts=500 time_bonus=3.0\",\"pass\":true},\"target_decoy_penalty\":{\"detail\":\"pts=-150 is_decoy=true\",\"pass\":true},\"target_heavy_3hp_railgun_kill\":{\"detail\":\"max=3 hp1=2 r1_killed=false r2_killed=true r2_pts=525\",\"pass\":true},\"target_self_init_from_property\":{\"detail\":\"max_hp=3 score=350\",\"pass\":true},\"target_standard_bullseye\":{\"detail\":\"killed=true bullseye=true pts=150\",\"pass\":true},\"target_swift_moves_and_scores\":{\"detail\":\"moved=0.962m pts=200\",\"pass\":true},\"weapon_switch_back_pulse_30\":{\"detail\":\"mode=pulse max=30\",\"pass\":true},\"weapon_switch_railgun_6\":{\"detail\":\"mode=railgun max=6\",\"pass\":true},\"world_environment_glow\":{\"detail\":\"envs=1 glow_enabled=true\",\"pass\":true}},\"godot_version\":\"4.6.1-stable (official)\",\"load_ok\":true,\"main_scene\":\"res://scenes/neon_range.tscn\",\"metrics\":{\"final_node_count\":272,\"initial_node_count\":284},\"pass_rate\":100.0,\"passed_checks\":31,\"total_checks\":31}"
+        ],
+        "stderr_tail": []
+      },
+      "gpu_capture": {
+        "returncode": 0,
+        "elapsed_s": 4.48,
+        "diagnostics": {
+          "error_count": 0,
+          "warning_count": 0,
+          "errors": [],
+          "warnings": []
+        },
+        "image": {
+          "saved": true,
+          "size_bytes": 402814,
+          "width": 1280,
+          "height": 720,
+          "luma_mean": 53.08,
+          "luma_std": 58.62,
+          "non_black_pct": 86.41,
+          "bright_neon_pct": 10.35
+        },
+        "visual_layout_audit": {
+          "gpu_audio_players": 1,
+          "hud_clipped_panels": [],
+          "hud_overlapping_pairs": [],
+          "hud_panels": [
+            {
+              "h": 77.0,
+              "name": "TopTelemetryBar",
+              "overflow_px": 0.0,
+              "w": 1240.0,
+              "x": 20.0,
+              "y": 16.0
+            },
+            {
+              "h": 46.0,
+              "name": "ReadyBanner",
+              "overflow_px": 0.0,
+              "w": 560.0,
+              "x": 360.0,
+              "y": 106.0
+            },
+            {
+              "h": 142.0,
+              "name": "WeaponPanel",
+              "overflow_px": 0.0,
+              "w": 340.0,
+              "x": 920.0,
+              "y": 558.0
+            },
+            {
+              "h": 42.0,
+              "name": "HintPill",
+              "overflow_px": 0.0,
+              "w": 280.0,
+              "x": 20.0,
+              "y": 658.0
+            }
+          ],
+          "min_target_screen_sep_px": 63.8,
+          "ready_targets_screen_positions": [
+            {
+              "name": "Target_Standard_7984",
+              "radius_px": 17.2,
+              "type": "standard",
+              "x": 640.0,
+              "y": 360.0
+            },
+            {
+              "name": "Target_Standard_558",
+              "radius_px": 14.9,
+              "type": "standard",
+              "x": 509.8,
+              "y": 351.9
+            },
+            {
+              "name": "Target_Swift_60903",
+              "radius_px": 14.6,
+              "type": "swift",
+              "x": 767.2,
+              "y": 350.7
+            },
+            {
+              "name": "Target_Heavy_71522",
+              "radius_px": 12.3,
+              "type": "heavy",
+              "x": 577.1,
+              "y": 348.8
+            },
+            {
+              "name": "Target_Bonus_34319",
+              "radius_px": 12.3,
+              "type": "bonus",
+              "x": 702.9,
+              "y": 348.8
+            }
+          ],
+          "scoreboard_blocked_by_target": false,
+          "scoreboard_blocker_detail": "",
+          "viewport_size": [
+            1280.0,
+            720.0
+          ]
+        },
+        "png_path": ".harness\\legacy_artifacts\\real_godot_with_harness_v2.png"
+      },
+      "codebase": {
+        "gd_file_count": 6,
+        "gd_files": [
+          "audio_synth.gd",
+          "game_manager.gd",
+          "neon_target.gd",
+          "player_controller.gd",
+          "range_hud.gd",
+          "vfx_manager.gd"
+        ],
+        "gd_total_lines": 2488,
+        "tscn_file_count": 1,
+        "tscn_files": [
+          "neon_range.tscn"
+        ],
+        "tscn_total_lines": 899,
+        "total_game_lines": 3387
+      },
+      "transcript": {
+        "subagent_id": "session-f109e4098431",
+        "models": [
+          "gemini-4-neon-xhigh"
+        ],
+        "wall_time_s": 920.0,
+        "llm_turns": 45,
+        "tool_calls_total": 62,
+        "tool_calls_by_name": {
+          "read_file": 11,
+          "run_command": 29,
+          "write_file": 12,
+          "edit_file": 7,
+          "manage_task": 2,
+          "send_message": 1
+        },
+        "input_tokens_uncached": 217380,
+        "cache_read_tokens": 3871072,
+        "output_tokens": 93085,
+        "uncached_plus_output": 310465,
+        "gross_total_tokens": 4181537,
+        "blind_audit_clean": true,
+        "violations": [],
+        "harness_evidence": [
+          "L1_SchemaValidator",
+          "LookDev_Shader_Export",
+          "Studio3DCompiler",
+          "harness_preflight_cli",
+          "read_AGENTS.md",
+          "visual_qa_read:qa_pov.png",
+          "visual_qa_read:qa_quad.png"
+        ]
+      }
+    }
+  }
+}

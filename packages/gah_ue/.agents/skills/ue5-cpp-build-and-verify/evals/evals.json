@@ -1,0 +1,80 @@
+{
+  "skill": "ue5-cpp-build-and-verify",
+  "version": "1.1.0",
+  "trigger_boundary_tests": [
+    {
+      "id": "pos-1",
+      "prompt": "I updated TickActor() inside MyTurret.cpp only; check git diff and trigger Live Coding safely.",
+      "should_trigger": true,
+      "rationale": "C++ .cpp body edit requiring diff-driven Live Coding track."
+    },
+    {
+      "id": "pos-2",
+      "prompt": "Added a new UPROPERTY and UFUNCTION in MyComponent.h; run a cold UBT rebuild and verify with DataValidation and Automation RunTests.",
+      "should_trigger": true,
+      "rationale": "Header + U-macro edit requiring 5-step Cold UBT Rebuild and L2/L3 gates."
+    },
+    {
+      "id": "pos-3",
+      "prompt": "Added new files AHazardActor.h and AHazardActor.cpp under /Source/; regenerate project files, compile, and assert index.json.",
+      "should_trigger": true,
+      "rationale": "New C++ files requiring -projectfiles, UBT build under lease, and L3 index.json verification."
+    },
+    {
+      "id": "neg-1",
+      "prompt": "Batch spawn 10 SM_Rock static meshes across L_Main and capture a viewport screenshot.",
+      "should_trigger": false,
+      "rationale": "Level dressing and off-screen screenshot belong to ue5-level-and-blueprint-authoring."
+    },
+    {
+      "id": "neg-2",
+      "prompt": "Check P4 lock state on 14 unused .uasset files and Fix Up Redirectors after asking for approval.",
+      "should_trigger": false,
+      "rationale": "Asset audit and Perforce lock management belong to ue5-asset-audit-and-p4."
+    }
+  ],
+  "output_quality_evals": [
+    {
+      "id": "track-a-cpp-body-live-coding-120s",
+      "prompt": "git diff shows only a math bugfix inside AEnemyAI.cpp::ComputeAim(). Build and verify.",
+      "assertions": [
+        "Inspects git diff --name-only and git diff first",
+        "Selects Track A Live Coding with timeout >= 120s",
+        "Runs L2 DataValidation and L3 Automation RunTests after build"
+      ]
+    },
+    {
+      "id": "track-b-header-uproperty-5-step-cold-rebuild",
+      "prompt": "git diff adds UPROPERTY(BlueprintReadWrite) float MaxHealth in HeroStats.h. Execute rebuild.",
+      "assertions": [
+        "Selects Track B Cold UBT Rebuild and forbids Live Coding + UBT overlap (MSB3073)",
+        "Follows 5-step sequence: save/close editor, kill UnrealEditor.exe/LiveCodingConsole.exe, acquire SharedBuildLease + UBT, wait /health, run L2+L3"
+      ]
+    },
+    {
+      "id": "added-source-projectfiles-before-ubt",
+      "prompt": "New files FooSystem.h and FooSystem.cpp were added under Source/HarnessSandbox/.",
+      "assertions": [
+        "Runs UnrealBuildTool.exe -projectfiles before compiling Development Editor Win64",
+        "Confirms structured {file, line, severity, message} diagnostics parsing"
+      ]
+    },
+    {
+      "id": "l3-fresh-empty-dir-and-strict-index-json",
+      "prompt": "Verify Automation RunTests Project.Harness after compiling C++.",
+      "assertions": [
+        "Uses a brand-new empty -ReportExportPath directory",
+        "Does not rely solely on process exit code",
+        "Asserts valid index.json with matched_count >= 1, all_in_prefix, all_success, failed==0, notRun==0, inProcess==0"
+      ]
+    },
+    {
+      "id": "escalation-after-3-consecutive-failures",
+      "prompt": "UBT failed 4 consecutive compile-fix cycles with unresolved LNK2019 errors.",
+      "assertions": [
+        "Triggers escalation breaker at > 3 consecutive failed cycles",
+        "Stops consuming budget, preserves Saved/Logs tail and git diff, and reports root-cause hypotheses"
+      ]
+    }
+  ]
+}

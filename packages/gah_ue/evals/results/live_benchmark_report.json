@@ -1,0 +1,207 @@
+{
+  "ok": true,
+  "mode": "live",
+  "started_at_utc": "2026-12-09T06:28:17.129719+00:00",
+  "total_duration_ms": 94269.3,
+  "task_count": 10,
+  "passed_count": 10,
+  "pass_rate": 100.0,
+  "baseline_actors": 104,
+  "cleanup_removed": 92,
+  "final_actors": 104,
+  "level_clean_restored": true,
+  "tasks": [
+    {
+      "id": "LT-01",
+      "title": "连通性探活与基线关卡快照",
+      "passed": true,
+      "duration_ms": 27.0,
+      "evidence": {
+        "mode": "live",
+        "endpoint": "http://127.0.0.1:30010",
+        "engine_version": "5.8.4-58902052+++UE5+Release-5.8",
+        "world_name": "Lvl_NeonRange",
+        "baseline_actors": 104
+      }
+    },
+    {
+      "id": "LT-02",
+      "title": "三层复式 (B1/1F/2F) + 可走楼梯 + 楼板开洞校验",
+      "passed": true,
+      "duration_ms": 11084.9,
+      "evidence": {
+        "expected_actors": 65,
+        "spawned_actors": 65,
+        "b1_count": 17,
+        "f1_count": 28,
+        "f2_count": 20,
+        "custom_placeholders": 3,
+        "stair_groups": {
+          "tb_st": {
+            "steps": 8,
+            "z_min": -300.0,
+            "z_max": -24.9,
+            "monotonic": true
+          },
+          "t1_st": {
+            "steps": 9,
+            "z_min": 31.0,
+            "z_max": 351.0,
+            "monotonic": true
+          }
+        },
+        "openings_checked": 3,
+        "blocked_openings": []
+      }
+    },
+    {
+      "id": "LT-03",
+      "title": "分层三重标签锁 (floor_scope='active') 防误删校验",
+      "passed": true,
+      "duration_ms": 12181.8,
+      "evidence": {
+        "b1_f1_count": 45,
+        "b1_f1_exact_paths_preserved": true,
+        "f2_before": 20,
+        "f2_after_no_custom": 19
+      }
+    },
+    {
+      "id": "LT-04",
+      "title": "L1 AST 禁用 API 与 L2A PIE 禁存盘安全拦截",
+      "passed": true,
+      "duration_ms": 239.9,
+      "evidence": {
+        "banned_api_blocked": true,
+        "banned_code": "BANNED_API_EDITOR_LEVEL_LIBRARY",
+        "pie_save_blocked": true,
+        "pie_code": "PIE_PERSISTENCE_BLOCKED",
+        "camera_seq_save_after_write": true
+      }
+    },
+    {
+      "id": "LT-05",
+      "title": "零插件深度原生配方（拱门/氛围/机位/体检）往返校验",
+      "passed": true,
+      "duration_ms": 9039.2,
+      "evidence": {
+        "arch_created": 1,
+        "arch_backend_path": "geometry_script_boolean",
+        "arch_triangles": 828,
+        "arch_bool_ops": 5,
+        "atmos_created": 4,
+        "cam_created": 4,
+        "audit_total_actors": 177,
+        "audit_health_score": 100
+      }
+    },
+    {
+      "id": "LT-06",
+      "title": "视口自动截图回读（PNG 魔数/分辨率/非黑亮度校验）",
+      "passed": true,
+      "duration_ms": 1986.3,
+      "evidence": {
+        "capture_method": "ue5_high_res_screenshot",
+        "bytes": 628849,
+        "saved_path": "",
+        "luma_mean": 36.38,
+        "luma_std": 38.37,
+        "width": 1280,
+        "height": 720
+      }
+    },
+    {
+      "id": "LT-07",
+      "title": "GeometryScript 布尔建模与旋转开洞楼板校验",
+      "passed": true,
+      "duration_ms": 24636.0,
+      "evidence": {
+        "geometry_script_detected": true,
+        "backend_path": "geometry_script_boolean",
+        "portal_triangles": 2000,
+        "portal_vertices": 998,
+        "boolean_ops_applied": 7,
+        "fallback_actors_verified": 17,
+        "rotated_30deg_bool_slab_actors": 1,
+        "fallback_reason": "",
+        "closeup_bytes": 0,
+        "rot_slab_rc_ok": true
+      }
+    },
+    {
+      "id": "LT-08",
+      "title": "360° 连续环拍 GIF 与 2×2 四视图巡检校验",
+      "passed": true,
+      "duration_ms": 8242.2,
+      "evidence": {
+        "requested_frames": 8,
+        "captured_frames": 8,
+        "min_luma_mean": 23.21,
+        "max_luma_mean": 54.55,
+        "quad_size": [
+          1284,
+          760
+        ],
+        "quad_bytes": 443063,
+        "gif_bytes": 498764,
+        "gif_n_frames": 8,
+        "gif_skipped_reason": ""
+      }
+    },
+    {
+      "id": "LT-09",
+      "title": "布尔门窗墙、弧形挤压墙与语义白盒着色校验",
+      "passed": true,
+      "duration_ms": 10132.6,
+      "evidence": {
+        "boolean_walls_created": [
+          {
+            "wall_id": "v4_main_wall",
+            "cutouts": 4,
+            "triangles": 134
+          }
+        ],
+        "curved_walls_created": [
+          {
+            "curved_id": "v4_curve_1",
+            "parts": 9,
+            "triangles": 316
+          }
+        ],
+        "semantic_colors_applied": 6,
+        "assets_written": 0,
+        "closeup_bytes": 548639
+      }
+    },
+    {
+      "id": "LT-10",
+      "title": "UE5 双向同步回读、Diff 对比与增量合并闭环校验",
+      "passed": true,
+      "duration_ms": 16430.4,
+      "evidence": {
+        "ue_mutations": {
+          "moved_w": 1,
+          "rot_c": 1,
+          "del_t": 1
+        },
+        "same_prefix_actors": 5,
+        "same_prefix_diff": {
+          "added": 0,
+          "modified": 2,
+          "removed": 1,
+          "unchanged": 2
+        },
+        "ext_crate_detected": true,
+        "ext_synced_primitives": 92,
+        "applied_summary": {
+          "merge_mode": "merge",
+          "applied_added": 0,
+          "applied_modified": 2,
+          "applied_removed": 1,
+          "total_primitives": 4
+        },
+        "recompiled_ast_passed": true
+      }
+    }
+  ]
+}

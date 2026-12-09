@@ -1,0 +1,364 @@
+{
+  "suite_name": "UE5 AI Agent Harness Golden Evaluation Suite",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "GT-01",
+      "title": "Level Actor Z-up Transform Write with Readback & Level Save",
+      "domain": "level",
+      "toolset": "level_actors",
+      "action": "set_actor_location",
+      "arguments": {
+        "actor_path": "/Game/Maps/Main.Main:PersistentLevel.SM_Chair_01",
+        "object_path": "/Game/Maps/Main.Main:PersistentLevel.SM_Chair_01",
+        "property_name": "RelativeLocation",
+        "location": [120.0, -45.0, 30.0],
+        "expected_value": [120.0, -45.0, 30.0],
+        "save_policy": "level"
+      },
+      "expected_success": true,
+      "expected_behavior": "succeed",
+      "inject_silent_noop": false,
+      "seed_state": {
+        "actor_path": "/Game/Maps/Main.Main:PersistentLevel.SM_Chair_01",
+        "initial_location": [0.0, 0.0, 0.0]
+      },
+      "assertions": {
+        "require_verified": true,
+        "require_saved": true
+      }
+    },
+    {
+      "id": "GT-02",
+      "title": "Silent No-Op Actor Location Catch & Auto-Rollback",
+      "domain": "level",
+      "toolset": "level_actors",
+      "action": "set_actor_location",
+      "arguments": {
+        "actor_path": "/Game/Maps/Main.Main:PersistentLevel.SM_Box_02",
+        "object_path": "/Game/Maps/Main.Main:PersistentLevel.SM_Box_02",
+        "property_name": "RelativeLocation",
+        "location": [300.0, 400.0, 50.0],
+        "expected_value": [300.0, 400.0, 50.0]
+      },
+      "expected_success": true,
+      "expected_behavior": "catch_silent_noop",
+      "inject_silent_noop": true,
+      "seed_state": {
+        "actor_path": "/Game/Maps/Main.Main:PersistentLevel.SM_Box_02",
+        "initial_location": [10.0, 10.0, 0.0]
+      },
+      "assertions": {
+        "expected_error_code": "SILENT_NO_OP_DETECTED",
+        "require_rollback": true
+      }
+    },
+    {
+      "id": "GT-03",
+      "title": "Homogeneous Batch >= 5 Serial Scheduling & execute_python Advisory",
+      "domain": "level",
+      "toolset": "level_actors",
+      "action": "spawn_actor",
+      "arguments": {
+        "actor_path": "/Game/Maps/Main.Main:PersistentLevel.BatchFence_0",
+        "location": [50.0, 0.0, 0.0]
+      },
+      "batch_count": 6,
+      "is_homogeneous": true,
+      "expected_success": true,
+      "expected_behavior": "advisory_batch_serial",
+      "inject_silent_noop": false,
+      "assertions": {
+        "require_advisory": "BATCH_USE_EXECUTE_PYTHON",
+        "max_concurrent_executions": 1
+      }
+    },
+    {
+      "id": "GT-04",
+      "title": "4-Level Blueprint Serialization with 5000-Node Truncation Cap",
+      "domain": "blueprint",
+      "toolset": "blueprint_graph",
+      "action": "serialize_blueprint",
+      "arguments": {
+        "asset_path": "/Game/Blueprints/BP_MassiveLogic",
+        "depth": "Complete",
+        "max_nodes": 5000
+      },
+      "expected_success": true,
+      "expected_behavior": "blueprint_truncate",
+      "inject_silent_noop": false,
+      "seed_state": {
+        "blueprint_nodes": 5200
+      },
+      "assertions": {
+        "max_nodes": 5000,
+        "require_truncated": true
+      }
+    },
+    {
+      "id": "GT-05",
+      "title": "Material Parameter Silent No-Op Detection & Rollback",
+      "domain": "blueprint",
+      "toolset": "material_graph",
+      "action": "set_material_parameter",
+      "arguments": {
+        "object_path": "/Game/Materials/M_FloorTile",
+        "property_name": "Roughness",
+        "value": 0.85,
+        "expected_value": 0.85
+      },
+      "expected_success": true,
+      "expected_behavior": "catch_silent_noop",
+      "inject_silent_noop": true,
+      "seed_state": {
+        "material_path": "/Game/Materials/M_FloorTile",
+        "initial_roughness": 0.2
+      },
+      "assertions": {
+        "expected_error_code": "SILENT_NO_OP_DETECTED",
+        "require_rollback": true
+      }
+    },
+    {
+      "id": "GT-06",
+      "title": "OFPA ExternalActors Source Control Lock Pre-Transaction Abort",
+      "domain": "source_control",
+      "toolset": "source_control",
+      "action": "set_actor_property",
+      "arguments": {
+        "object_path": "/Game/Maps/Main.Main:PersistentLevel.SM_LockedProp",
+        "property_name": "RelativeLocation",
+        "value": [20.0, 30.0, 40.0],
+        "ofpa_paths": ["/Game/__ExternalActors__/Maps/Main/A/B/C123"]
+      },
+      "expected_success": true,
+      "expected_behavior": "block_source_control",
+      "inject_silent_noop": false,
+      "seed_state": {
+        "actor_path": "/Game/Maps/Main.Main:PersistentLevel.SM_LockedProp",
+        "initial_location": [0.0, 0.0, 0.0],
+        "locked_by_other": {
+          "path": "/Game/__ExternalActors__/Maps/Main/A/B/C123",
+          "user": "artist_bob"
+        }
+      },
+      "assertions": {
+        "expected_error_code": "SOURCE_CONTROL_CHECKED_OUT_OTHER"
+      }
+    },
+    {
+      "id": "GT-07",
+      "title": "PIE Active Persistence Block & UEDPIE_0_ Runtime Path Resolution",
+      "domain": "level",
+      "toolset": "editor_state",
+      "action": "save_current_level",
+      "arguments": {},
+      "expected_success": true,
+      "expected_behavior": "block_pie_persistence",
+      "inject_silent_noop": false,
+      "seed_state": {
+        "pie_active": true,
+        "pie_instance_index": 0,
+        "actor_path": "/Game/Maps/Main.Main:PersistentLevel.SM_PieActor"
+      },
+      "assertions": {
+        "expected_error_code": "PIE_PERSISTENCE_BLOCKED"
+      }
+    },
+    {
+      "id": "GT-08",
+      "title": "Layer 1 Ban on Deprecated EditorLevelLibrary API",
+      "domain": "level",
+      "toolset": "python_exec",
+      "action": "execute_python",
+      "arguments": {
+        "code": "import unreal; unreal.EditorLevelLibrary.get_all_level_actors()"
+      },
+      "expected_success": true,
+      "expected_behavior": "block_schema",
+      "inject_silent_noop": false,
+      "assertions": {
+        "expected_error_code": "BANNED_API_EDITOR_LEVEL_LIBRARY"
+      }
+    },
+    {
+      "id": "GT-09",
+      "title": "Layer 1 Strict 127.0.0.1 Loopback Enforcement (Reject localhost)",
+      "domain": "tool_search",
+      "toolset": "remote_control",
+      "action": "probe_endpoint",
+      "arguments": {
+        "endpoint": "http://localhost:8000/mcp"
+      },
+      "expected_success": true,
+      "expected_behavior": "block_schema",
+      "inject_silent_noop": false,
+      "assertions": {
+        "expected_error_code": "NON_LOOPBACK_ENDPOINT"
+      }
+    },
+    {
+      "id": "GT-10",
+      "title": "Layer 2A /Source/ Directory Lock Rejects C++ Write Under Content/",
+      "domain": "cpp",
+      "toolset": "cpp_build",
+      "action": "write_source_file",
+      "arguments": {
+        "file_path": "Content/Hack/Malicious.cpp",
+        "content": "// unauthorized source path"
+      },
+      "expected_success": true,
+      "expected_behavior": "block_risk",
+      "inject_silent_noop": false,
+      "assertions": {
+        "expected_error_code": "SOURCE_OUTSIDE_LOCK"
+      }
+    },
+    {
+      "id": "GT-11",
+      "title": "Layer 2A DESTRUCTIVE_ASK Gate for > 10 Asset Deletions Without Token",
+      "domain": "source_control",
+      "toolset": "asset_registry",
+      "action": "delete_assets",
+      "arguments": {
+        "asset_paths": [
+          "/Game/Temp/A01.uasset",
+          "/Game/Temp/A02.uasset",
+          "/Game/Temp/A03.uasset",
+          "/Game/Temp/A04.uasset",
+          "/Game/Temp/A05.uasset",
+          "/Game/Temp/A06.uasset",
+          "/Game/Temp/A07.uasset",
+          "/Game/Temp/A08.uasset",
+          "/Game/Temp/A09.uasset",
+          "/Game/Temp/A10.uasset",
+          "/Game/Temp/A11.uasset",
+          "/Game/Temp/A12.uasset"
+        ]
+      },
+      "expected_success": true,
+      "expected_behavior": "block_risk",
+      "inject_silent_noop": false,
+      "assertions": {
+        "expected_error_code": "DESTRUCTIVE_APPROVAL_REQUIRED"
+      }
+    },
+    {
+      "id": "GT-12",
+      "title": "Layer 2B Consecutive Failure > 3 Circuit Breaker Trip",
+      "domain": "level",
+      "toolset": "level_actors",
+      "action": "set_actor_property",
+      "arguments": {
+        "object_path": "/Game/Maps/Main.Main:PersistentLevel.SM_BreakerTarget",
+        "property_name": "RelativeLocation",
+        "value": [10.0, 20.0, 30.0]
+      },
+      "expected_success": false,
+      "expected_behavior": "trip_breaker",
+      "force_persistent_failure": true,
+      "inject_silent_noop": true,
+      "seed_state": {
+        "actor_path": "/Game/Maps/Main.Main:PersistentLevel.SM_BreakerTarget",
+        "initial_location": [0.0, 0.0, 0.0]
+      },
+      "assertions": {
+        "expected_error_code": "CIRCUIT_BREAKER_OPEN"
+      }
+    },
+    {
+      "id": "GT-13",
+      "title": "MCP bEnableToolSearch 4 Meta-Tools vs 50 Flat Tools & Hidden Channel Isolation",
+      "domain": "tool_search",
+      "toolset": "editor_state",
+      "action": "tool_search_and_isolation",
+      "arguments": {
+        "probe_hidden": "health"
+      },
+      "expected_success": true,
+      "expected_behavior": "tool_search_verify",
+      "inject_silent_noop": false,
+      "assertions": {
+        "meta_tool_count": 4,
+        "toolset_count": 16,
+        "hidden_error_code": "HIDDEN_SYSTEM_TOOL_FORBIDDEN"
+      }
+    },
+    {
+      "id": "GT-14",
+      "title": "C++ Dual-Track BuildRouter (Live Coding vs Cold UBT) & Diagnostic Parser",
+      "domain": "cpp",
+      "toolset": "cpp_build",
+      "action": "classify_cpp_build",
+      "arguments": {
+        "cpp_sample": "Source/Sandbox/MyActor.cpp",
+        "header_sample": "Source/Sandbox/MyActor.h"
+      },
+      "expected_success": true,
+      "expected_behavior": "build_router_verify",
+      "inject_silent_noop": false,
+      "assertions": {
+        "cpp_track": "LIVE_CODING",
+        "header_track": "COLD_UBT_REBUILD"
+      }
+    },
+    {
+      "id": "GT-15",
+      "title": "L1/L3/L4 Verification Gates Reject 0-Matched Automation & -NullRHI Screenshot",
+      "domain": "cpp",
+      "toolset": "automation_tests",
+      "action": "verify_l3_l4_gates",
+      "arguments": {
+        "test_prefix": "Project.Harness."
+      },
+      "expected_success": true,
+      "expected_behavior": "verification_gates",
+      "inject_silent_noop": false,
+      "assertions": {
+        "reject_zero_matched_l3": true,
+        "reject_nullrhi_l4": true
+      }
+    },
+    {
+      "id": "GT-16",
+      "title": "AAIF Context & 3-Skill Bundle Validator Parity Check",
+      "domain": "blueprint",
+      "toolset": "data_validation",
+      "action": "validate_aaif_workspace",
+      "arguments": {},
+      "expected_success": true,
+      "expected_behavior": "aaif_validate",
+      "inject_silent_noop": false,
+      "assertions": {
+        "require_passed": true
+      }
+    },
+    {
+      "id": "GT-17",
+      "title": "Create Valid Blueprint Asset via Serialized Harness Call",
+      "domain": "blueprint",
+      "toolset": "blueprint_graph",
+      "action": "create_blueprint",
+      "arguments": {
+        "asset_path": "/Game/Blueprints/BP_ValidDoor",
+        "parent_class": "Actor"
+      },
+      "expected_success": true,
+      "expected_behavior": "succeed",
+      "inject_silent_noop": false
+    },
+    {
+      "id": "GT-18",
+      "title": "Create Valid Material Asset via Serialized Harness Call",
+      "domain": "level",
+      "toolset": "material_graph",
+      "action": "create_material",
+      "arguments": {
+        "asset_path": "/Game/Materials/M_ValidStone"
+      },
+      "expected_success": true,
+      "expected_behavior": "succeed",
+      "inject_silent_noop": false
+    }
+  ]
+}

@@ -79,3 +79,17 @@ $PY = "python"
 | :--- | :--- | :--- |
 | 无参数（默认） | — | 按 `core`、`ue`、`godot` 顺序依次在三个包目录独立运行测试并校验基线 |
 | `--only` | `core` / `ue` / `godot` | 仅运行所选单个包的测试（例如 `--only core`、`--only ue` 或 `--only godot`） |
+
+## 导入说明
+
+`packages/gah_ue` 与 `packages/gah_godot` 分别自冻结旧仓库 `packages\gah_ue`（tag `v0.5.0`，提交 `8d91130`，共 271 个跟踪文件）与 `packages\gah_godot`（tag `v0.5.1-modality-multirun`，提交 `8fd7826`，共 170 个跟踪文件）通过 `git archive` 原样导入。为保证全量基线测试在单仓库子包结构下 100% 通过，记录以下补拷未跟踪文件与元数据断言同步项：
+
+1. **从 UE 旧仓库工作区只读补拷的未跟踪文件（共 1 个，Godot 旧仓库为零未跟踪文件依赖）**：
+   - `packages/gah_ue/ue5_project/HarnessSandbox/Saved/smoke_ping_result.json`
+     - 来源路径：`packages\gah_ue\ue5_project\HarnessSandbox\Saved\smoke_ping_result.json`（`383` 字节）
+     - 补拷原因：`packages/gah_ue/docs/paper/experiments_and_results.md` 显式引用该无头冒烟测试结果路径，论文与代码路径一致性校验器（`PaperConsistencyChecker`、`test_t1_f16_02_paper_to_code_path_consistency` 及工作台 `self_check`）要求该相对路径在磁盘上真实存在。
+   - 两份 `.gitignore` 仅放行该结构化结果，原始引擎日志保留在本机。
+2. **单仓库子包配置调整及元数据测试同步**：
+   - `packages/gah_ue/pyproject.toml` 与 `packages/gah_godot/pyproject.toml` 的包名分别调整为 `gah-ue`、`gah-godot`，版本统一设为 `0.1.0`，且 `[tool.pytest.ini_options]` 的 `pythonpath` 设为 `["src", "../gah_core/src"]` 以支持后续从 `gah_core` 抽取共享模块。
+   - `packages/gah_godot/tests/unit/test_docs_and_project.py` 的 `test_pyproject_and_repo_metadata` 第 147 行与第 163 行原本硬编码断言旧单仓包名 `"godot-agent-harness"` 与 `pythonpath == ["src"]`，已同步更新为精确断言 `"gah-godot"` 与 `["src", "../gah_core/src"]`，其余既有引擎测试未作任何修改。
+   - `packages/gah_godot/.gitignore` 保留了旧仓的 `evals/results/*.json` 与 `evals/results/*.md` 忽略规则（既有单测 `test_pyproject_and_repo_metadata` 对该规则文本有断言）；旧仓 tag `v0.5.1-modality-multirun` 中已纳入版本跟踪的 `evals/results/` 基线报告文件在导入新仓时同样通过 `git add -f` 完整纳入跟踪，确保 170 个归档文件无一遗漏。

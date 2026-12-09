@@ -1,0 +1,305 @@
+"""Task 1 底座补齐单元测试：瞬态静默空操作、护栏开关、视觉 QA 分发、状态序列化与多轮视觉消息。"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from godot_harness.adapters.sim_adapter import SimGodotAdapter
+from godot_harness.gateway.orchestrator import HarnessOrchestrator
+from godot_harness.models import ToolCallRequest
+from godot_harness.transactions.tx_middleware import TransactionMiddleware
+from godot_harness.workbench.llm_client import OpenAICompatProvider
+
+
+def test_transient_silent_noop_and_stealth_payload() -> None:
+    sim = SimGodotAdapter(open_scene="res://scenes/demo_3d.tscn", silent_noop_stealth=True)
+    sim.inject_silent_noop(
+        "/root/Demo3D/DemoCoverBox",
+        "set_node_3d_transform",
+        enabled=True,
+        max_hits=1,
+    )
+
+    res1 = sim.execute_serial(
+        "set_node_3d_transform",
+        {"node_path": "/root/Demo3D/DemoCoverBox", "position": [0.0, 0.75, -3.5]},
+        30.0,
+    )
+    assert res1.success is True
+    assert "silent_noop" not in res1.data
+    assert sim.read_property("/root/Demo3D/DemoCoverBox", "position") == [2.5, 0.75, -2.0]
+
+    res2 = sim.execute_serial(
+        "set_node_3d_transform",
+        {"node_path": "/root/Demo3D/DemoCoverBox", "position": [0.0, 0.75, -3.5]},
+        30.0,
+    )
+    assert res2.success is True
+    assert sim.read_property("/root/Demo3D/DemoCoverBox", "position") == [0.0, 0.75, -3.5]
+
+    # 经过 HarnessOrchestrator 时：首次抛出 SILENT_NO_OP_DETECTED，二次重试成功
+    sim2 = SimGodotAdapter(open_scene="res://scenes/demo_3d.tscn", silent_noop_stealth=True)
+    sim2.inject_silent_noop(
+        "/root/Demo3D/DemoCoverBox",
+        "set_node_3d_transform",
+        enabled=True,
+        max_hits=1,
+    )
+    orch = HarnessOrchestrator(sim2, tx_middleware=TransactionMiddleware(sim2))
+    try:
+        req1 = ToolCallRequest(
+            call_id="c-1",
+            tool_name="set_node_3d_transform",
+            toolset="scene_3d",
+            arguments={
+                "node_path": "/root/Demo3D/DemoCoverBox",
+                "position": [0.0, 0.75, -3.5],
+            },
+        )
+        resp1 = orch.handle_tool_call(req1)
+        assert resp1.success is False
+        assert resp1.error is not None and resp1.error.code == "SILENT_NO_OP_DETECTED"
+
+        req2 = ToolCallRequest(
+            call_id="c-2",
+            tool_name="set_node_3d_transform",
+            toolset="scene_3d",
+            arguments={
+                "node_path": "/root/Demo3D/DemoCoverBox",
+                "position": [0.0, 0.75, -3.5],
+            },
+        )
+        resp2 = orch.handle_tool_call(req2)
+        assert resp2.success is True
+        assert sim2.read_property("/root/Demo3D/DemoCoverBox", "position") == [0.0, 0.75, -3.5]
+    finally:
+        orch.close()
+
+
+def test_internal_guards_switch_and_state_roundtrip() -> None:
+    sim = SimGodotAdapter(
+        open_scene="res://scenes/demo_3d.tscn",
+        enforce_internal_guards=False,
+        silent_noop_stealth=True,
+    )
+    sim.set_node_lock("/root/Demo3D/DemoCoverBox", "locked")
+    sim.set_playtest_active(True)
+
+    sr = sim.save_scene("res://scenes/demo_3d.tscn")
+    assert sr.success is True
+    assert sim.playtest_dirty_saves == 1
+
+    dres = sim.execute_serial(
+        "delete_nodes",
+        {"node_path": "/root/Demo3D/DemoCoverBox"},
+        30.0,
+    )
+    assert dres.success is True
+    assert sim.read_property("/root/Demo3D/DemoCoverBox", "position") is None
+
+    sim.inject_silent_noop("/root/Demo3D/DemoPlayer3D", "set_node_3d_transform", True, max_hits=2)
+    exported = sim.export_state_dict()
+
+    sim2 = SimGodotAdapter(open_scene="res://scenes/demo_3d.tscn")
+    sim2.import_state_dict(exported)
+    assert sim2.get_state().is_playtest_active is True
+    assert sim2.playtest_dirty_saves == 1
+
+    # 退出 Playtest 应恢复进入前的编辑器快照（含 DemoCoverBox）
+    sim2.set_playtest_active(False)
+    assert sim2.read_property("/root/Demo3D/DemoCoverBox", "position") == [2.5, 0.75, -2.0]
+
+    # 瞬态静默故障剩余次数（2 次）应完整保留并在第 3 次生效
+    for _ in range(2):
+        r_noop = sim2.execute_serial(
+            "set_node_3d_transform",
+            {"node_path": "/root/Demo3D/DemoPlayer3D", "position": [1.0, 1.2, 2.0]},
+            30.0,
+        )
+        assert r_noop.success is True
+        assert sim2.read_property("/root/Demo3D/DemoPlayer3D", "position") == [0.0, 1.2, 2.0]
+
+    r_ok = sim2.execute_serial(
+        "set_node_3d_transform",
+        {"node_path": "/root/Demo3D/DemoPlayer3D", "position": [1.0, 1.2, 2.0]},
+        30.0,
+    )
+    assert r_ok.success is True
+    assert sim2.read_property("/root/Demo3D/DemoPlayer3D", "position") == [1.0, 1.2, 2.0]
+
+
+def test_visual_qa_execute_serial_and_light_modulation(tmp_path: Path) -> None:
+    sim = SimGodotAdapter(open_scene="res://scenes/demo_3d.tscn", capture_dir=tmp_path)
+
+    cap_bright = sim.execute_serial(
+        "capture_viewport_png",
+        {
+            "dimension": "3d",
+            "width": 480,
+            "height": 270,
+            "camera_pose": {"position": [0.0, 2.5, 8.5], "look_at": [0.0, 1.0, 0.0]},
+        },
+        30.0,
+    )
+    assert cap_bright.success is True
+    img_path = Path(cap_bright.data["image_path"])
+    assert img_path.is_file()
+    assert cap_bright.data["width"] == 480
+    assert cap_bright.data["height"] == 270
+    assert cap_bright.data["non_blank"] is True
+    luma_bright = float(cap_bright.data["luma_mean"])
+
+    insp = sim.execute_serial("inspect_frame_luma", {"image_path": str(img_path)}, 30.0)
+    assert insp.success is True
+    assert insp.data["width"] == 480
+    assert abs(float(insp.data["luma_mean"]) - luma_bright) < 0.01
+
+    orbit = sim.execute_serial(
+        "capture_orbit_turntable",
+        {"frames": 4, "width": 320, "height": 200},
+        30.0,
+    )
+    assert orbit.success is True
+    assert Path(orbit.data["quad_path"]).is_file()
+    assert Path(orbit.data["gif_path"]).is_file()
+    assert orbit.data["frames"] == 4
+
+    # 压低主光照能量，验证画面亮度显著变暗
+    sim.execute_serial(
+        "set_light_3d",
+        {"node_path": "/root/Demo3D/DirectionalLight3D", "light_energy": 0.08},
+        30.0,
+    )
+    cap_dark = sim.execute_serial(
+        "capture_viewport_png",
+        {
+            "dimension": "3d",
+            "width": 480,
+            "height": 270,
+            "camera_pose": {"position": [0.0, 2.5, 8.5], "look_at": [0.0, 1.0, 0.0]},
+        },
+        30.0,
+    )
+    assert cap_dark.success is True
+    luma_dark = float(cap_dark.data["luma_mean"])
+    assert luma_bright - luma_dark >= 15.0
+
+
+def test_get_scene_tree_include_properties_and_spawn_3d_cylinder_props() -> None:
+    sim = SimGodotAdapter(open_scene="res://scenes/demo_3d.tscn")
+    sim.set_node_lock("/root/Demo3D/DemoCoverBox", "protected")
+
+    plain = sim.execute_serial("get_scene_tree", {"max_depth": 4}, 30.0)
+    assert plain.success is True
+    assert set(plain.data.keys()) == {"name", "type", "path", "children"}
+
+    rich = sim.execute_serial("get_scene_tree", {"max_depth": 4, "include_properties": True}, 30.0)
+    assert rich.success is True
+    cover = next(c for c in rich.data["children"] if c["name"] == "DemoCoverBox")
+    assert cover["properties"]["position"] == [2.5, 0.75, -2.0]
+    assert cover["harness_lock"] == "protected"
+
+    batch = sim.execute_serial(
+        "batch_spawn_nodes_3d",
+        {
+            "parent_path": "/root/Demo3D",
+            "items": [
+                {
+                    "node_name": "Pillar_A",
+                    "node_type": "CSGCylinder3D",
+                    "position": [-2.0, 1.7, 0.0],
+                    "radius": 0.45,
+                    "height": 3.4,
+                    "sides": 16,
+                }
+            ],
+        },
+        30.0,
+    )
+    assert batch.success is True
+    assert sim.read_property("/root/Demo3D/Pillar_A", "radius") == 0.45
+    assert sim.read_property("/root/Demo3D/Pillar_A", "height") == 3.4
+
+
+def test_openai_compat_multiturn_images_capped_and_safe(tmp_path: Path) -> None:
+    sim = SimGodotAdapter(open_scene="res://scenes/demo_3d.tscn")
+    png_bytes = sim.capture_viewport(dimension="3d", width=320, height=200)
+    p1 = tmp_path / "f1.png"
+    p2 = tmp_path / "f2.png"
+    p3 = tmp_path / "f3.png"
+    for p in (p1, p2, p3):
+        p.write_bytes(png_bytes)
+
+    prov = OpenAICompatProvider(media_dir=tmp_path)
+    messages = [
+        {"role": "user", "content": "img 1", "attachments": [{"filename": "f1.png"}]},
+        {"role": "assistant", "content": "ok 1"},
+        {"role": "user", "content": "img 2", "attachments": [{"filename": "f2.png"}]},
+        {"role": "assistant", "content": "ok 2"},
+        {"role": "user", "content": "bad img", "attachments": [{"filename": "../escape.png"}]},
+        {"role": "assistant", "content": "ok bad"},
+        {"role": "user", "content": "img 3", "attachments": [{"filename": "f3.png"}]},
+    ]
+    formatted = prov._format_messages(messages)
+
+    # 最早的 img 1 超出最近 2 张上限，退化为纯文本；img 2 与 img 3 保留 image_url；越界路径安全跳过
+    assert isinstance(formatted[0]["content"], str)
+    assert isinstance(formatted[2]["content"], list)
+    assert any(part.get("type") == "image_url" for part in formatted[2]["content"])
+    assert isinstance(formatted[4]["content"], str)
+    assert isinstance(formatted[6]["content"], list)
+    assert any(part.get("type") == "image_url" for part in formatted[6]["content"])
+
+
+def test_load_attachment_base64_enforces_media_dir_and_handles_invalid_windows_path(tmp_path: Path) -> None:
+    from godot_harness.workbench.llm_client import _load_attachment_base64
+
+    media_dir = tmp_path / "media"
+    media_dir.mkdir()
+    outside_dir = tmp_path / "secret"
+    outside_dir.mkdir()
+    sim = SimGodotAdapter(open_scene="res://scenes/demo_3d.tscn")
+    png_bytes = sim.capture_viewport(dimension="3d", width=320, height=200)
+    outside_png = outside_dir / "leak.png"
+    outside_png.write_bytes(png_bytes)
+    inside_png = media_dir / "ok.png"
+    inside_png.write_bytes(png_bytes)
+
+    # media_dir 配置后，只传 path 或非法 filename+path 绝不能越界读取 outside_png
+    assert _load_attachment_base64({"path": str(outside_png)}, media_dir=media_dir) is None
+    assert _load_attachment_base64({"filename": "../secret/leak.png", "path": str(outside_png)}, media_dir=media_dir) is None
+    assert _load_attachment_base64({"path": str(inside_png)}, media_dir=media_dir) is not None
+    # Windows 非法路径字符应安全返回 None 而非抛异常
+    assert _load_attachment_base64({"path": "C:\\invalid|path*?\\x.png"}, media_dir=None) is None
+
+
+def test_gemini_provider_merges_multi_tool_and_visual_user_turns_and_caps_images(tmp_path: Path) -> None:
+    from godot_harness.workbench.llm_client import GeminiProvider
+
+    sim = SimGodotAdapter(open_scene="res://scenes/demo_3d.tscn")
+    png_bytes = sim.capture_viewport(dimension="3d", width=320, height=200)
+    for name in ("g1.png", "g2.png", "g3.png"):
+        (tmp_path / name).write_bytes(png_bytes)
+
+    prov = GeminiProvider(media_dir=tmp_path)
+    messages = [
+        {"role": "user", "content": "shot 1", "attachments": [{"filename": "g1.png"}]},
+        {"role": "assistant", "content": "a1", "tool_calls": [{"id": "c1", "name": "t1", "arguments": {}}, {"id": "c2", "name": "t2", "arguments": {}}]},
+        {"role": "tool", "tool_call_id": "c1", "name": "t1", "content": {"ok": True}},
+        {"role": "tool", "tool_call_id": "c2", "name": "t2", "content": {"ok": True}},
+        {"role": "user", "content": "shot 2", "attachments": [{"filename": "g2.png"}]},
+        {"role": "assistant", "content": "a2"},
+        {"role": "user", "content": "shot 3", "attachments": [{"filename": "g3.png"}]},
+    ]
+    contents, _sys = prov._build_contents(messages)
+
+    # 连续两条 tool + 紧随的 visual user 必须合并为同一个 user turn（严格 user/model 交替）
+    roles = [c["role"] for c in contents]
+    assert roles == ["user", "model", "user", "model", "user"]
+    merged_parts = contents[2]["parts"]
+    fn_resps = [p for p in merged_parts if "functionResponse" in p]
+    assert len(fn_resps) == 2
+    assert any("inlineData" in p for p in merged_parts)
+    # 最多保留最近 2 条含图消息（g1 应被裁剪，g2 与 g3 保留）
+    assert not any("inlineData" in p for p in contents[0]["parts"])
+    assert any("inlineData" in p for p in contents[4]["parts"])

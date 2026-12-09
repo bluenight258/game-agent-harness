@@ -1,0 +1,19 @@
+[project]
+name = "gah-ue"
+version = "0.1.0"
+description = "Deterministic five-layer AI Agent Harness research prototype for Unreal Engine 5.8+"
+requires-python = ">=3.11"
+dependencies = [
+    "jsonschema>=4.20",
+    "PyYAML>=6.0",
+    "Flask>=3.0",
+    "requests>=2.31",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "../gah_core/src"]
+testpaths = ["tests"]
+addopts = "-ra"
