@@ -1,0 +1,584 @@
+{
+  "elements": [
+    {
+      "extent_m": [
+        18.4,
+        0.4,
+        14.4
+      ],
+      "id": "floor",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "Floor"
+      },
+      "position_m": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        18.4,
+        0.4,
+        14.4
+      ],
+      "id": "ceiling",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "Ceiling"
+      },
+      "position_m": [
+        0.0,
+        5.2,
+        0.0
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        18.4,
+        5.0,
+        0.4
+      ],
+      "id": "wall_north",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "Wall_North"
+      },
+      "position_m": [
+        0.0,
+        2.5,
+        -7.2
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        0.4,
+        5.0,
+        14.4
+      ],
+      "id": "wall_west",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "Wall_West"
+      },
+      "position_m": [
+        -9.2,
+        2.5,
+        0.0
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        0.4,
+        5.0,
+        14.4
+      ],
+      "id": "wall_east",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "Wall_East"
+      },
+      "position_m": [
+        9.2,
+        2.5,
+        0.0
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        7.4,
+        5.0,
+        0.4
+      ],
+      "id": "wall_south_left",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "Wall_South_Left"
+      },
+      "position_m": [
+        -5.3,
+        2.5,
+        7.2
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        7.4,
+        5.0,
+        0.4
+      ],
+      "id": "wall_south_right",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "Wall_South_Right"
+      },
+      "position_m": [
+        5.3,
+        2.5,
+        7.2
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        3.2,
+        2.0,
+        0.4
+      ],
+      "id": "wall_south_lintel",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "boolean": [
+          {
+            "center_m": [
+              0.0,
+              1.5,
+              7.2
+            ],
+            "extent_m": [
+              3.2,
+              3.0,
+              0.4
+            ],
+            "id": "south_entrance_arch",
+            "op": "opening_below_lintel",
+            "shape": "box"
+          }
+        ],
+        "node_name": "Wall_South_Lintel"
+      },
+      "position_m": [
+        0.0,
+        4.0,
+        7.2
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        6.0,
+        0.6,
+        3.0
+      ],
+      "id": "vault_dais",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "VaultDais"
+      },
+      "position_m": [
+        0.0,
+        0.3,
+        -4.8
+      ],
+      "role": "dais",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        1.4,
+        1.5,
+        1.4
+      ],
+      "id": "vault_core",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "VaultCorePedestal"
+      },
+      "position_m": [
+        0.0,
+        1.35,
+        -5.0
+      ],
+      "role": "core",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        0.8,
+        5.0,
+        0.8
+      ],
+      "id": "pillar_nw",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "Pillar_NW"
+      },
+      "position_m": [
+        -5.0,
+        2.5,
+        -2.5
+      ],
+      "role": "pillar",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        0.8,
+        5.0,
+        0.8
+      ],
+      "id": "pillar_ne",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "Pillar_NE"
+      },
+      "position_m": [
+        5.0,
+        2.5,
+        -2.5
+      ],
+      "role": "pillar",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        0.8,
+        5.0,
+        0.8
+      ],
+      "id": "pillar_sw",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "Pillar_SW"
+      },
+      "position_m": [
+        -5.0,
+        2.5,
+        2.5
+      ],
+      "role": "pillar",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        0.8,
+        5.0,
+        0.8
+      ],
+      "id": "pillar_se",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "Pillar_SE"
+      },
+      "position_m": [
+        5.0,
+        2.5,
+        2.5
+      ],
+      "role": "pillar",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        2.4,
+        1.1,
+        0.55
+      ],
+      "id": "cover_left",
+      "kind": "box",
+      "lock": "protected",
+      "params": {
+        "node_name": "Cover_Left"
+      },
+      "position_m": [
+        -3.8,
+        0.55,
+        1.1
+      ],
+      "role": "cover",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        2.6,
+        1.1,
+        0.55
+      ],
+      "id": "cover_center",
+      "kind": "box",
+      "lock": "protected",
+      "params": {
+        "node_name": "Cover_Center"
+      },
+      "position_m": [
+        0.0,
+        0.55,
+        2.6
+      ],
+      "role": "cover",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        2.2,
+        1.1,
+        0.55
+      ],
+      "id": "cover_right",
+      "kind": "box",
+      "lock": "protected",
+      "params": {
+        "node_name": "Cover_Right"
+      },
+      "position_m": [
+        3.8,
+        0.55,
+        0.4
+      ],
+      "role": "cover",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        2.8,
+        0.3,
+        0.5
+      ],
+      "id": "daisstep_1",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "DaisStep_1"
+      },
+      "position_m": [
+        0.0,
+        0.15,
+        -3.05
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        2.8,
+        0.3,
+        0.35
+      ],
+      "id": "daisstep_2",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "DaisStep_2"
+      },
+      "position_m": [
+        0.0,
+        0.45,
+        -3.45
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    }
+  ],
+  "landmark_ids": [
+    "vault_dais",
+    "vault_core",
+    "pillar_nw",
+    "pillar_ne",
+    "pillar_sw",
+    "pillar_se",
+    "cover_left",
+    "cover_center",
+    "cover_right"
+  ],
+  "ray_checks": [
+    {
+      "end_m": [
+        0.0,
+        1.5,
+        7.25
+      ],
+      "expect_hit": false,
+      "name": "south_door_open",
+      "start_m": [
+        0.0,
+        1.5,
+        6.7
+      ],
+      "target_id": null
+    },
+    {
+      "end_m": [
+        0.0,
+        1.5,
+        -4.1
+      ],
+      "expect_hit": false,
+      "name": "sightline_to_core_clear",
+      "start_m": [
+        0.0,
+        1.65,
+        5.4
+      ],
+      "target_id": "vault_core"
+    },
+    {
+      "end_m": [
+        0.0,
+        3.85,
+        -6.4
+      ],
+      "expect_hit": false,
+      "name": "sightline_to_scoreboard_clear",
+      "start_m": [
+        0.0,
+        1.65,
+        5.4
+      ],
+      "target_id": null
+    },
+    {
+      "end_m": [
+        -2.0,
+        0.85,
+        -2.8
+      ],
+      "expect_hit": false,
+      "name": "nav_lane_left_clear",
+      "start_m": [
+        -2.0,
+        0.85,
+        4.8
+      ],
+      "target_id": null
+    },
+    {
+      "end_m": [
+        2.0,
+        0.85,
+        -2.8
+      ],
+      "expect_hit": false,
+      "name": "nav_lane_right_clear",
+      "start_m": [
+        2.0,
+        0.85,
+        4.8
+      ],
+      "target_id": null
+    }
+  ],
+  "scene_id": "cyber_vault",
+  "title": "CYBER VAULT // SECTOR 04",
+  "zones": [
+    {
+      "center_m": [
+        0.0,
+        2.5,
+        0.0
+      ],
+      "extent_m": [
+        18.0,
+        5.0,
+        14.0
+      ],
+      "id": "room_envelope",
+      "kind": "room_envelope",
+      "room_size_m": [
+        18.0,
+        5.0,
+        14.0
+      ]
+    },
+    {
+      "center_m": [
+        0.0,
+        1.5,
+        7.0
+      ],
+      "extent_m": [
+        3.2,
+        3.0,
+        0.4
+      ],
+      "id": "entrance_arch",
+      "kind": "opening"
+    },
+    {
+      "eye_y_m": 1.65,
+      "fov_deg": 75.0,
+      "id": "player_spawn",
+      "kind": "spawn",
+      "lock": "locked",
+      "look_at_m": [
+        0.0,
+        1.65,
+        -5.0
+      ],
+      "position_m": [
+        0.0,
+        0.0,
+        5.4
+      ]
+    },
+    {
+      "id": "scoreboard",
+      "kind": "label_3d",
+      "lock": "protected",
+      "position_m": [
+        0.0,
+        3.85,
+        -6.65
+      ],
+      "text": "CYBER VAULT // SECTOR 04"
+    },
+    {
+      "center_m": [
+        0.0,
+        2.5,
+        -4.9
+      ],
+      "extent_m": [
+        13.0,
+        5.0,
+        3.8
+      ],
+      "id": "vault_zone",
+      "kind": "semantic_zone",
+      "label": "金库核心区 (VAULT ZONE)"
+    },
+    {
+      "center_m": [
+        0.0,
+        1.1,
+        1.4
+      ],
+      "extent_m": [
+        12.4,
+        2.2,
+        4.4
+      ],
+      "id": "crossfire_cover_zone",
+      "kind": "semantic_zone",
+      "label": "交叉火力掩体区 (CROSSFIRE COVER ZONE)"
+    }
+  ]
+}

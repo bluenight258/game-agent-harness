@@ -1,0 +1,587 @@
+{
+  "elements": [
+    {
+      "extent_m": [
+        22.4,
+        0.4,
+        7.4
+      ],
+      "id": "floor_n",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "CourtFloor_North"
+      },
+      "position_m": [
+        0.0,
+        -0.2,
+        -5.5
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        22.4,
+        0.4,
+        6.0
+      ],
+      "id": "floor_s",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "CourtFloor_South"
+      },
+      "position_m": [
+        0.0,
+        -0.2,
+        6.2
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        7.2,
+        0.4,
+        5.0
+      ],
+      "id": "floor_w",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "CourtFloor_West"
+      },
+      "position_m": [
+        -7.6,
+        -0.2,
+        0.7
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        7.2,
+        0.4,
+        5.0
+      ],
+      "id": "floor_e",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "CourtFloor_East"
+      },
+      "position_m": [
+        7.6,
+        -0.2,
+        0.7
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        8.4,
+        0.3,
+        5.4
+      ],
+      "id": "pond_bed",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "PondBasinFloor"
+      },
+      "position_m": [
+        0.0,
+        -0.65,
+        0.7
+      ],
+      "role": "pond",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        22.4,
+        3.7,
+        0.4
+      ],
+      "id": "wall_n",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "Wall_North"
+      },
+      "position_m": [
+        0.0,
+        1.85,
+        -9.2
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        22.4,
+        3.7,
+        0.4
+      ],
+      "id": "wall_s",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "Wall_South"
+      },
+      "position_m": [
+        0.0,
+        1.85,
+        9.2
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        0.4,
+        3.7,
+        18.8
+      ],
+      "id": "wall_w",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "Wall_West"
+      },
+      "position_m": [
+        -11.2,
+        1.85,
+        0.0
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        0.4,
+        3.7,
+        18.8
+      ],
+      "id": "wall_e",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "adjoining_moon_gate_wall": {
+          "boolean": [
+            {
+              "axis": "z",
+              "center_m": [
+                7.45,
+                1.48,
+                -1.8
+              ],
+              "depth_m": 0.44,
+              "id": "moon_opening",
+              "op": "subtract",
+              "radius_m": 1.24,
+              "shape": "cylinder"
+            },
+            {
+              "center_m": [
+                5.15,
+                1.95,
+                -1.8
+              ],
+              "extent_m": [
+                1.12,
+                1.12,
+                0.44
+              ],
+              "id": "leak_window",
+              "op": "subtract",
+              "shape": "box"
+            }
+          ],
+          "center_m": [
+            7.55,
+            1.72,
+            -1.8
+          ],
+          "extent_m": [
+            6.9,
+            3.44,
+            0.36
+          ],
+          "x_range_m": [
+            4.1,
+            11.0
+          ]
+        },
+        "node_name": "Wall_East"
+      },
+      "position_m": [
+        11.2,
+        1.85,
+        0.0
+      ],
+      "role": "structure",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        7.4,
+        0.64,
+        5.0
+      ],
+      "id": "pav_terrace",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "PavilionTerrace"
+      },
+      "position_m": [
+        0.0,
+        0.32,
+        -5.6
+      ],
+      "role": "dais",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        0.34,
+        3.0,
+        0.34
+      ],
+      "id": "pav_p_nw",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "PavilionPillar_NW"
+      },
+      "position_m": [
+        -2.7,
+        2.14,
+        -7.2
+      ],
+      "role": "pillar",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        0.34,
+        3.0,
+        0.34
+      ],
+      "id": "pav_p_ne",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "PavilionPillar_NE"
+      },
+      "position_m": [
+        2.7,
+        2.14,
+        -7.2
+      ],
+      "role": "pillar",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        0.34,
+        3.0,
+        0.34
+      ],
+      "id": "pav_p_sw",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "PavilionPillar_SW"
+      },
+      "position_m": [
+        -2.7,
+        2.14,
+        -4.0
+      ],
+      "role": "pillar",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        0.34,
+        3.0,
+        0.34
+      ],
+      "id": "pav_p_se",
+      "kind": "box",
+      "lock": "locked",
+      "params": {
+        "node_name": "PavilionPillar_SE"
+      },
+      "position_m": [
+        2.7,
+        2.14,
+        -4.0
+      ],
+      "role": "pillar",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        1.65,
+        0.16,
+        1.9
+      ],
+      "id": "bridge_s",
+      "kind": "box",
+      "lock": "protected",
+      "params": {
+        "node_name": "BridgeSeg_South"
+      },
+      "position_m": [
+        -0.35,
+        0.04,
+        2.45
+      ],
+      "role": "bridge",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        3.25,
+        0.16,
+        1.65
+      ],
+      "id": "bridge_m",
+      "kind": "box",
+      "lock": "protected",
+      "params": {
+        "node_name": "BridgeSeg_Mid"
+      },
+      "position_m": [
+        0.45,
+        0.04,
+        0.7
+      ],
+      "role": "bridge",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        1.65,
+        0.16,
+        1.9
+      ],
+      "id": "bridge_n",
+      "kind": "box",
+      "lock": "protected",
+      "params": {
+        "node_name": "BridgeSeg_North"
+      },
+      "position_m": [
+        1.25,
+        0.04,
+        -1.05
+      ],
+      "role": "bridge",
+      "yaw_deg": 0.0
+    },
+    {
+      "extent_m": [
+        3.8,
+        0.24,
+        11.4
+      ],
+      "id": "corridor_w",
+      "kind": "box",
+      "lock": "protected",
+      "params": {
+        "node_name": "WestCorridorDeck"
+      },
+      "position_m": [
+        -8.9,
+        0.12,
+        0.6
+      ],
+      "role": "corridor",
+      "yaw_deg": 0.0
+    }
+  ],
+  "landmark_ids": [
+    "pond_bed",
+    "pav_terrace",
+    "pav_p_nw",
+    "pav_p_ne",
+    "pav_p_sw",
+    "pav_p_se",
+    "bridge_s",
+    "bridge_m",
+    "bridge_n",
+    "corridor_w"
+  ],
+  "ray_checks": [
+    {
+      "end_m": [
+        0.0,
+        2.35,
+        -3.5
+      ],
+      "expect_hit": false,
+      "name": "sightline_to_pavilion_clear",
+      "start_m": [
+        0.0,
+        1.72,
+        7.25
+      ],
+      "target_id": null
+    },
+    {
+      "end_m": [
+        7.45,
+        1.48,
+        -2.8
+      ],
+      "expect_hit": false,
+      "name": "moon_gate_open",
+      "start_m": [
+        7.45,
+        1.48,
+        -0.8
+      ],
+      "target_id": null
+    }
+  ],
+  "scene_id": "tingyu_courtyard",
+  "title": "听雨轩 · 栖云小院",
+  "zones": [
+    {
+      "center_m": [
+        0.0,
+        1.85,
+        0.0
+      ],
+      "extent_m": [
+        22.0,
+        3.7,
+        18.0
+      ],
+      "id": "room_envelope",
+      "kind": "room_envelope",
+      "room_size_m": [
+        22.0,
+        3.7,
+        18.0
+      ]
+    },
+    {
+      "eye_pos_m": [
+        0.0,
+        1.72,
+        7.25
+      ],
+      "eye_y_m": 1.65,
+      "fov_deg": 62.0,
+      "id": "hero_camera",
+      "kind": "spawn",
+      "look_at_m": [
+        0.0,
+        2.35,
+        -5.6
+      ],
+      "position_m": [
+        0.0,
+        0.08,
+        7.25
+      ]
+    },
+    {
+      "boolean": [
+        {
+          "axis": "z",
+          "center_m": [
+            7.45,
+            1.48,
+            -1.8
+          ],
+          "depth_m": 0.44,
+          "id": "moon_opening",
+          "op": "subtract",
+          "radius_m": 1.24,
+          "shape": "cylinder"
+        },
+        {
+          "center_m": [
+            5.15,
+            1.95,
+            -1.8
+          ],
+          "extent_m": [
+            1.12,
+            1.12,
+            0.44
+          ],
+          "id": "leak_window",
+          "op": "subtract",
+          "shape": "box"
+        }
+      ],
+      "center_m": [
+        7.55,
+        1.72,
+        -1.8
+      ],
+      "extent_m": [
+        6.9,
+        3.44,
+        0.36
+      ],
+      "id": "moon_gate_wall",
+      "kind": "partition_wall"
+    },
+    {
+      "center_m": [
+        7.6,
+        1.85,
+        -5.4
+      ],
+      "extent_m": [
+        6.4,
+        3.7,
+        6.8
+      ],
+      "id": "east_borrowed_bamboo_zone",
+      "kind": "semantic_zone",
+      "label": "竹林太湖石借景区"
+    },
+    {
+      "center_m": [
+        0.0,
+        -0.4,
+        0.7
+      ],
+      "extent_m": [
+        8.0,
+        0.8,
+        5.0
+      ],
+      "id": "central_lotus_pond_zone",
+      "kind": "semantic_zone",
+      "label": "翡翠荷花池"
+    },
+    {
+      "center_m": [
+        -8.9,
+        1.6,
+        0.6
+      ],
+      "extent_m": [
+        3.8,
+        3.2,
+        11.4
+      ],
+      "id": "west_corridor_zone",
+      "kind": "semantic_zone",
+      "label": "西侧抄手游廊"
+    }
+  ]
+}

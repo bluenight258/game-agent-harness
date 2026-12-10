@@ -1,0 +1,421 @@
+{
+  "landmarks": [
+    {
+      "id": "pond_bed",
+      "source": "packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:31-46"
+    },
+    {
+      "id": "pav_terrace",
+      "source": "packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:47-62"
+    },
+    {
+      "id": "pav_p_nw",
+      "source": "packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:63-78"
+    },
+    {
+      "id": "pav_p_ne",
+      "source": "packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:79-94"
+    },
+    {
+      "id": "pav_p_sw",
+      "source": "packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:95-110"
+    },
+    {
+      "id": "pav_p_se",
+      "source": "packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:111-126"
+    },
+    {
+      "id": "bridge_s",
+      "source": "packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:127-142"
+    },
+    {
+      "id": "bridge_m",
+      "source": "packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:143-158"
+    },
+    {
+      "id": "bridge_n",
+      "source": "packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:159-174"
+    },
+    {
+      "id": "corridor_w",
+      "source": "packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:175-190"
+    }
+  ],
+  "locks": {
+    "bridge_m": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:353-358; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:143-158,433-448",
+      "value": "protected"
+    },
+    "bridge_n": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:366-371; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:159-174,449-464",
+      "value": "protected"
+    },
+    "bridge_s": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:340-345; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:127-142,417-432",
+      "value": "protected"
+    },
+    "corridor_w": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:379-384; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:175-190,465-480",
+      "value": "protected"
+    },
+    "floor_e": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:197-202; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:241-256",
+      "value": "locked"
+    },
+    "floor_n": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:158-163; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:193-208",
+      "value": "locked"
+    },
+    "floor_s": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:171-176; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:209-224",
+      "value": "locked"
+    },
+    "floor_w": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:184-189; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:225-240",
+      "value": "locked"
+    },
+    "pav_p_ne": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:301-306; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:79-94,369-384",
+      "value": "locked"
+    },
+    "pav_p_nw": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:288-293; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:63-78,353-368",
+      "value": "locked"
+    },
+    "pav_p_se": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:327-332; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:111-126,401-416",
+      "value": "locked"
+    },
+    "pav_p_sw": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:314-319; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:95-110,385-400",
+      "value": "locked"
+    },
+    "pav_terrace": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:275-280; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:47-62,337-352",
+      "value": "locked"
+    },
+    "pond_bed": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:210-215; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:31-46,257-272",
+      "value": "locked"
+    },
+    "wall_e": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:262-267; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:321-336",
+      "value": "locked"
+    },
+    "wall_n": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:223-228; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:273-288",
+      "value": "locked"
+    },
+    "wall_s": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:236-241; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:289-304",
+      "value": "locked"
+    },
+    "wall_w": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:249-254; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:305-320",
+      "value": "locked"
+    }
+  },
+  "params_by_id": {
+    "wall_e": {
+      "source": "packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:21-29; packages/gah_evals/legacy_judges/godot/build_courtyard_ablation_inputs.py:163-170,320-328",
+      "value": {
+        "adjoining_moon_gate_wall": {
+          "boolean": [
+            {
+              "axis": "z",
+              "center_m": [
+                7.45,
+                1.48,
+                -1.8
+              ],
+              "depth_m": 0.44,
+              "id": "moon_opening",
+              "op": "subtract",
+              "radius_m": 1.24,
+              "shape": "cylinder"
+            },
+            {
+              "center_m": [
+                5.15,
+                1.95,
+                -1.8
+              ],
+              "extent_m": [
+                1.12,
+                1.12,
+                0.44
+              ],
+              "id": "leak_window",
+              "op": "subtract",
+              "shape": "box"
+            }
+          ],
+          "center_m": [
+            7.55,
+            1.72,
+            -1.8
+          ],
+          "extent_m": [
+            6.9,
+            3.44,
+            0.36
+          ],
+          "x_range_m": [
+            4.1,
+            11.0
+          ]
+        }
+      }
+    }
+  },
+  "ray_checks": [
+    {
+      "end_m": [
+        0.0,
+        2.35,
+        -3.5
+      ],
+      "expect_hit": false,
+      "name": "sightline_to_pavilion_clear",
+      "source": "packages/gah_evals/legacy_judges/godot/judge_courtyard_ablation.gd:224,318-320,352",
+      "start_m": [
+        0.0,
+        1.72,
+        7.25
+      ],
+      "target_id": null
+    },
+    {
+      "end_m": [
+        7.45,
+        1.48,
+        -2.8
+      ],
+      "expect_hit": false,
+      "name": "moon_gate_open",
+      "source": "packages/gah_evals/legacy_judges/godot/judge_courtyard_ablation.gd:322-324,353",
+      "start_m": [
+        7.45,
+        1.48,
+        -0.8
+      ],
+      "target_id": null
+    }
+  ],
+  "roles": {
+    "bridge_m": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:353-358; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:143-158,433-448",
+      "value": "bridge"
+    },
+    "bridge_n": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:366-371; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:159-174,449-464",
+      "value": "bridge"
+    },
+    "bridge_s": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:340-345; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:127-142,417-432",
+      "value": "bridge"
+    },
+    "corridor_w": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:379-384; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:175-190,465-480",
+      "value": "corridor"
+    },
+    "floor_e": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:197-202; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:241-256",
+      "value": "structure"
+    },
+    "floor_n": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:158-163; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:193-208",
+      "value": "structure"
+    },
+    "floor_s": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:171-176; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:209-224",
+      "value": "structure"
+    },
+    "floor_w": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:184-189; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:225-240",
+      "value": "structure"
+    },
+    "pav_p_ne": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:301-306; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:79-94,369-384",
+      "value": "pillar"
+    },
+    "pav_p_nw": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:288-293; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:63-78,353-368",
+      "value": "pillar"
+    },
+    "pav_p_se": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:327-332; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:111-126,401-416",
+      "value": "pillar"
+    },
+    "pav_p_sw": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:314-319; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:95-110,385-400",
+      "value": "pillar"
+    },
+    "pav_terrace": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:275-280; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:47-62,337-352",
+      "value": "dais"
+    },
+    "pond_bed": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:210-215; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:31-46,257-272",
+      "value": "pond"
+    },
+    "wall_e": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:262-267; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:321-336",
+      "value": "structure"
+    },
+    "wall_n": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:223-228; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:273-288",
+      "value": "structure"
+    },
+    "wall_s": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:236-241; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:289-304",
+      "value": "structure"
+    },
+    "wall_w": {
+      "source": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:249-254; packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:305-320",
+      "value": "structure"
+    }
+  },
+  "scene_id": "tingyu_courtyard",
+  "title": {
+    "source": "packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:2",
+    "value": "听雨轩 · 栖云小院"
+  },
+  "zones": [
+    {
+      "center_m": [
+        0.0,
+        1.85,
+        0.0
+      ],
+      "extent_m": [
+        22.0,
+        3.7,
+        18.0
+      ],
+      "id": "room_envelope",
+      "kind": "room_envelope",
+      "room_size_m": [
+        22.0,
+        3.7,
+        18.0
+      ],
+      "source": "packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:3-7"
+    },
+    {
+      "eye_pos_m": [
+        0.0,
+        1.72,
+        7.25
+      ],
+      "eye_y_m": 1.65,
+      "fov_deg": 62.0,
+      "id": "hero_camera",
+      "kind": "spawn",
+      "look_at_m": [
+        0.0,
+        2.35,
+        -5.6
+      ],
+      "position_m": [
+        0.0,
+        0.08,
+        7.25
+      ],
+      "source": "packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:8-20; packages/gah_evals/fixtures/godot_modality/courtyard_ablation/_ref_human_graybox/scenes/chinese_courtyard.tscn:392-402"
+    },
+    {
+      "boolean": [
+        {
+          "axis": "z",
+          "center_m": [
+            7.45,
+            1.48,
+            -1.8
+          ],
+          "depth_m": 0.44,
+          "id": "moon_opening",
+          "op": "subtract",
+          "radius_m": 1.24,
+          "shape": "cylinder"
+        },
+        {
+          "center_m": [
+            5.15,
+            1.95,
+            -1.8
+          ],
+          "extent_m": [
+            1.12,
+            1.12,
+            0.44
+          ],
+          "id": "leak_window",
+          "op": "subtract",
+          "shape": "box"
+        }
+      ],
+      "center_m": [
+        7.55,
+        1.72,
+        -1.8
+      ],
+      "extent_m": [
+        6.9,
+        3.44,
+        0.36
+      ],
+      "id": "moon_gate_wall",
+      "kind": "partition_wall",
+      "source": "packages/gah_evals/legacy_judges/godot/courtyard_ground_truth.json:21-29; packages/gah_evals/legacy_judges/godot/build_courtyard_ablation_inputs.py:163-170,320-328"
+    },
+    {
+      "center_m": [
+        7.6,
+        1.85,
+        -5.4
+      ],
+      "extent_m": [
+        6.4,
+        3.7,
+        6.8
+      ],
+      "id": "east_borrowed_bamboo_zone",
+      "kind": "semantic_zone",
+      "label": "竹林太湖石借景区",
+      "source": "packages/gah_evals/legacy_judges/godot/build_courtyard_ablation_inputs.py:132-135"
+    },
+    {
+      "center_m": [
+        0.0,
+        -0.4,
+        0.7
+      ],
+      "extent_m": [
+        8.0,
+        0.8,
+        5.0
+      ],
+      "id": "central_lotus_pond_zone",
+      "kind": "semantic_zone",
+      "label": "翡翠荷花池",
+      "source": "packages/gah_evals/legacy_judges/godot/build_courtyard_ablation_inputs.py:141-144"
+    },
+    {
+      "center_m": [
+        -8.9,
+        1.6,
+        0.6
+      ],
+      "extent_m": [
+        3.8,
+        3.2,
+        11.4
+      ],
+      "id": "west_corridor_zone",
+      "kind": "semantic_zone",
+      "label": "西侧抄手游廊",
+      "source": "packages/gah_evals/legacy_judges/godot/build_courtyard_ablation_inputs.py:136-140"
+    }
+  ]
+}

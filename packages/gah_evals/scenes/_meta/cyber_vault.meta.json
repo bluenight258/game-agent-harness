@@ -1,0 +1,406 @@
+{
+  "landmarks": [
+    {
+      "id": "vault_dais",
+      "source": "packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:39-54"
+    },
+    {
+      "id": "vault_core",
+      "source": "packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:55-70"
+    },
+    {
+      "id": "pillar_nw",
+      "source": "packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:71-86"
+    },
+    {
+      "id": "pillar_ne",
+      "source": "packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:87-102"
+    },
+    {
+      "id": "pillar_sw",
+      "source": "packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:103-118"
+    },
+    {
+      "id": "pillar_se",
+      "source": "packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:119-134"
+    },
+    {
+      "id": "cover_left",
+      "source": "packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:135-150"
+    },
+    {
+      "id": "cover_center",
+      "source": "packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:151-166"
+    },
+    {
+      "id": "cover_right",
+      "source": "packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:167-182"
+    }
+  ],
+  "locks": {
+    "ceiling": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:164-169; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:199-212",
+      "value": "locked"
+    },
+    "cover_center": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:346-351; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:151-166",
+      "value": "protected"
+    },
+    "cover_left": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:333-338; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:135-150",
+      "value": "protected"
+    },
+    "cover_right": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:359-364; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:167-182",
+      "value": "protected"
+    },
+    "daisstep_1": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:372-377; packages/gah_evals/legacy_judges/godot/run_modality_ablation_judge.py:275",
+      "value": "locked"
+    },
+    "daisstep_2": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:385-390; packages/gah_evals/legacy_judges/godot/run_modality_ablation_judge.py:276",
+      "value": "locked"
+    },
+    "floor": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:151-156; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:185-198",
+      "value": "locked"
+    },
+    "pillar_ne": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:294-299; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:87-102",
+      "value": "locked"
+    },
+    "pillar_nw": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:281-286; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:71-86",
+      "value": "locked"
+    },
+    "pillar_se": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:320-325; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:119-134",
+      "value": "locked"
+    },
+    "pillar_sw": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:307-312; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:103-118",
+      "value": "locked"
+    },
+    "vault_core": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:268-273; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:55-70",
+      "value": "locked"
+    },
+    "vault_dais": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:255-260; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:39-54",
+      "value": "locked"
+    },
+    "wall_east": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:203-208; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:241-254",
+      "value": "locked"
+    },
+    "wall_north": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:177-182; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:213-226",
+      "value": "locked"
+    },
+    "wall_south_left": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:216-221; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:255-268",
+      "value": "locked"
+    },
+    "wall_south_lintel": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:242-247; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:283-296",
+      "value": "locked"
+    },
+    "wall_south_right": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:229-234; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:269-282",
+      "value": "locked"
+    },
+    "wall_west": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:190-195; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:227-240",
+      "value": "locked"
+    }
+  },
+  "params_by_id": {
+    "wall_south_lintel": {
+      "source": "packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:8-16; packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:216-253",
+      "value": {
+        "boolean": [
+          {
+            "center_m": [
+              0.0,
+              1.5,
+              7.2
+            ],
+            "extent_m": [
+              3.2,
+              3.0,
+              0.4
+            ],
+            "id": "south_entrance_arch",
+            "op": "opening_below_lintel",
+            "shape": "box"
+          }
+        ]
+      }
+    }
+  },
+  "ray_checks": [
+    {
+      "end_m": [
+        0.0,
+        1.5,
+        7.25
+      ],
+      "expect_hit": false,
+      "name": "south_door_open",
+      "source": "packages/gah_evals/legacy_judges/godot/judge_modality_ablation.gd:244-247,291",
+      "start_m": [
+        0.0,
+        1.5,
+        6.7
+      ],
+      "target_id": null
+    },
+    {
+      "end_m": [
+        0.0,
+        1.5,
+        -4.1
+      ],
+      "expect_hit": false,
+      "name": "sightline_to_core_clear",
+      "source": "packages/gah_evals/legacy_judges/godot/judge_modality_ablation.gd:250-254,292",
+      "start_m": [
+        0.0,
+        1.65,
+        5.4
+      ],
+      "target_id": "vault_core"
+    },
+    {
+      "end_m": [
+        0.0,
+        3.85,
+        -6.4
+      ],
+      "expect_hit": false,
+      "name": "sightline_to_scoreboard_clear",
+      "source": "packages/gah_evals/legacy_judges/godot/judge_modality_ablation.gd:257-262,293",
+      "start_m": [
+        0.0,
+        1.65,
+        5.4
+      ],
+      "target_id": null
+    },
+    {
+      "end_m": [
+        -2.0,
+        0.85,
+        -2.8
+      ],
+      "expect_hit": false,
+      "name": "nav_lane_left_clear",
+      "source": "packages/gah_evals/legacy_judges/godot/judge_modality_ablation.gd:265-267,294",
+      "start_m": [
+        -2.0,
+        0.85,
+        4.8
+      ],
+      "target_id": null
+    },
+    {
+      "end_m": [
+        2.0,
+        0.85,
+        -2.8
+      ],
+      "expect_hit": false,
+      "name": "nav_lane_right_clear",
+      "source": "packages/gah_evals/legacy_judges/godot/judge_modality_ablation.gd:266-267,294",
+      "start_m": [
+        2.0,
+        0.85,
+        4.8
+      ],
+      "target_id": null
+    }
+  ],
+  "roles": {
+    "ceiling": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:164-169",
+      "value": "structure"
+    },
+    "cover_center": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:346-351; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:151-166",
+      "value": "cover"
+    },
+    "cover_left": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:333-338; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:135-150",
+      "value": "cover"
+    },
+    "cover_right": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:359-364; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:167-182",
+      "value": "cover"
+    },
+    "daisstep_1": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:372-377",
+      "value": "structure"
+    },
+    "daisstep_2": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:385-390",
+      "value": "structure"
+    },
+    "floor": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:151-156",
+      "value": "structure"
+    },
+    "pillar_ne": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:294-299; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:87-102",
+      "value": "pillar"
+    },
+    "pillar_nw": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:281-286; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:71-86",
+      "value": "pillar"
+    },
+    "pillar_se": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:320-325; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:119-134",
+      "value": "pillar"
+    },
+    "pillar_sw": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:307-312; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:103-118",
+      "value": "pillar"
+    },
+    "vault_core": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:268-273; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:55-70",
+      "value": "core"
+    },
+    "vault_dais": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:255-260; packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:39-54",
+      "value": "dais"
+    },
+    "wall_east": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:203-208",
+      "value": "structure"
+    },
+    "wall_north": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:177-182",
+      "value": "structure"
+    },
+    "wall_south_left": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:216-221",
+      "value": "structure"
+    },
+    "wall_south_lintel": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:242-247",
+      "value": "structure"
+    },
+    "wall_south_right": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:229-234",
+      "value": "structure"
+    },
+    "wall_west": {
+      "source": "packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:190-195",
+      "value": "structure"
+    }
+  },
+  "scene_id": "cyber_vault",
+  "title": {
+    "source": "packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:2",
+    "value": "CYBER VAULT // SECTOR 04"
+  },
+  "zones": [
+    {
+      "center_m": [
+        0.0,
+        2.5,
+        0.0
+      ],
+      "extent_m": [
+        18.0,
+        5.0,
+        14.0
+      ],
+      "id": "room_envelope",
+      "kind": "room_envelope",
+      "room_size_m": [
+        18.0,
+        5.0,
+        14.0
+      ],
+      "source": "packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:3-7"
+    },
+    {
+      "center_m": [
+        0.0,
+        1.5,
+        7.0
+      ],
+      "extent_m": [
+        3.2,
+        3.0,
+        0.4
+      ],
+      "id": "entrance_arch",
+      "kind": "opening",
+      "source": "packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:8-16"
+    },
+    {
+      "eye_y_m": 1.65,
+      "fov_deg": 75.0,
+      "id": "player_spawn",
+      "kind": "spawn",
+      "lock": "locked",
+      "look_at_m": [
+        0.0,
+        1.65,
+        -5.0
+      ],
+      "position_m": [
+        0.0,
+        0.0,
+        5.4
+      ],
+      "source": "packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:17-29; packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:398-414"
+    },
+    {
+      "id": "scoreboard",
+      "kind": "label_3d",
+      "lock": "protected",
+      "position_m": [
+        0.0,
+        3.85,
+        -6.65
+      ],
+      "source": "packages/gah_evals/legacy_judges/godot/cyber_vault_ground_truth.json:30-37; packages/gah_evals/fixtures/godot_modality/modality_ablation/_ref_human_graybox/scenes/cyber_vault.tscn:415-419",
+      "text": "CYBER VAULT // SECTOR 04"
+    },
+    {
+      "center_m": [
+        0.0,
+        2.5,
+        -4.9
+      ],
+      "extent_m": [
+        13.0,
+        5.0,
+        3.8
+      ],
+      "id": "vault_zone",
+      "kind": "semantic_zone",
+      "label": "金库核心区 (VAULT ZONE)",
+      "source": "packages/gah_evals/legacy_judges/godot/build_modality_ablation_inputs.py:97-100"
+    },
+    {
+      "center_m": [
+        0.0,
+        1.1,
+        1.4
+      ],
+      "extent_m": [
+        12.4,
+        2.2,
+        4.4
+      ],
+      "id": "crossfire_cover_zone",
+      "kind": "semantic_zone",
+      "label": "交叉火力掩体区 (CROSSFIRE COVER ZONE)",
+      "source": "packages/gah_evals/legacy_judges/godot/build_modality_ablation_inputs.py:102-106"
+    }
+  ]
+}
