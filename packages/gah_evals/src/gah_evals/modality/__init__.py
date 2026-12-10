@@ -1,4 +1,4 @@
-"""跨引擎四种输入模态评估、场景规格定义与白模提取子包。"""
+"""跨引擎四种输入模态评估、场景规格定义、白模提取与统一裁判指标子包。"""
 
 from __future__ import annotations
 
@@ -7,13 +7,18 @@ from typing import Any
 __all__ = [
     "ElementSpec",
     "LockLevel",
+    "ObservedElement",
     "RayCheck",
     "SceneSpec",
     "Vec3",
+    "compute_gt_deviation",
+    "compute_layout_fidelity",
+    "compute_lock_audit",
     "dump_scene_spec",
     "extract_scene_spec_from_files",
     "load_godot_scene_meta",
     "load_scene_spec",
+    "observed_from_godot_tscn",
     "parse_tscn_nodes",
     "scene_spec_from_godot_tscn",
 ]
@@ -33,8 +38,17 @@ _GODOT_IO_EXPORTS: frozenset[str] = frozenset(
     {
         "extract_scene_spec_from_files",
         "load_godot_scene_meta",
+        "observed_from_godot_tscn",
         "parse_tscn_nodes",
         "scene_spec_from_godot_tscn",
+    }
+)
+_METRICS_EXPORTS: frozenset[str] = frozenset(
+    {
+        "ObservedElement",
+        "compute_gt_deviation",
+        "compute_layout_fidelity",
+        "compute_lock_audit",
     }
 )
 
@@ -49,4 +63,8 @@ def __getattr__(name: str) -> Any:
         from . import godot_io
 
         return getattr(godot_io, name)
+    if name in _METRICS_EXPORTS:
+        from . import metrics
+
+        return getattr(metrics, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

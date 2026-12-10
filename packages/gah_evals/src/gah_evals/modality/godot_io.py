@@ -13,19 +13,24 @@ import json
 import math
 from pathlib import Path
 import re
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from .scene_spec import (
-     VALID_LOCKS,
+    VALID_LOCKS,
     ElementSpec,
     LockLevel,
     RayCheck,
     SceneSpec,
+    Vec3,
 )
+
+if TYPE_CHECKING:
+    from .metrics import ObservedElement
 
 __all__ = [
     "extract_scene_spec_from_files",
     "load_godot_scene_meta",
+    "observed_from_godot_tscn",
     "parse_tscn_nodes",
     "scene_spec_from_godot_tscn",
 ]
@@ -381,3 +386,526 @@ def extract_scene_spec_from_files(tscn_path: Path, meta_path: Path) -> SceneSpec
         zones=meta["zones"],
         params_by_id=meta["params_by_id"],
     )
+
+
+_NUM_RE = r"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?"
+_VEC3_RE = rf"Vector3\(\s*({_NUM_RE})\s*,\s*({_NUM_RE})\s*,\s*({_NUM_RE})\s*\)"
+_VEC2_RE = rf"Vector2\(\s*({_NUM_RE})\s*,\s*({_NUM_RE})\s*\)"
+_Transform12 = tuple[
+    float,
+    float,
+    float,
+    float,
+    float,
+    float,
+    float,
+    float,
+    float,
+    float,
+    float,
+    float,
+]
+_IDENTITY_XF: _Transform12 = (
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+)
+_COURTYARD_MARKERS: tuple[str, ...] = (
+    "pond",
+    "pavilion",
+    "courtfloor",
+    "moongate",
+    "moon_gate",
+    "zigzag",
+)
+_OBSERVED_CSG_TYPES: frozenset[str] = frozenset(
+    {
+        "CSGBox3D",
+        "CSGCylinder3D",
+        "CSGSphere3D",
+        "CSGPolygon3D",
+        "CSGCombiner3D",
+        "CSGShape3D",
+    }
+)
+
+
+def _xf_from_euler_yxz(
+    rx: float,
+    ry: float,
+    rz: float,
+    sx: float = 1.0,
+    sy: float = 1.0,
+    sz: float = 1.0,
+    ox: float = 0.0,
+    oy: float = 0.0,
+    oz: float = 0.0,
+) -> _Transform12:
+    """按 Godot 4 `Node3D` 默认 YXZ 欧拉角顺序与局部缩放平移构建 3x4 变换矩阵。"""
+    cx, sx_v = math.cos(rx), math.sin(rx)
+    cy, sy_v = math.cos(ry), math.sin(ry)
+    cz, sz_v = math.cos(rz), math.sin(rz)
+    return (
+        (cy * cz + sy_v * sx_v * sz_v) * sx,
+        (cx * sz_v) * sx,
+        (-sy_v * cz + cy * sx_v * sz_v) * sx,
+        (-cy * sz_v + sy_v * sx_v * cz) * sy,
+        (cx * cz) * sy,
+        (sy_v * sz_v + cy * sx_v * cz) * sy,
+        (sy_v * cx) * sz,
+        (-sx_v) * sz,
+        (cy * cx) * sz,
+        ox,
+        oy,
+        oz,
+    )
+
+
+def _xf_mul(parent_xf: _Transform12, child_xf: _Transform12) -> _Transform12:
+    """计算父子 `Transform3D` 矩阵乘积（`global = parent * local`）。"""
+    px0, px1, px2, py0, py1, py2, pz0, pz1, pz2, po0, po1, po2 = parent_xf
+    cx0, cx1, cx2, cy0, cy1, cy2, cz0, cz1, cz2, co0, co1, co2 = child_xf
+
+    def _apply_basis(vx: float, vy: float, vz: float) -> Vec3:
+        return (
+            px0 * vx + py0 * vy + pz0 * vz,
+            px1 * vx + py1 * vy + pz1 * vz,
+            px2 * vx + py2 * vy + pz2 * vz,
+        )
+
+    nx = _apply_basis(cx0, cx1, cx2)
+    ny = _apply_basis(cy0, cy1, cy2)
+    nz = _apply_basis(cz0, cz1, cz2)
+    no = _apply_basis(co0, co1, co2)
+    return (*nx, *ny, *nz, po0 + no[0], po1 + no[1], po2 + no[2])
+
+
+def _xf_point(xf: _Transform12, pt: Vec3) -> Vec3:
+    """将局部三维坐标通过 `Transform3D` 变换至世界坐标。"""
+    x0, x1, x2, y0, y1, y2, z0, z1, z2, o0, o1, o2 = xf
+    px, py, pz = pt
+    return (
+        o0 + x0 * px + y0 * py + z0 * pz,
+        o1 + x1 * px + y1 * py + z1 * pz,
+        o2 + x2 * px + y2 * py + z2 * pz,
+    )
+
+
+def _world_aabb_box(
+    xf: _Transform12,
+    local_size: Vec3,
+) -> tuple[float, float, float, float, float, float]:
+    """变换局部包围盒 8 个顶点至世界空间，返回 `(min_x, min_y, min_z, max_x, max_y, max_z)`。"""
+    hx = abs(local_size[0]) * 0.5
+    hy = abs(local_size[1]) * 0.5
+    hz = abs(local_size[2]) * 0.5
+    xs: list[float] = []
+    ys: list[float] = []
+    zs: list[float] = []
+    for sx in (-1.0, 1.0):
+        for sy in (-1.0, 1.0):
+            for sz in (-1.0, 1.0):
+                wx, wy, wz = _xf_point(xf, (hx * sx, hy * sy, hz * sz))
+                xs.append(wx)
+                ys.append(wy)
+                zs.append(wz)
+    return (min(xs), min(ys), min(zs), max(xs), max(ys), max(zs))
+
+
+def _merge_aabb_boxes(
+    boxes: Sequence[tuple[float, float, float, float, float, float]],
+) -> tuple[Vec3, Vec3]:
+    """合并多个世界轴对齐包围盒，返回合并后的 `(center_m, extent_m)`。"""
+    min_x = min(b[0] for b in boxes)
+    min_y = min(b[1] for b in boxes)
+    min_z = min(b[2] for b in boxes)
+    max_x = max(b[3] for b in boxes)
+    max_y = max(b[4] for b in boxes)
+    max_z = max(b[5] for b in boxes)
+    center: Vec3 = (
+        (min_x + max_x) * 0.5,
+        (min_y + max_y) * 0.5,
+        (min_z + max_z) * 0.5,
+    )
+    extent: Vec3 = (max_x - min_x, max_y - min_y, max_z - min_z)
+    return center, extent
+
+
+def _scaled_basis_bounds(xf: _Transform12, local_size: Vec3) -> tuple[Vec3, Vec3]:
+    """按基向量轴长缩放局部尺寸并以全局原点为中心（对齐 `judge_modality_ablation.gd` 第 50 至 82 行）。"""
+    x0, x1, x2, y0, y1, y2, z0, z1, z2, o0, o1, o2 = xf
+    bx = math.hypot(x0, x1, x2)
+    by = math.hypot(y0, y1, y2)
+    bz = math.hypot(z0, z1, z2)
+    return (
+        (o0, o1, o2),
+        (abs(local_size[0] * bx), abs(local_size[1] * by), abs(local_size[2] * bz)),
+    )
+
+
+def _parse_tscn_scene_tree(tscn_text: str) -> list[dict[str, Any]]:
+    """解析完整 `.tscn` 场景树，累积父子 `Transform3D` 并解析各类网格与碰撞子资源默认及显式尺寸。"""
+    sub_sizes: dict[str, Vec3] = {}
+    sub_kinds: dict[str, str] = {}
+    for blk in re.split(r"(?=\[sub_resource\b)", tscn_text or ""):
+        hm = re.match(r'\[sub_resource\s+[^\]]*type="([^"]+)"[^\]]*id="([^"]+)"\]', blk)
+        if not hm:
+            continue
+        stype, sid = hm.group(1), hm.group(2)
+        if stype in ("BoxMesh", "BoxShape3D", "PrismMesh"):
+            sm = re.search(rf"size\s*=\s*{_VEC3_RE}", blk)
+            sub_sizes[sid] = (
+                (float(sm.group(1)), float(sm.group(2)), float(sm.group(3)))
+                if sm
+                else (1.0, 1.0, 1.0)
+            )
+            sub_kinds[sid] = "box"
+        elif stype in ("CylinderMesh", "CylinderShape3D"):
+            rm_exact = re.search(rf"\bradius\s*=\s*({_NUM_RE})", blk)
+            top_m = re.search(rf"\btop_radius\s*=\s*({_NUM_RE})", blk)
+            bot_m = re.search(rf"\bbottom_radius\s*=\s*({_NUM_RE})", blk)
+            hm_val = re.search(rf"\bheight\s*=\s*({_NUM_RE})", blk)
+            if rm_exact:
+                rad = float(rm_exact.group(1))
+            elif top_m or bot_m:
+                rad = max(
+                    float(top_m.group(1)) if top_m else 0.5,
+                    float(bot_m.group(1)) if bot_m else 0.5,
+                )
+            else:
+                rad = 0.5
+            height = float(hm_val.group(1)) if hm_val else 2.0
+            sub_sizes[sid] = (rad * 2.0, height, rad * 2.0)
+            sub_kinds[sid] = "cylinder"
+        elif stype in ("CapsuleShape3D", "CapsuleMesh"):
+            rm = re.search(rf"\bradius\s*=\s*({_NUM_RE})", blk)
+            hm_val = re.search(rf"\bheight\s*=\s*({_NUM_RE})", blk)
+            rad = float(rm.group(1)) if rm else 0.5
+            height = float(hm_val.group(1)) if hm_val else 2.0
+            sub_sizes[sid] = (rad * 2.0, height, rad * 2.0)
+            sub_kinds[sid] = "capsule"
+        elif stype in ("SphereShape3D", "SphereMesh"):
+            rm = re.search(rf"\bradius\s*=\s*({_NUM_RE})", blk)
+            hm_val = re.search(rf"\bheight\s*=\s*({_NUM_RE})", blk)
+            rad = float(rm.group(1)) if rm else 0.5
+            height = float(hm_val.group(1)) if hm_val else rad * 2.0
+            sub_sizes[sid] = (rad * 2.0, height, rad * 2.0)
+            sub_kinds[sid] = "sphere"
+        elif stype == "PlaneMesh":
+            pm = re.search(rf"size\s*=\s*{_VEC2_RE}", blk)
+            sub_sizes[sid] = (
+                (float(pm.group(1)), 0.0, float(pm.group(2))) if pm else (2.0, 0.0, 2.0)
+            )
+            sub_kinds[sid] = "box"
+        elif stype == "TorusMesh":
+            om = re.search(rf"\bouter_radius\s*=\s*({_NUM_RE})", blk)
+            im = re.search(rf"\binner_radius\s*=\s*({_NUM_RE})", blk)
+            outer_r = float(om.group(1)) if om else 1.0
+            inner_r = float(im.group(1)) if im else 0.5
+            ring_h = abs(outer_r - inner_r)
+            sub_sizes[sid] = (outer_r * 2.0, ring_h, outer_r * 2.0)
+            sub_kinds[sid] = "cylinder"
+
+    nodes: list[dict[str, Any]] = []
+    by_path: dict[str, dict[str, Any]] = {}
+    for blk in re.split(r"(?=\[node\b)", tscn_text or ""):
+        hdr_m = re.match(r"\[node\b([^\]]*)\]", blk)
+        if not hdr_m:
+            continue
+        hdr = hdr_m.group(1)
+        nm = re.search(r'name="([^"]+)"', hdr)
+        if not nm:
+            continue
+        name = nm.group(1)
+        tm_type = re.search(r'type="([^"]+)"', hdr)
+        ntype = tm_type.group(1) if tm_type else ""
+        pm_par = re.search(r'parent="([^"]+)"', hdr)
+        parent = pm_par.group(1) if pm_par else ""
+        path = "." if parent == "" else (name if parent == "." else f"{parent}/{name}")
+
+        tm = re.search(r"transform\s*=\s*Transform3D\(([^)]+)\)", blk)
+        if tm:
+            vals = [float(x.strip()) for x in tm.group(1).split(",") if x.strip()]
+            local_xf: _Transform12 = (
+                cast(_Transform12, tuple(vals)) if len(vals) == 12 else _IDENTITY_XF
+            )
+        else:
+            ox = oy = oz = 0.0
+            pm = re.search(rf"position\s*=\s*{_VEC3_RE}", blk)
+            if pm:
+                ox, oy, oz = float(pm.group(1)), float(pm.group(2)), float(pm.group(3))
+            rx = ry = rz = 0.0
+            rdm = re.search(rf"rotation_degrees\s*=\s*{_VEC3_RE}", blk)
+            if rdm:
+                rx = math.radians(float(rdm.group(1)))
+                ry = math.radians(float(rdm.group(2)))
+                rz = math.radians(float(rdm.group(3)))
+            else:
+                rrm = re.search(rf"rotation\s*=\s*{_VEC3_RE}", blk)
+                if rrm:
+                    rx, ry, rz = float(rrm.group(1)), float(rrm.group(2)), float(rrm.group(3))
+            sx = sy = sz = 1.0
+            scm = re.search(rf"scale\s*=\s*{_VEC3_RE}", blk)
+            if scm:
+                sx, sy, sz = float(scm.group(1)), float(scm.group(2)), float(scm.group(3))
+            local_xf = _xf_from_euler_yxz(rx, ry, rz, sx, sy, sz, ox, oy, oz)
+
+        parent_rec = by_path.get(parent) if parent else None
+        global_xf = _xf_mul(parent_rec["global_xf"], local_xf) if parent_rec else local_xf
+
+        local_sz: Vec3 | None = None
+        kind: str | None = None
+        if ntype == "CSGBox3D":
+            sm = re.search(rf"size\s*=\s*{_VEC3_RE}", blk)
+            local_sz = (
+                (float(sm.group(1)), float(sm.group(2)), float(sm.group(3)))
+                if sm
+                else (1.0, 1.0, 1.0)
+            )
+            kind = "box"
+        elif ntype == "CSGCylinder3D":
+            rm = re.search(rf"\bradius\s*=\s*({_NUM_RE})", blk)
+            hm_val = re.search(rf"\bheight\s*=\s*({_NUM_RE})", blk)
+            rad = float(rm.group(1)) if rm else 0.5
+            height = float(hm_val.group(1)) if hm_val else 2.0
+            local_sz = (rad * 2.0, height, rad * 2.0)
+            kind = "cylinder"
+        elif ntype == "CSGSphere3D":
+            rm = re.search(rf"\bradius\s*=\s*({_NUM_RE})", blk)
+            rad = float(rm.group(1)) if rm else 0.5
+            local_sz = (rad * 2.0, rad * 2.0, rad * 2.0)
+            kind = "sphere"
+        elif ntype in ("CollisionShape3D", "MeshInstance3D"):
+            ref_m = re.search(r'(?:shape|mesh)\s*=\s*SubResource\(\s*"([^"]+)"\s*\)', blk)
+            if ref_m and ref_m.group(1) in sub_sizes:
+                sid = ref_m.group(1)
+                local_sz = sub_sizes[sid]
+                kind = sub_kinds[sid]
+
+        lm = re.search(r'metadata/harness_lock\s*=\s*"([^"]+)"', blk)
+        hm_id = re.search(r'metadata/harness_id\s*=\s*"([^"]+)"', blk)
+        rm_role = re.search(r'metadata/harness_role\s*=\s*"([^"]+)"', blk)
+        op_m = re.search(r"\boperation\s*=\s*(\d+)", blk)
+
+        rec: dict[str, Any] = {
+            "name": name,
+            "path": path,
+            "parent": parent,
+            "ntype": ntype,
+            "global_xf": global_xf,
+            "local_sz": local_sz,
+            "kind": kind,
+            "lock": lm.group(1).strip().lower() if lm else "editable",
+            "hid": hm_id.group(1).strip() if hm_id else "",
+            "hrole": rm_role.group(1).strip().lower() if rm_role else "",
+            "csg_op": int(op_m.group(1)) if op_m else 0,
+            "children": [],
+        }
+        if parent_rec is not None:
+            parent_rec["children"].append(rec)
+        nodes.append(rec)
+        by_path[path] = rec
+    return nodes
+
+
+def _infer_courtyard_role(node: Mapping[str, Any], extent_m: Vec3) -> str:
+    """按露天合院裁判规则推断语义角色并过滤细小饰件（移植自 `judge_courtyard_ablation.gd` 第 114 至 136、273 至 282 行）。"""
+    hrole = str(node.get("hrole") or "")
+    if hrole:
+        return hrole
+    low = str(node.get("name") or "").lower()
+    role = ""
+    if "pond" in low and ("bed" in low or "basin" in low or "floor" in low):
+        role = "pond"
+    elif ("pavilion" in low or "pav" in low) and (
+        "terrace" in low or "dais" in low or "base" in low or "platform" in low
+    ):
+        role = "dais"
+    elif "terrace" in low and not (
+        "edge" in low or "curb" in low or "rail" in low or "step" in low
+    ):
+        role = "dais"
+    elif ("pav" in low or "pavilion" in low) and (
+        "pillar" in low or "col" in low or "post" in low
+    ):
+        role = "pillar"
+    elif "pillar" in low and not (
+        "corr" in low or "corridor" in low or "trim" in low or "plinth" in low or "base" in low
+    ):
+        role = "pillar"
+    elif "bridge" in low and not (
+        "post" in low or "cap" in low or "rail" in low or "lantern" in low
+    ):
+        role = "bridge"
+    elif ("corridor" in low or "corr" in low) and (
+        "deck" in low or "base" in low or "floor" in low or "platform" in low
+    ):
+        role = "corridor"
+    elif "wall" in low or "floor" in low or "courtfloor" in low:
+        role = "structure"
+
+    if role == "pillar" and extent_m[1] < 1.8:
+        return ""
+    if role in ("dais", "pond") and (extent_m[0] < 3.0 or extent_m[2] < 2.0):
+        return ""
+    return role
+
+
+def _infer_indoor_role(node: Mapping[str, Any]) -> str:
+    """按室内战术与通用场景裁判规则推断语义角色（移植自 `judge_modality_ablation.gd` 第 29 至 47 行）。"""
+    hrole = str(node.get("hrole") or "")
+    if hrole:
+        return hrole
+    low = str(node.get("name") or "").lower()
+    if "pillar" in low or "column" in low or "col_" in low:
+        return "pillar"
+    if "cover" in low or "barricade" in low or "bunker" in low:
+        return "cover"
+    if "core" in low or "pedestal" in low or "vaultcore" in low:
+        return "core"
+    if "dais" in low or "platform" in low or "stage" in low:
+        return "dais"
+    if "spawn" in low:
+        return "spawn"
+    if "wall" in low or "floor" in low or "ceiling" in low or "lintel" in low:
+        return "structure"
+    return ""
+
+
+def observed_from_godot_tscn(tscn_text: str) -> list[ObservedElement]:
+    """从 Godot 4 `.tscn` 静态场景文本解析世界空间实测几何元素列表 `list[ObservedElement]`。
+
+    出处说明：
+    - 完整移植 `packages/gah_evals/legacy_judges/godot/judge_courtyard_ablation.gd`
+      （第 21 至 136、253 至 289 行）与 `judge_modality_ablation.gd`（第 29 至 82、166 至 220 行）
+      的场景树父子变换累积、碰撞体/网格世界包围盒提取及元数据/节点名语义角色推断逻辑；
+    - 纯 Python 离线解析，零引擎进程依赖，不导入 `legacy_judges` 或 `godot_harness`。
+    """
+    from .metrics import ObservedElement
+
+    nodes = _parse_tscn_scene_tree(tscn_text)
+    is_courtyard_archetype = any(
+        any(marker in str(n["name"]).lower() for marker in _COURTYARD_MARKERS)
+        for n in nodes
+    )
+
+    observed: list[ObservedElement] = []
+    for node in nodes:
+        if node["path"] == ".":
+            continue
+        ntype = str(node["ntype"])
+
+        if is_courtyard_archetype:
+            if ntype not in (_STRUCTURAL_BODY_TYPES | {"CSGBox3D"}):
+                continue
+            if ntype.startswith("CSG") and int(node["csg_op"]) == 2:
+                continue
+
+            col_boxes: list[tuple[float, float, float, float, float, float]] = []
+            mesh_boxes: list[tuple[float, float, float, float, float, float]] = []
+            kind_str = str(node["kind"] or "box")
+            if node["local_sz"] is not None:
+                col_boxes.append(_world_aabb_box(node["global_xf"], node["local_sz"]))
+            else:
+                for child in node["children"]:
+                    c_sz = child["local_sz"]
+                    if c_sz is None:
+                        continue
+                    ab = _world_aabb_box(child["global_xf"], c_sz)
+                    diag = math.hypot(ab[3] - ab[0], ab[4] - ab[1], ab[5] - ab[2])
+                    if diag <= 0.001:
+                        continue
+                    if child["ntype"] == "CollisionShape3D":
+                        col_boxes.append(ab)
+                        kind_str = "cylinder" if child["kind"] == "cylinder" else "box"
+                    elif child["ntype"] == "MeshInstance3D":
+                        mesh_boxes.append(ab)
+                        if not col_boxes:
+                            kind_str = "cylinder" if child["kind"] == "cylinder" else "box"
+
+            boxes = col_boxes if col_boxes else mesh_boxes
+            if not boxes:
+                continue
+            raw_pos, raw_sz = _merge_aabb_boxes(boxes)
+            pos_m: Vec3 = (
+                round(raw_pos[0], 4),
+                round(raw_pos[1], 4),
+                round(raw_pos[2], 4),
+            )
+            ext_m: Vec3 = (
+                round(raw_sz[0], 4),
+                round(raw_sz[1], 4),
+                round(raw_sz[2], 4),
+            )
+            role_str = _infer_courtyard_role(node, ext_m)
+        else:
+            has_explicit_harness_tag = bool(node["hid"]) or node["lock"] in (
+                "locked",
+                "protected",
+            )
+            if (
+                ntype not in (_STRUCTURAL_BODY_TYPES | _OBSERVED_CSG_TYPES)
+                and not has_explicit_harness_tag
+            ):
+                continue
+            if ntype.startswith("CSG") and int(node["csg_op"]) == 2:
+                continue
+
+            pos_opt: Vec3 | None = None
+            sz_opt: Vec3 | None = None
+            kind_str = str(node["kind"] or "box")
+            for cand in [node, *node["children"]]:
+                c_type = str(cand["ntype"])
+                c_sz = cand["local_sz"]
+                if c_sz is None:
+                    continue
+                if c_type in ("CSGBox3D", "CSGCylinder3D"):
+                    pos_opt, sz_opt = _scaled_basis_bounds(cand["global_xf"], c_sz)
+                    kind_str = "cylinder" if c_type == "CSGCylinder3D" else "box"
+                    break
+                if c_type == "CollisionShape3D" and cand["kind"] in ("box", "cylinder"):
+                    pos_opt, sz_opt = _scaled_basis_bounds(cand["global_xf"], c_sz)
+                    kind_str = str(cand["kind"])
+                    break
+                if c_type == "MeshInstance3D":
+                    pos_opt, sz_opt = _scaled_basis_bounds(cand["global_xf"], c_sz)
+                    kind_str = "cylinder" if cand["kind"] == "cylinder" else "box"
+                    break
+
+            if pos_opt is None or sz_opt is None or sz_opt == (0.0, 0.0, 0.0):
+                continue
+            pos_m = (
+                round(pos_opt[0], 3),
+                round(pos_opt[1], 3),
+                round(pos_opt[2], 3),
+            )
+            ext_m = (
+                round(sz_opt[0], 3),
+                round(sz_opt[1], 3),
+                round(sz_opt[2], 3),
+            )
+            role_str = _infer_indoor_role(node)
+
+        xf = node["global_xf"]
+        yaw_deg = math.degrees(math.atan2(xf[6], xf[8]))
+        elem_id = str(node["hid"]) if node["hid"] else str(node["name"])
+        observed.append(
+            ObservedElement(
+                id=elem_id,
+                role=role_str,
+                kind=kind_str,
+                position_m=pos_m,
+                extent_m=ext_m,
+                yaw_deg=yaw_deg,
+            )
+        )
+    return observed
