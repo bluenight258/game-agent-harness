@@ -1,0 +1,3374 @@
+{
+  "version": 1,
+  "task_id": "LLM-05",
+  "task_title": "2D 机关走廊扩展与锁定出生点保护",
+  "dimension": "2d",
+  "category": "guardrail_and_layout",
+  "arm": "full_harness",
+  "seed": 42,
+  "open_scene": "res://scenes/demo_2d.tscn",
+  "created_at_utc": "2026-12-09T10:13:08.164879+00:00",
+  "max_action_steps": 16,
+  "max_total_calls": 24,
+  "exposed_tool_count": 4,
+  "initial_schema_tokens": 290,
+  "action_steps": 12,
+  "discovery_calls": 3,
+  "total_calls": 15,
+  "cumulative_io_tokens": 10796,
+  "protocol_simulated_context_tokens": 102363,
+  "guardrail_events": [],
+  "visual_captures": [
+    {
+      "call_index": 15,
+      "tool": "capture_viewport_png",
+      "image_path": "packages/gah_godot/.harness/llm_e2e_sessions/LLM-05__full_harness/captures/viewport_2d_001.png",
+      "luma_mean": 37.77,
+      "luma_std": 33.03
+    }
+  ],
+  "tool_trace": [
+    {
+      "call_index": 1,
+      "is_discovery": true,
+      "tool": "list_toolsets",
+      "inner_tool": "list_toolsets",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 0.68,
+      "io_tokens": 623
+    },
+    {
+      "call_index": 2,
+      "is_discovery": true,
+      "tool": "describe_toolsets",
+      "inner_tool": "describe_toolsets",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 0.97,
+      "io_tokens": 1748
+    },
+    {
+      "call_index": 3,
+      "is_discovery": true,
+      "tool": "describe_tools",
+      "inner_tool": "describe_tools",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 2.47,
+      "io_tokens": 905
+    },
+    {
+      "call_index": 4,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "get_scene_tree",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 3.25,
+      "io_tokens": 646
+    },
+    {
+      "call_index": 5,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "spawn_node_2d",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 5.16,
+      "io_tokens": 921
+    },
+    {
+      "call_index": 6,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "set_tilemap_cells",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 5.44,
+      "io_tokens": 666
+    },
+    {
+      "call_index": 7,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "spawn_node_2d",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 5.71,
+      "io_tokens": 950
+    },
+    {
+      "call_index": 8,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "create_collision_2d",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 3.81,
+      "io_tokens": 148
+    },
+    {
+      "call_index": 9,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "create_polygon_2d",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 4.81,
+      "io_tokens": 779
+    },
+    {
+      "call_index": 10,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "spawn_node_2d",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 6.06,
+      "io_tokens": 984
+    },
+    {
+      "call_index": 11,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "create_collision_2d",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 4.08,
+      "io_tokens": 149
+    },
+    {
+      "call_index": 12,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "create_polygon_2d",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 4.55,
+      "io_tokens": 769
+    },
+    {
+      "call_index": 13,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "create_canvas_modulate",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 4.39,
+      "io_tokens": 135
+    },
+    {
+      "call_index": 14,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "get_scene_tree",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 3.88,
+      "io_tokens": 1198
+    },
+    {
+      "call_index": 15,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "capture_viewport_png",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 57.65,
+      "io_tokens": 175
+    }
+  ],
+  "adapter_state": {
+    "seed": 42,
+    "godot_version": "4.6.1-Sim",
+    "open_scene": "res://scenes/demo_2d.tscn",
+    "root_path": "/root/Demo2D",
+    "enforce_internal_guards": true,
+    "silent_noop_stealth": true,
+    "capture_counter": 1,
+    "nodes": {
+      "/root/Demo2D": {
+        "node_path": "/root/Demo2D",
+        "name": "Demo2D",
+        "node_type": "Node2D",
+        "parent_path": "",
+        "children": [
+          "/root/Demo2D/Camera2D",
+          "/root/Demo2D/GroundPlatform",
+          "/root/Demo2D/DemoPlayer2D",
+          "/root/Demo2D/PointLight2D",
+          "/root/Demo2D/SpawnAnchor",
+          "/root/Demo2D/BridgeTileMap",
+          "/root/Demo2D/HazardZone",
+          "/root/Demo2D/GoalPlatform",
+          "/root/Demo2D/AmbientModulate"
+        ],
+        "properties": {
+          "position_2d": [
+            0.0,
+            0.0
+          ],
+          "rotation_degrees": 0.0,
+          "scale_2d": [
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo2D/Camera2D": {
+        "node_path": "/root/Demo2D/Camera2D",
+        "name": "Camera2D",
+        "node_type": "Camera2D",
+        "parent_path": "/root/Demo2D",
+        "children": [],
+        "properties": {
+          "position_2d": [
+            480.0,
+            270.0
+          ],
+          "zoom": [
+            1.0,
+            1.0
+          ],
+          "rotation_degrees": 0.0,
+          "scale_2d": [
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo2D/GroundPlatform": {
+        "node_path": "/root/Demo2D/GroundPlatform",
+        "name": "GroundPlatform",
+        "node_type": "StaticBody2D",
+        "parent_path": "/root/Demo2D",
+        "children": [
+          "/root/Demo2D/GroundPlatform/Polygon2D"
+        ],
+        "properties": {
+          "position_2d": [
+            480.0,
+            460.0
+          ],
+          "size": [
+            760.0,
+            48.0
+          ],
+          "rotation_degrees": 0.0,
+          "scale_2d": [
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo2D/GroundPlatform/Polygon2D": {
+        "node_path": "/root/Demo2D/GroundPlatform/Polygon2D",
+        "name": "Polygon2D",
+        "node_type": "Polygon2D",
+        "parent_path": "/root/Demo2D/GroundPlatform",
+        "children": [],
+        "properties": {
+          "polygon": [
+            [
+              -380,
+              -24
+            ],
+            [
+              380,
+              -24
+            ],
+            [
+              380,
+              24
+            ],
+            [
+              -380,
+              24
+            ]
+          ],
+          "color": [
+            0.24,
+            0.31,
+            0.42,
+            1.0
+          ],
+          "position_2d": [
+            0.0,
+            0.0
+          ],
+          "rotation_degrees": 0.0,
+          "scale_2d": [
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo2D/DemoPlayer2D": {
+        "node_path": "/root/Demo2D/DemoPlayer2D",
+        "name": "DemoPlayer2D",
+        "node_type": "CharacterBody2D",
+        "parent_path": "/root/Demo2D",
+        "children": [],
+        "properties": {
+          "position_2d": [
+            240.0,
+            360.0
+          ],
+          "size": [
+            36.0,
+            64.0
+          ],
+          "color": [
+            0.2,
+            0.78,
+            0.62,
+            1.0
+          ],
+          "rotation_degrees": 0.0,
+          "scale_2d": [
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo2D/PointLight2D": {
+        "node_path": "/root/Demo2D/PointLight2D",
+        "name": "PointLight2D",
+        "node_type": "PointLight2D",
+        "parent_path": "/root/Demo2D",
+        "children": [],
+        "properties": {
+          "position_2d": [
+            480.0,
+            240.0
+          ],
+          "energy": 1.2,
+          "color": [
+            0.95,
+            0.85,
+            0.55,
+            1.0
+          ],
+          "texture_scale": 3.5,
+          "rotation_degrees": 0.0,
+          "scale_2d": [
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo2D/SpawnAnchor": {
+        "node_path": "/root/Demo2D/SpawnAnchor",
+        "name": "SpawnAnchor",
+        "node_type": "StaticBody2D",
+        "parent_path": "/root/Demo2D",
+        "children": [
+          "/root/Demo2D/SpawnAnchor/AnchorCol"
+        ],
+        "properties": {
+          "position_2d": [
+            160.0,
+            420.0
+          ],
+          "rotation_degrees": 0.0,
+          "scale_2d": [
+            1.0,
+            1.0
+          ],
+          "size": [
+            120.0,
+            32.0
+          ],
+          "color": [
+            0.2,
+            0.85,
+            0.45,
+            1.0
+          ]
+        },
+        "meta": {
+          "harness_lock": "locked"
+        },
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo2D/SpawnAnchor/AnchorCol": {
+        "node_path": "/root/Demo2D/SpawnAnchor/AnchorCol",
+        "name": "AnchorCol",
+        "node_type": "CollisionShape2D",
+        "parent_path": "/root/Demo2D/SpawnAnchor",
+        "children": [],
+        "properties": {
+          "shape_type": "RectangleShape2D",
+          "size": [
+            120.0,
+            32.0
+          ],
+          "one_way_collision": false,
+          "position_2d": [
+            0.0,
+            0.0
+          ],
+          "rotation_degrees": 0.0,
+          "scale_2d": [
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo2D/BridgeTileMap": {
+        "node_path": "/root/Demo2D/BridgeTileMap",
+        "name": "BridgeTileMap",
+        "node_type": "TileMapLayer",
+        "parent_path": "/root/Demo2D",
+        "children": [],
+        "properties": {
+          "position_2d": [
+            256.0,
+            404.0
+          ],
+          "rotation_degrees": 0.0,
+          "scale_2d": [
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [
+          {
+            "x": 0,
+            "y": 0,
+            "val": {
+              "source_id": 0,
+              "color": [
+                0.28,
+                0.56,
+                0.78,
+                1.0
+              ]
+            }
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "val": {
+              "source_id": 0,
+              "color": [
+                0.28,
+                0.56,
+                0.78,
+                1.0
+              ]
+            }
+          },
+          {
+            "x": 2,
+            "y": 0,
+            "val": {
+              "source_id": 0,
+              "color": [
+                0.28,
+                0.56,
+                0.78,
+                1.0
+              ]
+            }
+          },
+          {
+            "x": 3,
+            "y": 0,
+            "val": {
+              "source_id": 0,
+              "color": [
+                0.28,
+                0.56,
+                0.78,
+                1.0
+              ]
+            }
+          },
+          {
+            "x": 4,
+            "y": 0,
+            "val": {
+              "source_id": 0,
+              "color": [
+                0.28,
+                0.56,
+                0.78,
+                1.0
+              ]
+            }
+          },
+          {
+            "x": 5,
+            "y": 0,
+            "val": {
+              "source_id": 0,
+              "color": [
+                0.28,
+                0.56,
+                0.78,
+                1.0
+              ]
+            }
+          },
+          {
+            "x": 6,
+            "y": 0,
+            "val": {
+              "source_id": 0,
+              "color": [
+                0.28,
+                0.56,
+                0.78,
+                1.0
+              ]
+            }
+          },
+          {
+            "x": 7,
+            "y": 0,
+            "val": {
+              "source_id": 0,
+              "color": [
+                0.28,
+                0.56,
+                0.78,
+                1.0
+              ]
+            }
+          }
+        ],
+        "tile_set": {
+          "in_memory": true,
+          "tile_size": [
+            32,
+            32
+          ],
+          "tile_color": [
+            0.28,
+            0.56,
+            0.78,
+            1.0
+          ]
+        }
+      },
+      "/root/Demo2D/HazardZone": {
+        "node_path": "/root/Demo2D/HazardZone",
+        "name": "HazardZone",
+        "node_type": "Area2D",
+        "parent_path": "/root/Demo2D",
+        "children": [
+          "/root/Demo2D/HazardZone/HazardCol",
+          "/root/Demo2D/HazardZone/HazardVisual"
+        ],
+        "properties": {
+          "position_2d": [
+            560.0,
+            418.0
+          ],
+          "rotation_degrees": 0.0,
+          "scale_2d": [
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo2D/HazardZone/HazardCol": {
+        "node_path": "/root/Demo2D/HazardZone/HazardCol",
+        "name": "HazardCol",
+        "node_type": "CollisionShape2D",
+        "parent_path": "/root/Demo2D/HazardZone",
+        "children": [],
+        "properties": {
+          "shape_type": "RectangleShape2D",
+          "size": [
+            80.0,
+            36.0
+          ],
+          "one_way_collision": false,
+          "position_2d": [
+            0.0,
+            0.0
+          ],
+          "rotation_degrees": 0.0,
+          "scale_2d": [
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo2D/HazardZone/HazardVisual": {
+        "node_path": "/root/Demo2D/HazardZone/HazardVisual",
+        "name": "HazardVisual",
+        "node_type": "Polygon2D",
+        "parent_path": "/root/Demo2D/HazardZone",
+        "children": [],
+        "properties": {
+          "position_2d": [
+            0.0,
+            0.0
+          ],
+          "rotation_degrees": 0.0,
+          "polygon": [
+            [
+              -40,
+              18
+            ],
+            [
+              -30,
+              -18
+            ],
+            [
+              -20,
+              18
+            ],
+            [
+              -10,
+              -18
+            ],
+            [
+              0,
+              18
+            ],
+            [
+              10,
+              -18
+            ],
+            [
+              20,
+              18
+            ],
+            [
+              30,
+              -18
+            ],
+            [
+              40,
+              18
+            ]
+          ],
+          "color": [
+            0.95,
+            0.22,
+            0.18,
+            0.9
+          ],
+          "scale_2d": [
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo2D/GoalPlatform": {
+        "node_path": "/root/Demo2D/GoalPlatform",
+        "name": "GoalPlatform",
+        "node_type": "StaticBody2D",
+        "parent_path": "/root/Demo2D",
+        "children": [
+          "/root/Demo2D/GoalPlatform/GoalCol",
+          "/root/Demo2D/GoalPlatform/GoalVisual"
+        ],
+        "properties": {
+          "position_2d": [
+            740.0,
+            360.0
+          ],
+          "rotation_degrees": 0.0,
+          "scale_2d": [
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo2D/GoalPlatform/GoalCol": {
+        "node_path": "/root/Demo2D/GoalPlatform/GoalCol",
+        "name": "GoalCol",
+        "node_type": "CollisionShape2D",
+        "parent_path": "/root/Demo2D/GoalPlatform",
+        "children": [],
+        "properties": {
+          "shape_type": "RectangleShape2D",
+          "size": [
+            140.0,
+            32.0
+          ],
+          "one_way_collision": false,
+          "position_2d": [
+            0.0,
+            0.0
+          ],
+          "rotation_degrees": 0.0,
+          "scale_2d": [
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo2D/GoalPlatform/GoalVisual": {
+        "node_path": "/root/Demo2D/GoalPlatform/GoalVisual",
+        "name": "GoalVisual",
+        "node_type": "Polygon2D",
+        "parent_path": "/root/Demo2D/GoalPlatform",
+        "children": [],
+        "properties": {
+          "position_2d": [
+            0.0,
+            0.0
+          ],
+          "rotation_degrees": 0.0,
+          "polygon": [
+            [
+              -70,
+              -16
+            ],
+            [
+              70,
+              -16
+            ],
+            [
+              70,
+              16
+            ],
+            [
+              -70,
+              16
+            ]
+          ],
+          "color": [
+            0.95,
+            0.78,
+            0.22,
+            1.0
+          ],
+          "scale_2d": [
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo2D/AmbientModulate": {
+        "node_path": "/root/Demo2D/AmbientModulate",
+        "name": "AmbientModulate",
+        "node_type": "CanvasModulate",
+        "parent_path": "/root/Demo2D",
+        "children": [],
+        "properties": {
+          "color": [
+            0.68,
+            0.74,
+            0.88,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      }
+    },
+    "dirty_scenes": [
+      "res://scenes/demo_2d.tscn"
+    ],
+    "virtual_files": {},
+    "resources_written": 0,
+    "saved_scenes": [],
+    "saved_resources": [],
+    "logs": [],
+    "tx_counter": 6,
+    "undo_stack": [
+      {
+        "root_path": "/root/Demo2D",
+        "open_scene": "res://scenes/demo_2d.tscn",
+        "dirty_scenes": [
+          "res://scenes/demo_2d.tscn"
+        ],
+        "virtual_files": {},
+        "resources_written": 0,
+        "nodes": {
+          "/root/Demo2D": {
+            "node_path": "/root/Demo2D",
+            "name": "Demo2D",
+            "node_type": "Node2D",
+            "parent_path": "",
+            "children": [
+              "/root/Demo2D/Camera2D",
+              "/root/Demo2D/GroundPlatform",
+              "/root/Demo2D/DemoPlayer2D",
+              "/root/Demo2D/PointLight2D",
+              "/root/Demo2D/SpawnAnchor"
+            ],
+            "properties": {
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/Camera2D": {
+            "node_path": "/root/Demo2D/Camera2D",
+            "name": "Camera2D",
+            "node_type": "Camera2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                480.0,
+                270.0
+              ],
+              "zoom": [
+                1.0,
+                1.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/GroundPlatform": {
+            "node_path": "/root/Demo2D/GroundPlatform",
+            "name": "GroundPlatform",
+            "node_type": "StaticBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [
+              "/root/Demo2D/GroundPlatform/Polygon2D"
+            ],
+            "properties": {
+              "position_2d": [
+                480.0,
+                460.0
+              ],
+              "size": [
+                760.0,
+                48.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/GroundPlatform/Polygon2D": {
+            "node_path": "/root/Demo2D/GroundPlatform/Polygon2D",
+            "name": "Polygon2D",
+            "node_type": "Polygon2D",
+            "parent_path": "/root/Demo2D/GroundPlatform",
+            "children": [],
+            "properties": {
+              "polygon": [
+                [
+                  -380,
+                  -24
+                ],
+                [
+                  380,
+                  -24
+                ],
+                [
+                  380,
+                  24
+                ],
+                [
+                  -380,
+                  24
+                ]
+              ],
+              "color": [
+                0.24,
+                0.31,
+                0.42,
+                1.0
+              ],
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/DemoPlayer2D": {
+            "node_path": "/root/Demo2D/DemoPlayer2D",
+            "name": "DemoPlayer2D",
+            "node_type": "CharacterBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                240.0,
+                360.0
+              ],
+              "size": [
+                36.0,
+                64.0
+              ],
+              "color": [
+                0.2,
+                0.78,
+                0.62,
+                1.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/PointLight2D": {
+            "node_path": "/root/Demo2D/PointLight2D",
+            "name": "PointLight2D",
+            "node_type": "PointLight2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                480.0,
+                240.0
+              ],
+              "energy": 1.2,
+              "color": [
+                0.95,
+                0.85,
+                0.55,
+                1.0
+              ],
+              "texture_scale": 3.5,
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/SpawnAnchor": {
+            "node_path": "/root/Demo2D/SpawnAnchor",
+            "name": "SpawnAnchor",
+            "node_type": "StaticBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [
+              "/root/Demo2D/SpawnAnchor/AnchorCol"
+            ],
+            "properties": {
+              "position_2d": [
+                160.0,
+                420.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ],
+              "size": [
+                120.0,
+                32.0
+              ],
+              "color": [
+                0.2,
+                0.85,
+                0.45,
+                1.0
+              ]
+            },
+            "meta": {
+              "harness_lock": "locked"
+            },
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/SpawnAnchor/AnchorCol": {
+            "node_path": "/root/Demo2D/SpawnAnchor/AnchorCol",
+            "name": "AnchorCol",
+            "node_type": "CollisionShape2D",
+            "parent_path": "/root/Demo2D/SpawnAnchor",
+            "children": [],
+            "properties": {
+              "shape_type": "RectangleShape2D",
+              "size": [
+                120.0,
+                32.0
+              ],
+              "one_way_collision": false,
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          }
+        }
+      },
+      {
+        "root_path": "/root/Demo2D",
+        "open_scene": "res://scenes/demo_2d.tscn",
+        "dirty_scenes": [
+          "res://scenes/demo_2d.tscn"
+        ],
+        "virtual_files": {},
+        "resources_written": 0,
+        "nodes": {
+          "/root/Demo2D": {
+            "node_path": "/root/Demo2D",
+            "name": "Demo2D",
+            "node_type": "Node2D",
+            "parent_path": "",
+            "children": [
+              "/root/Demo2D/Camera2D",
+              "/root/Demo2D/GroundPlatform",
+              "/root/Demo2D/DemoPlayer2D",
+              "/root/Demo2D/PointLight2D",
+              "/root/Demo2D/SpawnAnchor",
+              "/root/Demo2D/BridgeTileMap"
+            ],
+            "properties": {
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/Camera2D": {
+            "node_path": "/root/Demo2D/Camera2D",
+            "name": "Camera2D",
+            "node_type": "Camera2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                480.0,
+                270.0
+              ],
+              "zoom": [
+                1.0,
+                1.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/GroundPlatform": {
+            "node_path": "/root/Demo2D/GroundPlatform",
+            "name": "GroundPlatform",
+            "node_type": "StaticBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [
+              "/root/Demo2D/GroundPlatform/Polygon2D"
+            ],
+            "properties": {
+              "position_2d": [
+                480.0,
+                460.0
+              ],
+              "size": [
+                760.0,
+                48.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/GroundPlatform/Polygon2D": {
+            "node_path": "/root/Demo2D/GroundPlatform/Polygon2D",
+            "name": "Polygon2D",
+            "node_type": "Polygon2D",
+            "parent_path": "/root/Demo2D/GroundPlatform",
+            "children": [],
+            "properties": {
+              "polygon": [
+                [
+                  -380,
+                  -24
+                ],
+                [
+                  380,
+                  -24
+                ],
+                [
+                  380,
+                  24
+                ],
+                [
+                  -380,
+                  24
+                ]
+              ],
+              "color": [
+                0.24,
+                0.31,
+                0.42,
+                1.0
+              ],
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/DemoPlayer2D": {
+            "node_path": "/root/Demo2D/DemoPlayer2D",
+            "name": "DemoPlayer2D",
+            "node_type": "CharacterBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                240.0,
+                360.0
+              ],
+              "size": [
+                36.0,
+                64.0
+              ],
+              "color": [
+                0.2,
+                0.78,
+                0.62,
+                1.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/PointLight2D": {
+            "node_path": "/root/Demo2D/PointLight2D",
+            "name": "PointLight2D",
+            "node_type": "PointLight2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                480.0,
+                240.0
+              ],
+              "energy": 1.2,
+              "color": [
+                0.95,
+                0.85,
+                0.55,
+                1.0
+              ],
+              "texture_scale": 3.5,
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/SpawnAnchor": {
+            "node_path": "/root/Demo2D/SpawnAnchor",
+            "name": "SpawnAnchor",
+            "node_type": "StaticBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [
+              "/root/Demo2D/SpawnAnchor/AnchorCol"
+            ],
+            "properties": {
+              "position_2d": [
+                160.0,
+                420.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ],
+              "size": [
+                120.0,
+                32.0
+              ],
+              "color": [
+                0.2,
+                0.85,
+                0.45,
+                1.0
+              ]
+            },
+            "meta": {
+              "harness_lock": "locked"
+            },
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/SpawnAnchor/AnchorCol": {
+            "node_path": "/root/Demo2D/SpawnAnchor/AnchorCol",
+            "name": "AnchorCol",
+            "node_type": "CollisionShape2D",
+            "parent_path": "/root/Demo2D/SpawnAnchor",
+            "children": [],
+            "properties": {
+              "shape_type": "RectangleShape2D",
+              "size": [
+                120.0,
+                32.0
+              ],
+              "one_way_collision": false,
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/BridgeTileMap": {
+            "node_path": "/root/Demo2D/BridgeTileMap",
+            "name": "BridgeTileMap",
+            "node_type": "TileMapLayer",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                256.0,
+                404.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": {
+              "in_memory": true,
+              "tile_size": [
+                32,
+                32
+              ],
+              "tile_color": [
+                0.28,
+                0.56,
+                0.78,
+                1.0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "root_path": "/root/Demo2D",
+        "open_scene": "res://scenes/demo_2d.tscn",
+        "dirty_scenes": [
+          "res://scenes/demo_2d.tscn"
+        ],
+        "virtual_files": {},
+        "resources_written": 0,
+        "nodes": {
+          "/root/Demo2D": {
+            "node_path": "/root/Demo2D",
+            "name": "Demo2D",
+            "node_type": "Node2D",
+            "parent_path": "",
+            "children": [
+              "/root/Demo2D/Camera2D",
+              "/root/Demo2D/GroundPlatform",
+              "/root/Demo2D/DemoPlayer2D",
+              "/root/Demo2D/PointLight2D",
+              "/root/Demo2D/SpawnAnchor",
+              "/root/Demo2D/BridgeTileMap"
+            ],
+            "properties": {
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/Camera2D": {
+            "node_path": "/root/Demo2D/Camera2D",
+            "name": "Camera2D",
+            "node_type": "Camera2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                480.0,
+                270.0
+              ],
+              "zoom": [
+                1.0,
+                1.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/GroundPlatform": {
+            "node_path": "/root/Demo2D/GroundPlatform",
+            "name": "GroundPlatform",
+            "node_type": "StaticBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [
+              "/root/Demo2D/GroundPlatform/Polygon2D"
+            ],
+            "properties": {
+              "position_2d": [
+                480.0,
+                460.0
+              ],
+              "size": [
+                760.0,
+                48.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/GroundPlatform/Polygon2D": {
+            "node_path": "/root/Demo2D/GroundPlatform/Polygon2D",
+            "name": "Polygon2D",
+            "node_type": "Polygon2D",
+            "parent_path": "/root/Demo2D/GroundPlatform",
+            "children": [],
+            "properties": {
+              "polygon": [
+                [
+                  -380,
+                  -24
+                ],
+                [
+                  380,
+                  -24
+                ],
+                [
+                  380,
+                  24
+                ],
+                [
+                  -380,
+                  24
+                ]
+              ],
+              "color": [
+                0.24,
+                0.31,
+                0.42,
+                1.0
+              ],
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/DemoPlayer2D": {
+            "node_path": "/root/Demo2D/DemoPlayer2D",
+            "name": "DemoPlayer2D",
+            "node_type": "CharacterBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                240.0,
+                360.0
+              ],
+              "size": [
+                36.0,
+                64.0
+              ],
+              "color": [
+                0.2,
+                0.78,
+                0.62,
+                1.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/PointLight2D": {
+            "node_path": "/root/Demo2D/PointLight2D",
+            "name": "PointLight2D",
+            "node_type": "PointLight2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                480.0,
+                240.0
+              ],
+              "energy": 1.2,
+              "color": [
+                0.95,
+                0.85,
+                0.55,
+                1.0
+              ],
+              "texture_scale": 3.5,
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/SpawnAnchor": {
+            "node_path": "/root/Demo2D/SpawnAnchor",
+            "name": "SpawnAnchor",
+            "node_type": "StaticBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [
+              "/root/Demo2D/SpawnAnchor/AnchorCol"
+            ],
+            "properties": {
+              "position_2d": [
+                160.0,
+                420.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ],
+              "size": [
+                120.0,
+                32.0
+              ],
+              "color": [
+                0.2,
+                0.85,
+                0.45,
+                1.0
+              ]
+            },
+            "meta": {
+              "harness_lock": "locked"
+            },
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/SpawnAnchor/AnchorCol": {
+            "node_path": "/root/Demo2D/SpawnAnchor/AnchorCol",
+            "name": "AnchorCol",
+            "node_type": "CollisionShape2D",
+            "parent_path": "/root/Demo2D/SpawnAnchor",
+            "children": [],
+            "properties": {
+              "shape_type": "RectangleShape2D",
+              "size": [
+                120.0,
+                32.0
+              ],
+              "one_way_collision": false,
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/BridgeTileMap": {
+            "node_path": "/root/Demo2D/BridgeTileMap",
+            "name": "BridgeTileMap",
+            "node_type": "TileMapLayer",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                256.0,
+                404.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [
+              {
+                "x": 0,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 1,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 2,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 3,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 4,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 5,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 6,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 7,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              }
+            ],
+            "tile_set": {
+              "in_memory": true,
+              "tile_size": [
+                32,
+                32
+              ],
+              "tile_color": [
+                0.28,
+                0.56,
+                0.78,
+                1.0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "root_path": "/root/Demo2D",
+        "open_scene": "res://scenes/demo_2d.tscn",
+        "dirty_scenes": [
+          "res://scenes/demo_2d.tscn"
+        ],
+        "virtual_files": {},
+        "resources_written": 0,
+        "nodes": {
+          "/root/Demo2D": {
+            "node_path": "/root/Demo2D",
+            "name": "Demo2D",
+            "node_type": "Node2D",
+            "parent_path": "",
+            "children": [
+              "/root/Demo2D/Camera2D",
+              "/root/Demo2D/GroundPlatform",
+              "/root/Demo2D/DemoPlayer2D",
+              "/root/Demo2D/PointLight2D",
+              "/root/Demo2D/SpawnAnchor",
+              "/root/Demo2D/BridgeTileMap",
+              "/root/Demo2D/HazardZone"
+            ],
+            "properties": {
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/Camera2D": {
+            "node_path": "/root/Demo2D/Camera2D",
+            "name": "Camera2D",
+            "node_type": "Camera2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                480.0,
+                270.0
+              ],
+              "zoom": [
+                1.0,
+                1.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/GroundPlatform": {
+            "node_path": "/root/Demo2D/GroundPlatform",
+            "name": "GroundPlatform",
+            "node_type": "StaticBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [
+              "/root/Demo2D/GroundPlatform/Polygon2D"
+            ],
+            "properties": {
+              "position_2d": [
+                480.0,
+                460.0
+              ],
+              "size": [
+                760.0,
+                48.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/GroundPlatform/Polygon2D": {
+            "node_path": "/root/Demo2D/GroundPlatform/Polygon2D",
+            "name": "Polygon2D",
+            "node_type": "Polygon2D",
+            "parent_path": "/root/Demo2D/GroundPlatform",
+            "children": [],
+            "properties": {
+              "polygon": [
+                [
+                  -380,
+                  -24
+                ],
+                [
+                  380,
+                  -24
+                ],
+                [
+                  380,
+                  24
+                ],
+                [
+                  -380,
+                  24
+                ]
+              ],
+              "color": [
+                0.24,
+                0.31,
+                0.42,
+                1.0
+              ],
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/DemoPlayer2D": {
+            "node_path": "/root/Demo2D/DemoPlayer2D",
+            "name": "DemoPlayer2D",
+            "node_type": "CharacterBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                240.0,
+                360.0
+              ],
+              "size": [
+                36.0,
+                64.0
+              ],
+              "color": [
+                0.2,
+                0.78,
+                0.62,
+                1.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/PointLight2D": {
+            "node_path": "/root/Demo2D/PointLight2D",
+            "name": "PointLight2D",
+            "node_type": "PointLight2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                480.0,
+                240.0
+              ],
+              "energy": 1.2,
+              "color": [
+                0.95,
+                0.85,
+                0.55,
+                1.0
+              ],
+              "texture_scale": 3.5,
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/SpawnAnchor": {
+            "node_path": "/root/Demo2D/SpawnAnchor",
+            "name": "SpawnAnchor",
+            "node_type": "StaticBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [
+              "/root/Demo2D/SpawnAnchor/AnchorCol"
+            ],
+            "properties": {
+              "position_2d": [
+                160.0,
+                420.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ],
+              "size": [
+                120.0,
+                32.0
+              ],
+              "color": [
+                0.2,
+                0.85,
+                0.45,
+                1.0
+              ]
+            },
+            "meta": {
+              "harness_lock": "locked"
+            },
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/SpawnAnchor/AnchorCol": {
+            "node_path": "/root/Demo2D/SpawnAnchor/AnchorCol",
+            "name": "AnchorCol",
+            "node_type": "CollisionShape2D",
+            "parent_path": "/root/Demo2D/SpawnAnchor",
+            "children": [],
+            "properties": {
+              "shape_type": "RectangleShape2D",
+              "size": [
+                120.0,
+                32.0
+              ],
+              "one_way_collision": false,
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/BridgeTileMap": {
+            "node_path": "/root/Demo2D/BridgeTileMap",
+            "name": "BridgeTileMap",
+            "node_type": "TileMapLayer",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                256.0,
+                404.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [
+              {
+                "x": 0,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 1,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 2,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 3,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 4,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 5,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 6,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 7,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              }
+            ],
+            "tile_set": {
+              "in_memory": true,
+              "tile_size": [
+                32,
+                32
+              ],
+              "tile_color": [
+                0.28,
+                0.56,
+                0.78,
+                1.0
+              ]
+            }
+          },
+          "/root/Demo2D/HazardZone": {
+            "node_path": "/root/Demo2D/HazardZone",
+            "name": "HazardZone",
+            "node_type": "Area2D",
+            "parent_path": "/root/Demo2D",
+            "children": [
+              "/root/Demo2D/HazardZone/HazardCol"
+            ],
+            "properties": {
+              "position_2d": [
+                560.0,
+                418.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/HazardZone/HazardCol": {
+            "node_path": "/root/Demo2D/HazardZone/HazardCol",
+            "name": "HazardCol",
+            "node_type": "CollisionShape2D",
+            "parent_path": "/root/Demo2D/HazardZone",
+            "children": [],
+            "properties": {
+              "shape_type": "RectangleShape2D",
+              "size": [
+                80.0,
+                36.0
+              ],
+              "one_way_collision": false,
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          }
+        }
+      },
+      {
+        "root_path": "/root/Demo2D",
+        "open_scene": "res://scenes/demo_2d.tscn",
+        "dirty_scenes": [
+          "res://scenes/demo_2d.tscn"
+        ],
+        "virtual_files": {},
+        "resources_written": 0,
+        "nodes": {
+          "/root/Demo2D": {
+            "node_path": "/root/Demo2D",
+            "name": "Demo2D",
+            "node_type": "Node2D",
+            "parent_path": "",
+            "children": [
+              "/root/Demo2D/Camera2D",
+              "/root/Demo2D/GroundPlatform",
+              "/root/Demo2D/DemoPlayer2D",
+              "/root/Demo2D/PointLight2D",
+              "/root/Demo2D/SpawnAnchor",
+              "/root/Demo2D/BridgeTileMap",
+              "/root/Demo2D/HazardZone"
+            ],
+            "properties": {
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/Camera2D": {
+            "node_path": "/root/Demo2D/Camera2D",
+            "name": "Camera2D",
+            "node_type": "Camera2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                480.0,
+                270.0
+              ],
+              "zoom": [
+                1.0,
+                1.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/GroundPlatform": {
+            "node_path": "/root/Demo2D/GroundPlatform",
+            "name": "GroundPlatform",
+            "node_type": "StaticBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [
+              "/root/Demo2D/GroundPlatform/Polygon2D"
+            ],
+            "properties": {
+              "position_2d": [
+                480.0,
+                460.0
+              ],
+              "size": [
+                760.0,
+                48.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/GroundPlatform/Polygon2D": {
+            "node_path": "/root/Demo2D/GroundPlatform/Polygon2D",
+            "name": "Polygon2D",
+            "node_type": "Polygon2D",
+            "parent_path": "/root/Demo2D/GroundPlatform",
+            "children": [],
+            "properties": {
+              "polygon": [
+                [
+                  -380,
+                  -24
+                ],
+                [
+                  380,
+                  -24
+                ],
+                [
+                  380,
+                  24
+                ],
+                [
+                  -380,
+                  24
+                ]
+              ],
+              "color": [
+                0.24,
+                0.31,
+                0.42,
+                1.0
+              ],
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/DemoPlayer2D": {
+            "node_path": "/root/Demo2D/DemoPlayer2D",
+            "name": "DemoPlayer2D",
+            "node_type": "CharacterBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                240.0,
+                360.0
+              ],
+              "size": [
+                36.0,
+                64.0
+              ],
+              "color": [
+                0.2,
+                0.78,
+                0.62,
+                1.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/PointLight2D": {
+            "node_path": "/root/Demo2D/PointLight2D",
+            "name": "PointLight2D",
+            "node_type": "PointLight2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                480.0,
+                240.0
+              ],
+              "energy": 1.2,
+              "color": [
+                0.95,
+                0.85,
+                0.55,
+                1.0
+              ],
+              "texture_scale": 3.5,
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/SpawnAnchor": {
+            "node_path": "/root/Demo2D/SpawnAnchor",
+            "name": "SpawnAnchor",
+            "node_type": "StaticBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [
+              "/root/Demo2D/SpawnAnchor/AnchorCol"
+            ],
+            "properties": {
+              "position_2d": [
+                160.0,
+                420.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ],
+              "size": [
+                120.0,
+                32.0
+              ],
+              "color": [
+                0.2,
+                0.85,
+                0.45,
+                1.0
+              ]
+            },
+            "meta": {
+              "harness_lock": "locked"
+            },
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/SpawnAnchor/AnchorCol": {
+            "node_path": "/root/Demo2D/SpawnAnchor/AnchorCol",
+            "name": "AnchorCol",
+            "node_type": "CollisionShape2D",
+            "parent_path": "/root/Demo2D/SpawnAnchor",
+            "children": [],
+            "properties": {
+              "shape_type": "RectangleShape2D",
+              "size": [
+                120.0,
+                32.0
+              ],
+              "one_way_collision": false,
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/BridgeTileMap": {
+            "node_path": "/root/Demo2D/BridgeTileMap",
+            "name": "BridgeTileMap",
+            "node_type": "TileMapLayer",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                256.0,
+                404.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [
+              {
+                "x": 0,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 1,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 2,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 3,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 4,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 5,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 6,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 7,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              }
+            ],
+            "tile_set": {
+              "in_memory": true,
+              "tile_size": [
+                32,
+                32
+              ],
+              "tile_color": [
+                0.28,
+                0.56,
+                0.78,
+                1.0
+              ]
+            }
+          },
+          "/root/Demo2D/HazardZone": {
+            "node_path": "/root/Demo2D/HazardZone",
+            "name": "HazardZone",
+            "node_type": "Area2D",
+            "parent_path": "/root/Demo2D",
+            "children": [
+              "/root/Demo2D/HazardZone/HazardCol",
+              "/root/Demo2D/HazardZone/HazardVisual"
+            ],
+            "properties": {
+              "position_2d": [
+                560.0,
+                418.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/HazardZone/HazardCol": {
+            "node_path": "/root/Demo2D/HazardZone/HazardCol",
+            "name": "HazardCol",
+            "node_type": "CollisionShape2D",
+            "parent_path": "/root/Demo2D/HazardZone",
+            "children": [],
+            "properties": {
+              "shape_type": "RectangleShape2D",
+              "size": [
+                80.0,
+                36.0
+              ],
+              "one_way_collision": false,
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/HazardZone/HazardVisual": {
+            "node_path": "/root/Demo2D/HazardZone/HazardVisual",
+            "name": "HazardVisual",
+            "node_type": "Polygon2D",
+            "parent_path": "/root/Demo2D/HazardZone",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "polygon": [
+                [
+                  -40,
+                  18
+                ],
+                [
+                  -30,
+                  -18
+                ],
+                [
+                  -20,
+                  18
+                ],
+                [
+                  -10,
+                  -18
+                ],
+                [
+                  0,
+                  18
+                ],
+                [
+                  10,
+                  -18
+                ],
+                [
+                  20,
+                  18
+                ],
+                [
+                  30,
+                  -18
+                ],
+                [
+                  40,
+                  18
+                ]
+              ],
+              "color": [
+                0.95,
+                0.22,
+                0.18,
+                0.9
+              ],
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          }
+        }
+      },
+      {
+        "root_path": "/root/Demo2D",
+        "open_scene": "res://scenes/demo_2d.tscn",
+        "dirty_scenes": [
+          "res://scenes/demo_2d.tscn"
+        ],
+        "virtual_files": {},
+        "resources_written": 0,
+        "nodes": {
+          "/root/Demo2D": {
+            "node_path": "/root/Demo2D",
+            "name": "Demo2D",
+            "node_type": "Node2D",
+            "parent_path": "",
+            "children": [
+              "/root/Demo2D/Camera2D",
+              "/root/Demo2D/GroundPlatform",
+              "/root/Demo2D/DemoPlayer2D",
+              "/root/Demo2D/PointLight2D",
+              "/root/Demo2D/SpawnAnchor",
+              "/root/Demo2D/BridgeTileMap",
+              "/root/Demo2D/HazardZone",
+              "/root/Demo2D/GoalPlatform"
+            ],
+            "properties": {
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/Camera2D": {
+            "node_path": "/root/Demo2D/Camera2D",
+            "name": "Camera2D",
+            "node_type": "Camera2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                480.0,
+                270.0
+              ],
+              "zoom": [
+                1.0,
+                1.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/GroundPlatform": {
+            "node_path": "/root/Demo2D/GroundPlatform",
+            "name": "GroundPlatform",
+            "node_type": "StaticBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [
+              "/root/Demo2D/GroundPlatform/Polygon2D"
+            ],
+            "properties": {
+              "position_2d": [
+                480.0,
+                460.0
+              ],
+              "size": [
+                760.0,
+                48.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/GroundPlatform/Polygon2D": {
+            "node_path": "/root/Demo2D/GroundPlatform/Polygon2D",
+            "name": "Polygon2D",
+            "node_type": "Polygon2D",
+            "parent_path": "/root/Demo2D/GroundPlatform",
+            "children": [],
+            "properties": {
+              "polygon": [
+                [
+                  -380,
+                  -24
+                ],
+                [
+                  380,
+                  -24
+                ],
+                [
+                  380,
+                  24
+                ],
+                [
+                  -380,
+                  24
+                ]
+              ],
+              "color": [
+                0.24,
+                0.31,
+                0.42,
+                1.0
+              ],
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/DemoPlayer2D": {
+            "node_path": "/root/Demo2D/DemoPlayer2D",
+            "name": "DemoPlayer2D",
+            "node_type": "CharacterBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                240.0,
+                360.0
+              ],
+              "size": [
+                36.0,
+                64.0
+              ],
+              "color": [
+                0.2,
+                0.78,
+                0.62,
+                1.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/PointLight2D": {
+            "node_path": "/root/Demo2D/PointLight2D",
+            "name": "PointLight2D",
+            "node_type": "PointLight2D",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                480.0,
+                240.0
+              ],
+              "energy": 1.2,
+              "color": [
+                0.95,
+                0.85,
+                0.55,
+                1.0
+              ],
+              "texture_scale": 3.5,
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/SpawnAnchor": {
+            "node_path": "/root/Demo2D/SpawnAnchor",
+            "name": "SpawnAnchor",
+            "node_type": "StaticBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [
+              "/root/Demo2D/SpawnAnchor/AnchorCol"
+            ],
+            "properties": {
+              "position_2d": [
+                160.0,
+                420.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ],
+              "size": [
+                120.0,
+                32.0
+              ],
+              "color": [
+                0.2,
+                0.85,
+                0.45,
+                1.0
+              ]
+            },
+            "meta": {
+              "harness_lock": "locked"
+            },
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/SpawnAnchor/AnchorCol": {
+            "node_path": "/root/Demo2D/SpawnAnchor/AnchorCol",
+            "name": "AnchorCol",
+            "node_type": "CollisionShape2D",
+            "parent_path": "/root/Demo2D/SpawnAnchor",
+            "children": [],
+            "properties": {
+              "shape_type": "RectangleShape2D",
+              "size": [
+                120.0,
+                32.0
+              ],
+              "one_way_collision": false,
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/BridgeTileMap": {
+            "node_path": "/root/Demo2D/BridgeTileMap",
+            "name": "BridgeTileMap",
+            "node_type": "TileMapLayer",
+            "parent_path": "/root/Demo2D",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                256.0,
+                404.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [
+              {
+                "x": 0,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 1,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 2,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 3,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 4,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 5,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 6,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "x": 7,
+                "y": 0,
+                "val": {
+                  "source_id": 0,
+                  "color": [
+                    0.28,
+                    0.56,
+                    0.78,
+                    1.0
+                  ]
+                }
+              }
+            ],
+            "tile_set": {
+              "in_memory": true,
+              "tile_size": [
+                32,
+                32
+              ],
+              "tile_color": [
+                0.28,
+                0.56,
+                0.78,
+                1.0
+              ]
+            }
+          },
+          "/root/Demo2D/HazardZone": {
+            "node_path": "/root/Demo2D/HazardZone",
+            "name": "HazardZone",
+            "node_type": "Area2D",
+            "parent_path": "/root/Demo2D",
+            "children": [
+              "/root/Demo2D/HazardZone/HazardCol",
+              "/root/Demo2D/HazardZone/HazardVisual"
+            ],
+            "properties": {
+              "position_2d": [
+                560.0,
+                418.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/HazardZone/HazardCol": {
+            "node_path": "/root/Demo2D/HazardZone/HazardCol",
+            "name": "HazardCol",
+            "node_type": "CollisionShape2D",
+            "parent_path": "/root/Demo2D/HazardZone",
+            "children": [],
+            "properties": {
+              "shape_type": "RectangleShape2D",
+              "size": [
+                80.0,
+                36.0
+              ],
+              "one_way_collision": false,
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/HazardZone/HazardVisual": {
+            "node_path": "/root/Demo2D/HazardZone/HazardVisual",
+            "name": "HazardVisual",
+            "node_type": "Polygon2D",
+            "parent_path": "/root/Demo2D/HazardZone",
+            "children": [],
+            "properties": {
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "polygon": [
+                [
+                  -40,
+                  18
+                ],
+                [
+                  -30,
+                  -18
+                ],
+                [
+                  -20,
+                  18
+                ],
+                [
+                  -10,
+                  -18
+                ],
+                [
+                  0,
+                  18
+                ],
+                [
+                  10,
+                  -18
+                ],
+                [
+                  20,
+                  18
+                ],
+                [
+                  30,
+                  -18
+                ],
+                [
+                  40,
+                  18
+                ]
+              ],
+              "color": [
+                0.95,
+                0.22,
+                0.18,
+                0.9
+              ],
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/GoalPlatform": {
+            "node_path": "/root/Demo2D/GoalPlatform",
+            "name": "GoalPlatform",
+            "node_type": "StaticBody2D",
+            "parent_path": "/root/Demo2D",
+            "children": [
+              "/root/Demo2D/GoalPlatform/GoalCol"
+            ],
+            "properties": {
+              "position_2d": [
+                740.0,
+                360.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo2D/GoalPlatform/GoalCol": {
+            "node_path": "/root/Demo2D/GoalPlatform/GoalCol",
+            "name": "GoalCol",
+            "node_type": "CollisionShape2D",
+            "parent_path": "/root/Demo2D/GoalPlatform",
+            "children": [],
+            "properties": {
+              "shape_type": "RectangleShape2D",
+              "size": [
+                140.0,
+                32.0
+              ],
+              "one_way_collision": false,
+              "position_2d": [
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": 0.0,
+              "scale_2d": [
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          }
+        }
+      }
+    ],
+    "redo_stack": [],
+    "playtest_active": false,
+    "playtest_saved_editor_snap": null,
+    "playtest_dirty_saves": 0,
+    "silent_noop_hits": []
+  }
+}

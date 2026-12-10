@@ -1,0 +1,3273 @@
+{
+  "version": 1,
+  "task_id": "LLM-01",
+  "task_title": "3D 对称双柱布尔拱门广场",
+  "dimension": "3d",
+  "category": "pure_authoring",
+  "arm": "full_harness",
+  "seed": 42,
+  "open_scene": "res://scenes/demo_3d.tscn",
+  "created_at_utc": "2026-12-09T10:12:52.450148+00:00",
+  "max_action_steps": 16,
+  "max_total_calls": 24,
+  "exposed_tool_count": 4,
+  "initial_schema_tokens": 290,
+  "action_steps": 15,
+  "discovery_calls": 3,
+  "total_calls": 18,
+  "cumulative_io_tokens": 11946,
+  "protocol_simulated_context_tokens": 142853,
+  "guardrail_events": [],
+  "visual_captures": [
+    {
+      "call_index": 15,
+      "tool": "capture_viewport_png",
+      "image_path": "packages/gah_godot/.harness/llm_e2e_sessions/LLM-01__full_harness/captures/viewport_3d_001.png",
+      "luma_mean": 75.3,
+      "luma_std": 28.63
+    },
+    {
+      "call_index": 18,
+      "tool": "capture_viewport_png",
+      "image_path": "packages/gah_godot/.harness/llm_e2e_sessions/LLM-01__full_harness/captures/viewport_3d_002.png",
+      "luma_mean": 75.41,
+      "luma_std": 28.8
+    }
+  ],
+  "tool_trace": [
+    {
+      "call_index": 1,
+      "is_discovery": true,
+      "tool": "list_toolsets",
+      "inner_tool": "list_toolsets",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 1.09,
+      "io_tokens": 623
+    },
+    {
+      "call_index": 2,
+      "is_discovery": true,
+      "tool": "describe_toolsets",
+      "inner_tool": "describe_toolsets",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 1.21,
+      "io_tokens": 1463
+    },
+    {
+      "call_index": 3,
+      "is_discovery": true,
+      "tool": "describe_tools",
+      "inner_tool": "describe_tools",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 0.93,
+      "io_tokens": 969
+    },
+    {
+      "call_index": 4,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "get_scene_tree",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 4.19,
+      "io_tokens": 612
+    },
+    {
+      "call_index": 5,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "create_csg_node",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 7.29,
+      "io_tokens": 963
+    },
+    {
+      "call_index": 6,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "build_csg_boolean",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 9.21,
+      "io_tokens": 1105
+    },
+    {
+      "call_index": 7,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "create_csg_node",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 6.94,
+      "io_tokens": 1033
+    },
+    {
+      "call_index": 8,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "create_csg_node",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 5.19,
+      "io_tokens": 1064
+    },
+    {
+      "call_index": 9,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "get_scene_tree",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 4.06,
+      "io_tokens": 1160
+    },
+    {
+      "call_index": 10,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "create_material_3d",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 3.9,
+      "io_tokens": 135
+    },
+    {
+      "call_index": 11,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "create_material_3d",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 4.87,
+      "io_tokens": 135
+    },
+    {
+      "call_index": 12,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "create_material_3d",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 4.61,
+      "io_tokens": 135
+    },
+    {
+      "call_index": 13,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "create_material_3d",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 4.42,
+      "io_tokens": 136
+    },
+    {
+      "call_index": 14,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "get_scene_tree",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 5.86,
+      "io_tokens": 1291
+    },
+    {
+      "call_index": 15,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "capture_viewport_png",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 56.05,
+      "io_tokens": 194
+    },
+    {
+      "call_index": 16,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "set_node_3d_transform",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 4.39,
+      "io_tokens": 368
+    },
+    {
+      "call_index": 17,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "set_node_3d_transform",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 5.37,
+      "io_tokens": 366
+    },
+    {
+      "call_index": 18,
+      "is_discovery": false,
+      "tool": "call_tool",
+      "inner_tool": "capture_viewport_png",
+      "success": true,
+      "error_code": null,
+      "duration_ms": 87.02,
+      "io_tokens": 194
+    }
+  ],
+  "adapter_state": {
+    "seed": 42,
+    "godot_version": "4.6.1-Sim",
+    "open_scene": "res://scenes/demo_3d.tscn",
+    "root_path": "/root/Demo3D",
+    "enforce_internal_guards": true,
+    "silent_noop_stealth": true,
+    "capture_counter": 2,
+    "nodes": {
+      "/root/Demo3D": {
+        "node_path": "/root/Demo3D",
+        "name": "Demo3D",
+        "node_type": "Node3D",
+        "parent_path": "",
+        "children": [
+          "/root/Demo3D/DirectionalLight3D",
+          "/root/Demo3D/WorldEnvironment",
+          "/root/Demo3D/Camera3D",
+          "/root/Demo3D/FloorBox",
+          "/root/Demo3D/DemoCoverBox",
+          "/root/Demo3D/DemoPlayer3D",
+          "/root/Demo3D/PlazaPlatform",
+          "/root/Demo3D/ArchGateWall",
+          "/root/Demo3D/LeftPillar",
+          "/root/Demo3D/RightPillar"
+        ],
+        "properties": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation_degrees": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo3D/DirectionalLight3D": {
+        "node_path": "/root/Demo3D/DirectionalLight3D",
+        "name": "DirectionalLight3D",
+        "node_type": "DirectionalLight3D",
+        "parent_path": "/root/Demo3D",
+        "children": [],
+        "properties": {
+          "position": [
+            0.0,
+            8.0,
+            0.0
+          ],
+          "light_energy": 1.0,
+          "shadow_enabled": true,
+          "rotation_degrees": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo3D/WorldEnvironment": {
+        "node_path": "/root/Demo3D/WorldEnvironment",
+        "name": "WorldEnvironment",
+        "node_type": "WorldEnvironment",
+        "parent_path": "/root/Demo3D",
+        "children": [],
+        "properties": {
+          "ambient_light_energy": 0.4
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo3D/Camera3D": {
+        "node_path": "/root/Demo3D/Camera3D",
+        "name": "Camera3D",
+        "node_type": "Camera3D",
+        "parent_path": "/root/Demo3D",
+        "children": [],
+        "properties": {
+          "position": [
+            5.5,
+            4.5,
+            7.5
+          ],
+          "fov": 55.0,
+          "rotation_degrees": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo3D/FloorBox": {
+        "node_path": "/root/Demo3D/FloorBox",
+        "name": "FloorBox",
+        "node_type": "CSGBox3D",
+        "parent_path": "/root/Demo3D",
+        "children": [],
+        "properties": {
+          "position": [
+            0.0,
+            -0.2,
+            0.0
+          ],
+          "size": [
+            24.0,
+            0.4,
+            24.0
+          ],
+          "use_collision": true,
+          "material_override": {
+            "albedo_color": [
+              0.24,
+              0.28,
+              0.34,
+              1.0
+            ],
+            "roughness": 0.85
+          },
+          "rotation_degrees": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo3D/DemoCoverBox": {
+        "node_path": "/root/Demo3D/DemoCoverBox",
+        "name": "DemoCoverBox",
+        "node_type": "CSGBox3D",
+        "parent_path": "/root/Demo3D",
+        "children": [],
+        "properties": {
+          "position": [
+            2.5,
+            0.75,
+            -2.0
+          ],
+          "size": [
+            2.0,
+            1.5,
+            0.8
+          ],
+          "use_collision": true,
+          "material_override": {
+            "albedo_color": [
+              0.18,
+              0.68,
+              0.56,
+              1.0
+            ],
+            "roughness": 0.6
+          },
+          "rotation_degrees": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo3D/DemoPlayer3D": {
+        "node_path": "/root/Demo3D/DemoPlayer3D",
+        "name": "DemoPlayer3D",
+        "node_type": "CharacterBody3D",
+        "parent_path": "/root/Demo3D",
+        "children": [],
+        "properties": {
+          "position": [
+            0.0,
+            1.2,
+            2.0
+          ],
+          "size": [
+            0.8,
+            1.8,
+            0.8
+          ],
+          "material_override": {
+            "albedo_color": [
+              0.88,
+              0.55,
+              0.22,
+              1.0
+            ],
+            "roughness": 0.5
+          },
+          "rotation_degrees": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo3D/PlazaPlatform": {
+        "node_path": "/root/Demo3D/PlazaPlatform",
+        "name": "PlazaPlatform",
+        "node_type": "CSGBox3D",
+        "parent_path": "/root/Demo3D",
+        "children": [],
+        "properties": {
+          "position": [
+            0.0,
+            0.2,
+            -5.5
+          ],
+          "rotation_degrees": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": [
+            8.0,
+            0.4,
+            5.0
+          ],
+          "use_collision": true,
+          "operation": "union",
+          "material_override": {
+            "type": "StandardMaterial3D",
+            "in_memory": true,
+            "albedo_color": [
+              0.34,
+              0.38,
+              0.44,
+              1.0
+            ],
+            "roughness": 0.85
+          }
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo3D/ArchGateWall": {
+        "node_path": "/root/Demo3D/ArchGateWall",
+        "name": "ArchGateWall",
+        "node_type": "CSGCombiner3D",
+        "parent_path": "/root/Demo3D",
+        "children": [
+          "/root/Demo3D/ArchGateWall/CSGPart_0",
+          "/root/Demo3D/ArchGateWall/CSGPart_1",
+          "/root/Demo3D/ArchGateWall/CSGPart_2"
+        ],
+        "properties": {
+          "position": [
+            0.0,
+            0.4,
+            -5.5
+          ],
+          "rotation_degrees": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "use_collision": true,
+          "material_override": {
+            "type": "StandardMaterial3D",
+            "in_memory": true,
+            "albedo_color": [
+              0.84,
+              0.77,
+              0.65,
+              1.0
+            ],
+            "roughness": 0.72
+          }
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo3D/ArchGateWall/CSGPart_0": {
+        "node_path": "/root/Demo3D/ArchGateWall/CSGPart_0",
+        "name": "CSGPart_0",
+        "node_type": "CSGBox3D",
+        "parent_path": "/root/Demo3D/ArchGateWall",
+        "children": [],
+        "properties": {
+          "position": [
+            0.0,
+            2.0,
+            0.0
+          ],
+          "rotation_degrees": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": [
+            4.4,
+            4.0,
+            0.8
+          ],
+          "operation": "union"
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo3D/ArchGateWall/CSGPart_1": {
+        "node_path": "/root/Demo3D/ArchGateWall/CSGPart_1",
+        "name": "CSGPart_1",
+        "node_type": "CSGBox3D",
+        "parent_path": "/root/Demo3D/ArchGateWall",
+        "children": [],
+        "properties": {
+          "position": [
+            0.0,
+            1.2,
+            0.0
+          ],
+          "rotation_degrees": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": [
+            2.2,
+            2.4,
+            1.2
+          ],
+          "operation": "subtraction"
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo3D/ArchGateWall/CSGPart_2": {
+        "node_path": "/root/Demo3D/ArchGateWall/CSGPart_2",
+        "name": "CSGPart_2",
+        "node_type": "CSGCylinder3D",
+        "parent_path": "/root/Demo3D/ArchGateWall",
+        "children": [],
+        "properties": {
+          "position": [
+            0.0,
+            2.4,
+            0.0
+          ],
+          "rotation_degrees": [
+            90.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "operation": "subtraction",
+          "radius": 1.1,
+          "height": 1.2
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo3D/LeftPillar": {
+        "node_path": "/root/Demo3D/LeftPillar",
+        "name": "LeftPillar",
+        "node_type": "CSGCylinder3D",
+        "parent_path": "/root/Demo3D",
+        "children": [],
+        "properties": {
+          "position": [
+            -3.2,
+            2.4,
+            -5.5
+          ],
+          "rotation_degrees": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "use_collision": true,
+          "operation": "union",
+          "radius": 0.35,
+          "height": 4.0,
+          "sides": 24,
+          "material_override": {
+            "type": "StandardMaterial3D",
+            "in_memory": true,
+            "albedo_color": [
+              0.76,
+              0.3,
+              0.22,
+              1.0
+            ],
+            "roughness": 0.45
+          }
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      },
+      "/root/Demo3D/RightPillar": {
+        "node_path": "/root/Demo3D/RightPillar",
+        "name": "RightPillar",
+        "node_type": "CSGCylinder3D",
+        "parent_path": "/root/Demo3D",
+        "children": [],
+        "properties": {
+          "position": [
+            3.2,
+            2.4,
+            -5.5
+          ],
+          "rotation_degrees": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "use_collision": true,
+          "operation": "union",
+          "radius": 0.35,
+          "height": 4.0,
+          "sides": 24,
+          "material_override": {
+            "type": "StandardMaterial3D",
+            "in_memory": true,
+            "albedo_color": [
+              0.76,
+              0.3,
+              0.22,
+              1.0
+            ],
+            "roughness": 0.45
+          }
+        },
+        "meta": {},
+        "groups": [],
+        "tile_cells": [],
+        "tile_set": null
+      }
+    },
+    "dirty_scenes": [
+      "res://scenes/demo_3d.tscn"
+    ],
+    "virtual_files": {},
+    "resources_written": 0,
+    "saved_scenes": [],
+    "saved_resources": [],
+    "logs": [],
+    "tx_counter": 6,
+    "undo_stack": [
+      {
+        "root_path": "/root/Demo3D",
+        "open_scene": "res://scenes/demo_3d.tscn",
+        "dirty_scenes": [],
+        "virtual_files": {},
+        "resources_written": 0,
+        "nodes": {
+          "/root/Demo3D": {
+            "node_path": "/root/Demo3D",
+            "name": "Demo3D",
+            "node_type": "Node3D",
+            "parent_path": "",
+            "children": [
+              "/root/Demo3D/DirectionalLight3D",
+              "/root/Demo3D/WorldEnvironment",
+              "/root/Demo3D/Camera3D",
+              "/root/Demo3D/FloorBox",
+              "/root/Demo3D/DemoCoverBox",
+              "/root/Demo3D/DemoPlayer3D"
+            ],
+            "properties": {
+              "position": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DirectionalLight3D": {
+            "node_path": "/root/Demo3D/DirectionalLight3D",
+            "name": "DirectionalLight3D",
+            "node_type": "DirectionalLight3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                8.0,
+                0.0
+              ],
+              "light_energy": 1.0,
+              "shadow_enabled": true,
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/WorldEnvironment": {
+            "node_path": "/root/Demo3D/WorldEnvironment",
+            "name": "WorldEnvironment",
+            "node_type": "WorldEnvironment",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "ambient_light_energy": 0.4
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/Camera3D": {
+            "node_path": "/root/Demo3D/Camera3D",
+            "name": "Camera3D",
+            "node_type": "Camera3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                5.5,
+                4.5,
+                7.5
+              ],
+              "fov": 55.0,
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/FloorBox": {
+            "node_path": "/root/Demo3D/FloorBox",
+            "name": "FloorBox",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                -0.2,
+                0.0
+              ],
+              "size": [
+                24.0,
+                0.4,
+                24.0
+              ],
+              "use_collision": true,
+              "material_override": {
+                "albedo_color": [
+                  0.24,
+                  0.28,
+                  0.34,
+                  1.0
+                ],
+                "roughness": 0.85
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DemoCoverBox": {
+            "node_path": "/root/Demo3D/DemoCoverBox",
+            "name": "DemoCoverBox",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                2.5,
+                0.75,
+                -2.0
+              ],
+              "size": [
+                2.0,
+                1.5,
+                0.8
+              ],
+              "use_collision": true,
+              "material_override": {
+                "albedo_color": [
+                  0.18,
+                  0.68,
+                  0.56,
+                  1.0
+                ],
+                "roughness": 0.6
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DemoPlayer3D": {
+            "node_path": "/root/Demo3D/DemoPlayer3D",
+            "name": "DemoPlayer3D",
+            "node_type": "CharacterBody3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                1.2,
+                2.0
+              ],
+              "size": [
+                0.8,
+                1.8,
+                0.8
+              ],
+              "material_override": {
+                "albedo_color": [
+                  0.88,
+                  0.55,
+                  0.22,
+                  1.0
+                ],
+                "roughness": 0.5
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          }
+        }
+      },
+      {
+        "root_path": "/root/Demo3D",
+        "open_scene": "res://scenes/demo_3d.tscn",
+        "dirty_scenes": [
+          "res://scenes/demo_3d.tscn"
+        ],
+        "virtual_files": {},
+        "resources_written": 0,
+        "nodes": {
+          "/root/Demo3D": {
+            "node_path": "/root/Demo3D",
+            "name": "Demo3D",
+            "node_type": "Node3D",
+            "parent_path": "",
+            "children": [
+              "/root/Demo3D/DirectionalLight3D",
+              "/root/Demo3D/WorldEnvironment",
+              "/root/Demo3D/Camera3D",
+              "/root/Demo3D/FloorBox",
+              "/root/Demo3D/DemoCoverBox",
+              "/root/Demo3D/DemoPlayer3D",
+              "/root/Demo3D/PlazaPlatform"
+            ],
+            "properties": {
+              "position": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DirectionalLight3D": {
+            "node_path": "/root/Demo3D/DirectionalLight3D",
+            "name": "DirectionalLight3D",
+            "node_type": "DirectionalLight3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                8.0,
+                0.0
+              ],
+              "light_energy": 1.0,
+              "shadow_enabled": true,
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/WorldEnvironment": {
+            "node_path": "/root/Demo3D/WorldEnvironment",
+            "name": "WorldEnvironment",
+            "node_type": "WorldEnvironment",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "ambient_light_energy": 0.4
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/Camera3D": {
+            "node_path": "/root/Demo3D/Camera3D",
+            "name": "Camera3D",
+            "node_type": "Camera3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                5.5,
+                4.5,
+                7.5
+              ],
+              "fov": 55.0,
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/FloorBox": {
+            "node_path": "/root/Demo3D/FloorBox",
+            "name": "FloorBox",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                -0.2,
+                0.0
+              ],
+              "size": [
+                24.0,
+                0.4,
+                24.0
+              ],
+              "use_collision": true,
+              "material_override": {
+                "albedo_color": [
+                  0.24,
+                  0.28,
+                  0.34,
+                  1.0
+                ],
+                "roughness": 0.85
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DemoCoverBox": {
+            "node_path": "/root/Demo3D/DemoCoverBox",
+            "name": "DemoCoverBox",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                2.5,
+                0.75,
+                -2.0
+              ],
+              "size": [
+                2.0,
+                1.5,
+                0.8
+              ],
+              "use_collision": true,
+              "material_override": {
+                "albedo_color": [
+                  0.18,
+                  0.68,
+                  0.56,
+                  1.0
+                ],
+                "roughness": 0.6
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DemoPlayer3D": {
+            "node_path": "/root/Demo3D/DemoPlayer3D",
+            "name": "DemoPlayer3D",
+            "node_type": "CharacterBody3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                1.2,
+                2.0
+              ],
+              "size": [
+                0.8,
+                1.8,
+                0.8
+              ],
+              "material_override": {
+                "albedo_color": [
+                  0.88,
+                  0.55,
+                  0.22,
+                  1.0
+                ],
+                "roughness": 0.5
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/PlazaPlatform": {
+            "node_path": "/root/Demo3D/PlazaPlatform",
+            "name": "PlazaPlatform",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                0.2,
+                -5.5
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                8.0,
+                0.4,
+                5.0
+              ],
+              "use_collision": true,
+              "operation": "union"
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          }
+        }
+      },
+      {
+        "root_path": "/root/Demo3D",
+        "open_scene": "res://scenes/demo_3d.tscn",
+        "dirty_scenes": [
+          "res://scenes/demo_3d.tscn"
+        ],
+        "virtual_files": {},
+        "resources_written": 0,
+        "nodes": {
+          "/root/Demo3D": {
+            "node_path": "/root/Demo3D",
+            "name": "Demo3D",
+            "node_type": "Node3D",
+            "parent_path": "",
+            "children": [
+              "/root/Demo3D/DirectionalLight3D",
+              "/root/Demo3D/WorldEnvironment",
+              "/root/Demo3D/Camera3D",
+              "/root/Demo3D/FloorBox",
+              "/root/Demo3D/DemoCoverBox",
+              "/root/Demo3D/DemoPlayer3D",
+              "/root/Demo3D/PlazaPlatform",
+              "/root/Demo3D/ArchGateWall"
+            ],
+            "properties": {
+              "position": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DirectionalLight3D": {
+            "node_path": "/root/Demo3D/DirectionalLight3D",
+            "name": "DirectionalLight3D",
+            "node_type": "DirectionalLight3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                8.0,
+                0.0
+              ],
+              "light_energy": 1.0,
+              "shadow_enabled": true,
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/WorldEnvironment": {
+            "node_path": "/root/Demo3D/WorldEnvironment",
+            "name": "WorldEnvironment",
+            "node_type": "WorldEnvironment",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "ambient_light_energy": 0.4
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/Camera3D": {
+            "node_path": "/root/Demo3D/Camera3D",
+            "name": "Camera3D",
+            "node_type": "Camera3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                5.5,
+                4.5,
+                7.5
+              ],
+              "fov": 55.0,
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/FloorBox": {
+            "node_path": "/root/Demo3D/FloorBox",
+            "name": "FloorBox",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                -0.2,
+                0.0
+              ],
+              "size": [
+                24.0,
+                0.4,
+                24.0
+              ],
+              "use_collision": true,
+              "material_override": {
+                "albedo_color": [
+                  0.24,
+                  0.28,
+                  0.34,
+                  1.0
+                ],
+                "roughness": 0.85
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DemoCoverBox": {
+            "node_path": "/root/Demo3D/DemoCoverBox",
+            "name": "DemoCoverBox",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                2.5,
+                0.75,
+                -2.0
+              ],
+              "size": [
+                2.0,
+                1.5,
+                0.8
+              ],
+              "use_collision": true,
+              "material_override": {
+                "albedo_color": [
+                  0.18,
+                  0.68,
+                  0.56,
+                  1.0
+                ],
+                "roughness": 0.6
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DemoPlayer3D": {
+            "node_path": "/root/Demo3D/DemoPlayer3D",
+            "name": "DemoPlayer3D",
+            "node_type": "CharacterBody3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                1.2,
+                2.0
+              ],
+              "size": [
+                0.8,
+                1.8,
+                0.8
+              ],
+              "material_override": {
+                "albedo_color": [
+                  0.88,
+                  0.55,
+                  0.22,
+                  1.0
+                ],
+                "roughness": 0.5
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/PlazaPlatform": {
+            "node_path": "/root/Demo3D/PlazaPlatform",
+            "name": "PlazaPlatform",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                0.2,
+                -5.5
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                8.0,
+                0.4,
+                5.0
+              ],
+              "use_collision": true,
+              "operation": "union"
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/ArchGateWall": {
+            "node_path": "/root/Demo3D/ArchGateWall",
+            "name": "ArchGateWall",
+            "node_type": "CSGCombiner3D",
+            "parent_path": "/root/Demo3D",
+            "children": [
+              "/root/Demo3D/ArchGateWall/CSGPart_0",
+              "/root/Demo3D/ArchGateWall/CSGPart_1",
+              "/root/Demo3D/ArchGateWall/CSGPart_2"
+            ],
+            "properties": {
+              "position": [
+                0.0,
+                0.4,
+                -5.5
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "use_collision": true
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/ArchGateWall/CSGPart_0": {
+            "node_path": "/root/Demo3D/ArchGateWall/CSGPart_0",
+            "name": "CSGPart_0",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D/ArchGateWall",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                2.0,
+                0.0
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                4.4,
+                4.0,
+                0.8
+              ],
+              "operation": "union"
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/ArchGateWall/CSGPart_1": {
+            "node_path": "/root/Demo3D/ArchGateWall/CSGPart_1",
+            "name": "CSGPart_1",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D/ArchGateWall",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                1.2,
+                0.0
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                2.2,
+                2.4,
+                1.2
+              ],
+              "operation": "subtraction"
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/ArchGateWall/CSGPart_2": {
+            "node_path": "/root/Demo3D/ArchGateWall/CSGPart_2",
+            "name": "CSGPart_2",
+            "node_type": "CSGCylinder3D",
+            "parent_path": "/root/Demo3D/ArchGateWall",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                2.4,
+                0.0
+              ],
+              "rotation_degrees": [
+                90.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "operation": "subtraction",
+              "radius": 1.1,
+              "height": 1.2
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          }
+        }
+      },
+      {
+        "root_path": "/root/Demo3D",
+        "open_scene": "res://scenes/demo_3d.tscn",
+        "dirty_scenes": [
+          "res://scenes/demo_3d.tscn"
+        ],
+        "virtual_files": {},
+        "resources_written": 0,
+        "nodes": {
+          "/root/Demo3D": {
+            "node_path": "/root/Demo3D",
+            "name": "Demo3D",
+            "node_type": "Node3D",
+            "parent_path": "",
+            "children": [
+              "/root/Demo3D/DirectionalLight3D",
+              "/root/Demo3D/WorldEnvironment",
+              "/root/Demo3D/Camera3D",
+              "/root/Demo3D/FloorBox",
+              "/root/Demo3D/DemoCoverBox",
+              "/root/Demo3D/DemoPlayer3D",
+              "/root/Demo3D/PlazaPlatform",
+              "/root/Demo3D/ArchGateWall",
+              "/root/Demo3D/LeftPillar"
+            ],
+            "properties": {
+              "position": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DirectionalLight3D": {
+            "node_path": "/root/Demo3D/DirectionalLight3D",
+            "name": "DirectionalLight3D",
+            "node_type": "DirectionalLight3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                8.0,
+                0.0
+              ],
+              "light_energy": 1.0,
+              "shadow_enabled": true,
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/WorldEnvironment": {
+            "node_path": "/root/Demo3D/WorldEnvironment",
+            "name": "WorldEnvironment",
+            "node_type": "WorldEnvironment",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "ambient_light_energy": 0.4
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/Camera3D": {
+            "node_path": "/root/Demo3D/Camera3D",
+            "name": "Camera3D",
+            "node_type": "Camera3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                5.5,
+                4.5,
+                7.5
+              ],
+              "fov": 55.0,
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/FloorBox": {
+            "node_path": "/root/Demo3D/FloorBox",
+            "name": "FloorBox",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                -0.2,
+                0.0
+              ],
+              "size": [
+                24.0,
+                0.4,
+                24.0
+              ],
+              "use_collision": true,
+              "material_override": {
+                "albedo_color": [
+                  0.24,
+                  0.28,
+                  0.34,
+                  1.0
+                ],
+                "roughness": 0.85
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DemoCoverBox": {
+            "node_path": "/root/Demo3D/DemoCoverBox",
+            "name": "DemoCoverBox",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                2.5,
+                0.75,
+                -2.0
+              ],
+              "size": [
+                2.0,
+                1.5,
+                0.8
+              ],
+              "use_collision": true,
+              "material_override": {
+                "albedo_color": [
+                  0.18,
+                  0.68,
+                  0.56,
+                  1.0
+                ],
+                "roughness": 0.6
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DemoPlayer3D": {
+            "node_path": "/root/Demo3D/DemoPlayer3D",
+            "name": "DemoPlayer3D",
+            "node_type": "CharacterBody3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                1.2,
+                2.0
+              ],
+              "size": [
+                0.8,
+                1.8,
+                0.8
+              ],
+              "material_override": {
+                "albedo_color": [
+                  0.88,
+                  0.55,
+                  0.22,
+                  1.0
+                ],
+                "roughness": 0.5
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/PlazaPlatform": {
+            "node_path": "/root/Demo3D/PlazaPlatform",
+            "name": "PlazaPlatform",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                0.2,
+                -5.5
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                8.0,
+                0.4,
+                5.0
+              ],
+              "use_collision": true,
+              "operation": "union"
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/ArchGateWall": {
+            "node_path": "/root/Demo3D/ArchGateWall",
+            "name": "ArchGateWall",
+            "node_type": "CSGCombiner3D",
+            "parent_path": "/root/Demo3D",
+            "children": [
+              "/root/Demo3D/ArchGateWall/CSGPart_0",
+              "/root/Demo3D/ArchGateWall/CSGPart_1",
+              "/root/Demo3D/ArchGateWall/CSGPart_2"
+            ],
+            "properties": {
+              "position": [
+                0.0,
+                0.4,
+                -5.5
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "use_collision": true
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/ArchGateWall/CSGPart_0": {
+            "node_path": "/root/Demo3D/ArchGateWall/CSGPart_0",
+            "name": "CSGPart_0",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D/ArchGateWall",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                2.0,
+                0.0
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                4.4,
+                4.0,
+                0.8
+              ],
+              "operation": "union"
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/ArchGateWall/CSGPart_1": {
+            "node_path": "/root/Demo3D/ArchGateWall/CSGPart_1",
+            "name": "CSGPart_1",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D/ArchGateWall",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                1.2,
+                0.0
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                2.2,
+                2.4,
+                1.2
+              ],
+              "operation": "subtraction"
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/ArchGateWall/CSGPart_2": {
+            "node_path": "/root/Demo3D/ArchGateWall/CSGPart_2",
+            "name": "CSGPart_2",
+            "node_type": "CSGCylinder3D",
+            "parent_path": "/root/Demo3D/ArchGateWall",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                2.4,
+                0.0
+              ],
+              "rotation_degrees": [
+                90.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "operation": "subtraction",
+              "radius": 1.1,
+              "height": 1.2
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/LeftPillar": {
+            "node_path": "/root/Demo3D/LeftPillar",
+            "name": "LeftPillar",
+            "node_type": "CSGCylinder3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                -2.8,
+                2.4,
+                -5.5
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "use_collision": true,
+              "operation": "union",
+              "radius": 0.35,
+              "height": 4.0,
+              "sides": 24
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          }
+        }
+      },
+      {
+        "root_path": "/root/Demo3D",
+        "open_scene": "res://scenes/demo_3d.tscn",
+        "dirty_scenes": [
+          "res://scenes/demo_3d.tscn"
+        ],
+        "virtual_files": {},
+        "resources_written": 0,
+        "nodes": {
+          "/root/Demo3D": {
+            "node_path": "/root/Demo3D",
+            "name": "Demo3D",
+            "node_type": "Node3D",
+            "parent_path": "",
+            "children": [
+              "/root/Demo3D/DirectionalLight3D",
+              "/root/Demo3D/WorldEnvironment",
+              "/root/Demo3D/Camera3D",
+              "/root/Demo3D/FloorBox",
+              "/root/Demo3D/DemoCoverBox",
+              "/root/Demo3D/DemoPlayer3D",
+              "/root/Demo3D/PlazaPlatform",
+              "/root/Demo3D/ArchGateWall",
+              "/root/Demo3D/LeftPillar",
+              "/root/Demo3D/RightPillar"
+            ],
+            "properties": {
+              "position": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DirectionalLight3D": {
+            "node_path": "/root/Demo3D/DirectionalLight3D",
+            "name": "DirectionalLight3D",
+            "node_type": "DirectionalLight3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                8.0,
+                0.0
+              ],
+              "light_energy": 1.0,
+              "shadow_enabled": true,
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/WorldEnvironment": {
+            "node_path": "/root/Demo3D/WorldEnvironment",
+            "name": "WorldEnvironment",
+            "node_type": "WorldEnvironment",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "ambient_light_energy": 0.4
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/Camera3D": {
+            "node_path": "/root/Demo3D/Camera3D",
+            "name": "Camera3D",
+            "node_type": "Camera3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                5.5,
+                4.5,
+                7.5
+              ],
+              "fov": 55.0,
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/FloorBox": {
+            "node_path": "/root/Demo3D/FloorBox",
+            "name": "FloorBox",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                -0.2,
+                0.0
+              ],
+              "size": [
+                24.0,
+                0.4,
+                24.0
+              ],
+              "use_collision": true,
+              "material_override": {
+                "albedo_color": [
+                  0.24,
+                  0.28,
+                  0.34,
+                  1.0
+                ],
+                "roughness": 0.85
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DemoCoverBox": {
+            "node_path": "/root/Demo3D/DemoCoverBox",
+            "name": "DemoCoverBox",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                2.5,
+                0.75,
+                -2.0
+              ],
+              "size": [
+                2.0,
+                1.5,
+                0.8
+              ],
+              "use_collision": true,
+              "material_override": {
+                "albedo_color": [
+                  0.18,
+                  0.68,
+                  0.56,
+                  1.0
+                ],
+                "roughness": 0.6
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DemoPlayer3D": {
+            "node_path": "/root/Demo3D/DemoPlayer3D",
+            "name": "DemoPlayer3D",
+            "node_type": "CharacterBody3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                1.2,
+                2.0
+              ],
+              "size": [
+                0.8,
+                1.8,
+                0.8
+              ],
+              "material_override": {
+                "albedo_color": [
+                  0.88,
+                  0.55,
+                  0.22,
+                  1.0
+                ],
+                "roughness": 0.5
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/PlazaPlatform": {
+            "node_path": "/root/Demo3D/PlazaPlatform",
+            "name": "PlazaPlatform",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                0.2,
+                -5.5
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                8.0,
+                0.4,
+                5.0
+              ],
+              "use_collision": true,
+              "operation": "union",
+              "material_override": {
+                "type": "StandardMaterial3D",
+                "in_memory": true,
+                "albedo_color": [
+                  0.34,
+                  0.38,
+                  0.44,
+                  1.0
+                ],
+                "roughness": 0.85
+              }
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/ArchGateWall": {
+            "node_path": "/root/Demo3D/ArchGateWall",
+            "name": "ArchGateWall",
+            "node_type": "CSGCombiner3D",
+            "parent_path": "/root/Demo3D",
+            "children": [
+              "/root/Demo3D/ArchGateWall/CSGPart_0",
+              "/root/Demo3D/ArchGateWall/CSGPart_1",
+              "/root/Demo3D/ArchGateWall/CSGPart_2"
+            ],
+            "properties": {
+              "position": [
+                0.0,
+                0.4,
+                -5.5
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "use_collision": true,
+              "material_override": {
+                "type": "StandardMaterial3D",
+                "in_memory": true,
+                "albedo_color": [
+                  0.84,
+                  0.77,
+                  0.65,
+                  1.0
+                ],
+                "roughness": 0.72
+              }
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/ArchGateWall/CSGPart_0": {
+            "node_path": "/root/Demo3D/ArchGateWall/CSGPart_0",
+            "name": "CSGPart_0",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D/ArchGateWall",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                2.0,
+                0.0
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                4.4,
+                4.0,
+                0.8
+              ],
+              "operation": "union"
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/ArchGateWall/CSGPart_1": {
+            "node_path": "/root/Demo3D/ArchGateWall/CSGPart_1",
+            "name": "CSGPart_1",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D/ArchGateWall",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                1.2,
+                0.0
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                2.2,
+                2.4,
+                1.2
+              ],
+              "operation": "subtraction"
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/ArchGateWall/CSGPart_2": {
+            "node_path": "/root/Demo3D/ArchGateWall/CSGPart_2",
+            "name": "CSGPart_2",
+            "node_type": "CSGCylinder3D",
+            "parent_path": "/root/Demo3D/ArchGateWall",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                2.4,
+                0.0
+              ],
+              "rotation_degrees": [
+                90.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "operation": "subtraction",
+              "radius": 1.1,
+              "height": 1.2
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/LeftPillar": {
+            "node_path": "/root/Demo3D/LeftPillar",
+            "name": "LeftPillar",
+            "node_type": "CSGCylinder3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                -2.8,
+                2.4,
+                -5.5
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "use_collision": true,
+              "operation": "union",
+              "radius": 0.35,
+              "height": 4.0,
+              "sides": 24,
+              "material_override": {
+                "type": "StandardMaterial3D",
+                "in_memory": true,
+                "albedo_color": [
+                  0.76,
+                  0.3,
+                  0.22,
+                  1.0
+                ],
+                "roughness": 0.45
+              }
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/RightPillar": {
+            "node_path": "/root/Demo3D/RightPillar",
+            "name": "RightPillar",
+            "node_type": "CSGCylinder3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                2.8,
+                2.4,
+                -5.5
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "use_collision": true,
+              "operation": "union",
+              "radius": 0.35,
+              "height": 4.0,
+              "sides": 24,
+              "material_override": {
+                "type": "StandardMaterial3D",
+                "in_memory": true,
+                "albedo_color": [
+                  0.76,
+                  0.3,
+                  0.22,
+                  1.0
+                ],
+                "roughness": 0.45
+              }
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          }
+        }
+      },
+      {
+        "root_path": "/root/Demo3D",
+        "open_scene": "res://scenes/demo_3d.tscn",
+        "dirty_scenes": [
+          "res://scenes/demo_3d.tscn"
+        ],
+        "virtual_files": {},
+        "resources_written": 0,
+        "nodes": {
+          "/root/Demo3D": {
+            "node_path": "/root/Demo3D",
+            "name": "Demo3D",
+            "node_type": "Node3D",
+            "parent_path": "",
+            "children": [
+              "/root/Demo3D/DirectionalLight3D",
+              "/root/Demo3D/WorldEnvironment",
+              "/root/Demo3D/Camera3D",
+              "/root/Demo3D/FloorBox",
+              "/root/Demo3D/DemoCoverBox",
+              "/root/Demo3D/DemoPlayer3D",
+              "/root/Demo3D/PlazaPlatform",
+              "/root/Demo3D/ArchGateWall",
+              "/root/Demo3D/LeftPillar",
+              "/root/Demo3D/RightPillar"
+            ],
+            "properties": {
+              "position": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DirectionalLight3D": {
+            "node_path": "/root/Demo3D/DirectionalLight3D",
+            "name": "DirectionalLight3D",
+            "node_type": "DirectionalLight3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                8.0,
+                0.0
+              ],
+              "light_energy": 1.0,
+              "shadow_enabled": true,
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/WorldEnvironment": {
+            "node_path": "/root/Demo3D/WorldEnvironment",
+            "name": "WorldEnvironment",
+            "node_type": "WorldEnvironment",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "ambient_light_energy": 0.4
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/Camera3D": {
+            "node_path": "/root/Demo3D/Camera3D",
+            "name": "Camera3D",
+            "node_type": "Camera3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                5.5,
+                4.5,
+                7.5
+              ],
+              "fov": 55.0,
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/FloorBox": {
+            "node_path": "/root/Demo3D/FloorBox",
+            "name": "FloorBox",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                -0.2,
+                0.0
+              ],
+              "size": [
+                24.0,
+                0.4,
+                24.0
+              ],
+              "use_collision": true,
+              "material_override": {
+                "albedo_color": [
+                  0.24,
+                  0.28,
+                  0.34,
+                  1.0
+                ],
+                "roughness": 0.85
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DemoCoverBox": {
+            "node_path": "/root/Demo3D/DemoCoverBox",
+            "name": "DemoCoverBox",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                2.5,
+                0.75,
+                -2.0
+              ],
+              "size": [
+                2.0,
+                1.5,
+                0.8
+              ],
+              "use_collision": true,
+              "material_override": {
+                "albedo_color": [
+                  0.18,
+                  0.68,
+                  0.56,
+                  1.0
+                ],
+                "roughness": 0.6
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/DemoPlayer3D": {
+            "node_path": "/root/Demo3D/DemoPlayer3D",
+            "name": "DemoPlayer3D",
+            "node_type": "CharacterBody3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                1.2,
+                2.0
+              ],
+              "size": [
+                0.8,
+                1.8,
+                0.8
+              ],
+              "material_override": {
+                "albedo_color": [
+                  0.88,
+                  0.55,
+                  0.22,
+                  1.0
+                ],
+                "roughness": 0.5
+              },
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/PlazaPlatform": {
+            "node_path": "/root/Demo3D/PlazaPlatform",
+            "name": "PlazaPlatform",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                0.2,
+                -5.5
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                8.0,
+                0.4,
+                5.0
+              ],
+              "use_collision": true,
+              "operation": "union",
+              "material_override": {
+                "type": "StandardMaterial3D",
+                "in_memory": true,
+                "albedo_color": [
+                  0.34,
+                  0.38,
+                  0.44,
+                  1.0
+                ],
+                "roughness": 0.85
+              }
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/ArchGateWall": {
+            "node_path": "/root/Demo3D/ArchGateWall",
+            "name": "ArchGateWall",
+            "node_type": "CSGCombiner3D",
+            "parent_path": "/root/Demo3D",
+            "children": [
+              "/root/Demo3D/ArchGateWall/CSGPart_0",
+              "/root/Demo3D/ArchGateWall/CSGPart_1",
+              "/root/Demo3D/ArchGateWall/CSGPart_2"
+            ],
+            "properties": {
+              "position": [
+                0.0,
+                0.4,
+                -5.5
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "use_collision": true,
+              "material_override": {
+                "type": "StandardMaterial3D",
+                "in_memory": true,
+                "albedo_color": [
+                  0.84,
+                  0.77,
+                  0.65,
+                  1.0
+                ],
+                "roughness": 0.72
+              }
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/ArchGateWall/CSGPart_0": {
+            "node_path": "/root/Demo3D/ArchGateWall/CSGPart_0",
+            "name": "CSGPart_0",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D/ArchGateWall",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                2.0,
+                0.0
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                4.4,
+                4.0,
+                0.8
+              ],
+              "operation": "union"
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/ArchGateWall/CSGPart_1": {
+            "node_path": "/root/Demo3D/ArchGateWall/CSGPart_1",
+            "name": "CSGPart_1",
+            "node_type": "CSGBox3D",
+            "parent_path": "/root/Demo3D/ArchGateWall",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                1.2,
+                0.0
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                2.2,
+                2.4,
+                1.2
+              ],
+              "operation": "subtraction"
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/ArchGateWall/CSGPart_2": {
+            "node_path": "/root/Demo3D/ArchGateWall/CSGPart_2",
+            "name": "CSGPart_2",
+            "node_type": "CSGCylinder3D",
+            "parent_path": "/root/Demo3D/ArchGateWall",
+            "children": [],
+            "properties": {
+              "position": [
+                0.0,
+                2.4,
+                0.0
+              ],
+              "rotation_degrees": [
+                90.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "operation": "subtraction",
+              "radius": 1.1,
+              "height": 1.2
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/LeftPillar": {
+            "node_path": "/root/Demo3D/LeftPillar",
+            "name": "LeftPillar",
+            "node_type": "CSGCylinder3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                -3.2,
+                2.4,
+                -5.5
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "use_collision": true,
+              "operation": "union",
+              "radius": 0.35,
+              "height": 4.0,
+              "sides": 24,
+              "material_override": {
+                "type": "StandardMaterial3D",
+                "in_memory": true,
+                "albedo_color": [
+                  0.76,
+                  0.3,
+                  0.22,
+                  1.0
+                ],
+                "roughness": 0.45
+              }
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          },
+          "/root/Demo3D/RightPillar": {
+            "node_path": "/root/Demo3D/RightPillar",
+            "name": "RightPillar",
+            "node_type": "CSGCylinder3D",
+            "parent_path": "/root/Demo3D",
+            "children": [],
+            "properties": {
+              "position": [
+                2.8,
+                2.4,
+                -5.5
+              ],
+              "rotation_degrees": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "size": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "use_collision": true,
+              "operation": "union",
+              "radius": 0.35,
+              "height": 4.0,
+              "sides": 24,
+              "material_override": {
+                "type": "StandardMaterial3D",
+                "in_memory": true,
+                "albedo_color": [
+                  0.76,
+                  0.3,
+                  0.22,
+                  1.0
+                ],
+                "roughness": 0.45
+              }
+            },
+            "meta": {},
+            "groups": [],
+            "tile_cells": [],
+            "tile_set": null
+          }
+        }
+      }
+    ],
+    "redo_stack": [],
+    "playtest_active": false,
+    "playtest_saved_editor_snap": null,
+    "playtest_dirty_saves": 0,
+    "silent_noop_hits": []
+  }
+}
