@@ -11,8 +11,11 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = REPO_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
+# 单仓布局下同步挂载兄弟包 gah_core/src，避免无 PYTHONPATH 直接执行脚本时找不到共享核心包
+CORE_SRC_DIR = REPO_ROOT.parent / "gah_core" / "src"
+for _src_path in (CORE_SRC_DIR, SRC_DIR):
+    if _src_path.is_dir() and str(_src_path) not in sys.path:
+        sys.path.insert(0, str(_src_path))
 
 from godot_harness.evals.llm_e2e_session import LlmE2ESession, VALID_EVAL_ARMS  # noqa: E402
 
@@ -65,6 +68,11 @@ def main(argv: list[str] | None = None) -> int:
     p_init.add_argument("--max-action-steps", type=int, default=16)
     p_init.add_argument("--max-total-calls", type=int, default=24)
     p_init.add_argument("--seed", type=int, default=42)
+    p_init.add_argument(
+        "--readback-level",
+        default=None,
+        help="可选写后回读压缩档位（full / compact / diff；未指定时读取 GAH_READBACK_LEVEL 或默认 full）",
+    )
 
     p_list = sub.add_parser("list-tools", help="List available tools for this session arm")
     p_list.add_argument("--session-dir", required=True)
@@ -92,6 +100,7 @@ def main(argv: list[str] | None = None) -> int:
                 max_action_steps=args.max_action_steps,
                 max_total_calls=args.max_total_calls,
                 seed=args.seed,
+                readback_level=args.readback_level,
             )
         )
 

@@ -6,10 +6,12 @@ import copy
 from datetime import datetime, timezone
 import json
 import math
+import os
 from pathlib import Path
 import time
 from typing import Any, Literal
 
+from gah_core.readback import ReadbackLevel, parse_readback_level
 from godot_harness.adapters.sim_adapter import SimGodotAdapter
 from godot_harness.config import HarnessConfig
 from godot_harness.evals.llm_e2e_tasks import get_llm_e2e_task
@@ -55,6 +57,18 @@ _TRACKED_GUARDRAIL_CODES: frozenset[str] = frozenset(
 def _approx_tokens(payload: Any) -> int:
     raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
     return max(1, math.ceil(len(raw) / 4))
+
+
+def _resolve_readback_level(
+    readback_level: ReadbackLevel | str | None = None,
+) -> ReadbackLevel:
+    """解析会话写后回读压缩档位：显式参数优先，其次读取 GAH_READBACK_LEVEL，默认保持 full。"""
+    raw = (
+        os.environ.get("GAH_READBACK_LEVEL")
+        if readback_level is None
+        else readback_level
+    )
+    return parse_readback_level(raw, default="full")
 
 
 def _build_baseline_flat_tools() -> list[dict[str, Any]]:
@@ -156,9 +170,11 @@ class LlmE2ESession:
         max_action_steps: int = 16,
         max_total_calls: int = 24,
         seed: int = 42,
+        readback_level: ReadbackLevel | None = None,
     ) -> dict[str, Any]:
         if arm not in VALID_EVAL_ARMS:
             raise ValueError(f"Unsupported arm {arm!r}. Expected one of {VALID_EVAL_ARMS}.")
+        resolved_readback_level = _resolve_readback_level(readback_level)
         task = get_llm_e2e_task(task_id)
         sdir = Path(session_dir)
         captures_dir = sdir / "captures"
@@ -186,6 +202,7 @@ class LlmE2ESession:
             "dimension": task.dimension,
             "category": task.category,
             "arm": arm,
+            "readback_level": resolved_readback_level,
             "seed": int(seed),
             "open_scene": task.open_scene,
             "created_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -220,6 +237,7 @@ class LlmE2ESession:
             "dimension": task.dimension,
             "category": task.category,
             "arm": arm,
+            "readback_level": resolved_readback_level,
             "open_scene": task.open_scene,
             "exposed_tool_count": len(exposed_tools),
             "initial_schema_tokens": schema_tokens,
@@ -444,8 +462,14 @@ class LlmE2ESession:
         if isinstance(raw_last_op, (list, tuple)) and len(raw_last_op) == 2:
             orch.dispatcher._last_op_key = (str(raw_last_op[0]), str(raw_last_op[1]))
         orch.dispatcher._homogeneous_streak = int(rt.get("homogeneous_streak", 0))
+        # 优先采用会话落盘档位，兼容旧版缺失该字段的 session.json 回退至环境变量或默认 full
+        resolved_readback_level = _resolve_readback_level(state.get("readback_level"))
         try:
-            host = ToolSearchHost(orchestrator=orch, bEnableToolSearch=True)
+            host = ToolSearchHost(
+                orchestrator=orch,
+                bEnableToolSearch=True,
+                readback_level=resolved_readback_level,
+            )
             res = host.call_meta_tool(tool_name, args)
             rt["steps_used"] = orch.budget_guard.steps_used
             rt["consecutive_failures"] = orch.budget_guard.consecutive_failures
@@ -472,6 +496,7 @@ class LlmE2ESession:
             "dimension": task.dimension,
             "category": task.category,
             "arm": state["arm"],
+            "readback_level": parse_readback_level(state.get("readback_level"), default="full"),
             "passed": bool(verification["passed"]),
             "score": float(verification["score"]),
             "verification": verification,

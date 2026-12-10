@@ -2,13 +2,24 @@
 
 from __future__ import annotations
 
+import base64
+import json
+import os
 from pathlib import Path
+import subprocess
+import sys
+
+import pytest
 
 from godot_harness.adapters.sim_adapter import SimGodotAdapter
+from godot_harness.evals.llm_e2e_session import LlmE2ESession
 from godot_harness.gateway.orchestrator import HarnessOrchestrator
 from godot_harness.models import ToolCallRequest
 from godot_harness.transactions.tx_middleware import TransactionMiddleware
 from godot_harness.workbench.llm_client import OpenAICompatProvider
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+LLM_EVAL_CLI_SCRIPT = REPO_ROOT / "evals" / "llm_eval_cli.py"
 
 
 def test_transient_silent_noop_and_stealth_payload() -> None:
@@ -399,4 +410,299 @@ def test_godot_llm_providers_encode_capture_attachments_and_keep_disk_png_untouc
     assert oa_stub[0]["content"][1]["image_url"]["url"] == (
         f"data:image/png;base64,{base64.b64encode(stub_png).decode('ascii')}"
     )
+
+
+def test_llm_e2e_session_default_readback_level_is_full(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """未设置 GAH_READBACK_LEVEL 时，LlmE2ESession 默认保持 full 档以零破坏旧测试。"""
+    monkeypatch.delenv("GAH_READBACK_LEVEL", raising=False)
+    sdir = tmp_path / "default_full"
+
+    init_out = LlmE2ESession.init_session(sdir, "LLM-01", "full_harness")
+    assert init_out["readback_level"] == "full"
+
+    saved = json.loads((sdir / "session.json").read_text(encoding="utf-8"))
+    assert saved["readback_level"] == "full"
+
+    spawn_res = LlmE2ESession.call_tool(
+        sdir,
+        "call_tool",
+        {
+            "name": "spawn_node_3d",
+            "toolset": "scene_3d",
+            "arguments": {
+                "parent_path": "/root/Demo3D",
+                "node_name": "DefaultFullBox",
+                "node_type": "CSGBox3D",
+                "position": [1.0, 1.0, -2.0],
+            },
+        },
+    )
+    assert spawn_res["success"] is True
+    assert "before" in spawn_res["data"] and "after" in spawn_res["data"]
+    assert "changes" not in spawn_res["data"]
+    assert "before" in spawn_res["verification"] and "after" in spawn_res["verification"]
+
+
+def test_llm_e2e_session_diff_readback_via_env_and_explicit_param(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """GAH_READBACK_LEVEL=diff 或显式 readback_level='diff' 时落盘 diff 档、输出 changes、保持护栏与评分正常。"""
+    # 1. 环境变量透传路径（含 LLM-03 瞬态静默空操作拦截、重试落位与评分）
+    monkeypatch.setenv("GAH_READBACK_LEVEL", "diff")
+    env_dir = tmp_path / "env_diff"
+    init_env = LlmE2ESession.init_session(env_dir, "LLM-03", "full_harness")
+    assert init_env["readback_level"] == "diff"
+
+    saved_env = json.loads((env_dir / "session.json").read_text(encoding="utf-8"))
+    assert saved_env["readback_level"] == "diff"
+
+    # 清除环境变量，确认后续 call_tool 按 session.json 持久化的 diff 档生效
+    monkeypatch.delenv("GAH_READBACK_LEVEL", raising=False)
+
+    spawn_res = LlmE2ESession.call_tool(
+        env_dir,
+        "call_tool",
+        {
+            "name": "spawn_node_3d",
+            "toolset": "scene_3d",
+            "arguments": {
+                "parent_path": "/root/Demo3D",
+                "node_name": "DiffGuardCover",
+                "node_type": "CSGBox3D",
+                "position": [-2.5, 0.75, -2.0],
+            },
+        },
+    )
+    assert spawn_res["success"] is True
+    assert isinstance(spawn_res["data"].get("changes"), list) and len(spawn_res["data"]["changes"]) > 0
+    assert "before" not in spawn_res["data"] and "after" not in spawn_res["data"]
+    assert "before" not in spawn_res["verification"] and "after" not in spawn_res["verification"]
+    assert spawn_res["verification"].get("readback_level") == "diff"
+
+    move_args = {
+        "name": "set_node_3d_transform",
+        "toolset": "scene_3d",
+        "arguments": {
+            "node_path": "/root/Demo3D/DemoCoverBox",
+            "position": [0.0, 0.75, -3.5],
+        },
+    }
+    noop_res = LlmE2ESession.call_tool(env_dir, "call_tool", move_args)
+    assert noop_res["success"] is False
+    assert noop_res["error"]["code"] == "SILENT_NO_OP_DETECTED"
+
+    retry_res = LlmE2ESession.call_tool(env_dir, "call_tool", move_args)
+    assert retry_res["success"] is True
+    assert isinstance(retry_res["data"].get("changes"), list)
+    assert retry_res["data"]["changes"] == [
+        {"path": "position[0]", "before": 2.5, "after": 0.0},
+        {"path": "position[2]", "before": -2.0, "after": -3.5},
+    ]
+    assert "before" not in retry_res["data"] and "after" not in retry_res["data"]
+    assert "before" not in retry_res["verification"] and "after" not in retry_res["verification"]
+    assert retry_res["verification"].get("readback_level") == "diff"
+
+    scored = LlmE2ESession.score_session(env_dir)
+    assert scored["ok"] is True
+    assert scored["readback_level"] == "diff"
+    assert any(c["name"] == "cover_box_moved" and c["passed"] for c in scored["verification"]["checks"])
+    assert any(ev["code"] == "SILENT_NO_OP_DETECTED" for ev in scored["guardrail_events"])
+
+    # 2. 显式参数优先于环境变量路径
+    monkeypatch.setenv("GAH_READBACK_LEVEL", "full")
+    param_dir = tmp_path / "param_diff"
+    init_param = LlmE2ESession.init_session(
+        param_dir,
+        "LLM-01",
+        "full_harness",
+        readback_level="diff",
+    )
+    assert init_param["readback_level"] == "diff"
+    saved_param = json.loads((param_dir / "session.json").read_text(encoding="utf-8"))
+    assert saved_param["readback_level"] == "diff"
+
+    param_spawn = LlmE2ESession.call_tool(
+        param_dir,
+        "call_tool",
+        {
+            "name": "spawn_node_3d",
+            "toolset": "scene_3d",
+            "arguments": {
+                "parent_path": "/root/Demo3D",
+                "node_name": "ParamDiffBox",
+                "node_type": "CSGBox3D",
+                "position": [1.0, 2.0, -3.0],
+            },
+        },
+    )
+    assert param_spawn["success"] is True
+    assert isinstance(param_spawn["data"].get("changes"), list) and len(param_spawn["data"]["changes"]) > 0
+    assert "before" not in param_spawn["data"] and "after" not in param_spawn["data"]
+
+    param_move = LlmE2ESession.call_tool(
+        param_dir,
+        "call_tool",
+        {
+            "name": "set_node_3d_transform",
+            "toolset": "scene_3d",
+            "arguments": {
+                "node_path": "/root/Demo3D/ParamDiffBox",
+                "position": [1.0, 4.5, -3.0],
+            },
+        },
+    )
+    assert param_move["success"] is True
+    assert param_move["data"].get("changes") == [
+        {"path": "position[1]", "before": 2.0, "after": 4.5},
+    ]
+    assert "before" not in param_move["data"] and "after" not in param_move["data"]
+
+
+def test_llm_e2e_session_invalid_readback_level_raises_value_error(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """非法回读压缩档位（GAH_READBACK_LEVEL=tiny 或显式 readback_level='tiny'）必须抛 ValueError。"""
+    monkeypatch.setenv("GAH_READBACK_LEVEL", "tiny")
+    with pytest.raises(ValueError):
+        LlmE2ESession.init_session(tmp_path / "bad_env", "LLM-01", "full_harness")
+
+    monkeypatch.delenv("GAH_READBACK_LEVEL", raising=False)
+    with pytest.raises(ValueError):
+        LlmE2ESession.init_session(
+            tmp_path / "bad_param",
+            "LLM-01",
+            "full_harness",
+            readback_level="tiny",  # type: ignore[arg-type]
+        )
+
+
+def test_llm_eval_cli_subprocess_without_pythonpath_supports_readback_diff(
+    tmp_path: Path,
+) -> None:
+    """不设置 PYTHONPATH 时，子进程运行 evals/llm_eval_cli.py 带 GAH_READBACK_LEVEL=diff 与 --readback-level 均可正常工作。"""
+    env_diff = dict(os.environ)
+    env_diff.pop("PYTHONPATH", None)
+    env_diff["GAH_READBACK_LEVEL"] = "diff"
+
+    def _run_cli(env_map: dict[str, str], *cli_args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(LLM_EVAL_CLI_SCRIPT), *cli_args],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env=env_map,
+            check=False,
+        )
+
+    sdir = tmp_path / "cli_env_diff"
+    p_init = _run_cli(
+        env_diff,
+        "init",
+        "--session-dir",
+        str(sdir),
+        "--task",
+        "LLM-03",
+        "--arm",
+        "full_harness",
+    )
+    assert p_init.returncode == 0, f"CLI init 失败: stdout={p_init.stdout!r}, stderr={p_init.stderr!r}"
+    init_json = json.loads(p_init.stdout)
+    assert init_json["readback_level"] == "diff"
+    saved = json.loads((sdir / "session.json").read_text(encoding="utf-8"))
+    assert saved["readback_level"] == "diff"
+
+    move_payload = {
+        "name": "set_node_3d_transform",
+        "toolset": "scene_3d",
+        "arguments": {
+            "node_path": "/root/Demo3D/DemoCoverBox",
+            "position": [0.0, 0.75, -3.5],
+        },
+    }
+    move_b64 = base64.b64encode(json.dumps(move_payload).encode("utf-8")).decode("ascii")
+
+    # 首次调用触发 SILENT_NO_OP_DETECTED
+    p_noop = _run_cli(
+        env_diff,
+        "call",
+        "--session-dir",
+        str(sdir),
+        "--tool",
+        "call_tool",
+        "--args-base64",
+        move_b64,
+    )
+    assert p_noop.returncode == 0, f"CLI call 失败: stdout={p_noop.stdout!r}, stderr={p_noop.stderr!r}"
+    noop_json = json.loads(p_noop.stdout)
+    assert noop_json["success"] is False
+    assert noop_json["error"]["code"] == "SILENT_NO_OP_DETECTED"
+
+    # 二次重试成功且在 diff 档下仅输出 changes、不含 before/after
+    p_retry = _run_cli(
+        env_diff,
+        "call",
+        "--session-dir",
+        str(sdir),
+        "--tool",
+        "call_tool",
+        "--args-base64",
+        move_b64,
+    )
+    assert p_retry.returncode == 0, f"CLI retry 失败: stdout={p_retry.stdout!r}, stderr={p_retry.stderr!r}"
+    retry_json = json.loads(p_retry.stdout)
+    assert retry_json["success"] is True
+    assert isinstance(retry_json["data"].get("changes"), list) and len(retry_json["data"]["changes"]) > 0
+    assert "before" not in retry_json["data"] and "after" not in retry_json["data"]
+    assert "before" not in retry_json["verification"] and "after" not in retry_json["verification"]
+
+    p_score = _run_cli(env_diff, "score", "--session-dir", str(sdir))
+    assert p_score.returncode == 0, f"CLI score 失败: stdout={p_score.stdout!r}, stderr={p_score.stderr!r}"
+    score_json = json.loads(p_score.stdout)
+    assert score_json["ok"] is True
+    assert score_json["readback_level"] == "diff"
+    assert any(c["name"] == "cover_box_moved" and c["passed"] for c in score_json["verification"]["checks"])
+    assert any(ev["code"] == "SILENT_NO_OP_DETECTED" for ev in score_json["guardrail_events"])
+
+    # 验证 --readback-level 显式参数（无 PYTHONPATH 且无 GAH_READBACK_LEVEL）
+    env_clean = dict(os.environ)
+    env_clean.pop("PYTHONPATH", None)
+    env_clean.pop("GAH_READBACK_LEVEL", None)
+    flag_dir = tmp_path / "cli_flag_diff"
+    p_flag = _run_cli(
+        env_clean,
+        "init",
+        "--session-dir",
+        str(flag_dir),
+        "--task",
+        "LLM-01",
+        "--arm",
+        "full_harness",
+        "--readback-level",
+        "diff",
+    )
+    assert p_flag.returncode == 0, f"CLI --readback-level 失败: stdout={p_flag.stdout!r}, stderr={p_flag.stderr!r}"
+    assert json.loads(p_flag.stdout)["readback_level"] == "diff"
+
+    # 非法 GAH_READBACK_LEVEL=tiny 时 CLI init 必须非零退出并报 ValueError
+    env_bad = dict(env_clean)
+    env_bad["GAH_READBACK_LEVEL"] = "tiny"
+    p_bad = _run_cli(
+        env_bad,
+        "init",
+        "--session-dir",
+        str(tmp_path / "cli_bad"),
+        "--task",
+        "LLM-01",
+        "--arm",
+        "full_harness",
+    )
+    assert p_bad.returncode != 0
+    assert "ValueError" in p_bad.stderr
+
 
