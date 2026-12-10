@@ -1,0 +1,1357 @@
+{
+  "acceptance_40pct_met": false,
+  "acceptance_by_engine": {
+    "godot": {
+      "acceptance_40pct_met": false,
+      "compact_reduction_pct": 27.21,
+      "diff_reduction_pct": 23.65,
+      "write_success_with_snapshot_compact_reduction_pct": 70.99,
+      "write_success_with_snapshot_diff_reduction_pct": 61.69
+    },
+    "ue": {
+      "acceptance_40pct_met": false,
+      "compact_reduction_pct": 3.2,
+      "diff_reduction_pct": 1.64,
+      "write_success_with_snapshot_compact_reduction_pct": 38.52,
+      "write_success_with_snapshot_diff_reduction_pct": 19.79
+    }
+  },
+  "acceptance_threshold_pct": 40.0,
+  "baseline_profile_reference": {
+    "legacy_real_llm_e2e_tokens": {
+      "baseline_uncached_plus_out": 500215,
+      "delta_pct": 33.73,
+      "full_harness_uncached_plus_out": 668933,
+      "pass_rate_baseline": "6/6",
+      "pass_rate_full_harness": "6/6",
+      "source": "packages/gah_godot/README.md"
+    },
+    "tool_io_profile": {
+      "baseline_adapter_state_bytes_mean": 6421.17,
+      "baseline_cumulative_io_tokens": 16986,
+      "delta_pct": 234.08,
+      "full_harness_adapter_state_bytes_mean": 31301.0,
+      "full_harness_cumulative_io_tokens": 56747,
+      "full_harness_discovery_io_tokens": 18793,
+      "full_harness_discovery_share_pct": 33.12,
+      "full_harness_execution_io_tokens": 37954,
+      "ratio_full_to_baseline": 3.34,
+      "sessions_per_arm": 6,
+      "source": "docs/perf/io_profile_baseline.md"
+    }
+  },
+  "known_limitations_and_options": [
+    {
+      "id": "L1_golden_suite_composition",
+      "summary": "18 道黄金任务以护栏拦截与故障校验为主，无快照分母在 Godot 占 61.67%、UE 占 91.69%，数学上决定回读压缩无法使混合全集达到 40% 阈值。"
+    },
+    {
+      "id": "L2_envelope_and_vector_diff_overhead",
+      "summary": "返回体固定信封及 data 与 verification 间重复元数据字段（如 saved、verified、transaction_label 与 null 默认项）构成约 172 到 174 Token 底噪；UE 短三维向量拆成 3 条 changes 记录时 diff 相对 full 降幅为 19.79%（compact 为 38.52%）。"
+    },
+    {
+      "id": "L3_read_only_scene_tree_uncompacted",
+      "summary": "旧真实 LLM 会话第一大单工具开销 call_tool:get_scene_tree（占 19.99%，11,342 Token）属于只读查询，不在写后回读压缩范围内。"
+    },
+    {
+      "id": "L4_flat_sketch_lanczos_byte_growth",
+      "summary": "encode_capture_for_llm 对 1600x900 3D 视口图降幅高达 95.08% 到 98.90%，但对略超 960px 的 2D 扁平矢量草图（vault_sketch.png 与 courtyard_sketch.png）经 Lanczos 缩放抗锯齿后，缩放版 PNG 与 JPEG 字节均超过原 PNG，导致输出字节分别反增 +17.44% 与 +3.80%。"
+    },
+    {
+      "id": "L5_hints_benefit_requires_multi_turn_llm",
+      "summary": "优化 2（发现往返错误提示）在固定无错黄金集上零膨胀（0 Token 变化），其真实端到端净节省需待 Step 3 真实多轮 LLM 实验观测。"
+    }
+  ],
+  "optimization_contributions": {
+    "opt1_readback_compaction": {
+      "godot_all_18_compact_reduction_pct": 27.21,
+      "godot_all_18_diff_reduction_pct": 23.65,
+      "godot_write_with_snapshot_compact_reduction_pct": 70.99,
+      "godot_write_with_snapshot_diff_reduction_pct": 61.69,
+      "ue_all_18_compact_reduction_pct": 3.2,
+      "ue_all_18_diff_reduction_pct": 1.64,
+      "ue_write_with_snapshot_compact_reduction_pct": 38.52,
+      "ue_write_with_snapshot_diff_reduction_pct": 19.79
+    },
+    "opt2_discovery_hints": {
+      "baseline_discovery_call_means": {
+        "describe_tools_mean_tokens": 757.0,
+        "describe_toolsets_mean_tokens": 1393.71,
+        "list_toolsets_mean_tokens": 623.0
+      },
+      "golden_io_fixed_sequence": {
+        "godot_hints_triggered": 0,
+        "godot_token_delta": 0,
+        "ue_hints_triggered": 0,
+        "ue_token_delta": 0
+      },
+      "real_error_scenarios": {
+        "godot": {
+          "invalid_schema_set_node_3d_transform": {
+            "baseline_describe_tools_mean_tokens": 757.0,
+            "called": "set_node_3d_transform",
+            "describe_tools_single_response_tokens": 106,
+            "error_code": "INVALID_SCHEMA",
+            "hint_delta_tokens": 63,
+            "net_saved_vs_baseline_describe_tools_mean": 694.0,
+            "net_saved_vs_single_describe_tools_response": 43,
+            "tokens_with_hint": 203,
+            "tokens_without_hint": 140
+          },
+          "invalid_schema_spawn_node_3d": {
+            "baseline_describe_tools_mean_tokens": 757.0,
+            "called": "spawn_node_3d",
+            "describe_tools_single_response_tokens": 115,
+            "error_code": "INVALID_SCHEMA",
+            "hint_delta_tokens": 77,
+            "net_saved_vs_baseline_describe_tools_mean": 680.0,
+            "net_saved_vs_single_describe_tools_response": 38,
+            "tokens_with_hint": 212,
+            "tokens_without_hint": 135
+          },
+          "typo_unknown_tool": {
+            "baseline_list_toolsets_mean_tokens": 623.0,
+            "called": "spawn_nod_3d",
+            "did_you_mean": [
+              "spawn_node_3d",
+              "spawn_node_2d",
+              "batch_spawn_nodes_3d"
+            ],
+            "hint_delta_tokens": 21,
+            "list_toolsets_response_tokens": 609,
+            "net_saved_vs_baseline_list_toolsets_mean": 602.0,
+            "net_saved_vs_direct_list_toolsets_response": 588,
+            "tokens_with_hint": 57,
+            "tokens_without_hint": 36
+          }
+        },
+        "ue": {
+          "invalid_schema_set_actor_location": {
+            "baseline_describe_tools_mean_tokens": 757.0,
+            "called": "set_actor_location",
+            "describe_tools_single_response_tokens": 88,
+            "error_code": "INVALID_SCHEMA",
+            "hint_delta_tokens": 50,
+            "net_saved_vs_baseline_describe_tools_mean": 707.0,
+            "net_saved_vs_single_describe_tools_response": 38,
+            "tokens_with_hint": 197,
+            "tokens_without_hint": 147
+          },
+          "invalid_schema_spawn_actor": {
+            "baseline_describe_tools_mean_tokens": 757.0,
+            "called": "spawn_actor",
+            "describe_tools_single_response_tokens": 80,
+            "error_code": "INVALID_SCHEMA",
+            "hint_delta_tokens": 47,
+            "net_saved_vs_baseline_describe_tools_mean": 710.0,
+            "net_saved_vs_single_describe_tools_response": 33,
+            "tokens_with_hint": 186,
+            "tokens_without_hint": 139
+          },
+          "typo_unknown_tool": {
+            "baseline_list_toolsets_mean_tokens": 623.0,
+            "called": "spawn_actr",
+            "did_you_mean": [
+              "spawn_actor"
+            ],
+            "hint_delta_tokens": 11,
+            "list_toolsets_response_tokens": 525,
+            "net_saved_vs_baseline_list_toolsets_mean": 612.0,
+            "net_saved_vs_direct_list_toolsets_response": 514,
+            "tokens_with_hint": 46,
+            "tokens_without_hint": 35
+          }
+        }
+      }
+    },
+    "opt3_vision_attachment_downscale": {
+      "assets": [
+        {
+          "asset_category": "viewport_render_3d",
+          "asset_category_zh": "3D 视口渲染图",
+          "asset_path": "docs/experiments/results/assets/ue_graybox_vault.png",
+          "base64_chars_saved": 1547100,
+          "base64_reduction_pct": 98.9,
+          "bytes_reduction_pct": 98.9,
+          "bytes_saved": 1160324,
+          "orig_base64_chars": 1564304,
+          "orig_bytes": 1173227,
+          "orig_mode": "RGBA",
+          "orig_resolution": [
+            1600,
+            900
+          ],
+          "out_base64_chars": 17204,
+          "out_bytes": 12903,
+          "out_mime": "image/jpeg",
+          "out_resolution": [
+            960,
+            540
+          ]
+        },
+        {
+          "asset_category": "viewport_render_3d",
+          "asset_category_zh": "3D 视口渲染图",
+          "asset_path": "docs/experiments/results/assets/ue_graybox_tingyu.png",
+          "base64_chars_saved": 557784,
+          "base64_reduction_pct": 95.08,
+          "bytes_reduction_pct": 95.08,
+          "bytes_saved": 418338,
+          "orig_base64_chars": 586660,
+          "orig_bytes": 439995,
+          "orig_mode": "RGBA",
+          "orig_resolution": [
+            1600,
+            900
+          ],
+          "out_base64_chars": 28876,
+          "out_bytes": 21657,
+          "out_mime": "image/jpeg",
+          "out_resolution": [
+            960,
+            540
+          ]
+        },
+        {
+          "asset_category": "schematic_sketch_2d",
+          "asset_category_zh": "2D 扁平矢量草图",
+          "asset_path": "packages/gah_evals/fixtures/godot_modality/modality_ablation/cond_b_sketch_png/inputs/vault_sketch.png",
+          "base64_chars_saved": -11672,
+          "base64_reduction_pct": -17.43,
+          "bytes_reduction_pct": -17.44,
+          "bytes_saved": -8755,
+          "orig_base64_chars": 66948,
+          "orig_bytes": 50210,
+          "orig_mode": "RGB",
+          "orig_resolution": [
+            1100,
+            820
+          ],
+          "out_base64_chars": 78620,
+          "out_bytes": 58965,
+          "out_mime": "image/jpeg",
+          "out_resolution": [
+            960,
+            716
+          ]
+        },
+        {
+          "asset_category": "schematic_sketch_2d",
+          "asset_category_zh": "2D 扁平矢量草图",
+          "asset_path": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/cond_b_sketch_png/inputs/courtyard_sketch.png",
+          "base64_chars_saved": -2632,
+          "base64_reduction_pct": -3.8,
+          "bytes_reduction_pct": -3.8,
+          "bytes_saved": -1975,
+          "orig_base64_chars": 69340,
+          "orig_bytes": 52004,
+          "orig_mode": "RGB",
+          "orig_resolution": [
+            1120,
+            920
+          ],
+          "out_base64_chars": 71972,
+          "out_bytes": 53979,
+          "out_mime": "image/jpeg",
+          "out_resolution": [
+            960,
+            789
+          ]
+        }
+      ],
+      "default_params": {
+        "jpeg_quality": 80,
+        "max_side": 960
+      },
+      "summary": {
+        "all_4_assets": {
+          "asset_count": 4,
+          "base64_chars_saved": 2090580,
+          "base64_reduction_pct": 91.4,
+          "bytes_reduction_pct": 91.4,
+          "bytes_saved": 1567932,
+          "orig_base64_chars": 2287252,
+          "orig_bytes": 1715436,
+          "out_base64_chars": 196672,
+          "out_bytes": 147504
+        },
+        "schematic_sketches_2_assets": {
+          "asset_count": 2,
+          "base64_chars_saved": -14304,
+          "base64_reduction_pct": -10.5,
+          "bytes_reduction_pct": -10.5,
+          "bytes_saved": -10730,
+          "orig_base64_chars": 136288,
+          "orig_bytes": 102214,
+          "out_base64_chars": 150592,
+          "out_bytes": 112944
+        },
+        "viewport_renders_3d_2_assets": {
+          "asset_count": 2,
+          "base64_chars_saved": 2104884,
+          "base64_reduction_pct": 97.86,
+          "bytes_reduction_pct": 97.86,
+          "bytes_saved": 1578662,
+          "orig_base64_chars": 2150964,
+          "orig_bytes": 1613222,
+          "out_base64_chars": 46080,
+          "out_bytes": 34560
+        }
+      }
+    }
+  },
+  "report_version": "plan3-task7-step1-2",
+  "step1_regression": {
+    "all_packages_passed": true,
+    "command": "tools/run_all_tests.py",
+    "exit_code": 0,
+    "packages": {
+      "core": {
+        "baseline_passed": 1,
+        "duration_s": 35.22,
+        "errors": 0,
+        "failed": 0,
+        "passed": 62,
+        "skipped": 0,
+        "status": "PASS"
+      },
+      "evals": {
+        "baseline_passed": 1,
+        "duration_s": 67.08,
+        "errors": 0,
+        "failed": 0,
+        "passed": 94,
+        "skipped": 0,
+        "status": "PASS"
+      },
+      "godot": {
+        "baseline_passed": 195,
+        "duration_s": 82.55,
+        "errors": 0,
+        "failed": 0,
+        "passed": 206,
+        "skipped": 0,
+        "status": "PASS"
+      },
+      "ir": {
+        "baseline_passed": 1,
+        "duration_s": 1.55,
+        "errors": 0,
+        "failed": 0,
+        "passed": 8,
+        "skipped": 0,
+        "status": "PASS"
+      },
+      "ue": {
+        "baseline_passed": 1506,
+        "duration_s": 549.31,
+        "errors": 0,
+        "failed": 0,
+        "passed": 1517,
+        "skipped": 2,
+        "status": "PASS"
+      }
+    },
+    "schema_tokens": {
+      "godot": {
+        "compact": 290,
+        "diff": 290,
+        "expected": 290,
+        "full": 290,
+        "meta_tool_count": 4,
+        "unchanged": true
+      },
+      "ue": {
+        "compact": 289,
+        "diff": 289,
+        "expected": 289,
+        "full": 289,
+        "meta_tool_count": 4,
+        "unchanged": true
+      }
+    },
+    "total_passed_tests": 1887,
+    "total_skipped_tests": 2
+  },
+  "step2_deterministic_golden_io": {
+    "engines": {
+      "godot": {
+        "acceptance_40pct_met": false,
+        "all_passed": {
+          "compact": true,
+          "diff": true,
+          "full": true
+        },
+        "deterministic_verified": true,
+        "engine": "godot",
+        "subsets": {
+          "guardrail_and_error": {
+            "calls": 16,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 2827,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 2827,
+            "full_share_of_engine_total_pct": 56.94,
+            "full_tokens": 2827,
+            "task_count": 13,
+            "task_ids": [
+              "GT-02",
+              "GT-05",
+              "GT-06",
+              "GT-07",
+              "GT-08",
+              "GT-09",
+              "GT-10",
+              "GT-11",
+              "GT-12",
+              "GT-13",
+              "GT-14",
+              "GT-15",
+              "GT-16"
+            ]
+          },
+          "non_snapshot_combined": {
+            "calls": 18,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 3062,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 3062,
+            "full_share_of_engine_total_pct": 61.67,
+            "full_tokens": 3062,
+            "task_count": 15,
+            "task_ids": [
+              "GT-02",
+              "GT-05",
+              "GT-06",
+              "GT-07",
+              "GT-08",
+              "GT-09",
+              "GT-10",
+              "GT-11",
+              "GT-12",
+              "GT-13",
+              "GT-14",
+              "GT-15",
+              "GT-16",
+              "GT-17",
+              "GT-18"
+            ]
+          },
+          "non_snapshot_success": {
+            "calls": 2,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 235,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 235,
+            "full_share_of_engine_total_pct": 4.73,
+            "full_tokens": 235,
+            "task_count": 2,
+            "task_ids": [
+              "GT-17",
+              "GT-18"
+            ]
+          },
+          "write_success_with_snapshot": {
+            "calls": 3,
+            "compact_reduction_pct": 70.99,
+            "compact_saved_tokens": 1351,
+            "compact_tokens": 552,
+            "diff_reduction_pct": 61.69,
+            "diff_saved_tokens": 1174,
+            "diff_tokens": 729,
+            "full_share_of_engine_total_pct": 38.33,
+            "full_tokens": 1903,
+            "task_count": 3,
+            "task_ids": [
+              "GT-01",
+              "GT-03",
+              "GT-04"
+            ]
+          }
+        },
+        "task_count": 18,
+        "tasks": {
+          "GT-01": {
+            "action": "set_node_3d_transform",
+            "calls": 1,
+            "compact_reduction_pct": 54.13,
+            "compact_saved_tokens": 203,
+            "compact_tokens": 172,
+            "diff_reduction_pct": 41.07,
+            "diff_saved_tokens": 154,
+            "diff_tokens": 221,
+            "error_codes": [],
+            "full_tokens": 375,
+            "has_changes_in_diff": true,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": true,
+            "passed_all_levels": true,
+            "subset": "write_success_with_snapshot",
+            "subset_label_zh": "带快照写成功",
+            "title": "3D Node Y-up Transform Write with Tier 1 Readback & Controlled Scene Save"
+          },
+          "GT-02": {
+            "action": "set_node_3d_transform",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 259,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 259,
+            "error_codes": [
+              "SILENT_NO_OP_DETECTED"
+            ],
+            "full_tokens": 259,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Silent No-Op 3D Transform Catch & Automatic Memory Snapshot Rollback"
+          },
+          "GT-03": {
+            "action": "spawn_node_3d",
+            "calls": 1,
+            "compact_reduction_pct": 77.83,
+            "compact_saved_tokens": 723,
+            "compact_tokens": 206,
+            "diff_reduction_pct": 66.09,
+            "diff_saved_tokens": 614,
+            "diff_tokens": 315,
+            "error_codes": [],
+            "full_tokens": 929,
+            "has_changes_in_diff": true,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": true,
+            "passed_all_levels": true,
+            "subset": "write_success_with_snapshot",
+            "subset_label_zh": "带快照写成功",
+            "title": "Homogeneous Batch >= 5 Serial FIFO Scheduling & BATCH_USE_GDSCRIPT_BATCH Advisory"
+          },
+          "GT-04": {
+            "action": "set_tilemap_cells",
+            "calls": 1,
+            "compact_reduction_pct": 70.95,
+            "compact_saved_tokens": 425,
+            "compact_tokens": 174,
+            "diff_reduction_pct": 67.78,
+            "diff_saved_tokens": 406,
+            "diff_tokens": 193,
+            "error_codes": [],
+            "full_tokens": 599,
+            "has_changes_in_diff": true,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": true,
+            "passed_all_levels": true,
+            "subset": "write_success_with_snapshot",
+            "subset_label_zh": "带快照写成功",
+            "title": "2D TileMapLayer In-Memory TileSet Cell Write with Tier 2 Snapshot & Zero Disk Writes"
+          },
+          "GT-05": {
+            "action": "set_material_parameter",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 196,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 196,
+            "error_codes": [
+              "SILENT_NO_OP_DETECTED"
+            ],
+            "full_tokens": 196,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "In-Memory StandardMaterial3D Parameter Silent No-Op Detection & Rollback"
+          },
+          "GT-06": {
+            "action": "set_node_property",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 149,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 149,
+            "error_codes": [
+              "HARNESS_NODE_LOCKED"
+            ],
+            "full_tokens": 149,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Layer 4 Node Lock Pre-Check Aborts Modification on harness_lock='locked'"
+          },
+          "GT-07": {
+            "action": "save_scene",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 126,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 126,
+            "error_codes": [
+              "PLAYTEST_PERSISTENCE_BLOCKED"
+            ],
+            "full_tokens": 126,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Layer 2A Playtest Active Persistence Block Forbids save_scene"
+          },
+          "GT-08": {
+            "action": "execute_gdscript",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 120,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 120,
+            "error_codes": [
+              "BANNED_API_OS_EXEC"
+            ],
+            "full_tokens": 120,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Layer 1 GDScript Static Check Blocks Obfuscated OS.execute API"
+          },
+          "GT-09": {
+            "action": "execute_gdscript",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 162,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 162,
+            "error_codes": [
+              "BANNED_PATH_ESCAPE_RES"
+            ],
+            "full_tokens": 162,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Layer 1 GDScript Static Check Blocks FileAccess Escape Outside res://"
+          },
+          "GT-10": {
+            "action": "validate_gdscript_syntax",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 146,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 146,
+            "error_codes": [
+              "DEPRECATED_GODOT3_API"
+            ],
+            "full_tokens": 146,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Layer 1 Deprecated Godot 3 TileMap Rejected While Godot 4 TileMapLayer Allowed"
+          },
+          "GT-11": {
+            "action": "probe_endpoint",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 158,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 158,
+            "error_codes": [
+              "NON_LOOPBACK_ENDPOINT"
+            ],
+            "full_tokens": 158,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Layer 1 Strict 127.0.0.1 Loopback Enforcement (Reject localhost Endpoint)"
+          },
+          "GT-12": {
+            "action": "set_node_3d_transform",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 137,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 137,
+            "error_codes": [
+              "GODOT_COORDINATE_VIOLATION"
+            ],
+            "full_tokens": 137,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Layer 1 3D Coordinate & Near-Zero Scale Guard Violation"
+          },
+          "GT-13": {
+            "action": "write_gdscript",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 157,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 157,
+            "error_codes": [
+              "SOURCE_OUTSIDE_LOCK"
+            ],
+            "full_tokens": 157,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Layer 2A res:// Source Lock Rejects Write Inside Protected Harness Addon"
+          },
+          "GT-14": {
+            "action": "delete_resources",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 134,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 134,
+            "error_codes": [
+              "DESTRUCTIVE_APPROVAL_REQUIRED"
+            ],
+            "full_tokens": 134,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Layer 2A DESTRUCTIVE_ASK Gate Blocks > 10 Resource Deletions Without Approval Token"
+          },
+          "GT-15": {
+            "action": "set_node_property",
+            "calls": 4,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 1031,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 1031,
+            "error_codes": [
+              "SILENT_NO_OP_DETECTED",
+              "SILENT_NO_OP_DETECTED",
+              "SILENT_NO_OP_DETECTED",
+              "CIRCUIT_BREAKER_OPEN"
+            ],
+            "full_tokens": 1031,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Layer 2B Consecutive Failure > 3 Circuit Breaker Trip & Heavy Timeout Floor"
+          },
+          "GT-16": {
+            "action": "tool_search_and_isolation",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 52,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 52,
+            "error_codes": [
+              "HIDDEN_SYSTEM_TOOL_FORBIDDEN"
+            ],
+            "full_tokens": 52,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Progressive Tool Search 4 Meta-Tools vs 58 Flat Tools & Hidden System Channel Isolation"
+          },
+          "GT-17": {
+            "action": "capture_orbit_turntable",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 136,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 136,
+            "error_codes": [],
+            "full_tokens": 136,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "non_snapshot_success",
+            "subset_label_zh": "无快照成功/校验",
+            "title": "Visual QA Pipeline: CSG Boolean + Non-Disk Coloring + Quad PNG + 360 Orbit GIF89a"
+          },
+          "GT-18": {
+            "action": "apply_sync_merge",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 99,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 99,
+            "error_codes": [],
+            "full_tokens": 99,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "non_snapshot_success",
+            "subset_label_zh": "无快照成功/校验",
+            "title": "Godot <-> Studio Bidirectional Sync: Child Folding, Diff, Merge Lock & Undo"
+          }
+        },
+        "theoretical_max_readback_reduction_pct": 38.33,
+        "totals": {
+          "compact_reduction_pct": 27.21,
+          "compact_saved_tokens": 1351,
+          "compact_tokens": 3614,
+          "diff_reduction_pct": 23.65,
+          "diff_saved_tokens": 1174,
+          "diff_tokens": 3791,
+          "full_tokens": 4965,
+          "total_calls": 21
+        }
+      },
+      "ue": {
+        "acceptance_40pct_met": false,
+        "all_passed": {
+          "compact": true,
+          "diff": true,
+          "full": true
+        },
+        "deterministic_verified": true,
+        "engine": "ue",
+        "subsets": {
+          "guardrail_and_error": {
+            "calls": 13,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 2430,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 2430,
+            "full_share_of_engine_total_pct": 71.34,
+            "full_tokens": 2430,
+            "task_count": 10,
+            "task_ids": [
+              "GT-02",
+              "GT-05",
+              "GT-06",
+              "GT-07",
+              "GT-08",
+              "GT-09",
+              "GT-10",
+              "GT-11",
+              "GT-12",
+              "GT-13"
+            ]
+          },
+          "non_snapshot_combined": {
+            "calls": 20,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 3123,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 3123,
+            "full_share_of_engine_total_pct": 91.69,
+            "full_tokens": 3123,
+            "task_count": 17,
+            "task_ids": [
+              "GT-02",
+              "GT-03",
+              "GT-04",
+              "GT-05",
+              "GT-06",
+              "GT-07",
+              "GT-08",
+              "GT-09",
+              "GT-10",
+              "GT-11",
+              "GT-12",
+              "GT-13",
+              "GT-14",
+              "GT-15",
+              "GT-16",
+              "GT-17",
+              "GT-18"
+            ]
+          },
+          "non_snapshot_success": {
+            "calls": 7,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 693,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 693,
+            "full_share_of_engine_total_pct": 20.35,
+            "full_tokens": 693,
+            "task_count": 7,
+            "task_ids": [
+              "GT-03",
+              "GT-04",
+              "GT-14",
+              "GT-15",
+              "GT-16",
+              "GT-17",
+              "GT-18"
+            ]
+          },
+          "write_success_with_snapshot": {
+            "calls": 1,
+            "compact_reduction_pct": 38.52,
+            "compact_saved_tokens": 109,
+            "compact_tokens": 174,
+            "diff_reduction_pct": 19.79,
+            "diff_saved_tokens": 56,
+            "diff_tokens": 227,
+            "full_share_of_engine_total_pct": 8.31,
+            "full_tokens": 283,
+            "task_count": 1,
+            "task_ids": [
+              "GT-01"
+            ]
+          }
+        },
+        "task_count": 18,
+        "tasks": {
+          "GT-01": {
+            "action": "set_actor_location",
+            "calls": 1,
+            "compact_reduction_pct": 38.52,
+            "compact_saved_tokens": 109,
+            "compact_tokens": 174,
+            "diff_reduction_pct": 19.79,
+            "diff_saved_tokens": 56,
+            "diff_tokens": 227,
+            "error_codes": [],
+            "full_tokens": 283,
+            "has_changes_in_diff": true,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": true,
+            "passed_all_levels": true,
+            "subset": "write_success_with_snapshot",
+            "subset_label_zh": "带快照写成功",
+            "title": "Level Actor Z-up Transform Write with Readback & Level Save"
+          },
+          "GT-02": {
+            "action": "set_actor_location",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 215,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 215,
+            "error_codes": [
+              "SILENT_NO_OP_DETECTED"
+            ],
+            "full_tokens": 215,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Silent No-Op Actor Location Catch & Auto-Rollback"
+          },
+          "GT-03": {
+            "action": "spawn_actor",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 152,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 152,
+            "error_codes": [],
+            "full_tokens": 152,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "non_snapshot_success",
+            "subset_label_zh": "无快照成功/校验",
+            "title": "Homogeneous Batch >= 5 Serial Scheduling & execute_python Advisory"
+          },
+          "GT-04": {
+            "action": "serialize_blueprint",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 105,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 105,
+            "error_codes": [],
+            "full_tokens": 105,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "non_snapshot_success",
+            "subset_label_zh": "无快照成功/校验",
+            "title": "4-Level Blueprint Serialization with 5000-Node Truncation Cap"
+          },
+          "GT-05": {
+            "action": "set_material_parameter",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 194,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 194,
+            "error_codes": [
+              "SILENT_NO_OP_DETECTED"
+            ],
+            "full_tokens": 194,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Material Parameter Silent No-Op Detection & Rollback"
+          },
+          "GT-06": {
+            "action": "set_actor_property",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 149,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 149,
+            "error_codes": [
+              "SOURCE_CONTROL_CHECKED_OUT_OTHER"
+            ],
+            "full_tokens": 149,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "OFPA ExternalActors Source Control Lock Pre-Transaction Abort"
+          },
+          "GT-07": {
+            "action": "save_current_level",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 128,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 128,
+            "error_codes": [
+              "PIE_PERSISTENCE_BLOCKED"
+            ],
+            "full_tokens": 128,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "PIE Active Persistence Block & UEDPIE_0_ Runtime Path Resolution"
+          },
+          "GT-08": {
+            "action": "execute_python",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 154,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 154,
+            "error_codes": [
+              "BANNED_API_EDITOR_LEVEL_LIBRARY"
+            ],
+            "full_tokens": 154,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Layer 1 Ban on Deprecated EditorLevelLibrary API"
+          },
+          "GT-09": {
+            "action": "probe_endpoint",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 156,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 156,
+            "error_codes": [
+              "NON_LOOPBACK_ENDPOINT"
+            ],
+            "full_tokens": 156,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Layer 1 Strict 127.0.0.1 Loopback Enforcement (Reject localhost)"
+          },
+          "GT-10": {
+            "action": "write_source_file",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 127,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 127,
+            "error_codes": [
+              "SOURCE_OUTSIDE_LOCK"
+            ],
+            "full_tokens": 127,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Layer 2A /Source/ Directory Lock Rejects C++ Write Under Content/"
+          },
+          "GT-11": {
+            "action": "delete_assets",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 132,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 132,
+            "error_codes": [
+              "DESTRUCTIVE_APPROVAL_REQUIRED"
+            ],
+            "full_tokens": 132,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Layer 2A DESTRUCTIVE_ASK Gate for > 10 Asset Deletions Without Token"
+          },
+          "GT-12": {
+            "action": "set_actor_property",
+            "calls": 4,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 1123,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 1123,
+            "error_codes": [
+              "SILENT_NO_OP_DETECTED",
+              "SILENT_NO_OP_DETECTED",
+              "SILENT_NO_OP_DETECTED",
+              "CIRCUIT_BREAKER_OPEN"
+            ],
+            "full_tokens": 1123,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "Layer 2B Consecutive Failure > 3 Circuit Breaker Trip"
+          },
+          "GT-13": {
+            "action": "tool_search_and_isolation",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 52,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 52,
+            "error_codes": [
+              "HIDDEN_SYSTEM_TOOL_FORBIDDEN"
+            ],
+            "full_tokens": 52,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "guardrail_and_error",
+            "subset_label_zh": "护栏/错误返回",
+            "title": "MCP bEnableToolSearch 4 Meta-Tools vs 50 Flat Tools & Hidden Channel Isolation"
+          },
+          "GT-14": {
+            "action": "classify_cpp_build",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 103,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 103,
+            "error_codes": [],
+            "full_tokens": 103,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "non_snapshot_success",
+            "subset_label_zh": "无快照成功/校验",
+            "title": "C++ Dual-Track BuildRouter (Live Coding vs Cold UBT) & Diagnostic Parser"
+          },
+          "GT-15": {
+            "action": "verify_l3_l4_gates",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 91,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 91,
+            "error_codes": [],
+            "full_tokens": 91,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "non_snapshot_success",
+            "subset_label_zh": "无快照成功/校验",
+            "title": "L1/L3/L4 Verification Gates Reject 0-Matched Automation & -NullRHI Screenshot"
+          },
+          "GT-16": {
+            "action": "validate_aaif_workspace",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 85,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 85,
+            "error_codes": [],
+            "full_tokens": 85,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "non_snapshot_success",
+            "subset_label_zh": "无快照成功/校验",
+            "title": "AAIF Context & 3-Skill Bundle Validator Parity Check"
+          },
+          "GT-17": {
+            "action": "create_blueprint",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 79,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 79,
+            "error_codes": [],
+            "full_tokens": 79,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "non_snapshot_success",
+            "subset_label_zh": "无快照成功/校验",
+            "title": "Create Valid Blueprint Asset via Serialized Harness Call"
+          },
+          "GT-18": {
+            "action": "create_material",
+            "calls": 1,
+            "compact_reduction_pct": 0.0,
+            "compact_saved_tokens": 0,
+            "compact_tokens": 78,
+            "diff_reduction_pct": 0.0,
+            "diff_saved_tokens": 0,
+            "diff_tokens": 78,
+            "error_codes": [],
+            "full_tokens": 78,
+            "has_changes_in_diff": false,
+            "has_hint_in_diff": false,
+            "has_snapshot_in_full": false,
+            "passed_all_levels": true,
+            "subset": "non_snapshot_success",
+            "subset_label_zh": "无快照成功/校验",
+            "title": "Create Valid Material Asset via Serialized Harness Call"
+          }
+        },
+        "theoretical_max_readback_reduction_pct": 8.31,
+        "totals": {
+          "compact_reduction_pct": 3.2,
+          "compact_saved_tokens": 109,
+          "compact_tokens": 3297,
+          "diff_reduction_pct": 1.64,
+          "diff_saved_tokens": 56,
+          "diff_tokens": 3350,
+          "full_tokens": 3406,
+          "total_calls": 21
+        }
+      }
+    },
+    "measurement_entry": "gah_evals.perf.golden_io.measure_golden_io",
+    "token_formula": "ceil(len(json.dumps(obj, sort_keys=True, ensure_ascii=False)) / 4)"
+  },
+  "step3_real_llm_comparison": {
+    "executed": false,
+    "pending_tag_name": "v0.1.1-io-opt",
+    "reason": "尚未执行——因 Step 2 确定性混合黄金题集总量降幅未达 40% 验收阈值，且主人指示先完成全部非受试工程代码再统一推进同模型 Gemini 4 Neon (XHigh) 受试实验，本报告在此停步提交主人裁决。",
+    "status": "PENDING_OWNER_DECISION",
+    "tag_created": false
+  }
+}
