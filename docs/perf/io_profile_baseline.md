@@ -48,3 +48,63 @@
 | 8 | `call_tool:set_node_3d_transform` | 6 | 2,136 | 3.76% | 356.00 | 389.00 |
 | 9 | `call_tool:capture_viewport_png` | 9 | 1,621 | 2.86% | 180.11 | 194.00 |
 | 10 | `call_tool:set_tilemap_cells` | 2 | 1,359 | 2.39% | 679.50 | 691.65 |
+
+## 5. 确定性基线（Sim 后端黄金任务 `full` 档返回体测量）
+
+### 5.1 测量方法与引擎汇总
+
+- **测量入口**：`gah_evals.perf.golden_io.measure_golden_io(engine, readback_level="full")`（命令行：`python -m gah_evals.perf.golden_io --engine both --level full`）。
+- **执行口径**：按各引擎 `evals/golden_tasks.json` 文件顺序（`GT-01` 到 `GT-18`，共 18 题），每题独立初始化确定性仿真适配器（`seed=42`）与 `ToolSearchHost`，直接复用 `ablation_runner` 的 `seed_state` 播种、静默空操作故障注入与 `assertions` 判定逻辑，并经由 `ToolSearchHost` 的 `call_tool` 元工具发起调用；返回体 Token 按 `estimate_json_tokens`（即 `ceil(len(json.dumps(obj, sort_keys=True, ensure_ascii=False)) / 4)`，消除墙钟 `duration_ms` 抖动与临时截图目录前缀）确定性计数。
+
+| 引擎 (`engine`) | 回读档位 (`readback_level`) | 黄金任务数 | 总调用次数 | `total_response_tokens` | 单题均值 Token | `all_passed` |
+| :--- | :--- | ---: | ---: | ---: | ---: | :--- |
+| `godot` | `full` | 18 | 21 | 4,965 | 275.83 | `True` |
+| `ue` | `full` | 18 | 21 | 3,406 | 189.22 | `True` |
+
+### 5.2 Godot (`godot`) 18 道黄金任务 `full` 档逐题明细
+
+| 任务 ID | `calls` | `response_tokens` | 占引擎总返回体比例 | `passed` |
+| :--- | ---: | ---: | ---: | :--- |
+| `GT-01` | 1 | 375 | 7.55% | `True` |
+| `GT-02` | 1 | 259 | 5.22% | `True` |
+| `GT-03` | 1 | 929 | 18.71% | `True` |
+| `GT-04` | 1 | 599 | 12.06% | `True` |
+| `GT-05` | 1 | 196 | 3.95% | `True` |
+| `GT-06` | 1 | 149 | 3.00% | `True` |
+| `GT-07` | 1 | 126 | 2.54% | `True` |
+| `GT-08` | 1 | 120 | 2.42% | `True` |
+| `GT-09` | 1 | 162 | 3.26% | `True` |
+| `GT-10` | 1 | 146 | 2.94% | `True` |
+| `GT-11` | 1 | 158 | 3.18% | `True` |
+| `GT-12` | 1 | 137 | 2.76% | `True` |
+| `GT-13` | 1 | 157 | 3.16% | `True` |
+| `GT-14` | 1 | 134 | 2.70% | `True` |
+| `GT-15` | 4 | 1,031 | 20.77% | `True` |
+| `GT-16` | 1 | 52 | 1.05% | `True` |
+| `GT-17` | 1 | 136 | 2.74% | `True` |
+| `GT-18` | 1 | 99 | 1.99% | `True` |
+| **合计** | **21** | **4,965** | **100.00%** | **`True`** |
+
+### 5.3 UE5 (`ue`) 18 道黄金任务 `full` 档逐题明细
+
+| 任务 ID | `calls` | `response_tokens` | 占引擎总返回体比例 | `passed` |
+| :--- | ---: | ---: | ---: | :--- |
+| `GT-01` | 1 | 283 | 8.31% | `True` |
+| `GT-02` | 1 | 215 | 6.31% | `True` |
+| `GT-03` | 1 | 152 | 4.46% | `True` |
+| `GT-04` | 1 | 105 | 3.08% | `True` |
+| `GT-05` | 1 | 194 | 5.70% | `True` |
+| `GT-06` | 1 | 149 | 4.37% | `True` |
+| `GT-07` | 1 | 128 | 3.76% | `True` |
+| `GT-08` | 1 | 154 | 4.52% | `True` |
+| `GT-09` | 1 | 156 | 4.58% | `True` |
+| `GT-10` | 1 | 127 | 3.73% | `True` |
+| `GT-11` | 1 | 132 | 3.88% | `True` |
+| `GT-12` | 4 | 1,123 | 32.97% | `True` |
+| `GT-13` | 1 | 52 | 1.53% | `True` |
+| `GT-14` | 1 | 103 | 3.02% | `True` |
+| `GT-15` | 1 | 91 | 2.67% | `True` |
+| `GT-16` | 1 | 85 | 2.50% | `True` |
+| `GT-17` | 1 | 79 | 2.32% | `True` |
+| `GT-18` | 1 | 78 | 2.29% | `True` |
+| **合计** | **21** | **3,406** | **100.00%** | **`True`** |
