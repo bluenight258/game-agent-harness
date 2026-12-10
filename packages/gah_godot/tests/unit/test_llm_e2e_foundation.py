@@ -303,3 +303,100 @@ def test_gemini_provider_merges_multi_tool_and_visual_user_turns_and_caps_images
     # 最多保留最近 2 条含图消息（g1 应被裁剪，g2 与 g3 保留）
     assert not any("inlineData" in p for p in contents[0]["parts"])
     assert any("inlineData" in p for p in contents[4]["parts"])
+
+
+def test_godot_llm_providers_encode_capture_attachments_and_keep_disk_png_untouched(
+    tmp_path: Path,
+) -> None:
+    """Godot OpenAI 与 Gemini 协议在发送截图附件时调用 encode_capture_for_llm 且不改写磁盘原 PNG。"""
+    import base64
+    import hashlib
+    import io
+    import random
+    import struct
+    import zlib
+    from PIL import Image
+    from gah_core.vision.encode import encode_capture_for_llm
+    from godot_harness.workbench.llm_client import GeminiProvider
+
+    rng = random.Random(2027)
+    noisy_img = Image.frombytes("RGB", (1284, 760), rng.randbytes(1284 * 760 * 3))
+    noisy_buf = io.BytesIO()
+    noisy_img.save(noisy_buf, format="PNG")
+    noisy_png = noisy_buf.getvalue()
+    noisy_path = tmp_path / "godot_vp_large.png"
+    noisy_path.write_bytes(noisy_png)
+    noisy_sha_before = hashlib.sha256(noisy_path.read_bytes()).hexdigest()
+
+    solid_buf = io.BytesIO()
+    Image.new("RGB", (640, 360), (20, 40, 60)).save(solid_buf, format="PNG", optimize=True)
+    solid_png = solid_buf.getvalue()
+    solid_path = tmp_path / "godot_vp_small.png"
+    solid_path.write_bytes(solid_png)
+    solid_sha_before = hashlib.sha256(solid_path.read_bytes()).hexdigest()
+
+    expected_noisy_bytes, expected_noisy_mime = encode_capture_for_llm(noisy_png)
+    expected_solid_bytes, expected_solid_mime = encode_capture_for_llm(solid_png)
+    assert expected_noisy_mime == "image/jpeg"
+    assert expected_solid_mime == "image/png"
+    assert len(expected_noisy_bytes) < len(noisy_png)
+    assert len(expected_solid_bytes) <= len(solid_png)
+
+    messages = [
+        {
+            "role": "user",
+            "content": "检查双图截图",
+            "attachments": [
+                {"filename": "godot_vp_large.png", "mime_type": "image/png"},
+                {"filename": "godot_vp_small.png", "mime_type": "image/png"},
+            ],
+        }
+    ]
+
+    # 1. OpenAICompatProvider
+    oa_prov = OpenAICompatProvider(media_dir=tmp_path)
+    oa_formatted = oa_prov._format_messages(messages)
+    oa_parts = oa_formatted[0]["content"]
+    assert isinstance(oa_parts, list) and len(oa_parts) == 3
+
+    prefix_n, b64_n = oa_parts[1]["image_url"]["url"].split(",", 1)
+    assert prefix_n == f"data:{expected_noisy_mime};base64"
+    assert base64.b64decode(b64_n) == expected_noisy_bytes
+
+    prefix_s, b64_s = oa_parts[2]["image_url"]["url"].split(",", 1)
+    assert prefix_s == f"data:{expected_solid_mime};base64"
+    assert base64.b64decode(b64_s) == expected_solid_bytes
+
+    # 2. GeminiProvider
+    gem_prov = GeminiProvider(media_dir=tmp_path)
+    gem_contents, _sys = gem_prov._build_contents(messages)
+    gem_parts = gem_contents[0]["parts"]
+    assert len(gem_parts) == 3
+    assert gem_parts[1]["inlineData"]["mimeType"] == expected_noisy_mime
+    assert base64.b64decode(gem_parts[1]["inlineData"]["data"]) == expected_noisy_bytes
+    assert gem_parts[2]["inlineData"]["mimeType"] == expected_solid_mime
+    assert base64.b64decode(gem_parts[2]["inlineData"]["data"]) == expected_solid_bytes
+
+    # 3. 磁盘原 PNG 严禁改写
+    assert noisy_path.read_bytes() == noisy_png
+    assert hashlib.sha256(noisy_path.read_bytes()).hexdigest() == noisy_sha_before
+    assert solid_path.read_bytes() == solid_png
+    assert hashlib.sha256(solid_path.read_bytes()).hexdigest() == solid_sha_before
+
+    # 4. 截断伪 PNG 占位字节安全透传不炸测试
+    sig = b"\x89PNG\r\n\x1a\n"
+    ihdr = struct.pack(">IIBBBBB", 16, 12, 8, 6, 0, 0, 0)
+    idat = zlib.compress(b"\x00\x11\x22\x33\xff")
+
+    def _chunk(ctype: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(ctype + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + ctype + data + struct.pack(">I", crc)
+
+    stub_png = sig + _chunk(b"IHDR", ihdr) + _chunk(b"IDAT", idat) + _chunk(b"IEND", b"")
+    (tmp_path / "stub_godot.png").write_bytes(stub_png)
+    stub_msgs = [{"role": "user", "content": "占位图", "attachments": [{"filename": "stub_godot.png"}]}]
+    oa_stub = oa_prov._format_messages(stub_msgs)
+    assert oa_stub[0]["content"][1]["image_url"]["url"] == (
+        f"data:image/png;base64,{base64.b64encode(stub_png).decode('ascii')}"
+    )
+

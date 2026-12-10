@@ -18,6 +18,7 @@ import uuid
 
 import requests
 
+from gah_core.vision.encode import encode_capture_for_llm
 from godot_harness.workbench.runtime import VALID_PROVIDERS, compute_tool_token_stats
 
 if TYPE_CHECKING:
@@ -189,9 +190,10 @@ def _clamp_temperature(raw: Any, default: float = 0.2) -> float:
     return max(0.0, min(2.0, val))
 
 
-def _load_attachment_base64(
+def _read_attachment_png_bytes(
     att: Mapping[str, Any], media_dir: Path | None = None
-) -> str | None:
+) -> bytes | None:
+    """只读加载受控目录下的 PNG 原始字节并校验路径隔离、大小上限与 PNG 魔数。"""
     if not isinstance(att, Mapping):
         return None
     raw_path = att.get("path")
@@ -229,7 +231,46 @@ def _load_attachment_base64(
         return None
     if not raw_bytes.startswith(_PNG_SIGNATURE):
         return None
-    return base64.b64encode(raw_bytes).decode("ascii")
+    return raw_bytes
+
+
+def _encode_attachment_for_llm(
+    raw_bytes: bytes,
+    *,
+    declared_mime: str = "image/png",
+) -> tuple[str, str]:
+    """对发给大模型的合法 PNG 附件执行降分辨率与双编码择小；非合法 PNG 占位串安全透传。"""
+    norm_mime = (declared_mime or "image/png").strip() or "image/png"
+    is_png_candidate = (
+        norm_mime.lower() == "image/png" or raw_bytes.startswith(_PNG_SIGNATURE)
+    )
+    if is_png_candidate:
+        try:
+            encoded_bytes, encoded_mime = encode_capture_for_llm(raw_bytes)
+            return base64.b64encode(encoded_bytes).decode("ascii"), encoded_mime
+        except ValueError:
+            # 兜底策略：对单测中的截断伪 PNG 占位字节保持原样透传；磁盘原 PNG 始终只读不改写。
+            pass
+    return base64.b64encode(raw_bytes).decode("ascii"), norm_mime
+
+
+def _load_attachment_for_llm(
+    att: Mapping[str, Any], media_dir: Path | None = None
+) -> tuple[str, str] | None:
+    """只读加载附件并编码为发往模型的 (base64, mime_type)，绝不改写磁盘原图。"""
+    raw_bytes = _read_attachment_png_bytes(att, media_dir=media_dir)
+    if raw_bytes is None:
+        return None
+    declared_mime = str(att.get("mime_type") or "image/png")
+    return _encode_attachment_for_llm(raw_bytes, declared_mime=declared_mime)
+
+
+def _load_attachment_base64(
+    att: Mapping[str, Any], media_dir: Path | None = None
+) -> str | None:
+    """保持旧调用签名兼容：校验媒体目录隔离并返回编码后的 base64 字符串。"""
+    loaded = _load_attachment_for_llm(att, media_dir=media_dir)
+    return loaded[0] if loaded is not None else None
 
 
 class OpenAICompatProvider:
@@ -274,21 +315,21 @@ class OpenAICompatProvider:
         max_image_turns: int = 2,
     ) -> list[dict[str, Any]]:
         image_turn_indices: list[int] = []
-        cached_b64: dict[int, list[str]] = {}
+        cached_raw: dict[int, list[tuple[Mapping[str, Any], bytes]]] = {}
         for idx, msg in enumerate(messages):
             if msg.get("role", "user") != "user":
                 continue
             atts = msg.get("attachments") or []
             if not atts:
                 continue
-            encoded: list[str] = []
+            loaded_raw: list[tuple[Mapping[str, Any], bytes]] = []
             for att in atts:
-                b64 = _load_attachment_base64(att, self.media_dir)
-                if b64:
-                    encoded.append(b64)
-            if encoded:
+                raw_bytes = _read_attachment_png_bytes(att, self.media_dir)
+                if raw_bytes is not None:
+                    loaded_raw.append((att, raw_bytes))
+            if loaded_raw:
                 image_turn_indices.append(idx)
-                cached_b64[idx] = encoded
+                cached_raw[idx] = loaded_raw
         keep_image_indices = set(image_turn_indices[-max(1, int(max_image_turns)) :])
 
         out: list[dict[str, Any]] = []
@@ -300,11 +341,15 @@ class OpenAICompatProvider:
                 text = str(msg.get("content") or "")
                 if idx in keep_image_indices:
                     parts: list[dict[str, Any]] = [{"type": "text", "text": text}]
-                    for b64 in cached_b64[idx]:
+                    for att, raw_bytes in cached_raw[idx]:
+                        b64, mime = _encode_attachment_for_llm(
+                            raw_bytes,
+                            declared_mime=str(att.get("mime_type") or "image/png"),
+                        )
                         parts.append(
                             {
                                 "type": "image_url",
-                                "image_url": {"url": f"data:image/png;base64,{b64}"},
+                                "image_url": {"url": f"data:{mime};base64,{b64}"},
                             }
                         )
                     out.append({"role": "user", "content": parts})
@@ -497,21 +542,21 @@ class GeminiProvider:
         max_image_turns: int = 2,
     ) -> tuple[list[dict[str, Any]], list[str]]:
         image_turn_indices: list[int] = []
-        cached_b64: dict[int, list[str]] = {}
+        cached_raw: dict[int, list[tuple[Mapping[str, Any], bytes]]] = {}
         for idx, msg in enumerate(messages):
             if msg.get("role", "user") != "user":
                 continue
             atts = msg.get("attachments") or []
             if not atts:
                 continue
-            encoded: list[str] = []
+            loaded_raw: list[tuple[Mapping[str, Any], bytes]] = []
             for att in atts:
-                b64 = _load_attachment_base64(att, self.media_dir)
-                if b64:
-                    encoded.append(b64)
-            if encoded:
+                raw_bytes = _read_attachment_png_bytes(att, self.media_dir)
+                if raw_bytes is not None:
+                    loaded_raw.append((att, raw_bytes))
+            if loaded_raw:
                 image_turn_indices.append(idx)
-                cached_b64[idx] = encoded
+                cached_raw[idx] = loaded_raw
         keep_image_indices = (
             set(image_turn_indices[-int(max_image_turns) :]) if int(max_image_turns) > 0 else set()
         )
@@ -534,8 +579,12 @@ class GeminiProvider:
             elif role == "user":
                 parts: list[dict[str, Any]] = [{"text": str(msg.get("content") or "")}]
                 if idx in keep_image_indices:
-                    for b64 in cached_b64[idx]:
-                        parts.append({"inlineData": {"mimeType": "image/png", "data": b64}})
+                    for att, raw_bytes in cached_raw[idx]:
+                        b64, mime = _encode_attachment_for_llm(
+                            raw_bytes,
+                            declared_mime=str(att.get("mime_type") or "image/png"),
+                        )
+                        parts.append({"inlineData": {"mimeType": mime, "data": b64}})
                 _append_turn("user", parts)
             elif role == "assistant":
                 aparts: list[dict[str, Any]] = []

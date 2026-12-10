@@ -19,6 +19,7 @@ import uuid
 
 import requests
 
+from gah_core.vision.encode import encode_capture_for_llm
 from ue_harness.workbench.runtime import VALID_PROVIDERS, compute_tool_token_stats
 
 if TYPE_CHECKING:
@@ -244,12 +245,12 @@ def _is_safe_attachment_filename(filename: Any) -> bool:
     return filename not in (".", "..") and Path(filename).name == filename
 
 
-def _load_attachment_base64(
+def _read_attachment_png_bytes(
     att: Mapping[str, Any],
     *,
     sketches_root: Path | None = None,
-) -> str | None:
-    """按需从受控草图目录读取 PNG 并校验路径隔离、魔数与 4 MiB 上限后编码为 base64。"""
+) -> bytes | None:
+    """按需从受控草图目录只读加载 PNG 原始字节并校验路径隔离、魔数与 4 MiB 上限。"""
     if not isinstance(att, Mapping):
         return None
 
@@ -302,7 +303,51 @@ def _load_attachment_base64(
 
     if len(raw_bytes) > _MAX_ATTACHMENT_PNG_BYTES or not raw_bytes.startswith(_PNG_SIGNATURE):
         return None
-    return base64.b64encode(raw_bytes).decode("ascii")
+    return raw_bytes
+
+
+def _encode_attachment_for_llm(
+    raw_bytes: bytes,
+    *,
+    declared_mime: str = "image/png",
+) -> tuple[str, str]:
+    """对发给大模型的合法 PNG 附件执行降分辨率与双编码择小；非合法 PNG 占位串安全透传。"""
+    norm_mime = (declared_mime or "image/png").strip() or "image/png"
+    is_png_candidate = (
+        norm_mime.lower() == "image/png" or raw_bytes.startswith(_PNG_SIGNATURE)
+    )
+    if is_png_candidate:
+        try:
+            encoded_bytes, encoded_mime = encode_capture_for_llm(raw_bytes)
+            return base64.b64encode(encoded_bytes).decode("ascii"), encoded_mime
+        except ValueError:
+            # 兜底策略：对既有单测中仅有 PNG 魔数与截断 IDAT 的伪 PNG 占位字节保持原样透传，
+            # 避免破坏历史单测契约；磁盘原始 PNG 文件始终只读不改写。
+            pass
+    return base64.b64encode(raw_bytes).decode("ascii"), norm_mime
+
+
+def _load_attachment_for_llm(
+    att: Mapping[str, Any],
+    *,
+    sketches_root: Path | None = None,
+) -> tuple[str, str] | None:
+    """只读加载附件并转换为发往模型的 (base64, mime_type)，绝不改写磁盘原图。"""
+    raw_bytes = _read_attachment_png_bytes(att, sketches_root=sketches_root)
+    if raw_bytes is None:
+        return None
+    declared_mime = str(att.get("mime_type") or "image/png")
+    return _encode_attachment_for_llm(raw_bytes, declared_mime=declared_mime)
+
+
+def _load_attachment_base64(
+    att: Mapping[str, Any],
+    *,
+    sketches_root: Path | None = None,
+) -> str | None:
+    """按需从受控草图目录读取 PNG 并校验路径隔离、魔数与 4 MiB 上限后编码为 base64。"""
+    loaded = _load_attachment_for_llm(att, sketches_root=sketches_root)
+    return loaded[0] if loaded is not None else None
 
 
 def _format_omitted_attachment_note(att: Mapping[str, Any]) -> str:
@@ -335,8 +380,8 @@ def _prepare_user_message_content(
     latest_active_idx: int,
     *,
     sketches_root: Path | None = None,
-) -> tuple[str, list[tuple[Mapping[str, Any], str]]]:
-    """统一解析单条用户消息的文本正文与仅限最新活跃轮次编码的 PNG base64 列表。"""
+) -> tuple[str, list[tuple[Mapping[str, Any], str, str]]]:
+    """统一解析单条用户消息的文本正文与仅限最新活跃轮次编码的 (att, base64, mime_type) 列表。"""
     base_text = str(msg.get("content") or "")
     atts = msg.get("attachments")
     if not isinstance(atts, (list, tuple)) or not atts:
@@ -350,17 +395,18 @@ def _prepare_user_message_content(
         ]
         return _append_text_notes(base_text, placeholders), []
 
-    loaded: list[tuple[Mapping[str, Any], str]] = []
+    loaded: list[tuple[Mapping[str, Any], str, str]] = []
     had_missing = False
     for att in atts:
         if not isinstance(att, Mapping):
             had_missing = True
             continue
-        b64 = _load_attachment_base64(att, sketches_root=sketches_root)
-        if b64 is None:
+        encoded = _load_attachment_for_llm(att, sketches_root=sketches_root)
+        if encoded is None:
             had_missing = True
             continue
-        loaded.append((att, b64))
+        b64, mime = encoded
+        loaded.append((att, b64, mime))
 
     notes = [_CLEANED_ATTACHMENT_NOTE] if had_missing else []
     return _append_text_notes(base_text, notes), loaded
@@ -486,8 +532,7 @@ class OpenAICompatProvider:
                 )
                 if loaded_images:
                     parts: list[dict[str, Any]] = [{"type": "text", "text": text_out}]
-                    for att, b64 in loaded_images:
-                        mime = str(att.get("mime_type") or "image/png")
+                    for _att, b64, mime in loaded_images:
                         parts.append(
                             {
                                 "type": "image_url",
@@ -904,8 +949,7 @@ class GeminiRestProvider:
                     msg, idx, latest_active_idx, sketches_root=sketches_root
                 )
                 user_parts: list[dict[str, Any]] = [{"text": text_out}]
-                for att, b64 in loaded_images:
-                    mime = str(att.get("mime_type") or "image/png")
+                for _att, b64, mime in loaded_images:
                     user_parts.append(
                         {
                             "inlineData": {

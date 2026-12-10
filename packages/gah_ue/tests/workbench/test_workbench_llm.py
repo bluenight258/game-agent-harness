@@ -935,3 +935,126 @@ def test_stale_approval_after_new_message_avoids_orphan_tool_messages(
         final_check = engine.send_message("最终收尾确认", session_id="stale-sess")
         assert final_check["status"] == "completed"
 
+
+def test_llm_providers_encode_capture_attachments_and_keep_disk_png_untouched(
+    tmp_path: Path,
+) -> None:
+    """UE OpenAI 与 Gemini 协议在发送截图附件时调用 encode_capture_for_llm 且不改写磁盘原 PNG。"""
+    import base64
+    import hashlib
+    import io
+    import random
+    import struct
+    import zlib
+    from PIL import Image
+    from gah_core.vision.encode import encode_capture_for_llm
+
+    sketches_dir = tmp_path / "sketches"
+    sketches_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1. 大分辨率复杂纹理图（1284x760）：发送时应缩至 960x568 且切换为 image/jpeg
+    rng = random.Random(2026)
+    noisy_img = Image.frombytes("RGB", (1284, 760), rng.randbytes(1284 * 760 * 3))
+    noisy_buf = io.BytesIO()
+    noisy_img.save(noisy_buf, format="PNG")
+    noisy_png = noisy_buf.getvalue()
+    noisy_path = sketches_dir / "viewport_large.png"
+    noisy_path.write_bytes(noisy_png)
+    noisy_sha_before = hashlib.sha256(noisy_path.read_bytes()).hexdigest()
+
+    # 2. 小分辨率纯色图（640x360）：发送时应保持 640x360 且保持 image/png
+    solid_buf = io.BytesIO()
+    Image.new("RGB", (640, 360), (24, 48, 72)).save(solid_buf, format="PNG", optimize=True)
+    solid_png = solid_buf.getvalue()
+    solid_path = sketches_dir / "sketch_small.png"
+    solid_path.write_bytes(solid_png)
+    solid_sha_before = hashlib.sha256(solid_path.read_bytes()).hexdigest()
+
+    expected_noisy_bytes, expected_noisy_mime = encode_capture_for_llm(noisy_png)
+    expected_solid_bytes, expected_solid_mime = encode_capture_for_llm(solid_png)
+    assert expected_noisy_mime == "image/jpeg"
+    assert expected_solid_mime == "image/png"
+    assert len(expected_noisy_bytes) < len(noisy_png)
+    assert len(expected_solid_bytes) <= len(solid_png)
+
+    att_noisy = {
+        "sketch_id": "vp_large",
+        "filename": "viewport_large.png",
+        "mime_type": "image/png",
+        "path": str(noisy_path),
+        "width": 1284,
+        "height": 760,
+        "mode": "topdown_xy",
+    }
+    att_solid = {
+        "sketch_id": "sk_small",
+        "filename": "sketch_small.png",
+        "mime_type": "image/png",
+        "path": str(solid_path),
+        "width": 640,
+        "height": 360,
+        "mode": "topdown_xy",
+    }
+    msgs = [
+        {"role": "system", "content": "sys"},
+        {"role": "user", "content": "请检查双图", "attachments": [att_noisy, att_solid]},
+    ]
+
+    # OpenAI 兼容协议：data URL 的 MIME 与 base64 载荷必须与 encode_capture_for_llm 完全一致
+    oa_msgs = OpenAICompatProvider._format_messages(msgs, sketches_root=sketches_dir)
+    oa_parts = oa_msgs[1]["content"]
+    assert isinstance(oa_parts, list) and len(oa_parts) == 3
+
+    url_noisy = oa_parts[1]["image_url"]["url"]
+    prefix_n, b64_n = url_noisy.split(",", 1)
+    assert prefix_n == f"data:{expected_noisy_mime};base64"
+    assert base64.b64decode(b64_n) == expected_noisy_bytes
+
+    url_solid = oa_parts[2]["image_url"]["url"]
+    prefix_s, b64_s = url_solid.split(",", 1)
+    assert prefix_s == f"data:{expected_solid_mime};base64"
+    assert base64.b64decode(b64_s) == expected_solid_bytes
+
+    # Gemini REST 协议：inlineData.mimeType 与 inlineData.data 必须与 encode_capture_for_llm 完全一致
+    gem_payload = GeminiRestProvider._build_payload(
+        msgs, [], {"temperature": 0.2}, sketches_root=sketches_dir
+    )
+    gem_parts = gem_payload["contents"][0]["parts"]
+    assert len(gem_parts) == 3
+    assert gem_parts[1]["inlineData"]["mimeType"] == expected_noisy_mime
+    assert base64.b64decode(gem_parts[1]["inlineData"]["data"]) == expected_noisy_bytes
+    assert gem_parts[2]["inlineData"]["mimeType"] == expected_solid_mime
+    assert base64.b64decode(gem_parts[2]["inlineData"]["data"]) == expected_solid_bytes
+
+    # 磁盘原 PNG 与输入元数据字典严禁被改写
+    assert noisy_path.read_bytes() == noisy_png
+    assert hashlib.sha256(noisy_path.read_bytes()).hexdigest() == noisy_sha_before
+    assert solid_path.read_bytes() == solid_png
+    assert hashlib.sha256(solid_path.read_bytes()).hexdigest() == solid_sha_before
+    assert att_noisy["mime_type"] == "image/png"
+
+    # 3. 兼容旧单测截断伪 PNG 占位字节：安全透传不抛异常
+    sig = b"\x89PNG\r\n\x1a\n"
+    ihdr = struct.pack(">IIBBBBB", 16, 12, 8, 6, 0, 0, 0)
+    idat = zlib.compress(b"\x00\x11\x22\x33\xff")
+
+    def _chunk(ctype: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(ctype + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + ctype + data + struct.pack(">I", crc)
+
+    stub_png = sig + _chunk(b"IHDR", ihdr) + _chunk(b"IDAT", idat) + _chunk(b"IEND", b"")
+    stub_path = sketches_dir / "legacy_stub.png"
+    stub_path.write_bytes(stub_png)
+    stub_msgs = [
+        {
+            "role": "user",
+            "content": "旧单测占位图",
+            "attachments": [{"filename": "legacy_stub.png", "mime_type": "image/png"}],
+        }
+    ]
+    oa_stub = OpenAICompatProvider._format_messages(stub_msgs, sketches_root=sketches_dir)
+    assert oa_stub[0]["content"][1]["image_url"]["url"] == (
+        f"data:image/png;base64,{base64.b64encode(stub_png).decode('ascii')}"
+    )
+
+
