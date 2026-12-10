@@ -1,0 +1,239 @@
+{
+  "ok": true,
+  "demo_artpack_created": [
+    {
+      "name": "SM_Mil_Sandbag_Barrier_01",
+      "min": [
+        -54.53,
+        -21.83,
+        -1.28
+      ],
+      "max": [
+        54.53,
+        21.83,
+        105.28
+      ],
+      "size": [
+        109.06,
+        43.65,
+        106.56
+      ]
+    },
+    {
+      "name": "SM_SciFi_HoloConsole_A",
+      "min": [
+        -78.0,
+        -48.0,
+        -47.5
+      ],
+      "max": [
+        78.0,
+        48.0,
+        70.0
+      ],
+      "size": [
+        156.0,
+        96.0,
+        117.5
+      ]
+    },
+    {
+      "name": "SM_Tactical_SupplyTerminal_02",
+      "min": [
+        35.0,
+        -20.0,
+        40.0
+      ],
+      "max": [
+        107.0,
+        90.0,
+        200.0
+      ],
+      "size": [
+        72.0,
+        110.0,
+        160.0
+      ]
+    },
+    {
+      "name": "SM_Giant_SupplyCrate_20m",
+      "min": [
+        -1000.0,
+        -400.0,
+        0.0
+      ],
+      "max": [
+        1000.0,
+        400.0,
+        800.0
+      ],
+      "size": [
+        2000.0,
+        800.0,
+        800.0
+      ]
+    }
+  ],
+  "index_assets": {
+    "ok": true,
+    "action": "index-assets",
+    "package_paths": [
+      "/Game/UEH_DemoArtPack",
+      "/Engine/BasicShapes"
+    ],
+    "asset_count": 14,
+    "counts_by_class": {
+      "Material": 1,
+      "StaticMesh": 11,
+      "MaterialInstanceConstant": 2
+    },
+    "out": ".harness\\legacy_artifacts\\scratch\\four_input_exp\\demo_asset_replace\\asset_catalog.json"
+  },
+  "search_terminal_hits": [
+    [
+      "SM_Tactical_SupplyTerminal_02",
+      0.9246,
+      0.9878
+    ]
+  ],
+  "search_holo_hits": [
+    [
+      "SM_SciFi_HoloConsole_A",
+      0.8928
+    ],
+    [
+      "SM_Tactical_SupplyTerminal_02",
+      0.866
+    ]
+  ],
+  "search_tower_hits": [],
+  "dryrun_matched_count": 5,
+  "dryrun_fallback_count": 4,
+  "dryrun_fallback_labels": [
+    "NativeE_Cover_U_Front",
+    "NativeE_Cover_U_Left",
+    "NativeE_Cover_U_Right",
+    "NativeE_屋顶通信塔底座"
+  ],
+  "asset_replace_exec": {
+    "ok": true,
+    "origin_cm": [
+      0.0,
+      24000.0,
+      0.0
+    ],
+    "cleaned_previous": 0,
+    "replaced_count": 5,
+    "failed_count": 0,
+    "hidden_joints": 0,
+    "replaced": [
+      {
+        "source_label": "NativeE_Sandbag_Left",
+        "new_label": "ExpE_AssetReplace_Asset_SM_Mil_Sandbag_Barrier_01_0",
+        "asset_object_path": "/Game/UEH_DemoArtPack/SM_Mil_Sandbag_Barrier_01.SM_Mil_Sandbag_Barrier_01",
+        "score": 0.8679,
+        "actual_bottom_z_cm": -0.0,
+        "expected_bottom_z_cm": 0.0,
+        "bottom_z_error_cm": 0.0
+      },
+      {
+        "source_label": "NativeE_Sandbag_Mid",
+        "new_label": "ExpE_AssetReplace_Asset_SM_Mil_Sandbag_Barrier_01_1",
+        "asset_object_path": "/Game/UEH_DemoArtPack/SM_Mil_Sandbag_Barrier_01.SM_Mil_Sandbag_Barrier_01",
+        "score": 0.8857,
+        "actual_bottom_z_cm": -0.0,
+        "expected_bottom_z_cm": 0.0,
+        "bottom_z_error_cm": 0.0
+      },
+      {
+        "source_label": "NativeE_Sandbag_Right",
+        "new_label": "ExpE_AssetReplace_Asset_SM_Mil_Sandbag_Barrier_01_2",
+        "asset_object_path": "/Game/UEH_DemoArtPack/SM_Mil_Sandbag_Barrier_01.SM_Mil_Sandbag_Barrier_01",
+        "score": 0.8679,
+        "actual_bottom_z_cm": -0.0,
+        "expected_bottom_z_cm": 0.0,
+        "bottom_z_error_cm": 0.0
+      },
+      {
+        "source_label": "NativeE_全息战术台",
+        "new_label": "ExpE_AssetReplace_Asset_SM_SciFi_HoloConsole_A_3",
+        "asset_object_path": "/Game/UEH_DemoArtPack/SM_SciFi_HoloConsole_A.SM_SciFi_HoloConsole_A",
+        "score": 0.8928,
+        "actual_bottom_z_cm": -0.0,
+        "expected_bottom_z_cm": 0.0,
+        "bottom_z_error_cm": 0.0
+      },
+      {
+        "source_label": "NativeE_补给终端",
+        "new_label": "ExpE_AssetReplace_Asset_SM_Tactical_SupplyTerminal_02_4",
+        "asset_object_path": "/Game/UEH_DemoArtPack/SM_Tactical_SupplyTerminal_02.SM_Tactical_SupplyTerminal_02",
+        "score": 0.9246,
+        "actual_bottom_z_cm": 0.0,
+        "expected_bottom_z_cm": 0.0,
+        "bottom_z_error_cm": 0.0
+      }
+    ],
+    "failed": []
+  },
+  "lookdev_details_spawned": 26,
+  "verify_lock": {
+    "passed": true,
+    "locked_violation_rate_pct": 0.0,
+    "locked_pos_rmse_cm": 0.0,
+    "protected_preserved_rate_pct": 100.0
+  },
+  "qa_audit": {
+    "total_score": 100.0,
+    "max_score": 100.0,
+    "passed": true,
+    "breakdown": {
+      "lookdev_materials": 20.0,
+      "lighting_exposure": 20.0,
+      "prop_grounding": 20.0,
+      "collision_navigation": 20.0,
+      "gameplay_tactics": 20.0
+    },
+    "summary": {
+      "upgraded_material_ratio": 1.0,
+      "distinct_custom_materials": 6,
+      "light_count": 7,
+      "floating_prop_count": 0,
+      "duplicate_overlap_count": 0,
+      "ray_passed": 17,
+      "ray_total": 17,
+      "cover_count": 6,
+      "cover_height_ok_count": 6,
+      "cover_aisle_ok_count": 6
+    }
+  },
+  "shots": {
+    "iso": {
+      "path": ".harness\\legacy_artifacts\\exp5_asset_replace_iso.png",
+      "luma": {
+        "luma_mean": 82.15,
+        "luma_std": 34.25,
+        "width": 1280,
+        "height": 720
+      }
+    },
+    "interior": {
+      "path": ".harness\\legacy_artifacts\\exp5_asset_replace_interior.png",
+      "luma": {
+        "luma_mean": 171.79,
+        "luma_std": 59.7,
+        "width": 1280,
+        "height": 720
+      }
+    },
+    "terminal_closeup": {
+      "path": ".harness\\legacy_artifacts\\exp5_asset_replace_terminal_closeup.png",
+      "luma": {
+        "luma_mean": 173.3,
+        "luma_std": 49.74,
+        "width": 1280,
+        "height": 720
+      }
+    }
+  },
+  "disk_uasset_count": 0
+}

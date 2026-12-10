@@ -1,0 +1,59 @@
+{
+  "project_dir": "packages/gah_evals/fixtures/godot_modality/modality_ablation/cond_c_primitives",
+  "viewport": [
+    1280,
+    720
+  ],
+  "overall_pass": true,
+  "gdscript_l1": {
+    "total": 2,
+    "passed": 2,
+    "all_passed": true,
+    "scripts": [
+      {
+        "file": "scripts/player_controller.gd",
+        "lines": 107,
+        "passed": true,
+        "errors": []
+      },
+      {
+        "file": "scripts/tactical_hud.gd",
+        "lines": 66,
+        "passed": true,
+        "errors": []
+      }
+    ]
+  },
+  "tscn_integrity": {
+    "total": 1,
+    "all_passed": true,
+    "scenes": [
+      {
+        "file": "scenes\\cyber_vault.tscn",
+        "lines": 1586,
+        "format": 3,
+        "load_steps_declared": 125,
+        "load_steps_expected": 125,
+        "ext_resources": 2,
+        "sub_resources": 122,
+        "passed": true,
+        "issues": []
+      }
+    ]
+  },
+  "hud_audit": {
+    "passed": true,
+    "hud_scripts_checked": 1,
+    "issues": [],
+    "warnings": []
+  },
+  "lookdev_audit": {
+    "passed": true,
+    "shader_material_count": 3,
+    "emissive_count": 6,
+    "light_count": 6,
+    "max_ambient_light_energy": 0.24,
+    "issues": [],
+    "recommendations": []
+  }
+}

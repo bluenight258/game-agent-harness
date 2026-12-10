@@ -1,0 +1,65 @@
+{
+  "project_dir": "packages/gah_evals/fixtures/godot_modality/modality_multirun/vault_r2/cond_b_sketch_png",
+  "viewport": [
+    1280,
+    720
+  ],
+  "overall_pass": true,
+  "gdscript_l1": {
+    "total": 3,
+    "passed": 3,
+    "all_passed": true,
+    "scripts": [
+      {
+        "file": "scripts/player_controller.gd",
+        "lines": 92,
+        "passed": true,
+        "errors": []
+      },
+      {
+        "file": "scripts/tactical_hud.gd",
+        "lines": 58,
+        "passed": true,
+        "errors": []
+      },
+      {
+        "file": "scripts/vault_core_anim.gd",
+        "lines": 32,
+        "passed": true,
+        "errors": []
+      }
+    ]
+  },
+  "tscn_integrity": {
+    "total": 1,
+    "all_passed": true,
+    "scenes": [
+      {
+        "file": "scenes\\cyber_vault.tscn",
+        "lines": 2340,
+        "format": 3,
+        "load_steps_declared": 152,
+        "load_steps_expected": 152,
+        "ext_resources": 3,
+        "sub_resources": 148,
+        "passed": true,
+        "issues": []
+      }
+    ]
+  },
+  "hud_audit": {
+    "passed": true,
+    "hud_scripts_checked": 1,
+    "issues": [],
+    "warnings": []
+  },
+  "lookdev_audit": {
+    "passed": true,
+    "shader_material_count": 3,
+    "emissive_count": 7,
+    "light_count": 9,
+    "max_ambient_light_energy": 0.26,
+    "issues": [],
+    "recommendations": []
+  }
+}

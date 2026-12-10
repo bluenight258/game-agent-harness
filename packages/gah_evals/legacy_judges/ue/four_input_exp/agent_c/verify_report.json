@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "locked_total": 40,
+  "locked_intact": 40,
+  "locked_violated_count": 0,
+  "locked_violation_rate_pct": 0.0,
+  "locked_pos_rmse_cm": 0.0,
+  "locked_max_drift_cm": 0.0,
+  "locked_violations": [],
+  "protected_total": 11,
+  "protected_preserved": 11,
+  "protected_preserved_rate_pct": 100.0,
+  "protected_violations": [],
+  "added_editable_count": 80,
+  "material_upgraded_count": 51
+}

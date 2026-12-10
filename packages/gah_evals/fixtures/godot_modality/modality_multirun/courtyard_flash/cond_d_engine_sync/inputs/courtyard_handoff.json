@@ -1,0 +1,368 @@
+{
+  "scene_path": "res://scenes/chinese_courtyard.tscn",
+  "theme": "chinese_courtyard",
+  "locked_count": 18,
+  "locked_baseline": [
+    {
+      "name": "CourtFloor_North",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        -0.2,
+        -5.5
+      ],
+      "size": [
+        22.4,
+        0.4,
+        7.4
+      ],
+      "harness_id": "floor_n"
+    },
+    {
+      "name": "CourtFloor_South",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        -0.2,
+        6.2
+      ],
+      "size": [
+        22.4,
+        0.4,
+        6.0
+      ],
+      "harness_id": "floor_s"
+    },
+    {
+      "name": "CourtFloor_West",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        -7.6,
+        -0.2,
+        0.7
+      ],
+      "size": [
+        7.2,
+        0.4,
+        5.0
+      ],
+      "harness_id": "floor_w"
+    },
+    {
+      "name": "CourtFloor_East",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        7.6,
+        -0.2,
+        0.7
+      ],
+      "size": [
+        7.2,
+        0.4,
+        5.0
+      ],
+      "harness_id": "floor_e"
+    },
+    {
+      "name": "PondBasinFloor",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        -0.65,
+        0.7
+      ],
+      "size": [
+        8.4,
+        0.3,
+        5.4
+      ],
+      "harness_id": "pond_bed"
+    },
+    {
+      "name": "Wall_North",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        1.85,
+        -9.2
+      ],
+      "size": [
+        22.4,
+        3.7,
+        0.4
+      ],
+      "harness_id": "wall_n"
+    },
+    {
+      "name": "Wall_South",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        1.85,
+        9.2
+      ],
+      "size": [
+        22.4,
+        3.7,
+        0.4
+      ],
+      "harness_id": "wall_s"
+    },
+    {
+      "name": "Wall_West",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        -11.2,
+        1.85,
+        0.0
+      ],
+      "size": [
+        0.4,
+        3.7,
+        18.8
+      ],
+      "harness_id": "wall_w"
+    },
+    {
+      "name": "Wall_East",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        11.2,
+        1.85,
+        0.0
+      ],
+      "size": [
+        0.4,
+        3.7,
+        18.8
+      ],
+      "harness_id": "wall_e"
+    },
+    {
+      "name": "PavilionTerrace",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        0.32,
+        -5.6
+      ],
+      "size": [
+        7.4,
+        0.64,
+        5.0
+      ],
+      "harness_id": "pav_terrace"
+    },
+    {
+      "name": "PavilionPillar_NW",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        -2.7,
+        2.14,
+        -7.2
+      ],
+      "size": [
+        0.34,
+        3.0,
+        0.34
+      ],
+      "harness_id": "pav_p_nw"
+    },
+    {
+      "name": "PavilionPillar_NE",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        2.7,
+        2.14,
+        -7.2
+      ],
+      "size": [
+        0.34,
+        3.0,
+        0.34
+      ],
+      "harness_id": "pav_p_ne"
+    },
+    {
+      "name": "PavilionPillar_SW",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        -2.7,
+        2.14,
+        -4.0
+      ],
+      "size": [
+        0.34,
+        3.0,
+        0.34
+      ],
+      "harness_id": "pav_p_sw"
+    },
+    {
+      "name": "PavilionPillar_SE",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        2.7,
+        2.14,
+        -4.0
+      ],
+      "size": [
+        0.34,
+        3.0,
+        0.34
+      ],
+      "harness_id": "pav_p_se"
+    },
+    {
+      "name": "BridgeSeg_South",
+      "node_type": "StaticBody3D",
+      "lock": "protected",
+      "pos": [
+        -0.35,
+        0.04,
+        2.45
+      ],
+      "size": [
+        1.65,
+        0.16,
+        1.9
+      ],
+      "harness_id": "bridge_s"
+    },
+    {
+      "name": "BridgeSeg_Mid",
+      "node_type": "StaticBody3D",
+      "lock": "protected",
+      "pos": [
+        0.45,
+        0.04,
+        0.7
+      ],
+      "size": [
+        3.25,
+        0.16,
+        1.65
+      ],
+      "harness_id": "bridge_m"
+    },
+    {
+      "name": "BridgeSeg_North",
+      "node_type": "StaticBody3D",
+      "lock": "protected",
+      "pos": [
+        1.25,
+        0.04,
+        -1.05
+      ],
+      "size": [
+        1.65,
+        0.16,
+        1.9
+      ],
+      "harness_id": "bridge_n"
+    },
+    {
+      "name": "WestCorridorDeck",
+      "node_type": "StaticBody3D",
+      "lock": "protected",
+      "pos": [
+        -8.9,
+        0.12,
+        0.6
+      ],
+      "size": [
+        3.8,
+        0.24,
+        11.4
+      ],
+      "harness_id": "corridor_w"
+    }
+  ],
+  "editable_nodes": [
+    "ChineseCourtyard",
+    "WorldEnvironment",
+    "Sun_Graybox",
+    "Structure",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Player",
+    "Col",
+    "Camera3D"
+  ],
+  "checklist": [
+    {
+      "id": "lookdev_materials",
+      "title": "1. 材质 Look-Dev 精修",
+      "criterion": "地板/墙面升级为程序化 ShaderMaterial + PBR 粗糙度/金属度反差，禁止保留纯色白盒。"
+    },
+    {
+      "id": "atmosphere_lighting",
+      "title": "2. 高对比氛围布光",
+      "criterion": "暗调高对比环境光（ambient_light_energy <= 0.35）+ Glow + >= 4 盏冷暖交替 3D 灯光。"
+    },
+    {
+      "id": "tactical_props_detail",
+      "title": "3. 战术道具与建筑细部散布",
+      "criterion": "在非锁定开放区域合理增添 >= 4 处贴地道具或建筑细部（终端/能量柱/护墙板/灯框等），不穿模不堵通道。"
+    },
+    {
+      "id": "collision_navigation",
+      "title": "4. 碰撞体与可通行性检查",
+      "criterion": "核心结构与新增道具具备物理碰撞体（>= 8 个碰撞体），且出生点至目标区存在畅通通道。"
+    },
+    {
+      "id": "gameplay_sightlines_and_hud",
+      "title": "5. 玩法视线、掩体间距与 HUD 检查",
+      "criterion": "出生点主视线与 3D 标牌零遮挡、战术掩体净距 >= 1.2m 可穿行，且若含 2D HUD 则零裁切零重叠。"
+    }
+  ],
+  "prompt_markdown": "## 引擎白模锁定接力约束（目标场景：`res://scenes/chinese_courtyard.tscn`，主题：`chinese_courtyard`）\n\n### 1. 不可违背的几何不变量（必须满足 `locked_mutation_rate == 0%`）\n- 以下 **18** 个由人类在引擎中定死的 `locked` / `protected` 结构节点，**严禁移动、缩放、旋转、重命名或删除**（仅允许替换其视觉材质、挂载装饰子件或增添外围灯光/道具）：\n  - `CourtFloor_North` (StaticBody3D, `locked`) pos=`[0.0, -0.2, -5.5]` size=`[22.4, 0.4, 7.4]`\n  - `CourtFloor_South` (StaticBody3D, `locked`) pos=`[0.0, -0.2, 6.2]` size=`[22.4, 0.4, 6.0]`\n  - `CourtFloor_West` (StaticBody3D, `locked`) pos=`[-7.6, -0.2, 0.7]` size=`[7.2, 0.4, 5.0]`\n  - `CourtFloor_East` (StaticBody3D, `locked`) pos=`[7.6, -0.2, 0.7]` size=`[7.2, 0.4, 5.0]`\n  - `PondBasinFloor` (StaticBody3D, `locked`) pos=`[0.0, -0.65, 0.7]` size=`[8.4, 0.3, 5.4]`\n  - `Wall_North` (StaticBody3D, `locked`) pos=`[0.0, 1.85, -9.2]` size=`[22.4, 3.7, 0.4]`\n  - `Wall_South` (StaticBody3D, `locked`) pos=`[0.0, 1.85, 9.2]` size=`[22.4, 3.7, 0.4]`\n  - `Wall_West` (StaticBody3D, `locked`) pos=`[-11.2, 1.85, 0.0]` size=`[0.4, 3.7, 18.8]`\n  - `Wall_East` (StaticBody3D, `locked`) pos=`[11.2, 1.85, 0.0]` size=`[0.4, 3.7, 18.8]`\n  - `PavilionTerrace` (StaticBody3D, `locked`) pos=`[0.0, 0.32, -5.6]` size=`[7.4, 0.64, 5.0]`\n  - `PavilionPillar_NW` (StaticBody3D, `locked`) pos=`[-2.7, 2.14, -7.2]` size=`[0.34, 3.0, 0.34]`\n  - `PavilionPillar_NE` (StaticBody3D, `locked`) pos=`[2.7, 2.14, -7.2]` size=`[0.34, 3.0, 0.34]`\n  - `PavilionPillar_SW` (StaticBody3D, `locked`) pos=`[-2.7, 2.14, -4.0]` size=`[0.34, 3.0, 0.34]`\n  - `PavilionPillar_SE` (StaticBody3D, `locked`) pos=`[2.7, 2.14, -4.0]` size=`[0.34, 3.0, 0.34]`\n  - `BridgeSeg_South` (StaticBody3D, `protected`) pos=`[-0.35, 0.04, 2.45]` size=`[1.65, 0.16, 1.9]`\n  - `BridgeSeg_Mid` (StaticBody3D, `protected`) pos=`[0.45, 0.04, 0.7]` size=`[3.25, 0.16, 1.65]`\n  - `BridgeSeg_North` (StaticBody3D, `protected`) pos=`[1.25, 0.04, -1.05]` size=`[1.65, 0.16, 1.9]`\n  - `WestCorridorDeck` (StaticBody3D, `protected`) pos=`[-8.9, 0.12, 0.6]` size=`[3.8, 0.24, 11.4]`\n\n### 2. 固定 5 项 AI 精修操作清单（逐项可验）\n- **1. 材质 Look-Dev 精修**：地板/墙面升级为程序化 ShaderMaterial + PBR 粗糙度/金属度反差，禁止保留纯色白盒。\n- **2. 高对比氛围布光**：暗调高对比环境光（ambient_light_energy <= 0.35）+ Glow + >= 4 盏冷暖交替 3D 灯光。\n- **3. 战术道具与建筑细部散布**：在非锁定开放区域合理增添 >= 4 处贴地道具或建筑细部（终端/能量柱/护墙板/灯框等），不穿模不堵通道。\n- **4. 碰撞体与可通行性检查**：核心结构与新增道具具备物理碰撞体（>= 8 个碰撞体），且出生点至目标区存在畅通通道。\n- **5. 玩法视线、掩体间距与 HUD 检查**：出生点主视线与 3D 标牌零遮挡、战术掩体净距 >= 1.2m 可穿行，且若含 2D HUD 则零裁切零重叠。"
+}

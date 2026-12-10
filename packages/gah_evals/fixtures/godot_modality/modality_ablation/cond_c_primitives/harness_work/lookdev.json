@@ -1,0 +1,206 @@
+{
+  "theme": "cyber_obsidian",
+  "arena_size_m": [
+    18.0,
+    5.0,
+    14.0
+  ],
+  "shaders": {
+    "floor_shader": "shader_type spatial;\nrender_mode specular_schlick_ggx;\n\nvarying vec3 v_world_pos;\nvarying vec3 v_world_normal;\n\nvoid vertex() {\n\tv_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n\tv_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);\n}\n\nfloat grid_line(float coord, float step_size, float width) {\n\tfloat m = abs(fract(coord / step_size + 0.5) - 0.5) * step_size;\n\treturn 1.0 - smoothstep(width * 0.35, width, m);\n}\n\nvoid fragment() {\n\tvec3 base_col = vec3(0.0240, 0.0360, 0.0640);\n\tvec3 pri_col = vec3(0.2200, 0.7400, 0.9700);\n\tvec3 sec_col = vec3(0.9600, 0.6200, 0.0400);\n\n\tfloat major_x = grid_line(v_world_pos.x, 2.000, 0.044);\n\tfloat major_z = grid_line(v_world_pos.z, 2.000, 0.044);\n\tfloat major_grid = max(major_x, major_z);\n\n\tfloat minor_x = grid_line(v_world_pos.x, 0.500, 0.016);\n\tfloat minor_z = grid_line(v_world_pos.z, 0.500, 0.016);\n\tfloat minor_grid = max(minor_x, minor_z);\n\n\t// 工业地板拼缝微纹理与金属高光反差\n\tfloat tile_checker = mod(floor(v_world_pos.x / 2.000) + floor(v_world_pos.z / 2.000), 2.0);\n\tfloat center_axis = 1.0 - smoothstep(0.02, 0.055, abs(v_world_pos.x));\n\tfloat lane_edge = 1.0 - smoothstep(0.03, 0.075, abs(abs(v_world_pos.x) - 6.800));\n\n\tfloat marker_z_0 = 1.0 - smoothstep(0.035, 0.105, abs(v_world_pos.z - (0.000)));\n\tfloat marker_z_1 = 1.0 - smoothstep(0.035, 0.105, abs(v_world_pos.z - (-8.000)));\n\tfloat marker_z_2 = 1.0 - smoothstep(0.035, 0.105, abs(v_world_pos.z - (-13.200)));\n\n\tvec3 grid_emit = pri_col * (major_grid * 0.44 + minor_grid * 0.10 + center_axis * 0.36 + marker_z_0 * 1.45 + marker_z_2 * 1.45);\n\tgrid_emit += sec_col * (lane_edge * 0.58 + marker_z_1 * 1.55);\n\n\tfloat top_mask = smoothstep(0.5, 0.9, v_world_normal.y);\n\tvec3 tile_tint = mix(base_col, base_col * 1.24 + vec3(0.006, 0.010, 0.018), tile_checker);\n\tALBEDO = mix(tile_tint, tile_tint + vec3(0.024, 0.046, 0.070), major_grid * top_mask);\n\tMETALLIC = mix(0.36, 0.52, major_grid * top_mask);\n\tROUGHNESS = mix(mix(0.34, 0.27, tile_checker), 0.14, clamp(major_grid + center_axis, 0.0, 1.0) * top_mask);\n\tEMISSION = grid_emit * top_mask;\n}\n",
+    "wall_shader": "shader_type spatial;\nrender_mode specular_schlick_ggx;\n\nvarying vec3 v_world_pos;\nvarying vec3 v_world_normal;\n\nvoid vertex() {\n\tv_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n\tv_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);\n}\n\nfloat seam_line(float coord, float step_size, float width) {\n\tfloat m = abs(fract(coord / step_size + 0.5) - 0.5) * step_size;\n\treturn 1.0 - smoothstep(width * 0.35, width, m);\n}\n\nvoid fragment() {\n\tfloat wall_mask = 1.0 - smoothstep(0.45, 0.85, abs(v_world_normal.y));\n\t// 根据墙面朝向选择沿墙水平坐标（侧墙取 Z，前后墙取 X）\n\tfloat horiz_coord = mix(v_world_pos.x, v_world_pos.z, step(0.5, abs(v_world_normal.x)));\n\tfloat y = v_world_pos.y;\n\n\tfloat is_wainscot = 1.0 - smoothstep(1.230, 1.270, y);\n\tfloat seam_h = seam_line(horiz_coord, 2.000, 0.032);\n\tfloat seam_v = seam_line(y, 1.350, 0.026);\n\tfloat rib_fine = seam_line(horiz_coord, 0.500, 0.012) * is_wainscot;\n\tfloat panel_seam = clamp(max(seam_h, seam_v), 0.0, 1.0);\n\n\tfloat cell_id = mod(floor(horiz_coord / 2.000) + floor(y / 1.350), 2.0);\n\tvec3 base_upper = mix(vec3(0.0420, 0.0560, 0.0940), vec3(0.0420, 0.0560, 0.0940) * 1.18 + vec3(0.005, 0.008, 0.014), cell_id);\n\tvec3 base_ws = mix(vec3(0.0680, 0.0900, 0.1450), vec3(0.0680, 0.0900, 0.1450) * 0.84, rib_fine * 0.45);\n\tvec3 wall_albedo = mix(base_upper, base_ws, is_wainscot);\n\t// 凹槽拼缝压暗模拟真实面板倒角\n\twall_albedo *= mix(1.0, 0.48, panel_seam * wall_mask);\n\n\t// 双水平内嵌微发光饰槽（护墙板顶青色 + 上沿琥珀金）\n\tfloat lower_glow = (1.0 - smoothstep(0.018, 0.048, abs(y - 1.250))) * wall_mask;\n\tfloat upper_glow = (1.0 - smoothstep(0.016, 0.044, abs(y - 4.220))) * wall_mask;\n\tfloat seam_shimmer = seam_h * 0.045 * wall_mask;\n\n\tALBEDO = wall_albedo;\n\tMETALLIC = mix(0.26, 0.50, is_wainscot) * mix(1.0, 0.7, panel_seam);\n\tROUGHNESS = mix(mix(0.56, 0.36, is_wainscot), 0.24, panel_seam);\n\tEMISSION = (vec3(0.2200, 0.7400, 0.9700) * (lower_glow * 1.65 + seam_shimmer) + vec3(0.9600, 0.6200, 0.0400) * (upper_glow * 1.55));\n}\n",
+    "ceiling_shader": "shader_type spatial;\nrender_mode specular_schlick_ggx;\n\nvarying vec3 v_world_pos;\nvarying vec3 v_world_normal;\n\nvoid vertex() {\n\tv_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n\tv_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);\n}\n\nfloat rib_line(float coord, float step_size, float width) {\n\tfloat m = abs(fract(coord / step_size + 0.5) - 0.5) * step_size;\n\treturn 1.0 - smoothstep(width * 0.35, width, m);\n}\n\nvoid fragment() {\n\tfloat ceil_mask = smoothstep(0.45, 0.9, -v_world_normal.y);\n\tfloat rib_x = rib_line(v_world_pos.x, 1.250, 0.06);\n\tfloat rib_z = rib_line(v_world_pos.z, 2.500, 0.09);\n\tfloat rib = max(rib_x, rib_z) * ceil_mask;\n\tALBEDO = mix(vec3(0.0260, 0.0360, 0.0620), vec3(0.0260, 0.0360, 0.0620) * 1.45 + vec3(0.012, 0.018, 0.03), rib);\n\tMETALLIC = mix(0.28, 0.52, rib);\n\tROUGHNESS = mix(0.66, 0.38, rib);\n}\n"
+  },
+  "environment": {
+    "background_color": [
+      0.015,
+      0.022,
+      0.042
+    ],
+    "ambient_light_color": [
+      0.16,
+      0.24,
+      0.38
+    ],
+    "ambient_light_energy": 0.26,
+    "tonemap_mode": 2,
+    "glow_enabled": true,
+    "glow_intensity": 0.65,
+    "glow_strength": 0.92,
+    "glow_bloom": 0.14,
+    "glow_hdr_threshold": 0.95,
+    "fog_enabled": true,
+    "fog_density": 0.005
+  },
+  "pbr_materials": {
+    "trim_metal": {
+      "albedo_color": [
+        0.078,
+        0.102,
+        0.155
+      ],
+      "metallic": 0.52,
+      "roughness": 0.38
+    },
+    "barrier_armor": {
+      "albedo_color": [
+        0.062,
+        0.084,
+        0.132
+      ],
+      "metallic": 0.44,
+      "roughness": 0.42
+    },
+    "neon_primary": {
+      "albedo_color": [
+        0.22,
+        0.74,
+        0.97
+      ],
+      "emission": [
+        0.22,
+        0.74,
+        0.97
+      ],
+      "emission_energy_multiplier": 2.6,
+      "roughness": 0.2
+    },
+    "neon_secondary": {
+      "albedo_color": [
+        0.96,
+        0.62,
+        0.04
+      ],
+      "emission": [
+        0.96,
+        0.62,
+        0.04
+      ],
+      "emission_energy_multiplier": 2.5,
+      "roughness": 0.2
+    }
+  },
+  "architectural_details": {
+    "bay_z_positions_m": [
+      -4.0,
+      -2.8,
+      -1.6,
+      -0.4,
+      0.8,
+      2.0
+    ],
+    "wall_trims": [
+      {
+        "name": "WallWainscot",
+        "height_m": 1.25,
+        "depth_m": 0.12
+      },
+      {
+        "name": "WallLowerNeonRail",
+        "y_m": 1.27,
+        "accent": "primary"
+      },
+      {
+        "name": "WallUpperNeonRail",
+        "y_m": 4.22,
+        "accent": "secondary"
+      }
+    ],
+    "ceiling_longitudinal_rails_x_m": [
+      -5.04,
+      5.04
+    ],
+    "wall_label_clearance_rule": "侧墙距离标牌(如10M/18M/24M)的 Z 坐标须与最近承重立柱保持 >= 1.1m 间距，且放置于立柱内沿平面或视野无遮挡区。"
+  },
+  "recommended_lights": [
+    {
+      "name": "Light_NearBay",
+      "position": [
+        0.0,
+        3.85,
+        2.5
+      ],
+      "color": [
+        0.72,
+        0.9,
+        1.0
+      ],
+      "energy": 2.0,
+      "range": 13.5
+    },
+    {
+      "name": "Light_MidNear",
+      "position": [
+        0.0,
+        3.85,
+        0.7
+      ],
+      "color": [
+        0.22,
+        0.74,
+        0.97
+      ],
+      "energy": 2.3,
+      "range": 14.5
+    },
+    {
+      "name": "Light_MidFar",
+      "position": [
+        0.0,
+        3.85,
+        -2.45
+      ],
+      "color": [
+        0.96,
+        0.62,
+        0.04
+      ],
+      "energy": 2.2,
+      "range": 15.0
+    },
+    {
+      "name": "Light_FarBay",
+      "position": [
+        0.0,
+        3.75,
+        -3.8
+      ],
+      "color": [
+        0.22,
+        0.74,
+        0.97
+      ],
+      "energy": 2.5,
+      "range": 14.5
+    },
+    {
+      "name": "Light_WallAccent_L",
+      "position": [
+        -6.9,
+        2.6,
+        -2.5
+      ],
+      "color": [
+        0.22,
+        0.74,
+        0.97
+      ],
+      "energy": 1.35,
+      "range": 11.0
+    },
+    {
+      "name": "Light_WallAccent_R",
+      "position": [
+        6.9,
+        2.6,
+        -8.5
+      ],
+      "color": [
+        0.96,
+        0.62,
+        0.04
+      ],
+      "energy": 1.35,
+      "range": 11.0
+    }
+  ]
+}

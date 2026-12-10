@@ -1,0 +1,41 @@
+{
+  "project_dir": "packages/gah_evals/fixtures/godot_modality/modality_multirun/vault_r3/cond_d_engine_sync",
+  "overall_pass": true,
+  "locked_invariants": {
+    "passed": true,
+    "locked_total": 21,
+    "locked_intact": 21,
+    "locked_mutated": 0,
+    "locked_deleted": 0,
+    "locked_mutation_rate_pct": 0.0,
+    "violations": []
+  },
+  "refinement_checklist": {
+    "passed_count": 5,
+    "total_count": 5,
+    "score_pct": 100.0,
+    "items": {
+      "lookdev_materials": {
+        "passed": true,
+        "detail": "shader_materials=3, emissive=7, issues=0"
+      },
+      "atmosphere_lighting": {
+        "passed": true,
+        "detail": "glow=True, lights=9, max_ambient=0.24"
+      },
+      "tactical_props_detail": {
+        "passed": true,
+        "detail": "prop_nodes_added=136 (req >= 4)"
+      },
+      "collision_navigation": {
+        "passed": true,
+        "detail": "collision_shapes=30 (req >= 8), nav_lane_clear=True"
+      },
+      "gameplay_sightlines_and_hud": {
+        "passed": true,
+        "detail": "sightline_clear=True, min_cover_gap_m=1.50 (req >= 1.20), hud_passed=True"
+      }
+    }
+  },
+  "handoff_locked_count": 21
+}

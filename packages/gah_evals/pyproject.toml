@@ -1,0 +1,9 @@
+[project]
+name = "gah-evals"
+version = "0.1.0"
+description = "跨引擎 Agent Harness 四种输入模态评估、裁判、报告与输入输出开销剖析包"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "../gah_core/src", "../gah_ir/src", "../gah_ue/src", "../gah_godot/src"]
+testpaths = ["tests"]

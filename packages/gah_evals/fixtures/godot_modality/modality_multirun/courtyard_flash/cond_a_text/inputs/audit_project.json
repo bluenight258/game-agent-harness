@@ -1,0 +1,65 @@
+{
+  "project_dir": "packages/gah_evals/fixtures/godot_modality/modality_multirun/courtyard_flash/cond_a_text",
+  "viewport": [
+    1280,
+    720
+  ],
+  "overall_pass": true,
+  "gdscript_l1": {
+    "total": 3,
+    "passed": 3,
+    "all_passed": true,
+    "scripts": [
+      {
+        "file": "scripts/courtyard_ambience.gd",
+        "lines": 37,
+        "passed": true,
+        "errors": []
+      },
+      {
+        "file": "scripts/courtyard_hud.gd",
+        "lines": 52,
+        "passed": true,
+        "errors": []
+      },
+      {
+        "file": "scripts/player_controller.gd",
+        "lines": 89,
+        "passed": true,
+        "errors": []
+      }
+    ]
+  },
+  "tscn_integrity": {
+    "total": 1,
+    "all_passed": true,
+    "scenes": [
+      {
+        "file": "scenes\\chinese_courtyard.tscn",
+        "lines": 3760,
+        "format": 3,
+        "load_steps_declared": 243,
+        "load_steps_expected": 243,
+        "ext_resources": 3,
+        "sub_resources": 239,
+        "passed": true,
+        "issues": []
+      }
+    ]
+  },
+  "hud_audit": {
+    "passed": true,
+    "hud_scripts_checked": 1,
+    "issues": [],
+    "warnings": []
+  },
+  "lookdev_audit": {
+    "passed": true,
+    "shader_material_count": 4,
+    "emissive_count": 3,
+    "light_count": 8,
+    "max_ambient_light_energy": 0.28,
+    "issues": [],
+    "recommendations": []
+  }
+}

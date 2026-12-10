@@ -1,0 +1,2382 @@
+[gd_scene load_steps=144 format=3]
+
+[ext_resource type="Script" path="res://scripts/player_controller.gd" id="ExtScript_player"]
+[ext_resource type="Script" path="res://scripts/tactical_hud.gd" id="ExtScript_hud"]
+[ext_resource type="Script" path="res://scripts/vault_core_animator.gd" id="ExtScript_core"]
+
+[sub_resource type="Shader" id="Shader_floor"]
+code = "shader_type spatial;
+render_mode specular_schlick_ggx;
+
+varying vec3 v_world_pos;
+varying vec3 v_world_normal;
+
+void vertex() {
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+float grid_line(float coord, float step_size, float width) {
+	float m = abs(fract(coord / step_size + 0.5) - 0.5) * step_size;
+	return 1.0 - smoothstep(width * 0.35, width, m);
+}
+
+void fragment() {
+	vec3 base_col = vec3(0.0240, 0.0360, 0.0640);
+	vec3 pri_col = vec3(0.2200, 0.7400, 0.9700);
+	vec3 sec_col = vec3(0.9600, 0.6200, 0.0400);
+
+	float major_x = grid_line(v_world_pos.x, 2.000, 0.044);
+	float major_z = grid_line(v_world_pos.z, 2.000, 0.044);
+	float major_grid = max(major_x, major_z);
+
+	float minor_x = grid_line(v_world_pos.x, 0.500, 0.016);
+	float minor_z = grid_line(v_world_pos.z, 0.500, 0.016);
+	float minor_grid = max(minor_x, minor_z);
+
+	// 工业地板拼缝微纹理与金属高光反差
+	float tile_checker = mod(floor(v_world_pos.x / 2.000) + floor(v_world_pos.z / 2.000), 2.0);
+	float center_axis = 1.0 - smoothstep(0.02, 0.055, abs(v_world_pos.x));
+	float lane_edge = 1.0 - smoothstep(0.03, 0.075, abs(abs(v_world_pos.x) - 6.800));
+
+	float marker_z_0 = 1.0 - smoothstep(0.035, 0.105, abs(v_world_pos.z - (0.000)));
+	float marker_z_1 = 1.0 - smoothstep(0.035, 0.105, abs(v_world_pos.z - (-8.000)));
+	float marker_z_2 = 1.0 - smoothstep(0.035, 0.105, abs(v_world_pos.z - (-13.200)));
+
+	vec3 grid_emit = pri_col * (major_grid * 0.44 + minor_grid * 0.10 + center_axis * 0.36 + marker_z_0 * 1.45 + marker_z_2 * 1.45);
+	grid_emit += sec_col * (lane_edge * 0.58 + marker_z_1 * 1.55);
+
+	float top_mask = smoothstep(0.5, 0.9, v_world_normal.y);
+	vec3 tile_tint = mix(base_col, base_col * 1.24 + vec3(0.006, 0.010, 0.018), tile_checker);
+	ALBEDO = mix(tile_tint, tile_tint + vec3(0.024, 0.046, 0.070), major_grid * top_mask);
+	METALLIC = mix(0.36, 0.52, major_grid * top_mask);
+	ROUGHNESS = mix(mix(0.34, 0.27, tile_checker), 0.14, clamp(major_grid + center_axis, 0.0, 1.0) * top_mask);
+	EMISSION = grid_emit * top_mask;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_floor"]
+render_priority = 0
+shader = SubResource("Shader_floor")
+
+[sub_resource type="Shader" id="Shader_wall"]
+code = "shader_type spatial;
+render_mode specular_schlick_ggx;
+
+varying vec3 v_world_pos;
+varying vec3 v_world_normal;
+
+void vertex() {
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+float seam_line(float coord, float step_size, float width) {
+	float m = abs(fract(coord / step_size + 0.5) - 0.5) * step_size;
+	return 1.0 - smoothstep(width * 0.35, width, m);
+}
+
+void fragment() {
+	float wall_mask = 1.0 - smoothstep(0.45, 0.85, abs(v_world_normal.y));
+	// 根据墙面朝向选择沿墙水平坐标（侧墙取 Z，前后墙取 X）
+	float horiz_coord = mix(v_world_pos.x, v_world_pos.z, step(0.5, abs(v_world_normal.x)));
+	float y = v_world_pos.y;
+
+	float is_wainscot = 1.0 - smoothstep(1.230, 1.270, y);
+	float seam_h = seam_line(horiz_coord, 2.000, 0.032);
+	float seam_v = seam_line(y, 1.350, 0.026);
+	float rib_fine = seam_line(horiz_coord, 0.500, 0.012) * is_wainscot;
+	float panel_seam = clamp(max(seam_h, seam_v), 0.0, 1.0);
+
+	float cell_id = mod(floor(horiz_coord / 2.000) + floor(y / 1.350), 2.0);
+	vec3 base_upper = mix(vec3(0.0420, 0.0560, 0.0940), vec3(0.0420, 0.0560, 0.0940) * 1.18 + vec3(0.005, 0.008, 0.014), cell_id);
+	vec3 base_ws = mix(vec3(0.0680, 0.0900, 0.1450), vec3(0.0680, 0.0900, 0.1450) * 0.84, rib_fine * 0.45);
+	vec3 wall_albedo = mix(base_upper, base_ws, is_wainscot);
+	// 凹槽拼缝压暗模拟真实面板倒角
+	wall_albedo *= mix(1.0, 0.48, panel_seam * wall_mask);
+
+	// 双水平内嵌微发光饰槽（护墙板顶青色 + 上沿琥珀金）
+	float lower_glow = (1.0 - smoothstep(0.018, 0.048, abs(y - 1.250))) * wall_mask;
+	float upper_glow = (1.0 - smoothstep(0.016, 0.044, abs(y - 4.220))) * wall_mask;
+	float seam_shimmer = seam_h * 0.045 * wall_mask;
+
+	ALBEDO = wall_albedo;
+	METALLIC = mix(0.26, 0.50, is_wainscot) * mix(1.0, 0.7, panel_seam);
+	ROUGHNESS = mix(mix(0.56, 0.36, is_wainscot), 0.24, panel_seam);
+	EMISSION = (vec3(0.2200, 0.7400, 0.9700) * (lower_glow * 1.65 + seam_shimmer) + vec3(0.9600, 0.6200, 0.0400) * (upper_glow * 1.55));
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wall"]
+render_priority = 0
+shader = SubResource("Shader_wall")
+
+[sub_resource type="Shader" id="Shader_ceiling"]
+code = "shader_type spatial;
+render_mode specular_schlick_ggx;
+
+varying vec3 v_world_pos;
+varying vec3 v_world_normal;
+
+void vertex() {
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+float rib_line(float coord, float step_size, float width) {
+	float m = abs(fract(coord / step_size + 0.5) - 0.5) * step_size;
+	return 1.0 - smoothstep(width * 0.35, width, m);
+}
+
+void fragment() {
+	float ceil_mask = smoothstep(0.45, 0.9, -v_world_normal.y);
+	float rib_x = rib_line(v_world_pos.x, 1.250, 0.06);
+	float rib_z = rib_line(v_world_pos.z, 2.500, 0.09);
+	float rib = max(rib_x, rib_z) * ceil_mask;
+	ALBEDO = mix(vec3(0.0260, 0.0360, 0.0620), vec3(0.0260, 0.0360, 0.0620) * 1.32 + vec3(0.008, 0.012, 0.020), rib);
+	METALLIC = mix(0.22, 0.34, rib);
+	ROUGHNESS = mix(0.76, 0.58, rib);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ceiling"]
+render_priority = 0
+shader = SubResource("Shader_ceiling")
+
+[sub_resource type="Environment" id="Environment_vault"]
+background_mode = 1
+background_color = Color(0.015, 0.022, 0.042, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.16, 0.24, 0.38, 1)
+ambient_light_energy = 0.26
+tonemap_mode = 2
+ssao_enabled = true
+ssao_radius = 1.1
+ssao_intensity = 1.6
+glow_enabled = true
+glow_intensity = 0.65
+glow_strength = 0.92
+glow_bloom = 0.14
+glow_hdr_threshold = 0.95
+fog_enabled = true
+fog_light_color = Color(0.045, 0.085, 0.145, 1)
+fog_density = 0.005
+
+[sub_resource type="StandardMaterial3D" id="Mat_TrimMetal"]
+albedo_color = Color(0.078, 0.102, 0.155, 1)
+metallic = 0.52
+roughness = 0.38
+
+[sub_resource type="StandardMaterial3D" id="Mat_BarrierArmor"]
+albedo_color = Color(0.062, 0.084, 0.132, 1)
+metallic = 0.44
+roughness = 0.42
+
+[sub_resource type="StandardMaterial3D" id="Mat_DarkObsidian"]
+albedo_color = Color(0.028, 0.038, 0.062, 1)
+metallic = 0.62
+roughness = 0.30
+
+[sub_resource type="StandardMaterial3D" id="Mat_TacticalCrate"]
+albedo_color = Color(0.095, 0.122, 0.168, 1)
+metallic = 0.38
+roughness = 0.48
+
+[sub_resource type="StandardMaterial3D" id="Mat_NeonCyan"]
+albedo_color = Color(0.22, 0.74, 0.97, 1)
+roughness = 0.2
+emission_enabled = true
+emission = Color(0.22, 0.74, 0.97, 1)
+emission_energy_multiplier = 2.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_NeonAmber"]
+albedo_color = Color(0.96, 0.62, 0.04, 1)
+roughness = 0.2
+emission_enabled = true
+emission = Color(0.96, 0.62, 0.04, 1)
+emission_energy_multiplier = 2.5
+
+[sub_resource type="StandardMaterial3D" id="Mat_CoreCrystal"]
+albedo_color = Color(0.38, 0.90, 1.0, 1)
+metallic = 0.15
+roughness = 0.10
+emission_enabled = true
+emission = Color(0.22, 0.82, 1.0, 1)
+emission_energy_multiplier = 3.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_HoloScreen"]
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0.14, 0.72, 0.98, 0.36)
+roughness = 0.18
+emission_enabled = true
+emission = Color(0.22, 0.80, 1.0, 1)
+emission_energy_multiplier = 1.95
+
+[sub_resource type="StandardMaterial3D" id="Mat_AccessEmerald"]
+albedo_color = Color(0.16, 0.92, 0.56, 1)
+roughness = 0.2
+emission_enabled = true
+emission = Color(0.14, 0.95, 0.58, 1)
+emission_energy_multiplier = 2.4
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape_player"]
+radius = 0.38
+height = 1.72
+
+[sub_resource type="CylinderShape3D" id="CylinderShape_core"]
+height = 2.1
+radius = 0.96
+
+[sub_resource type="SphereMesh" id="SphereMesh_core_crystal"]
+radius = 0.34
+height = 0.76
+radial_segments = 8
+rings = 3
+
+[sub_resource type="TorusMesh" id="TorusMesh_outer"]
+inner_radius = 0.56
+outer_radius = 0.62
+rings = 24
+ring_segments = 12
+
+[sub_resource type="TorusMesh" id="TorusMesh_inner"]
+inner_radius = 0.43
+outer_radius = 0.47
+rings = 24
+ring_segments = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_HUDCyan"]
+bg_color = Color(0.02, 0.04, 0.08, 0.82)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.22, 0.74, 0.97, 0.82)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_HUDAmber"]
+bg_color = Color(0.02, 0.04, 0.08, 0.82)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 1
+border_color = Color(0.96, 0.62, 0.04, 0.85)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_BarBG"]
+bg_color = Color(0.06, 0.09, 0.14, 0.92)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_BarCyan"]
+bg_color = Color(0.22, 0.78, 0.98, 0.95)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_BarAmber"]
+bg_color = Color(0.96, 0.64, 0.08, 0.95)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="BoxMesh" id="BoxMesh_18p8_0p4_14p8"]
+size = Vector3(18.8, 0.4, 14.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape_18p8_0p4_14p8"]
+size = Vector3(18.8, 0.4, 14.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_18p8_5_0p4"]
+size = Vector3(18.8, 5, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape_18p8_5_0p4"]
+size = Vector3(18.8, 5, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p4_5_14"]
+size = Vector3(0.4, 5, 14)
+
+[sub_resource type="BoxShape3D" id="BoxShape_0p4_5_14"]
+size = Vector3(0.4, 5, 14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7p8_5_0p4"]
+size = Vector3(7.8, 5, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape_7p8_5_0p4"]
+size = Vector3(7.8, 5, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3p2_2_0p4"]
+size = Vector3(3.2, 2, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape_3p2_2_0p4"]
+size = Vector3(3.2, 2, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p16_3_0p56"]
+size = Vector3(0.16, 3, 0.56)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3p52_0p16_0p56"]
+size = Vector3(3.52, 0.16, 0.56)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2p9_0p05_0p05"]
+size = Vector3(2.9, 0.05, 0.05)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3p1_0p016_0p12"]
+size = Vector3(3.1, 0.016, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5p6_0p4_3p4"]
+size = Vector3(5.6, 0.4, 3.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape_5p6_0p4_3p4"]
+size = Vector3(5.6, 0.4, 3.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5p6_0p2_3p4"]
+size = Vector3(5.6, 0.2, 3.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape_5p6_0p2_3p4"]
+size = Vector3(5.6, 0.2, 3.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p2_3p6_3p4"]
+size = Vector3(0.2, 3.6, 3.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape_0p2_3p6_3p4"]
+size = Vector3(0.2, 3.6, 3.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5p6_3p6_0p2"]
+size = Vector3(5.6, 3.6, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape_5p6_3p6_0p2"]
+size = Vector3(5.6, 3.6, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p24_3p2_0p12"]
+size = Vector3(0.24, 3.2, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2p2_0p08_0p08"]
+size = Vector3(2.2, 0.08, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7p6_0p3_4p4"]
+size = Vector3(7.6, 0.3, 4.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape_7p6_0p3_4p4"]
+size = Vector3(7.6, 0.3, 4.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7p62_0p045_0p04"]
+size = Vector3(7.62, 0.045, 0.04)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p04_0p045_4p4"]
+size = Vector3(0.04, 0.045, 4.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4p2_0p15_0p44"]
+size = Vector3(4.2, 0.15, 0.44)
+
+[sub_resource type="BoxShape3D" id="BoxShape_4p2_0p15_0p44"]
+size = Vector3(4.2, 0.15, 0.44)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4p22_0p03_0p03"]
+size = Vector3(4.22, 0.03, 0.03)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5p2_0p3_3p4"]
+size = Vector3(5.2, 0.3, 3.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape_5p2_0p3_3p4"]
+size = Vector3(5.2, 0.3, 3.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5p22_0p045_0p04"]
+size = Vector3(5.22, 0.045, 0.04)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p04_0p045_3p4"]
+size = Vector3(0.04, 0.045, 3.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3_0p15_0p44"]
+size = Vector3(3, 0.15, 0.44)
+
+[sub_resource type="BoxShape3D" id="BoxShape_3_0p15_0p44"]
+size = Vector3(3, 0.15, 0.44)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3p02_0p03_0p03"]
+size = Vector3(3.02, 0.03, 0.03)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p2_0p56_0p2"]
+size = Vector3(0.2, 0.56, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape_0p2_0p56_0p2"]
+size = Vector3(0.2, 0.56, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p16_0p05_0p16"]
+size = Vector3(0.16, 0.05, 0.16)
+
+[sub_resource type="CylinderMesh" id="CylMesh_0p86_1p08_0p42_8"]
+top_radius = 0.86
+bottom_radius = 1.08
+height = 0.42
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="CylMesh_0p9_0p9_0p06_8"]
+top_radius = 0.9
+bottom_radius = 0.9
+height = 0.06
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="CylMesh_0p5_0p58_0p44_8"]
+top_radius = 0.5
+bottom_radius = 0.58
+height = 0.44
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="CylMesh_0p62_0p38_0p14_8"]
+top_radius = 0.62
+bottom_radius = 0.38
+height = 0.14
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="CylMesh_0p42_0p64_0p18_8"]
+top_radius = 0.42
+bottom_radius = 0.64
+height = 0.18
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p12_1p62_0p2"]
+size = Vector3(0.12, 1.62, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p04_1p15_0p06"]
+size = Vector3(0.04, 1.15, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p76_0p12_0p2"]
+size = Vector3(1.76, 0.12, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7p6_0p94_0p08"]
+size = Vector3(7.6, 0.94, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7p68_0p05_0p05"]
+size = Vector3(7.68, 0.05, 0.05)
+
+[sub_resource type="BoxShape3D" id="BoxShape_1_5_1"]
+size = Vector3(1, 5, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p96_5_0p96"]
+size = Vector3(0.96, 5, 0.96)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p18_0p44_1p18"]
+size = Vector3(1.18, 0.44, 1.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p06_0p2_1p06"]
+size = Vector3(1.06, 0.2, 1.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p2_0p42_1p2"]
+size = Vector3(1.2, 0.42, 1.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p08_0p05_1p08"]
+size = Vector3(1.08, 0.05, 1.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p06_0p05_1p06"]
+size = Vector3(1.06, 0.05, 1.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p05_2p6_0p08"]
+size = Vector3(0.05, 2.6, 0.08)
+
+[sub_resource type="BoxShape3D" id="BoxShape_1p86_1p1_0p58"]
+size = Vector3(1.86, 1.1, 0.58)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p9_0p16_0p64"]
+size = Vector3(1.9, 0.16, 0.64)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p78_0p82_0p48"]
+size = Vector3(1.78, 0.82, 0.48)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p84_0p12_0p54"]
+size = Vector3(1.84, 0.12, 0.54)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p12_0p98_0p58"]
+size = Vector3(0.12, 0.98, 0.58)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p44_0p055_0p04"]
+size = Vector3(1.44, 0.055, 0.04)
+
+[sub_resource type="BoxShape3D" id="BoxShape_1p96_1p06_0p6"]
+size = Vector3(1.96, 1.06, 0.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2_0p16_0p66"]
+size = Vector3(2, 0.16, 0.66)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p88_0p78_0p5"]
+size = Vector3(1.88, 0.78, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p94_0p12_0p56"]
+size = Vector3(1.94, 0.12, 0.56)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p12_0p94_0p6"]
+size = Vector3(0.12, 0.94, 0.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p54_0p055_0p04"]
+size = Vector3(1.54, 0.055, 0.04)
+
+[sub_resource type="BoxShape3D" id="BoxShape_1p86_1p12_0p58"]
+size = Vector3(1.86, 1.12, 0.58)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p78_0p84_0p48"]
+size = Vector3(1.78, 0.84, 0.48)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p12_1_0p58"]
+size = Vector3(0.12, 1, 0.58)
+
+[sub_resource type="BoxShape3D" id="BoxShape_1p6_2_0p72"]
+size = Vector3(1.6, 2, 0.72)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p46_0p9_0p62"]
+size = Vector3(1.46, 0.9, 0.62)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p38_0p1_0p52"]
+size = Vector3(1.38, 0.1, 0.52)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p05_0p03_0p16"]
+size = Vector3(1.05, 0.03, 0.16)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p08_1p12_0p1"]
+size = Vector3(0.08, 1.12, 0.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p52_0p08_0p12"]
+size = Vector3(1.52, 0.08, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p34_0p86_0p03"]
+size = Vector3(1.34, 0.86, 0.03)
+
+[sub_resource type="BoxShape3D" id="BoxShape_0p86_2p7_0p92"]
+size = Vector3(0.86, 2.7, 0.92)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p82_2p64_0p88"]
+size = Vector3(0.82, 2.64, 0.88)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p9_0p1_0p96"]
+size = Vector3(0.9, 0.1, 0.96)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p9_0p12_0p96"]
+size = Vector3(0.9, 0.12, 0.96)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p04_0p06_0p62"]
+size = Vector3(0.04, 0.06, 0.62)
+
+[sub_resource type="BoxShape3D" id="BoxShape_0p36_1p36_0p36"]
+size = Vector3(0.36, 1.36, 0.36)
+
+[sub_resource type="CylinderMesh" id="CylMesh_0p11_0p11_0p22_10"]
+top_radius = 0.11
+bottom_radius = 0.11
+height = 0.22
+radial_segments = 10
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p36_0p2_0p36"]
+size = Vector3(0.36, 0.2, 0.36)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p18_0p92_0p18"]
+size = Vector3(0.18, 0.92, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p24_0p05_0p24"]
+size = Vector3(0.24, 0.05, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1p1_0p76_0p8"]
+size = Vector3(1.1, 0.76, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape_1p1_0p76_0p8"]
+size = Vector3(1.1, 0.76, 0.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p04_0p06_0p42"]
+size = Vector3(0.04, 0.06, 0.42)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p96_0p68_0p78"]
+size = Vector3(0.96, 0.68, 0.78)
+
+[sub_resource type="BoxShape3D" id="BoxShape_0p96_0p68_0p78"]
+size = Vector3(0.96, 0.68, 0.78)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p04_0p06_0p38"]
+size = Vector3(0.04, 0.06, 0.38)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p72_0p48_0p56"]
+size = Vector3(0.72, 0.48, 0.56)
+
+[sub_resource type="BoxShape3D" id="BoxShape_0p72_0p48_0p56"]
+size = Vector3(0.72, 0.48, 0.56)
+
+[sub_resource type="BoxMesh" id="BoxMesh_18_0p44_0p38"]
+size = Vector3(18, 0.44, 0.38)
+
+[sub_resource type="BoxMesh" id="BoxMesh_9p8_0p04_0p1"]
+size = Vector3(9.8, 0.04, 0.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p38_0p36_14"]
+size = Vector3(0.38, 0.36, 14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p28_0p16_9p6"]
+size = Vector3(0.28, 0.16, 9.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p14_0p04_9p2"]
+size = Vector3(0.14, 0.04, 9.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p28_5_0p44"]
+size = Vector3(0.28, 5, 0.44)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p28_0p03_5p6"]
+size = Vector3(0.28, 0.03, 5.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p05_0p01_5p4"]
+size = Vector3(0.05, 0.01, 5.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p64_5_0p28"]
+size = Vector3(0.64, 5, 0.28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p08_3p8_0p04"]
+size = Vector3(0.08, 3.8, 0.04)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p34_4p7_0p24"]
+size = Vector3(0.34, 4.7, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p06_3p2_0p04"]
+size = Vector3(0.06, 3.2, 0.04)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p24_0p62_0p22"]
+size = Vector3(0.24, 0.62, 0.22)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p14_0p22_0p04"]
+size = Vector3(0.14, 0.22, 0.04)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0p06_0p016_4p2"]
+size = Vector3(0.06, 0.016, 4.2)
+
+[node name="CyberVaultSector04" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_vault")
+
+[node name="VaultShell" type="Node3D" parent="."]
+
+[node name="Floor" type="StaticBody3D" parent="VaultShell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultShell/Floor"]
+mesh = SubResource("BoxMesh_18p8_0p4_14p8")
+surface_material_override/0 = SubResource("ShaderMaterial_floor")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultShell/Floor"]
+shape = SubResource("BoxShape_18p8_0p4_14p8")
+
+[node name="Ceiling" type="StaticBody3D" parent="VaultShell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.2, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultShell/Ceiling"]
+mesh = SubResource("BoxMesh_18p8_0p4_14p8")
+surface_material_override/0 = SubResource("ShaderMaterial_ceiling")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultShell/Ceiling"]
+shape = SubResource("BoxShape_18p8_0p4_14p8")
+
+[node name="Wall_North" type="StaticBody3D" parent="VaultShell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -7.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultShell/Wall_North"]
+mesh = SubResource("BoxMesh_18p8_5_0p4")
+surface_material_override/0 = SubResource("ShaderMaterial_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultShell/Wall_North"]
+shape = SubResource("BoxShape_18p8_5_0p4")
+
+[node name="Wall_West" type="StaticBody3D" parent="VaultShell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.2, 2.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultShell/Wall_West"]
+mesh = SubResource("BoxMesh_0p4_5_14")
+surface_material_override/0 = SubResource("ShaderMaterial_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultShell/Wall_West"]
+shape = SubResource("BoxShape_0p4_5_14")
+
+[node name="Wall_East" type="StaticBody3D" parent="VaultShell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.2, 2.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultShell/Wall_East"]
+mesh = SubResource("BoxMesh_0p4_5_14")
+surface_material_override/0 = SubResource("ShaderMaterial_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultShell/Wall_East"]
+shape = SubResource("BoxShape_0p4_5_14")
+
+[node name="Wall_South_Left" type="StaticBody3D" parent="VaultShell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 2.5, 7.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultShell/Wall_South_Left"]
+mesh = SubResource("BoxMesh_7p8_5_0p4")
+surface_material_override/0 = SubResource("ShaderMaterial_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultShell/Wall_South_Left"]
+shape = SubResource("BoxShape_7p8_5_0p4")
+
+[node name="Wall_South_Right" type="StaticBody3D" parent="VaultShell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 2.5, 7.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultShell/Wall_South_Right"]
+mesh = SubResource("BoxMesh_7p8_5_0p4")
+surface_material_override/0 = SubResource("ShaderMaterial_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultShell/Wall_South_Right"]
+shape = SubResource("BoxShape_7p8_5_0p4")
+
+[node name="Wall_South_Lintel" type="StaticBody3D" parent="VaultShell"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 7.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultShell/Wall_South_Lintel"]
+mesh = SubResource("BoxMesh_3p2_2_0p4")
+surface_material_override/0 = SubResource("ShaderMaterial_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultShell/Wall_South_Lintel"]
+shape = SubResource("BoxShape_3p2_2_0p4")
+
+[node name="SouthDoorFrame" type="Node3D" parent="VaultShell"]
+
+[node name="Jamb_Left" type="MeshInstance3D" parent="VaultShell/SouthDoorFrame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.68, 1.5, 7.18)
+mesh = SubResource("BoxMesh_0p16_3_0p56")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Jamb_Right" type="MeshInstance3D" parent="VaultShell/SouthDoorFrame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.68, 1.5, 7.18)
+mesh = SubResource("BoxMesh_0p16_3_0p56")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Header_Beam" type="MeshInstance3D" parent="VaultShell/SouthDoorFrame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.08, 7.18)
+mesh = SubResource("BoxMesh_3p52_0p16_0p56")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Header_NeonBar" type="MeshInstance3D" parent="VaultShell/SouthDoorFrame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.19, 6.91)
+mesh = SubResource("BoxMesh_2p9_0p05_0p05")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Threshold_Strip" type="MeshInstance3D" parent="VaultShell/SouthDoorFrame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 7)
+mesh = SubResource("BoxMesh_3p1_0p016_0p12")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="SouthVestibule" type="Node3D" parent="VaultShell"]
+
+[node name="Vestibule_Floor" type="StaticBody3D" parent="VaultShell/SouthVestibule"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 9.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultShell/SouthVestibule/Vestibule_Floor"]
+mesh = SubResource("BoxMesh_5p6_0p4_3p4")
+surface_material_override/0 = SubResource("ShaderMaterial_floor")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultShell/SouthVestibule/Vestibule_Floor"]
+shape = SubResource("BoxShape_5p6_0p4_3p4")
+
+[node name="Vestibule_Ceiling" type="StaticBody3D" parent="VaultShell/SouthVestibule"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.7, 9.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultShell/SouthVestibule/Vestibule_Ceiling"]
+mesh = SubResource("BoxMesh_5p6_0p2_3p4")
+surface_material_override/0 = SubResource("ShaderMaterial_ceiling")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultShell/SouthVestibule/Vestibule_Ceiling"]
+shape = SubResource("BoxShape_5p6_0p2_3p4")
+
+[node name="Vestibule_Wall_W" type="StaticBody3D" parent="VaultShell/SouthVestibule"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.7, 1.8, 9.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultShell/SouthVestibule/Vestibule_Wall_W"]
+mesh = SubResource("BoxMesh_0p2_3p6_3p4")
+surface_material_override/0 = SubResource("ShaderMaterial_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultShell/SouthVestibule/Vestibule_Wall_W"]
+shape = SubResource("BoxShape_0p2_3p6_3p4")
+
+[node name="Vestibule_Wall_E" type="StaticBody3D" parent="VaultShell/SouthVestibule"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7, 1.8, 9.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultShell/SouthVestibule/Vestibule_Wall_E"]
+mesh = SubResource("BoxMesh_0p2_3p6_3p4")
+surface_material_override/0 = SubResource("ShaderMaterial_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultShell/SouthVestibule/Vestibule_Wall_E"]
+shape = SubResource("BoxShape_0p2_3p6_3p4")
+
+[node name="Vestibule_Wall_Back" type="StaticBody3D" parent="VaultShell/SouthVestibule"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 10.7)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultShell/SouthVestibule/Vestibule_Wall_Back"]
+mesh = SubResource("BoxMesh_5p6_3p6_0p2")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultShell/SouthVestibule/Vestibule_Wall_Back"]
+shape = SubResource("BoxShape_5p6_3p6_0p2")
+
+[node name="Airlock_Rib_L" type="MeshInstance3D" parent="VaultShell/SouthVestibule"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 1.8, 10.56)
+mesh = SubResource("BoxMesh_0p24_3p2_0p12")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Airlock_Rib_R" type="MeshInstance3D" parent="VaultShell/SouthVestibule"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 1.8, 10.56)
+mesh = SubResource("BoxMesh_0p24_3p2_0p12")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Airlock_LockBar" type="MeshInstance3D" parent="VaultShell/SouthVestibule"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 10.54)
+mesh = SubResource("BoxMesh_2p2_0p08_0p08")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="VaultDais" type="Node3D" parent="."]
+
+[node name="Dais_Tier1" type="StaticBody3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, -4.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultDais/Dais_Tier1"]
+mesh = SubResource("BoxMesh_7p6_0p3_4p4")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultDais/Dais_Tier1"]
+shape = SubResource("BoxShape_7p6_0p3_4p4")
+
+[node name="Dais_Tier1_TrimFront" type="MeshInstance3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, -2.59)
+mesh = SubResource("BoxMesh_7p62_0p045_0p04")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Dais_Tier1_TrimWest" type="MeshInstance3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.81, 0.275, -4.8)
+mesh = SubResource("BoxMesh_0p04_0p045_4p4")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Dais_Tier1_TrimEast" type="MeshInstance3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.81, 0.275, -4.8)
+mesh = SubResource("BoxMesh_0p04_0p045_4p4")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Dais_Step1_Front" type="StaticBody3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.075, -2.38)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultDais/Dais_Step1_Front"]
+mesh = SubResource("BoxMesh_4p2_0p15_0p44")
+surface_material_override/0 = SubResource("Mat_DarkObsidian")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultDais/Dais_Step1_Front"]
+shape = SubResource("BoxShape_4p2_0p15_0p44")
+
+[node name="Dais_Step1_Glow" type="MeshInstance3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.135, -2.15)
+mesh = SubResource("BoxMesh_4p22_0p03_0p03")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Dais_Tier2" type="StaticBody3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, -5.3)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultDais/Dais_Tier2"]
+mesh = SubResource("BoxMesh_5p2_0p3_3p4")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultDais/Dais_Tier2"]
+shape = SubResource("BoxShape_5p2_0p3_3p4")
+
+[node name="Dais_Tier2_TrimFront" type="MeshInstance3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, -3.59)
+mesh = SubResource("BoxMesh_5p22_0p045_0p04")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="Dais_Tier2_TrimWest" type="MeshInstance3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.61, 0.575, -5.3)
+mesh = SubResource("BoxMesh_0p04_0p045_3p4")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="Dais_Tier2_TrimEast" type="MeshInstance3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.61, 0.575, -5.3)
+mesh = SubResource("BoxMesh_0p04_0p045_3p4")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="Dais_Step2_Front" type="StaticBody3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.375, -3.38)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultDais/Dais_Step2_Front"]
+mesh = SubResource("BoxMesh_3_0p15_0p44")
+surface_material_override/0 = SubResource("Mat_DarkObsidian")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultDais/Dais_Step2_Front"]
+shape = SubResource("BoxShape_3_0p15_0p44")
+
+[node name="Dais_Step2_Glow" type="MeshInstance3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.435, -3.15)
+mesh = SubResource("BoxMesh_3p02_0p03_0p03")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="Dais_Bollard_L" type="StaticBody3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.45, 0.58, -2.9)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultDais/Dais_Bollard_L"]
+mesh = SubResource("BoxMesh_0p2_0p56_0p2")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultDais/Dais_Bollard_L"]
+shape = SubResource("BoxShape_0p2_0p56_0p2")
+
+[node name="Dais_BollardGlow_L" type="MeshInstance3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.45, 0.87, -2.9)
+mesh = SubResource("BoxMesh_0p16_0p05_0p16")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Dais_Bollard_R" type="StaticBody3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.45, 0.58, -2.9)
+
+[node name="Mesh" type="MeshInstance3D" parent="VaultDais/Dais_Bollard_R"]
+mesh = SubResource("BoxMesh_0p2_0p56_0p2")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Collision" type="CollisionShape3D" parent="VaultDais/Dais_Bollard_R"]
+shape = SubResource("BoxShape_0p2_0p56_0p2")
+
+[node name="Dais_BollardGlow_R" type="MeshInstance3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.45, 0.87, -2.9)
+mesh = SubResource("BoxMesh_0p16_0p05_0p16")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="VaultCorePedestal" type="Node3D" parent="VaultDais"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -5.1)
+script = ExtResource("ExtScript_core")
+
+[node name="Core_Collider" type="StaticBody3D" parent="VaultDais/VaultCorePedestal"]
+
+[node name="Collision" type="CollisionShape3D" parent="VaultDais/VaultCorePedestal/Core_Collider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+shape = SubResource("CylinderShape_core")
+
+[node name="Core_BasePlinth" type="MeshInstance3D" parent="VaultDais/VaultCorePedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.21, 0)
+mesh = SubResource("CylMesh_0p86_1p08_0p42_8")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Core_GlowCollar" type="MeshInstance3D" parent="VaultDais/VaultCorePedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("CylMesh_0p9_0p9_0p06_8")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Core_PedestalShaft" type="MeshInstance3D" parent="VaultDais/VaultCorePedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.68, 0)
+mesh = SubResource("CylMesh_0p5_0p58_0p44_8")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="Core_EmitterDish" type="MeshInstance3D" parent="VaultDais/VaultCorePedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.94, 0)
+mesh = SubResource("CylMesh_0p62_0p38_0p14_8")
+surface_material_override/0 = SubResource("Mat_DarkObsidian")
+
+[node name="Core_EnergyCrystal" type="MeshInstance3D" parent="VaultDais/VaultCorePedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_core_crystal")
+surface_material_override/0 = SubResource("Mat_CoreCrystal")
+
+[node name="Core_ContainmentRing_Outer" type="MeshInstance3D" parent="VaultDais/VaultCorePedestal"]
+transform = Transform3D(0.9689, -0.2474, 0, 0.2259, 0.8847, -0.4078, 0.1009, 0.3951, 0.9131, 0, 1.38, 0)
+mesh = SubResource("TorusMesh_outer")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="Core_ContainmentRing_Inner" type="MeshInstance3D" parent="VaultDais/VaultCorePedestal"]
+transform = Transform3D(0.8723, 0.3244, 0.3658, -0.4504, 0.8244, 0.3429, -0.1903, -0.4639, 0.8652, 0, 1.38, 0)
+mesh = SubResource("TorusMesh_inner")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Core_Pylon_L" type="MeshInstance3D" parent="VaultDais/VaultCorePedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 1.15, 0)
+mesh = SubResource("BoxMesh_0p12_1p62_0p2")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Core_Pylon_R" type="MeshInstance3D" parent="VaultDais/VaultCorePedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.82, 1.15, 0)
+mesh = SubResource("BoxMesh_0p12_1p62_0p2")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Core_PylonGlow_L" type="MeshInstance3D" parent="VaultDais/VaultCorePedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75, 1.24, 0)
+mesh = SubResource("BoxMesh_0p04_1p15_0p06")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Core_PylonGlow_R" type="MeshInstance3D" parent="VaultDais/VaultCorePedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 1.24, 0)
+mesh = SubResource("BoxMesh_0p04_1p15_0p06")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Core_CrownArch" type="MeshInstance3D" parent="VaultDais/VaultCorePedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.98, 0)
+mesh = SubResource("BoxMesh_1p76_0p12_0p2")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Core_TopCanopy" type="MeshInstance3D" parent="VaultDais/VaultCorePedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.96, 0)
+mesh = SubResource("CylMesh_0p42_0p64_0p18_8")
+surface_material_override/0 = SubResource("Mat_DarkObsidian")
+
+[node name="Light_VaultCore" type="OmniLight3D" parent="VaultDais/VaultCorePedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.42, 0)
+light_color = Color(0.20, 0.84, 1.0, 1)
+light_energy = 3.0
+omni_range = 8.5
+omni_attenuation = 1.2
+
+[node name="VaultNameplate" type="Node3D" parent="."]
+
+[node name="Nameplate_Backing" type="MeshInstance3D" parent="VaultNameplate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.68, -6.95)
+mesh = SubResource("BoxMesh_7p6_0p94_0p08")
+surface_material_override/0 = SubResource("Mat_DarkObsidian")
+
+[node name="Nameplate_TopBar" type="MeshInstance3D" parent="VaultNameplate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.17, -6.91)
+mesh = SubResource("BoxMesh_7p68_0p05_0p05")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="Nameplate_BottomBar" type="MeshInstance3D" parent="VaultNameplate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.19, -6.91)
+mesh = SubResource("BoxMesh_7p68_0p05_0p05")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="VaultSignLabel" type="Label3D" parent="VaultNameplate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.68, -6.88)
+pixel_size = 0.0085
+shaded = false
+modulate = Color(0.66, 0.95, 1.0, 1)
+outline_modulate = Color(0.02, 0.07, 0.14, 1)
+text = "CYBER VAULT // SECTOR 04"
+font_size = 56
+outline_size = 10
+
+[node name="Pillars" type="Node3D" parent="."]
+
+[node name="Pillar_NW" type="StaticBody3D" parent="Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0, -3)
+
+[node name="Collision" type="CollisionShape3D" parent="Pillars/Pillar_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+shape = SubResource("BoxShape_1_5_1")
+
+[node name="Shaft" type="MeshInstance3D" parent="Pillars/Pillar_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+mesh = SubResource("BoxMesh_0p96_5_0p96")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="BasePlinth" type="MeshInstance3D" parent="Pillars/Pillar_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+mesh = SubResource("BoxMesh_1p18_0p44_1p18")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="WaistBand" type="MeshInstance3D" parent="Pillars/Pillar_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+mesh = SubResource("BoxMesh_1p06_0p2_1p06")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Capital" type="MeshInstance3D" parent="Pillars/Pillar_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.79, 0)
+mesh = SubResource("BoxMesh_1p2_0p42_1p2")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="NeonRing_Lower" type="MeshInstance3D" parent="Pillars/Pillar_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.37, 0)
+mesh = SubResource("BoxMesh_1p08_0p05_1p08")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="NeonRing_Upper" type="MeshInstance3D" parent="Pillars/Pillar_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.22, 0)
+mesh = SubResource("BoxMesh_1p06_0p05_1p06")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="VerticalInlay" type="MeshInstance3D" parent="Pillars/Pillar_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.49, 2.78, 0)
+mesh = SubResource("BoxMesh_0p05_2p6_0p08")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Pillar_NE" type="StaticBody3D" parent="Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 0, -3)
+
+[node name="Collision" type="CollisionShape3D" parent="Pillars/Pillar_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+shape = SubResource("BoxShape_1_5_1")
+
+[node name="Shaft" type="MeshInstance3D" parent="Pillars/Pillar_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+mesh = SubResource("BoxMesh_0p96_5_0p96")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="BasePlinth" type="MeshInstance3D" parent="Pillars/Pillar_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+mesh = SubResource("BoxMesh_1p18_0p44_1p18")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="WaistBand" type="MeshInstance3D" parent="Pillars/Pillar_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+mesh = SubResource("BoxMesh_1p06_0p2_1p06")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Capital" type="MeshInstance3D" parent="Pillars/Pillar_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.79, 0)
+mesh = SubResource("BoxMesh_1p2_0p42_1p2")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="NeonRing_Lower" type="MeshInstance3D" parent="Pillars/Pillar_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.37, 0)
+mesh = SubResource("BoxMesh_1p08_0p05_1p08")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="NeonRing_Upper" type="MeshInstance3D" parent="Pillars/Pillar_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.22, 0)
+mesh = SubResource("BoxMesh_1p06_0p05_1p06")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="VerticalInlay" type="MeshInstance3D" parent="Pillars/Pillar_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.49, 2.78, 0)
+mesh = SubResource("BoxMesh_0p05_2p6_0p08")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Pillar_SW" type="StaticBody3D" parent="Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0, 3)
+
+[node name="Collision" type="CollisionShape3D" parent="Pillars/Pillar_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+shape = SubResource("BoxShape_1_5_1")
+
+[node name="Shaft" type="MeshInstance3D" parent="Pillars/Pillar_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+mesh = SubResource("BoxMesh_0p96_5_0p96")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="BasePlinth" type="MeshInstance3D" parent="Pillars/Pillar_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+mesh = SubResource("BoxMesh_1p18_0p44_1p18")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="WaistBand" type="MeshInstance3D" parent="Pillars/Pillar_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+mesh = SubResource("BoxMesh_1p06_0p2_1p06")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Capital" type="MeshInstance3D" parent="Pillars/Pillar_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.79, 0)
+mesh = SubResource("BoxMesh_1p2_0p42_1p2")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="NeonRing_Lower" type="MeshInstance3D" parent="Pillars/Pillar_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.37, 0)
+mesh = SubResource("BoxMesh_1p08_0p05_1p08")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="NeonRing_Upper" type="MeshInstance3D" parent="Pillars/Pillar_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.22, 0)
+mesh = SubResource("BoxMesh_1p06_0p05_1p06")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="VerticalInlay" type="MeshInstance3D" parent="Pillars/Pillar_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.49, 2.78, 0)
+mesh = SubResource("BoxMesh_0p05_2p6_0p08")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Pillar_SE" type="StaticBody3D" parent="Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 0, 3)
+
+[node name="Collision" type="CollisionShape3D" parent="Pillars/Pillar_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+shape = SubResource("BoxShape_1_5_1")
+
+[node name="Shaft" type="MeshInstance3D" parent="Pillars/Pillar_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+mesh = SubResource("BoxMesh_0p96_5_0p96")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="BasePlinth" type="MeshInstance3D" parent="Pillars/Pillar_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+mesh = SubResource("BoxMesh_1p18_0p44_1p18")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="WaistBand" type="MeshInstance3D" parent="Pillars/Pillar_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+mesh = SubResource("BoxMesh_1p06_0p2_1p06")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Capital" type="MeshInstance3D" parent="Pillars/Pillar_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.79, 0)
+mesh = SubResource("BoxMesh_1p2_0p42_1p2")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="NeonRing_Lower" type="MeshInstance3D" parent="Pillars/Pillar_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.37, 0)
+mesh = SubResource("BoxMesh_1p08_0p05_1p08")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="NeonRing_Upper" type="MeshInstance3D" parent="Pillars/Pillar_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.22, 0)
+mesh = SubResource("BoxMesh_1p06_0p05_1p06")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="VerticalInlay" type="MeshInstance3D" parent="Pillars/Pillar_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.49, 2.78, 0)
+mesh = SubResource("BoxMesh_0p05_2p6_0p08")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="TacticalCovers" type="Node3D" parent="."]
+
+[node name="Cover_Left" type="StaticBody3D" parent="TacticalCovers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.85, 0, 1.65)
+
+[node name="Collision" type="CollisionShape3D" parent="TacticalCovers/Cover_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+shape = SubResource("BoxShape_1p86_1p1_0p58")
+
+[node name="BaseAnchor" type="MeshInstance3D" parent="TacticalCovers/Cover_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+mesh = SubResource("BoxMesh_1p9_0p16_0p64")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="ArmorBody" type="MeshInstance3D" parent="TacticalCovers/Cover_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.57, 0)
+mesh = SubResource("BoxMesh_1p78_0p82_0p48")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="TopCap" type="MeshInstance3D" parent="TacticalCovers/Cover_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.04, 0)
+mesh = SubResource("BoxMesh_1p84_0p12_0p54")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="EndCap_L" type="MeshInstance3D" parent="TacticalCovers/Cover_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.86, 0.49, 0)
+mesh = SubResource("BoxMesh_0p12_0p98_0p58")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="EndCap_R" type="MeshInstance3D" parent="TacticalCovers/Cover_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.86, 0.49, 0)
+mesh = SubResource("BoxMesh_0p12_0p98_0p58")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="GlowStrip_South" type="MeshInstance3D" parent="TacticalCovers/Cover_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, 0.26)
+mesh = SubResource("BoxMesh_1p44_0p055_0p04")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="GlowStrip_North" type="MeshInstance3D" parent="TacticalCovers/Cover_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, -0.26)
+mesh = SubResource("BoxMesh_1p44_0p055_0p04")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="Cover_Center" type="StaticBody3D" parent="TacticalCovers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.45)
+
+[node name="Collision" type="CollisionShape3D" parent="TacticalCovers/Cover_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.53, 0)
+shape = SubResource("BoxShape_1p96_1p06_0p6")
+
+[node name="BaseAnchor" type="MeshInstance3D" parent="TacticalCovers/Cover_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+mesh = SubResource("BoxMesh_2_0p16_0p66")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="ArmorBody" type="MeshInstance3D" parent="TacticalCovers/Cover_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("BoxMesh_1p88_0p78_0p5")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="TopCap" type="MeshInstance3D" parent="TacticalCovers/Cover_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("BoxMesh_1p94_0p12_0p56")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="EndCap_L" type="MeshInstance3D" parent="TacticalCovers/Cover_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.91, 0.47, 0)
+mesh = SubResource("BoxMesh_0p12_0p94_0p6")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="EndCap_R" type="MeshInstance3D" parent="TacticalCovers/Cover_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.91, 0.47, 0)
+mesh = SubResource("BoxMesh_0p12_0p94_0p6")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="GlowStrip_South" type="MeshInstance3D" parent="TacticalCovers/Cover_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0.27)
+mesh = SubResource("BoxMesh_1p54_0p055_0p04")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="GlowStrip_North" type="MeshInstance3D" parent="TacticalCovers/Cover_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -0.27)
+mesh = SubResource("BoxMesh_1p54_0p055_0p04")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Cover_Right" type="StaticBody3D" parent="TacticalCovers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.85, 0, 1.35)
+
+[node name="Collision" type="CollisionShape3D" parent="TacticalCovers/Cover_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0)
+shape = SubResource("BoxShape_1p86_1p12_0p58")
+
+[node name="BaseAnchor" type="MeshInstance3D" parent="TacticalCovers/Cover_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+mesh = SubResource("BoxMesh_1p9_0p16_0p64")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="ArmorBody" type="MeshInstance3D" parent="TacticalCovers/Cover_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0)
+mesh = SubResource("BoxMesh_1p78_0p84_0p48")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="TopCap" type="MeshInstance3D" parent="TacticalCovers/Cover_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.06, 0)
+mesh = SubResource("BoxMesh_1p84_0p12_0p54")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="EndCap_L" type="MeshInstance3D" parent="TacticalCovers/Cover_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.86, 0.5, 0)
+mesh = SubResource("BoxMesh_0p12_1_0p58")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="EndCap_R" type="MeshInstance3D" parent="TacticalCovers/Cover_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.86, 0.5, 0)
+mesh = SubResource("BoxMesh_0p12_1_0p58")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="GlowStrip_South" type="MeshInstance3D" parent="TacticalCovers/Cover_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, 0.26)
+mesh = SubResource("BoxMesh_1p44_0p055_0p04")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="GlowStrip_North" type="MeshInstance3D" parent="TacticalCovers/Cover_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, -0.26)
+mesh = SubResource("BoxMesh_1p44_0p055_0p04")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="CyberProps" type="Node3D" parent="."]
+
+[node name="PropGroup_HoloTerminals" type="Node3D" parent="CyberProps"]
+
+[node name="HoloTerminal_W" type="StaticBody3D" parent="CyberProps/PropGroup_HoloTerminals"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -8.35, 0, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_W"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("BoxShape_1p6_2_0p72")
+
+[node name="ConsoleBase" type="MeshInstance3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_W"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, -0.05)
+mesh = SubResource("BoxMesh_1p46_0p9_0p62")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="KeyDeck" type="MeshInstance3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_W"]
+transform = Transform3D(1, 0, 0, 0, 0.9759, -0.2182, 0, 0.2182, 0.9759, 0, 0.95, 0.06)
+mesh = SubResource("BoxMesh_1p38_0p1_0p52")
+surface_material_override/0 = SubResource("Mat_DarkObsidian")
+
+[node name="KeyGlow" type="MeshInstance3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_W"]
+transform = Transform3D(1, 0, 0, 0, 0.9759, -0.2182, 0, 0.2182, 0.9759, 0, 1, 0.12)
+mesh = SubResource("BoxMesh_1p05_0p03_0p16")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="ScreenFrame_L" type="MeshInstance3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_W"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.72, 1.48, -0.18)
+mesh = SubResource("BoxMesh_0p08_1p12_0p1")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="ScreenFrame_R" type="MeshInstance3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_W"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 1.48, -0.18)
+mesh = SubResource("BoxMesh_0p08_1p12_0p1")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="ScreenTopBar" type="MeshInstance3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_W"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.02, -0.18)
+mesh = SubResource("BoxMesh_1p52_0p08_0p12")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="HoloPanel" type="MeshInstance3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_W"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -0.16)
+mesh = SubResource("BoxMesh_1p34_0p86_0p03")
+surface_material_override/0 = SubResource("Mat_HoloScreen")
+
+[node name="TerminalLabel" type="Label3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_W"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.54, -0.12)
+pixel_size = 0.0045
+shaded = false
+modulate = Color(0.75, 0.97, 1.0, 1)
+outline_modulate = Color(0.02, 0.06, 0.12, 1)
+text = "SEC-04 // ACCESS LOCK"
+font_size = 32
+outline_size = 6
+
+[node name="HoloTerminal_E" type="StaticBody3D" parent="CyberProps/PropGroup_HoloTerminals"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 8.35, 0, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_E"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("BoxShape_1p6_2_0p72")
+
+[node name="ConsoleBase" type="MeshInstance3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_E"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, -0.05)
+mesh = SubResource("BoxMesh_1p46_0p9_0p62")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="KeyDeck" type="MeshInstance3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_E"]
+transform = Transform3D(1, 0, 0, 0, 0.9759, -0.2182, 0, 0.2182, 0.9759, 0, 0.95, 0.06)
+mesh = SubResource("BoxMesh_1p38_0p1_0p52")
+surface_material_override/0 = SubResource("Mat_DarkObsidian")
+
+[node name="KeyGlow" type="MeshInstance3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_E"]
+transform = Transform3D(1, 0, 0, 0, 0.9759, -0.2182, 0, 0.2182, 0.9759, 0, 1, 0.12)
+mesh = SubResource("BoxMesh_1p05_0p03_0p16")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="ScreenFrame_L" type="MeshInstance3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_E"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.72, 1.48, -0.18)
+mesh = SubResource("BoxMesh_0p08_1p12_0p1")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="ScreenFrame_R" type="MeshInstance3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_E"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 1.48, -0.18)
+mesh = SubResource("BoxMesh_0p08_1p12_0p1")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="ScreenTopBar" type="MeshInstance3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_E"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.02, -0.18)
+mesh = SubResource("BoxMesh_1p52_0p08_0p12")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="HoloPanel" type="MeshInstance3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_E"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -0.16)
+mesh = SubResource("BoxMesh_1p34_0p86_0p03")
+surface_material_override/0 = SubResource("Mat_HoloScreen")
+
+[node name="TerminalLabel" type="Label3D" parent="CyberProps/PropGroup_HoloTerminals/HoloTerminal_E"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.54, -0.12)
+pixel_size = 0.0045
+shaded = false
+modulate = Color(0.75, 0.97, 1.0, 1)
+outline_modulate = Color(0.02, 0.06, 0.12, 1)
+text = "CORE // SHIELD 100%"
+font_size = 32
+outline_size = 6
+
+[node name="PropGroup_DataMonoliths" type="Node3D" parent="CyberProps"]
+
+[node name="DataColumn_NW1" type="StaticBody3D" parent="CyberProps/PropGroup_DataMonoliths"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.35, 0, -4.4)
+
+[node name="Collision" type="CollisionShape3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+shape = SubResource("BoxShape_0p86_2p7_0p92")
+
+[node name="RackBody" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, 0)
+mesh = SubResource("BoxMesh_0p82_2p64_0p88")
+surface_material_override/0 = SubResource("Mat_DarkObsidian")
+
+[node name="RackCrown" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.66, 0)
+mesh = SubResource("BoxMesh_0p9_0p1_0p96")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="RackBase" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+mesh = SubResource("BoxMesh_0p9_0p12_0p96")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="BladeLED_0" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 0.65, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="BladeLED_1" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 1.05, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="BladeLED_2" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 1.45, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="BladeLED_3" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 1.85, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="BladeLED_4" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 2.25, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="DataColumn_NW2" type="StaticBody3D" parent="CyberProps/PropGroup_DataMonoliths"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.35, 0, -5.8)
+
+[node name="Collision" type="CollisionShape3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+shape = SubResource("BoxShape_0p86_2p7_0p92")
+
+[node name="RackBody" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, 0)
+mesh = SubResource("BoxMesh_0p82_2p64_0p88")
+surface_material_override/0 = SubResource("Mat_DarkObsidian")
+
+[node name="RackCrown" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.66, 0)
+mesh = SubResource("BoxMesh_0p9_0p1_0p96")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="RackBase" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+mesh = SubResource("BoxMesh_0p9_0p12_0p96")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="BladeLED_0" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 0.65, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="BladeLED_1" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 1.05, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="BladeLED_2" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 1.45, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="BladeLED_3" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 1.85, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="BladeLED_4" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NW2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 2.25, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="DataColumn_NE1" type="StaticBody3D" parent="CyberProps/PropGroup_DataMonoliths"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.35, 0, -4.4)
+
+[node name="Collision" type="CollisionShape3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+shape = SubResource("BoxShape_0p86_2p7_0p92")
+
+[node name="RackBody" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, 0)
+mesh = SubResource("BoxMesh_0p82_2p64_0p88")
+surface_material_override/0 = SubResource("Mat_DarkObsidian")
+
+[node name="RackCrown" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.66, 0)
+mesh = SubResource("BoxMesh_0p9_0p1_0p96")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="RackBase" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+mesh = SubResource("BoxMesh_0p9_0p12_0p96")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="BladeLED_0" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 0.65, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="BladeLED_1" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 1.05, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="BladeLED_2" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 1.45, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="BladeLED_3" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 1.85, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="BladeLED_4" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 2.25, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="DataColumn_NE2" type="StaticBody3D" parent="CyberProps/PropGroup_DataMonoliths"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.35, 0, -5.8)
+
+[node name="Collision" type="CollisionShape3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+shape = SubResource("BoxShape_0p86_2p7_0p92")
+
+[node name="RackBody" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, 0)
+mesh = SubResource("BoxMesh_0p82_2p64_0p88")
+surface_material_override/0 = SubResource("Mat_DarkObsidian")
+
+[node name="RackCrown" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.66, 0)
+mesh = SubResource("BoxMesh_0p9_0p1_0p96")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="RackBase" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+mesh = SubResource("BoxMesh_0p9_0p12_0p96")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="BladeLED_0" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 0.65, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="BladeLED_1" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 1.05, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="BladeLED_2" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 1.45, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="BladeLED_3" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 1.85, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="BladeLED_4" type="MeshInstance3D" parent="CyberProps/PropGroup_DataMonoliths/DataColumn_NE2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 2.25, 0)
+mesh = SubResource("BoxMesh_0p04_0p06_0p62")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="PropGroup_SecurityBeacons" type="Node3D" parent="CyberProps"]
+
+[node name="Beacon_NW" type="StaticBody3D" parent="CyberProps/PropGroup_SecurityBeacons"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.4, 0, -6.2)
+
+[node name="Collision" type="CollisionShape3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.68, 0)
+shape = SubResource("BoxShape_0p36_1p36_0p36")
+
+[node name="Base" type="MeshInstance3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("BoxMesh_0p36_0p2_0p36")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Mast" type="MeshInstance3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66, 0)
+mesh = SubResource("BoxMesh_0p18_0p92_0p18")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="EmitterHead" type="MeshInstance3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.22, 0)
+mesh = SubResource("CylMesh_0p11_0p11_0p22_10")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Cap" type="MeshInstance3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+mesh = SubResource("BoxMesh_0p24_0p05_0p24")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Beacon_NE" type="StaticBody3D" parent="CyberProps/PropGroup_SecurityBeacons"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4, 0, -6.2)
+
+[node name="Collision" type="CollisionShape3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.68, 0)
+shape = SubResource("BoxShape_0p36_1p36_0p36")
+
+[node name="Base" type="MeshInstance3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("BoxMesh_0p36_0p2_0p36")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Mast" type="MeshInstance3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66, 0)
+mesh = SubResource("BoxMesh_0p18_0p92_0p18")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="EmitterHead" type="MeshInstance3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.22, 0)
+mesh = SubResource("CylMesh_0p11_0p11_0p22_10")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Cap" type="MeshInstance3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+mesh = SubResource("BoxMesh_0p24_0p05_0p24")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Beacon_SW" type="StaticBody3D" parent="CyberProps/PropGroup_SecurityBeacons"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0, 6.2)
+
+[node name="Collision" type="CollisionShape3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.68, 0)
+shape = SubResource("BoxShape_0p36_1p36_0p36")
+
+[node name="Base" type="MeshInstance3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("BoxMesh_0p36_0p2_0p36")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Mast" type="MeshInstance3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66, 0)
+mesh = SubResource("BoxMesh_0p18_0p92_0p18")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="EmitterHead" type="MeshInstance3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.22, 0)
+mesh = SubResource("CylMesh_0p11_0p11_0p22_10")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="Cap" type="MeshInstance3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+mesh = SubResource("BoxMesh_0p24_0p05_0p24")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Beacon_SE" type="StaticBody3D" parent="CyberProps/PropGroup_SecurityBeacons"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, 6.2)
+
+[node name="Collision" type="CollisionShape3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.68, 0)
+shape = SubResource("BoxShape_0p36_1p36_0p36")
+
+[node name="Base" type="MeshInstance3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("BoxMesh_0p36_0p2_0p36")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Mast" type="MeshInstance3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66, 0)
+mesh = SubResource("BoxMesh_0p18_0p92_0p18")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="EmitterHead" type="MeshInstance3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.22, 0)
+mesh = SubResource("CylMesh_0p11_0p11_0p22_10")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="Cap" type="MeshInstance3D" parent="CyberProps/PropGroup_SecurityBeacons/Beacon_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+mesh = SubResource("BoxMesh_0p24_0p05_0p24")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="PropGroup_TacticalCrates" type="Node3D" parent="CyberProps"]
+
+[node name="Crate_SW_MainA" type="StaticBody3D" parent="CyberProps/PropGroup_TacticalCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.85, 0.38, 4.95)
+
+[node name="Mesh" type="MeshInstance3D" parent="CyberProps/PropGroup_TacticalCrates/Crate_SW_MainA"]
+mesh = SubResource("BoxMesh_1p1_0p76_0p8")
+surface_material_override/0 = SubResource("Mat_TacticalCrate")
+
+[node name="Collision" type="CollisionShape3D" parent="CyberProps/PropGroup_TacticalCrates/Crate_SW_MainA"]
+shape = SubResource("BoxShape_1p1_0p76_0p8")
+
+[node name="Crate_SW_MainA_Latch" type="MeshInstance3D" parent="CyberProps/PropGroup_TacticalCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.29, 0.56, 4.95)
+mesh = SubResource("BoxMesh_0p04_0p06_0p42")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="Crate_SW_MainB" type="StaticBody3D" parent="CyberProps/PropGroup_TacticalCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.95, 0.34, 5.95)
+
+[node name="Mesh" type="MeshInstance3D" parent="CyberProps/PropGroup_TacticalCrates/Crate_SW_MainB"]
+mesh = SubResource("BoxMesh_0p96_0p68_0p78")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="Collision" type="CollisionShape3D" parent="CyberProps/PropGroup_TacticalCrates/Crate_SW_MainB"]
+shape = SubResource("BoxShape_0p96_0p68_0p78")
+
+[node name="Crate_SW_MainB_Latch" type="MeshInstance3D" parent="CyberProps/PropGroup_TacticalCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.46, 0.5, 5.95)
+mesh = SubResource("BoxMesh_0p04_0p06_0p38")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Crate_SW_Top" type="StaticBody3D" parent="CyberProps/PropGroup_TacticalCrates"]
+transform = Transform3D(0.9838, 0, 0.179, 0, 1, 0, -0.179, 0, 0.9838, -7.85, 1, 4.95)
+
+[node name="Mesh" type="MeshInstance3D" parent="CyberProps/PropGroup_TacticalCrates/Crate_SW_Top"]
+mesh = SubResource("BoxMesh_0p72_0p48_0p56")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Collision" type="CollisionShape3D" parent="CyberProps/PropGroup_TacticalCrates/Crate_SW_Top"]
+shape = SubResource("BoxShape_0p72_0p48_0p56")
+
+[node name="Crate_SE_MainA" type="StaticBody3D" parent="CyberProps/PropGroup_TacticalCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.85, 0.38, 4.95)
+
+[node name="Mesh" type="MeshInstance3D" parent="CyberProps/PropGroup_TacticalCrates/Crate_SE_MainA"]
+mesh = SubResource("BoxMesh_1p1_0p76_0p8")
+surface_material_override/0 = SubResource("Mat_TacticalCrate")
+
+[node name="Collision" type="CollisionShape3D" parent="CyberProps/PropGroup_TacticalCrates/Crate_SE_MainA"]
+shape = SubResource("BoxShape_1p1_0p76_0p8")
+
+[node name="Crate_SE_MainA_Latch" type="MeshInstance3D" parent="CyberProps/PropGroup_TacticalCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.29, 0.56, 4.95)
+mesh = SubResource("BoxMesh_0p04_0p06_0p42")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Crate_SE_MainB" type="StaticBody3D" parent="CyberProps/PropGroup_TacticalCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.95, 0.34, 5.95)
+
+[node name="Mesh" type="MeshInstance3D" parent="CyberProps/PropGroup_TacticalCrates/Crate_SE_MainB"]
+mesh = SubResource("BoxMesh_0p96_0p68_0p78")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="Collision" type="CollisionShape3D" parent="CyberProps/PropGroup_TacticalCrates/Crate_SE_MainB"]
+shape = SubResource("BoxShape_0p96_0p68_0p78")
+
+[node name="Crate_SE_MainB_Latch" type="MeshInstance3D" parent="CyberProps/PropGroup_TacticalCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.46, 0.5, 5.95)
+mesh = SubResource("BoxMesh_0p04_0p06_0p38")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="Crate_SE_Top" type="StaticBody3D" parent="CyberProps/PropGroup_TacticalCrates"]
+transform = Transform3D(0.9759, 0, -0.2182, 0, 1, 0, 0.2182, 0, 0.9759, 7.85, 1, 4.95)
+
+[node name="Mesh" type="MeshInstance3D" parent="CyberProps/PropGroup_TacticalCrates/Crate_SE_Top"]
+mesh = SubResource("BoxMesh_0p72_0p48_0p56")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="Collision" type="CollisionShape3D" parent="CyberProps/PropGroup_TacticalCrates/Crate_SE_Top"]
+shape = SubResource("BoxShape_0p72_0p48_0p56")
+
+[node name="PropGroup_CeilingLightBeams" type="Node3D" parent="CyberProps"]
+
+[node name="TransverseBeam_0" type="MeshInstance3D" parent="CyberProps/PropGroup_CeilingLightBeams"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.78, -3)
+mesh = SubResource("BoxMesh_18_0p44_0p38")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="TransverseBeam_Glow_0" type="MeshInstance3D" parent="CyberProps/PropGroup_CeilingLightBeams"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.55, -3)
+mesh = SubResource("BoxMesh_9p8_0p04_0p1")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="TransverseBeam_1" type="MeshInstance3D" parent="CyberProps/PropGroup_CeilingLightBeams"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.78, 0)
+mesh = SubResource("BoxMesh_18_0p44_0p38")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="TransverseBeam_Glow_1" type="MeshInstance3D" parent="CyberProps/PropGroup_CeilingLightBeams"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.55, 0)
+mesh = SubResource("BoxMesh_9p8_0p04_0p1")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="TransverseBeam_2" type="MeshInstance3D" parent="CyberProps/PropGroup_CeilingLightBeams"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.78, 3)
+mesh = SubResource("BoxMesh_18_0p44_0p38")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="TransverseBeam_Glow_2" type="MeshInstance3D" parent="CyberProps/PropGroup_CeilingLightBeams"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.55, 3)
+mesh = SubResource("BoxMesh_9p8_0p04_0p1")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="LongitudinalBeam_L" type="MeshInstance3D" parent="CyberProps/PropGroup_CeilingLightBeams"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 4.82, 0)
+mesh = SubResource("BoxMesh_0p38_0p36_14")
+surface_material_override/0 = SubResource("Mat_DarkObsidian")
+
+[node name="LongitudinalBeam_R" type="MeshInstance3D" parent="CyberProps/PropGroup_CeilingLightBeams"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 4.82, 0)
+mesh = SubResource("BoxMesh_0p38_0p36_14")
+surface_material_override/0 = SubResource("Mat_DarkObsidian")
+
+[node name="LightGantry_L" type="MeshInstance3D" parent="CyberProps/PropGroup_CeilingLightBeams"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.35, 4.66, -0.4)
+mesh = SubResource("BoxMesh_0p28_0p16_9p6")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="LightGantryStrip_L" type="MeshInstance3D" parent="CyberProps/PropGroup_CeilingLightBeams"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.35, 4.57, -0.4)
+mesh = SubResource("BoxMesh_0p14_0p04_9p2")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="LightGantry_R" type="MeshInstance3D" parent="CyberProps/PropGroup_CeilingLightBeams"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.35, 4.66, -0.4)
+mesh = SubResource("BoxMesh_0p28_0p16_9p6")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="LightGantryStrip_R" type="MeshInstance3D" parent="CyberProps/PropGroup_CeilingLightBeams"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.35, 4.57, -0.4)
+mesh = SubResource("BoxMesh_0p14_0p04_9p2")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="PropGroup_WallConduitsAndSignage" type="Node3D" parent="CyberProps"]
+
+[node name="WallPilaster_W_0" type="MeshInstance3D" parent="CyberProps/PropGroup_WallConduitsAndSignage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.86, 2.5, -3)
+mesh = SubResource("BoxMesh_0p28_5_0p44")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="WallPilaster_W_1" type="MeshInstance3D" parent="CyberProps/PropGroup_WallConduitsAndSignage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.86, 2.5, 3)
+mesh = SubResource("BoxMesh_0p28_5_0p44")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="BaySign_W" type="Label3D" parent="CyberProps/PropGroup_WallConduitsAndSignage"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -8.92, 2.85, 0)
+pixel_size = 0.006
+shaded = false
+modulate = Color(0.96, 0.72, 0.24, 1)
+outline_modulate = Color(0.02, 0.05, 0.10, 1)
+text = "BAY 04 // WEST FLANK"
+font_size = 40
+outline_size = 8
+
+[node name="WallPilaster_E_0" type="MeshInstance3D" parent="CyberProps/PropGroup_WallConduitsAndSignage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.86, 2.5, -3)
+mesh = SubResource("BoxMesh_0p28_5_0p44")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="WallPilaster_E_1" type="MeshInstance3D" parent="CyberProps/PropGroup_WallConduitsAndSignage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.86, 2.5, 3)
+mesh = SubResource("BoxMesh_0p28_5_0p44")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="BaySign_E" type="Label3D" parent="CyberProps/PropGroup_WallConduitsAndSignage"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 8.92, 2.85, 0)
+pixel_size = 0.006
+shaded = false
+modulate = Color(0.96, 0.72, 0.24, 1)
+outline_modulate = Color(0.02, 0.05, 0.10, 1)
+text = "BAY 04 // EAST FLANK"
+font_size = 40
+outline_size = 8
+
+[node name="FloorConduit_L" type="MeshInstance3D" parent="CyberProps/PropGroup_WallConduitsAndSignage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.35, 0.015, 0.2)
+mesh = SubResource("BoxMesh_0p28_0p03_5p6")
+surface_material_override/0 = SubResource("Mat_DarkObsidian")
+
+[node name="FloorConduitFiber_L" type="MeshInstance3D" parent="CyberProps/PropGroup_WallConduitsAndSignage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.35, 0.032, 0.2)
+mesh = SubResource("BoxMesh_0p05_0p01_5p4")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="FloorConduit_R" type="MeshInstance3D" parent="CyberProps/PropGroup_WallConduitsAndSignage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.35, 0.015, 0.2)
+mesh = SubResource("BoxMesh_0p28_0p03_5p6")
+surface_material_override/0 = SubResource("Mat_DarkObsidian")
+
+[node name="FloorConduitFiber_R" type="MeshInstance3D" parent="CyberProps/PropGroup_WallConduitsAndSignage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.35, 0.032, 0.2)
+mesh = SubResource("BoxMesh_0p05_0p01_5p4")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="PropGroup_NorthVaultBulkheads" type="Node3D" parent="CyberProps"]
+
+[node name="BulkheadRib_OuterL" type="MeshInstance3D" parent="CyberProps/PropGroup_NorthVaultBulkheads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 2.5, -6.86)
+mesh = SubResource("BoxMesh_0p64_5_0p28")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="BulkheadGlow_OuterL" type="MeshInstance3D" parent="CyberProps/PropGroup_NorthVaultBulkheads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 2.5, -6.71)
+mesh = SubResource("BoxMesh_0p08_3p8_0p04")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="BulkheadRib_OuterR" type="MeshInstance3D" parent="CyberProps/PropGroup_NorthVaultBulkheads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 2.5, -6.86)
+mesh = SubResource("BoxMesh_0p64_5_0p28")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="BulkheadGlow_OuterR" type="MeshInstance3D" parent="CyberProps/PropGroup_NorthVaultBulkheads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 2.5, -6.71)
+mesh = SubResource("BoxMesh_0p08_3p8_0p04")
+surface_material_override/0 = SubResource("Mat_NeonAmber")
+
+[node name="BulkheadRib_InnerL" type="MeshInstance3D" parent="CyberProps/PropGroup_NorthVaultBulkheads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.95, 2.35, -6.88)
+mesh = SubResource("BoxMesh_0p34_4p7_0p24")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="BulkheadGlow_InnerL" type="MeshInstance3D" parent="CyberProps/PropGroup_NorthVaultBulkheads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.95, 2.25, -6.75)
+mesh = SubResource("BoxMesh_0p06_3p2_0p04")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="BulkheadRib_InnerR" type="MeshInstance3D" parent="CyberProps/PropGroup_NorthVaultBulkheads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.95, 2.35, -6.88)
+mesh = SubResource("BoxMesh_0p34_4p7_0p24")
+surface_material_override/0 = SubResource("Mat_BarrierArmor")
+
+[node name="BulkheadGlow_InnerR" type="MeshInstance3D" parent="CyberProps/PropGroup_NorthVaultBulkheads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.95, 2.25, -6.75)
+mesh = SubResource("BoxMesh_0p06_3p2_0p04")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="PropGroup_EntranceScanners" type="Node3D" parent="CyberProps"]
+
+[node name="ScannerPod_L" type="MeshInstance3D" parent="CyberProps/PropGroup_EntranceScanners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.06, 1.38, 6.86)
+mesh = SubResource("BoxMesh_0p24_0p62_0p22")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="ScannerLens_L" type="MeshInstance3D" parent="CyberProps/PropGroup_EntranceScanners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.06, 1.46, 6.74)
+mesh = SubResource("BoxMesh_0p14_0p22_0p04")
+surface_material_override/0 = SubResource("Mat_AccessEmerald")
+
+[node name="ScannerPod_R" type="MeshInstance3D" parent="CyberProps/PropGroup_EntranceScanners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.06, 1.38, 6.86)
+mesh = SubResource("BoxMesh_0p24_0p62_0p22")
+surface_material_override/0 = SubResource("Mat_TrimMetal")
+
+[node name="ScannerLens_R" type="MeshInstance3D" parent="CyberProps/PropGroup_EntranceScanners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.06, 1.46, 6.74)
+mesh = SubResource("BoxMesh_0p14_0p22_0p04")
+surface_material_override/0 = SubResource("Mat_AccessEmerald")
+
+[node name="EntryGuideStrip_L" type="MeshInstance3D" parent="CyberProps/PropGroup_EntranceScanners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.15, 0.008, 4.5)
+mesh = SubResource("BoxMesh_0p06_0p016_4p2")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="EntryGuideStrip_R" type="MeshInstance3D" parent="CyberProps/PropGroup_EntranceScanners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.15, 0.008, 4.5)
+mesh = SubResource("BoxMesh_0p06_0p016_4p2")
+surface_material_override/0 = SubResource("Mat_NeonCyan")
+
+[node name="Lighting" type="Node3D" parent="."]
+
+[node name="Light_EntryCyan" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.05, 4.4)
+light_color = Color(0.64, 0.88, 1, 1)
+light_energy = 2
+shadow_enabled = true
+omni_range = 12.5
+omni_attenuation = 1.25
+
+[node name="Light_CenterAmber" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.05, 1)
+light_color = Color(0.96, 0.62, 0.08, 1)
+light_energy = 2.2
+shadow_enabled = true
+omni_range = 13.5
+omni_attenuation = 1.25
+
+[node name="Light_DaisKeyCyan" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.05, -3.1)
+light_color = Color(0.22, 0.78, 1, 1)
+light_energy = 2.5
+shadow_enabled = true
+omni_range = 13
+omni_attenuation = 1.25
+
+[node name="Light_SignRimAmber" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.25, -5.6)
+light_color = Color(0.98, 0.64, 0.1, 1)
+light_energy = 1.8
+shadow_enabled = false
+omni_range = 9.5
+omni_attenuation = 1.25
+
+[node name="Light_FlankWestCyan" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.1, 2.95, -1.5)
+light_color = Color(0.22, 0.74, 0.97, 1)
+light_energy = 1.6
+shadow_enabled = false
+omni_range = 11
+omni_attenuation = 1.25
+
+[node name="Light_FlankEastAmber" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.1, 2.95, -1.5)
+light_color = Color(0.96, 0.62, 0.06, 1)
+light_energy = 1.6
+shadow_enabled = false
+omni_range = 11
+omni_attenuation = 1.25
+
+[node name="Light_FlankSouthWest" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.1, 2.75, 3.8)
+light_color = Color(0.95, 0.58, 0.08, 1)
+light_energy = 1.35
+shadow_enabled = false
+omni_range = 9.5
+omni_attenuation = 1.25
+
+[node name="Light_FlankSouthEast" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.1, 2.75, 3.8)
+light_color = Color(0.24, 0.76, 0.98, 1)
+light_energy = 1.35
+shadow_enabled = false
+omni_range = 9.5
+omni_attenuation = 1.25
+
+[node name="Light_VestibuleAmber" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 8.9)
+light_color = Color(0.96, 0.55, 0.06, 1)
+light_energy = 1.5
+shadow_enabled = false
+omni_range = 7.5
+omni_attenuation = 1.25
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 5.4)
+script = ExtResource("ExtScript_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, 0)
+shape = SubResource("CapsuleShape_player")
+
+[node name="Camera3D" type="Camera3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.65, 0)
+fov = 70.0
+current = true
+near = 0.05
+far = 120.0
+
+[node name="TacticalHUD" type="CanvasLayer" parent="."]
+script = ExtResource("ExtScript_hud")
+
+[node name="HUDRoot" type="Control" parent="TacticalHUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel_SectorStatus" type="PanelContainer" parent="TacticalHUD/HUDRoot"]
+layout_mode = 1
+offset_left = 20.0
+offset_top = 18.0
+offset_right = 360.0
+offset_bottom = 116.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_HUDCyan")
+
+[node name="Margin" type="MarginContainer" parent="TacticalHUD/HUDRoot/Panel_SectorStatus"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="TacticalHUD/HUDRoot/Panel_SectorStatus/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Label_Title" type="Label" parent="TacticalHUD/HUDRoot/Panel_SectorStatus/Margin/VBox"]
+layout_mode = 2
+text = "CYBER VAULT // SECTOR 04"
+theme_override_colors/font_color = Color(0.38, 0.88, 1.0, 1)
+theme_override_font_sizes/font_size = 15
+
+[node name="Label_Security" type="Label" parent="TacticalHUD/HUDRoot/Panel_SectorStatus/Margin/VBox"]
+layout_mode = 2
+text = "SECURITY: LOCKDOWN ACTIVE"
+theme_override_colors/font_color = Color(0.98, 0.68, 0.16, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="Label_Telemetry" type="Label" parent="TacticalHUD/HUDRoot/Panel_SectorStatus/Margin/VBox"]
+layout_mode = 2
+text = "CORE DIST: 10.5M  |  HDG: 000 N"
+theme_override_colors/font_color = Color(0.84, 0.92, 0.98, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="Panel_Objective" type="PanelContainer" parent="TacticalHUD/HUDRoot"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -310.0
+offset_top = 18.0
+offset_right = -20.0
+offset_bottom = 116.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_HUDAmber")
+
+[node name="Margin" type="MarginContainer" parent="TacticalHUD/HUDRoot/Panel_Objective"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="TacticalHUD/HUDRoot/Panel_Objective/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Label_Mission" type="Label" parent="TacticalHUD/HUDRoot/Panel_Objective/Margin/VBox"]
+layout_mode = 2
+text = "MISSION // INFILTRATE VAULT"
+theme_override_colors/font_color = Color(0.98, 0.68, 0.16, 1)
+theme_override_font_sizes/font_size = 14
+
+[node name="Label_ObjDetail" type="Label" parent="TacticalHUD/HUDRoot/Panel_Objective/Margin/VBox"]
+layout_mode = 2
+text = "OBJ: APPROACH CENTRAL CORE"
+theme_override_colors/font_color = Color(0.45, 0.90, 1.0, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="Label_Clearance" type="Label" parent="TacticalHUD/HUDRoot/Panel_Objective/Margin/VBox"]
+layout_mode = 2
+text = "CLEARANCE: TIER-4 OVERRIDE"
+theme_override_colors/font_color = Color(0.72, 0.82, 0.92, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="Panel_Vitals" type="PanelContainer" parent="TacticalHUD/HUDRoot"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -114.0
+offset_right = 290.0
+offset_bottom = -20.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_HUDCyan")
+
+[node name="Margin" type="MarginContainer" parent="TacticalHUD/HUDRoot/Panel_Vitals"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="TacticalHUD/HUDRoot/Panel_Vitals/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Label_Rig" type="Label" parent="TacticalHUD/HUDRoot/Panel_Vitals/Margin/VBox"]
+layout_mode = 2
+text = "RIG INTEGRITY   100%"
+theme_override_colors/font_color = Color(0.78, 0.93, 1.0, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="Bar_Rig" type="ProgressBar" parent="TacticalHUD/HUDRoot/Panel_Vitals/Margin/VBox"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBox_BarBG")
+theme_override_styles/fill = SubResource("StyleBox_BarCyan")
+value = 100.0
+show_percentage = false
+
+[node name="Label_Shield" type="Label" parent="TacticalHUD/HUDRoot/Panel_Vitals/Margin/VBox"]
+layout_mode = 2
+text = "SHIELD CAPACITOR   100%"
+theme_override_colors/font_color = Color(0.98, 0.74, 0.24, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="Bar_Shield" type="ProgressBar" parent="TacticalHUD/HUDRoot/Panel_Vitals/Margin/VBox"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBox_BarBG")
+theme_override_styles/fill = SubResource("StyleBox_BarAmber")
+value = 100.0
+show_percentage = false
+
+[node name="Panel_Controls" type="PanelContainer" parent="TacticalHUD/HUDRoot"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -324.0
+offset_top = -88.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_HUDCyan")
+
+[node name="Margin" type="MarginContainer" parent="TacticalHUD/HUDRoot/Panel_Controls"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="TacticalHUD/HUDRoot/Panel_Controls/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Label_MoveKeys" type="Label" parent="TacticalHUD/HUDRoot/Panel_Controls/Margin/VBox"]
+layout_mode = 2
+text = "WASD MOVE  |  SHIFT RUN  |  SPACE JUMP"
+theme_override_colors/font_color = Color(0.76, 0.90, 0.98, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="Label_LookKeys" type="Label" parent="TacticalHUD/HUDRoot/Panel_Controls/Margin/VBox"]
+layout_mode = 2
+text = "LMB CAPTURE LOOK  |  ESC FREE CURSOR"
+theme_override_colors/font_color = Color(0.58, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="ReticleRoot" type="Control" parent="TacticalHUD/HUDRoot"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -14.0
+offset_top = -14.0
+offset_right = 14.0
+offset_bottom = 14.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Tick_Top" type="ColorRect" parent="TacticalHUD/HUDRoot/ReticleRoot"]
+layout_mode = 0
+offset_left = 13.0
+offset_top = 2.0
+offset_right = 15.0
+offset_bottom = 8.0
+mouse_filter = 2
+color = Color(0.28, 0.86, 1, 0.85)
+
+[node name="Tick_Bottom" type="ColorRect" parent="TacticalHUD/HUDRoot/ReticleRoot"]
+layout_mode = 0
+offset_left = 13.0
+offset_top = 20.0
+offset_right = 15.0
+offset_bottom = 26.0
+mouse_filter = 2
+color = Color(0.28, 0.86, 1, 0.85)
+
+[node name="Tick_Left" type="ColorRect" parent="TacticalHUD/HUDRoot/ReticleRoot"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 13.0
+offset_right = 8.0
+offset_bottom = 15.0
+mouse_filter = 2
+color = Color(0.28, 0.86, 1, 0.85)
+
+[node name="Tick_Right" type="ColorRect" parent="TacticalHUD/HUDRoot/ReticleRoot"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 13.0
+offset_right = 26.0
+offset_bottom = 15.0
+mouse_filter = 2
+color = Color(0.28, 0.86, 1, 0.85)
+
+[node name="Center_Dot" type="ColorRect" parent="TacticalHUD/HUDRoot/ReticleRoot"]
+layout_mode = 0
+offset_left = 13.0
+offset_top = 13.0
+offset_right = 15.0
+offset_bottom = 15.0
+mouse_filter = 2
+color = Color(0.98, 0.72, 0.16, 0.92)

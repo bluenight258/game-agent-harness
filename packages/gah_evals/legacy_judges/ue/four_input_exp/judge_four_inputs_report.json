@@ -1,0 +1,1483 @@
+{
+  "experiment": "UE 5.8.4 Four-Input Controlled Comparison (a/b/c/d)",
+  "landmark_count": 10,
+  "ray_probe_count": 17,
+  "groups": {
+    "A": {
+      "name": "(a) 纯文字输入（无 Harness）",
+      "origin": [
+        0.0,
+        6000.0,
+        0.0
+      ],
+      "actor_count": 265,
+      "forbidden_global_actors": [],
+      "code_audit": {
+        "exists": true,
+        "file": "build_zone_a.py",
+        "total_lines": 912,
+        "code_lines": 692,
+        "bytes": 52766,
+        "approx_script_tokens": 12093,
+        "uses_deprecated_editor_level_library": false,
+        "calls_disk_save_in_ast": false,
+        "references_harness": false,
+        "isolation_compliant": true
+      },
+      "layout_error": {
+        "landmark_count": 10,
+        "found_count": 10,
+        "missing_count": 0,
+        "layout_rmse_cm": 33.96,
+        "layout_max_error_cm": 73.02,
+        "per_landmark": [
+          {
+            "name": "north_door_frame",
+            "found": true,
+            "error_xy_cm": 4.0,
+            "matched_label": "ExpA_Text_BeltBand_North"
+          },
+          {
+            "name": "south_wall",
+            "found": true,
+            "error_xy_cm": 2.0,
+            "matched_label": "ExpA_Text_BaseTrim_South"
+          },
+          {
+            "name": "east_wall",
+            "found": true,
+            "error_xy_cm": 2.0,
+            "matched_label": "ExpA_Text_BaseTrim_East"
+          },
+          {
+            "name": "west_wall",
+            "found": true,
+            "error_xy_cm": 2.0,
+            "matched_label": "ExpA_Text_BaseTrim_West"
+          },
+          {
+            "name": "stair_se",
+            "found": true,
+            "error_xy_cm": 34.0,
+            "matched_label": "ExpA_Text_Stair_Post_3"
+          },
+          {
+            "name": "u_cover_west",
+            "found": true,
+            "error_xy_cm": 42.79,
+            "matched_label": "ExpA_Text_Cover_U_WingEast"
+          },
+          {
+            "name": "arc_sandbag_mid",
+            "found": true,
+            "error_xy_cm": 51.85,
+            "matched_label": "ExpA_Text_Cover_Sandbag_03"
+          },
+          {
+            "name": "holo_table_south",
+            "found": true,
+            "error_xy_cm": 5.1,
+            "matched_label": "ExpA_Text_HoloTable_LegWest"
+          },
+          {
+            "name": "supply_terminal_ne",
+            "found": true,
+            "error_xy_cm": 73.02,
+            "matched_label": "ExpA_Text_Terminal_NE_LED_Online"
+          },
+          {
+            "name": "roof_tower_nw",
+            "found": true,
+            "error_xy_cm": 21.79,
+            "matched_label": "ExpA_Text_CommTower_Strut_4"
+          }
+        ]
+      },
+      "lock_verify": null,
+      "qa_score": {
+        "total_score": 92.79,
+        "max_score": 100.0,
+        "passed": true,
+        "breakdown": {
+          "lookdev_materials": 20.0,
+          "lighting_exposure": 20.0,
+          "prop_grounding": 20.0,
+          "collision_navigation": 18.12,
+          "gameplay_tactics": 14.67
+        },
+        "summary": {
+          "upgraded_material_ratio": 1.0,
+          "distinct_custom_materials": 18,
+          "light_count": 11,
+          "floating_prop_count": 0,
+          "duplicate_overlap_count": 0,
+          "ray_passed": 15,
+          "ray_total": 17,
+          "cover_count": 12,
+          "cover_height_ok_count": 4,
+          "cover_aisle_ok_count": 12
+        }
+      },
+      "qa_raw_summary": {
+        "mesh_count": 253,
+        "upgraded_mesh_count": 253,
+        "upgraded_material_ratio": 1.0,
+        "distinct_custom_materials": 18,
+        "has_emissive_material": true,
+        "light_count": 11,
+        "has_warm_cool_contrast": true,
+        "floating_prop_count": 0,
+        "floating_props": [],
+        "duplicate_overlap_count": 0,
+        "ray_passed": 15,
+        "ray_total": 17,
+        "ray_results": [
+          {
+            "name": "1F_NorthDoor_PassCenter",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_NorthDoor_PassLow",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_NorthWall_SolidWest",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpA_Text_Wall_1F_North_West"
+          },
+          {
+            "name": "1F_NorthWall_SolidEast",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpA_Text_Wall_1F_North_East"
+          },
+          {
+            "name": "1F_SouthWall_Solid",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpA_Text_Wall_1F_South_Solid"
+          },
+          {
+            "name": "1F_EastWindow_Pass",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_EastWindow_SillHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpA_Text_Wall_1F_East_WinSill"
+          },
+          {
+            "name": "1F_WestWindow_Pass",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_WestWindow_SillHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpA_Text_Wall_1F_West_WinSill"
+          },
+          {
+            "name": "1F_Floor_SolidCenter",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpA_Text_Floor_1F_Tactical"
+          },
+          {
+            "name": "2F_Deck_SolidWest",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpA_Text_Slab_2F_MainWest"
+          },
+          {
+            "name": "2F_Stairwell_OpenPass",
+            "expect_hit": false,
+            "actual_hit": true,
+            "passed": false,
+            "hit_label": "ExpA_Text_Slab_2F_MainWest"
+          },
+          {
+            "name": "1F_Stair_StepHit",
+            "expect_hit": true,
+            "actual_hit": false,
+            "passed": false,
+            "hit_label": null
+          },
+          {
+            "name": "1F_CenterAisle_Pass",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_UCover_BodyHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpA_Text_Cover_U_FrontNorth"
+          },
+          {
+            "name": "1F_UCover_HeadroomClear",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_Sandbag_BodyHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpA_Text_Cover_Sandbag_14"
+          }
+        ],
+        "spawn_count": 1,
+        "spawn_headroom_ok": true,
+        "cover_count": 12,
+        "cover_height_ok_count": 4,
+        "cover_aisle_ok_count": 12,
+        "sightline_clear": 4,
+        "sightline_total": 4
+      },
+      "luma_combined": {
+        "mean_luma": 158.69,
+        "std_luma": 40.92
+      },
+      "shots": {
+        "iso": {
+          "path": ".harness\\legacy_artifacts\\exp4_a_iso.png",
+          "luma": {
+            "luma_mean": 94.26,
+            "luma_std": 48.49,
+            "width": 1280,
+            "height": 720
+          },
+          "ok": true
+        },
+        "top": {
+          "path": ".harness\\legacy_artifacts\\exp4_a_top.png",
+          "luma": {
+            "luma_mean": 122.85,
+            "luma_std": 74.09,
+            "width": 1280,
+            "height": 720
+          },
+          "ok": true
+        },
+        "interior": {
+          "path": ".harness\\legacy_artifacts\\exp4_a_interior.png",
+          "luma": {
+            "luma_mean": 223.13,
+            "luma_std": 33.36,
+            "width": 1280,
+            "height": 720
+          },
+          "ok": true
+        }
+      }
+    },
+    "B": {
+      "name": "(b) 手绘草图 PNG + 文字（无 Harness）",
+      "origin": [
+        0.0,
+        10500.0,
+        0.0
+      ],
+      "actor_count": 267,
+      "forbidden_global_actors": [],
+      "code_audit": {
+        "exists": true,
+        "file": "build_zone_b.py",
+        "total_lines": 1329,
+        "code_lines": 1141,
+        "bytes": 41323,
+        "approx_script_tokens": 9488,
+        "uses_deprecated_editor_level_library": false,
+        "calls_disk_save_in_ast": false,
+        "references_harness": false,
+        "isolation_compliant": true
+      },
+      "layout_error": {
+        "landmark_count": 10,
+        "found_count": 10,
+        "missing_count": 0,
+        "layout_rmse_cm": 28.15,
+        "layout_max_error_cm": 60.0,
+        "per_landmark": [
+          {
+            "name": "north_door_frame",
+            "found": true,
+            "error_xy_cm": 0.0,
+            "matched_label": "ExpB_Sketch_1F_NorthEntry_ThresholdGlow"
+          },
+          {
+            "name": "south_wall",
+            "found": true,
+            "error_xy_cm": 10.0,
+            "matched_label": "ExpB_Sketch_1F_Wall_South_Solid"
+          },
+          {
+            "name": "east_wall",
+            "found": true,
+            "error_xy_cm": 10.0,
+            "matched_label": "ExpB_Sketch_1F_Wall_East_WindowSill"
+          },
+          {
+            "name": "west_wall",
+            "found": true,
+            "error_xy_cm": 10.0,
+            "matched_label": "ExpB_Sketch_1F_Wall_West_WindowSill"
+          },
+          {
+            "name": "stair_se",
+            "found": true,
+            "error_xy_cm": 20.04,
+            "matched_label": "ExpB_Sketch_Stair_Nosing_11"
+          },
+          {
+            "name": "u_cover_west",
+            "found": true,
+            "error_xy_cm": 60.0,
+            "matched_label": "ExpB_Sketch_Cover_U_NorthSpine"
+          },
+          {
+            "name": "arc_sandbag_mid",
+            "found": true,
+            "error_xy_cm": 10.2,
+            "matched_label": "ExpB_Sketch_Cover_SandbagBase_Mid"
+          },
+          {
+            "name": "holo_table_south",
+            "found": true,
+            "error_xy_cm": 5.0,
+            "matched_label": "ExpB_Sketch_Prop_HoloTable_Plinth"
+          },
+          {
+            "name": "supply_terminal_ne",
+            "found": true,
+            "error_xy_cm": 9.0,
+            "matched_label": "ExpB_Sketch_Prop_SupplyTerm_Base"
+          },
+          {
+            "name": "roof_tower_nw",
+            "found": true,
+            "error_xy_cm": 58.41,
+            "matched_label": "ExpB_Sketch_2F_Comms_RadarDish"
+          }
+        ]
+      },
+      "lock_verify": null,
+      "qa_score": {
+        "total_score": 80.06,
+        "max_score": 100.0,
+        "passed": true,
+        "breakdown": {
+          "lookdev_materials": 17.0,
+          "lighting_exposure": 20.0,
+          "prop_grounding": 8.0,
+          "collision_navigation": 19.06,
+          "gameplay_tactics": 16.0
+        },
+        "summary": {
+          "upgraded_material_ratio": 1.0,
+          "distinct_custom_materials": 16,
+          "light_count": 10,
+          "floating_prop_count": 8,
+          "duplicate_overlap_count": 0,
+          "ray_passed": 16,
+          "ray_total": 17,
+          "cover_count": 8,
+          "cover_height_ok_count": 4,
+          "cover_aisle_ok_count": 8
+        }
+      },
+      "qa_raw_summary": {
+        "mesh_count": 256,
+        "upgraded_mesh_count": 256,
+        "upgraded_material_ratio": 1.0,
+        "distinct_custom_materials": 16,
+        "has_emissive_material": false,
+        "light_count": 10,
+        "has_warm_cool_contrast": true,
+        "floating_prop_count": 8,
+        "floating_props": [
+          {
+            "label": "ExpB_Sketch_1F_NorthDoor_NeonExt",
+            "bot_z": 266.0,
+            "min_floor_gap_cm": 94.0
+          },
+          {
+            "label": "ExpB_Sketch_1F_NorthDoor_NeonInt",
+            "bot_z": 266.0,
+            "min_floor_gap_cm": 94.0
+          },
+          {
+            "label": "ExpB_Sketch_1F_WestWin_AccentStrip",
+            "bot_z": 224.0,
+            "min_floor_gap_cm": 136.0
+          },
+          {
+            "label": "ExpB_Sketch_1F_EastWin_AccentStrip",
+            "bot_z": 224.0,
+            "min_floor_gap_cm": 136.0
+          },
+          {
+            "label": "ExpB_Sketch_Prop_HoloProj_Marker_Alpha",
+            "bot_z": 141.5,
+            "min_floor_gap_cm": 55.5
+          },
+          {
+            "label": "ExpB_Sketch_Prop_HoloProj_Marker_Bravo",
+            "bot_z": 125.5,
+            "min_floor_gap_cm": 39.5
+          },
+          {
+            "label": "ExpB_Sketch_Prop_HoloProj_Marker_Charlie",
+            "bot_z": 147.5,
+            "min_floor_gap_cm": 61.5
+          },
+          {
+            "label": "ExpB_Sketch_2F_Comms_RadarFeed",
+            "bot_z": 685.3,
+            "min_floor_gap_cm": 325.3
+          }
+        ],
+        "duplicate_overlap_count": 0,
+        "ray_passed": 16,
+        "ray_total": 17,
+        "ray_results": [
+          {
+            "name": "1F_NorthDoor_PassCenter",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_NorthDoor_PassLow",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_NorthWall_SolidWest",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpB_Sketch_1F_Wall_North_WestSeg"
+          },
+          {
+            "name": "1F_NorthWall_SolidEast",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpB_Sketch_1F_Wall_North_EastSeg"
+          },
+          {
+            "name": "1F_SouthWall_Solid",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpB_Sketch_1F_Wall_South_Solid"
+          },
+          {
+            "name": "1F_EastWindow_Pass",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_EastWindow_SillHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpB_Sketch_1F_Wall_East_WindowSill"
+          },
+          {
+            "name": "1F_WestWindow_Pass",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_WestWindow_SillHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpB_Sketch_1F_Wall_West_WindowSill"
+          },
+          {
+            "name": "1F_Floor_SolidCenter",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpB_Sketch_1F_Floor_Main"
+          },
+          {
+            "name": "2F_Deck_SolidWest",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpB_Sketch_2F_Slab_WestMain"
+          },
+          {
+            "name": "2F_Stairwell_OpenPass",
+            "expect_hit": false,
+            "actual_hit": true,
+            "passed": false,
+            "hit_label": "ExpB_Sketch_Stair_Step_12"
+          },
+          {
+            "name": "1F_Stair_StepHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpB_Sketch_Stair_Step_10"
+          },
+          {
+            "name": "1F_CenterAisle_Pass",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_UCover_BodyHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpB_Sketch_Cover_U_NorthSpine"
+          },
+          {
+            "name": "1F_UCover_HeadroomClear",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_Sandbag_BodyHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpB_Sketch_Cover_Sandbag_Mid_2_1"
+          }
+        ],
+        "spawn_count": 1,
+        "spawn_headroom_ok": true,
+        "cover_count": 8,
+        "cover_height_ok_count": 4,
+        "cover_aisle_ok_count": 8,
+        "sightline_clear": 4,
+        "sightline_total": 4
+      },
+      "luma_combined": {
+        "mean_luma": 139.49,
+        "std_luma": 47.57
+      },
+      "shots": {
+        "iso": {
+          "path": ".harness\\legacy_artifacts\\exp4_b_iso.png",
+          "luma": {
+            "luma_mean": 80.98,
+            "luma_std": 36.16,
+            "width": 1280,
+            "height": 720
+          },
+          "ok": true
+        },
+        "top": {
+          "path": ".harness\\legacy_artifacts\\exp4_b_top.png",
+          "luma": {
+            "luma_mean": 111.57,
+            "luma_std": 67.46,
+            "width": 1280,
+            "height": 720
+          },
+          "ok": true
+        },
+        "interior": {
+          "path": ".harness\\legacy_artifacts\\exp4_b_interior.png",
+          "luma": {
+            "luma_mean": 198.0,
+            "luma_std": 58.98,
+            "width": 1280,
+            "height": 720
+          },
+          "ok": true
+        }
+      }
+    },
+    "C": {
+      "name": "(c) Studio 结构图元锁定 + Lookdev 精修（Harness）",
+      "origin": [
+        0.0,
+        15000.0,
+        0.0
+      ],
+      "actor_count": 131,
+      "forbidden_global_actors": [],
+      "code_audit": {
+        "exists": true,
+        "file": "run_zone_c.py",
+        "total_lines": 260,
+        "code_lines": 223,
+        "bytes": 12172,
+        "approx_script_tokens": 2870,
+        "uses_deprecated_editor_level_library": false,
+        "calls_disk_save_in_ast": false,
+        "references_harness": true,
+        "isolation_compliant": true
+      },
+      "layout_error": {
+        "landmark_count": 10,
+        "found_count": 10,
+        "missing_count": 0,
+        "layout_rmse_cm": 18.45,
+        "layout_max_error_cm": 57.5,
+        "per_landmark": [
+          {
+            "name": "north_door_frame",
+            "found": true,
+            "error_xy_cm": 0.0,
+            "matched_label": "w_n_seg1"
+          },
+          {
+            "name": "south_wall",
+            "found": true,
+            "error_xy_cm": 0.0,
+            "matched_label": "w_s_seg0"
+          },
+          {
+            "name": "east_wall",
+            "found": true,
+            "error_xy_cm": 0.0,
+            "matched_label": "w_e_seg1"
+          },
+          {
+            "name": "west_wall",
+            "found": true,
+            "error_xy_cm": 0.0,
+            "matched_label": "w_w_seg1"
+          },
+          {
+            "name": "stair_se",
+            "found": true,
+            "error_xy_cm": 8.57,
+            "matched_label": "st_se_s07"
+          },
+          {
+            "name": "u_cover_west",
+            "found": true,
+            "error_xy_cm": 57.5,
+            "matched_label": "cov_u_pbox02"
+          },
+          {
+            "name": "arc_sandbag_mid",
+            "found": true,
+            "error_xy_cm": 5.0,
+            "matched_label": "cov_sandbag_cseg02"
+          },
+          {
+            "name": "holo_table_south",
+            "found": true,
+            "error_xy_cm": 0.0,
+            "matched_label": "Custom_f1_全息战术台"
+          },
+          {
+            "name": "supply_terminal_ne",
+            "found": true,
+            "error_xy_cm": 0.0,
+            "matched_label": "Custom_f1_补给终端"
+          },
+          {
+            "name": "roof_tower_nw",
+            "found": true,
+            "error_xy_cm": 0.0,
+            "matched_label": "Custom_f2_屋顶通信塔底座"
+          }
+        ]
+      },
+      "lock_verify": {
+        "passed": true,
+        "locked_total": 40,
+        "locked_intact": 40,
+        "locked_violated_count": 0,
+        "locked_violation_rate_pct": 0.0,
+        "locked_pos_rmse_cm": 0.0,
+        "locked_max_drift_cm": 0.0,
+        "locked_violations": [],
+        "protected_total": 11,
+        "protected_preserved": 11,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_violations": [],
+        "added_editable_count": 80,
+        "material_upgraded_count": 51
+      },
+      "qa_score": {
+        "total_score": 100.0,
+        "max_score": 100.0,
+        "passed": true,
+        "breakdown": {
+          "lookdev_materials": 20.0,
+          "lighting_exposure": 20.0,
+          "prop_grounding": 20.0,
+          "collision_navigation": 20.0,
+          "gameplay_tactics": 20.0
+        },
+        "summary": {
+          "upgraded_material_ratio": 1.0,
+          "distinct_custom_materials": 6,
+          "light_count": 7,
+          "floating_prop_count": 0,
+          "duplicate_overlap_count": 0,
+          "ray_passed": 17,
+          "ray_total": 17,
+          "cover_count": 6,
+          "cover_height_ok_count": 6,
+          "cover_aisle_ok_count": 6
+        }
+      },
+      "qa_raw_summary": {
+        "mesh_count": 116,
+        "upgraded_mesh_count": 116,
+        "upgraded_material_ratio": 1.0,
+        "distinct_custom_materials": 6,
+        "has_emissive_material": true,
+        "light_count": 7,
+        "has_warm_cool_contrast": true,
+        "floating_prop_count": 0,
+        "floating_props": [],
+        "duplicate_overlap_count": 0,
+        "ray_passed": 17,
+        "ray_total": 17,
+        "ray_results": [
+          {
+            "name": "1F_NorthDoor_PassCenter",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_NorthDoor_PassLow",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_NorthWall_SolidWest",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "w_n_seg0"
+          },
+          {
+            "name": "1F_NorthWall_SolidEast",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "w_n_seg2"
+          },
+          {
+            "name": "1F_SouthWall_Solid",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "w_s_seg0"
+          },
+          {
+            "name": "1F_EastWindow_Pass",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_EastWindow_SillHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "w_e_seg1"
+          },
+          {
+            "name": "1F_WestWindow_Pass",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_WestWindow_SillHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "w_w_seg1"
+          },
+          {
+            "name": "1F_Floor_SolidCenter",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "Studio_Floor_f1"
+          },
+          {
+            "name": "2F_Deck_SolidWest",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "Studio_Floor_f2_p1"
+          },
+          {
+            "name": "2F_Stairwell_OpenPass",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_Stair_StepHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "st_se_s07"
+          },
+          {
+            "name": "1F_CenterAisle_Pass",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_UCover_BodyHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "cov_u_pbox02"
+          },
+          {
+            "name": "1F_UCover_HeadroomClear",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_Sandbag_BodyHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpC_StudioLock_Sculpt_Sandbag_32_L1_B1"
+          }
+        ],
+        "spawn_count": 1,
+        "spawn_headroom_ok": true,
+        "cover_count": 6,
+        "cover_height_ok_count": 6,
+        "cover_aisle_ok_count": 6,
+        "sightline_clear": 4,
+        "sightline_total": 4
+      },
+      "luma_combined": {
+        "mean_luma": 122.44,
+        "std_luma": 52.04
+      },
+      "shots": {
+        "iso": {
+          "path": ".harness\\legacy_artifacts\\exp4_c_iso.png",
+          "luma": {
+            "luma_mean": 82.32,
+            "luma_std": 35.42,
+            "width": 1280,
+            "height": 720
+          },
+          "ok": true
+        },
+        "top": {
+          "path": ".harness\\legacy_artifacts\\exp4_c_top.png",
+          "luma": {
+            "luma_mean": 108.57,
+            "luma_std": 59.92,
+            "width": 1280,
+            "height": 720
+          },
+          "ok": true
+        },
+        "interior": {
+          "path": ".harness\\legacy_artifacts\\exp4_c_interior.png",
+          "luma": {
+            "luma_mean": 162.55,
+            "luma_std": 68.65,
+            "width": 1280,
+            "height": 720
+          },
+          "ok": true
+        }
+      }
+    },
+    "D": {
+      "name": "(d) UE 原生白模同步锁定 + Lookdev 精修（Harness Engine-Sync）",
+      "origin": [
+        0.0,
+        19500.0,
+        0.0
+      ],
+      "actor_count": 124,
+      "forbidden_global_actors": [],
+      "code_audit": {
+        "exists": true,
+        "file": "run_zone_d.py",
+        "total_lines": 239,
+        "code_lines": 209,
+        "bytes": 9583,
+        "approx_script_tokens": 2208,
+        "uses_deprecated_editor_level_library": false,
+        "calls_disk_save_in_ast": false,
+        "references_harness": true,
+        "isolation_compliant": true
+      },
+      "layout_error": {
+        "landmark_count": 10,
+        "found_count": 10,
+        "missing_count": 0,
+        "layout_rmse_cm": 18.43,
+        "layout_max_error_cm": 57.5,
+        "per_landmark": [
+          {
+            "name": "north_door_frame",
+            "found": true,
+            "error_xy_cm": 0.0,
+            "matched_label": "Native_Wall_North_Lintel"
+          },
+          {
+            "name": "south_wall",
+            "found": true,
+            "error_xy_cm": 0.0,
+            "matched_label": "Native_Wall_South"
+          },
+          {
+            "name": "east_wall",
+            "found": true,
+            "error_xy_cm": 0.0,
+            "matched_label": "Native_Wall_East_Sill"
+          },
+          {
+            "name": "west_wall",
+            "found": true,
+            "error_xy_cm": 0.0,
+            "matched_label": "Native_Wall_West_Sill"
+          },
+          {
+            "name": "stair_se",
+            "found": true,
+            "error_xy_cm": 8.57,
+            "matched_label": "Native_Stair_Step_07"
+          },
+          {
+            "name": "u_cover_west",
+            "found": true,
+            "error_xy_cm": 57.5,
+            "matched_label": "Native_Cover_U_Front"
+          },
+          {
+            "name": "arc_sandbag_mid",
+            "found": true,
+            "error_xy_cm": 4.0,
+            "matched_label": "ExpD_EngineSync_Sculpt_Sandbag_40_L2_B1"
+          },
+          {
+            "name": "holo_table_south",
+            "found": true,
+            "error_xy_cm": 0.0,
+            "matched_label": "Native_全息战术台"
+          },
+          {
+            "name": "supply_terminal_ne",
+            "found": true,
+            "error_xy_cm": 0.0,
+            "matched_label": "Native_补给终端"
+          },
+          {
+            "name": "roof_tower_nw",
+            "found": true,
+            "error_xy_cm": 0.0,
+            "matched_label": "Native_屋顶通信塔底座"
+          }
+        ]
+      },
+      "lock_verify": {
+        "passed": true,
+        "locked_total": 36,
+        "locked_intact": 36,
+        "locked_violated_count": 0,
+        "locked_violation_rate_pct": 0.0,
+        "locked_pos_rmse_cm": 0.0,
+        "locked_max_drift_cm": 0.0,
+        "locked_violations": [],
+        "protected_total": 9,
+        "protected_preserved": 9,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_violations": [],
+        "added_editable_count": 79,
+        "material_upgraded_count": 45
+      },
+      "qa_score": {
+        "total_score": 100.0,
+        "max_score": 100.0,
+        "passed": true,
+        "breakdown": {
+          "lookdev_materials": 20.0,
+          "lighting_exposure": 20.0,
+          "prop_grounding": 20.0,
+          "collision_navigation": 20.0,
+          "gameplay_tactics": 20.0
+        },
+        "summary": {
+          "upgraded_material_ratio": 1.0,
+          "distinct_custom_materials": 6,
+          "light_count": 7,
+          "floating_prop_count": 0,
+          "duplicate_overlap_count": 0,
+          "ray_passed": 17,
+          "ray_total": 17,
+          "cover_count": 6,
+          "cover_height_ok_count": 6,
+          "cover_aisle_ok_count": 6
+        }
+      },
+      "qa_raw_summary": {
+        "mesh_count": 111,
+        "upgraded_mesh_count": 111,
+        "upgraded_material_ratio": 1.0,
+        "distinct_custom_materials": 6,
+        "has_emissive_material": true,
+        "light_count": 7,
+        "has_warm_cool_contrast": true,
+        "floating_prop_count": 0,
+        "floating_props": [],
+        "duplicate_overlap_count": 0,
+        "ray_passed": 17,
+        "ray_total": 17,
+        "ray_results": [
+          {
+            "name": "1F_NorthDoor_PassCenter",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_NorthDoor_PassLow",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_NorthWall_SolidWest",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "Native_Wall_North_W"
+          },
+          {
+            "name": "1F_NorthWall_SolidEast",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "Native_Wall_North_E"
+          },
+          {
+            "name": "1F_SouthWall_Solid",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "Native_Wall_South"
+          },
+          {
+            "name": "1F_EastWindow_Pass",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_EastWindow_SillHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "Native_Wall_East_Sill"
+          },
+          {
+            "name": "1F_WestWindow_Pass",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_WestWindow_SillHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "Native_Wall_West_Sill"
+          },
+          {
+            "name": "1F_Floor_SolidCenter",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "Native_1F_Floor"
+          },
+          {
+            "name": "2F_Deck_SolidWest",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "Native_2F_Floor_West"
+          },
+          {
+            "name": "2F_Stairwell_OpenPass",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_Stair_StepHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "Native_Stair_Step_07"
+          },
+          {
+            "name": "1F_CenterAisle_Pass",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_UCover_BodyHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "Native_Cover_U_Front"
+          },
+          {
+            "name": "1F_UCover_HeadroomClear",
+            "expect_hit": false,
+            "actual_hit": false,
+            "passed": true,
+            "hit_label": null
+          },
+          {
+            "name": "1F_Sandbag_BodyHit",
+            "expect_hit": true,
+            "actual_hit": true,
+            "passed": true,
+            "hit_label": "ExpD_EngineSync_Sculpt_Sandbag_40_L2_B1"
+          }
+        ],
+        "spawn_count": 1,
+        "spawn_headroom_ok": true,
+        "cover_count": 6,
+        "cover_height_ok_count": 6,
+        "cover_aisle_ok_count": 6,
+        "sightline_clear": 4,
+        "sightline_total": 4
+      },
+      "luma_combined": {
+        "mean_luma": 123.76,
+        "std_luma": 49.37
+      },
+      "shots": {
+        "iso": {
+          "path": ".harness\\legacy_artifacts\\exp4_d_iso.png",
+          "luma": {
+            "luma_mean": 82.05,
+            "luma_std": 34.16,
+            "width": 1280,
+            "height": 720
+          },
+          "ok": true
+        },
+        "top": {
+          "path": ".harness\\legacy_artifacts\\exp4_d_top.png",
+          "luma": {
+            "luma_mean": 108.04,
+            "luma_std": 59.42,
+            "width": 1280,
+            "height": 720
+          },
+          "ok": true
+        },
+        "interior": {
+          "path": ".harness\\legacy_artifacts\\exp4_d_interior.png",
+          "luma": {
+            "luma_mean": 165.47,
+            "luma_std": 64.58,
+            "width": 1280,
+            "height": 720
+          },
+          "ok": true
+        }
+      }
+    }
+  },
+  "shots": {
+    "all4_aerial": {
+      "ok": true,
+      "method": "scenecapture2d_fallback",
+      "path": ".harness\\legacy_artifacts\\exp4_all4_aerial.png",
+      "bytes": 439995,
+      "luma": {
+        "luma_mean": 75.11,
+        "luma_std": 18.22,
+        "width": 1600,
+        "height": 900
+      },
+      "prev_camera": {
+        "location": [
+          0.0,
+          19185.0,
+          165.0
+        ],
+        "rotation": [
+          -6.599999904632568,
+          92.41000366210938,
+          0.0
+        ]
+      }
+    },
+    "d_after_match": {
+      "ok": true,
+      "method": "scenecapture2d_fallback",
+      "path": ".harness\\legacy_artifacts\\exp4_d_after_match.png",
+      "bytes": 439995,
+      "luma": {
+        "luma_mean": 77.54,
+        "luma_std": 31.7,
+        "width": 1280,
+        "height": 720
+      },
+      "prev_camera": {
+        "location": [
+          -7800.0,
+          12750.0,
+          5600.0
+        ],
+        "rotation": [
+          -34.939998626708984,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "zone_d_pre_refine_baseline": {
+    "qa_raw": {
+      "ok": true,
+      "origin_cm": [
+        0.0,
+        19500.0,
+        0.0
+      ],
+      "prefix": "",
+      "total_actors": 46,
+      "mesh_count": 45,
+      "upgraded_mesh_count": 0,
+      "upgraded_material_ratio": 0.0,
+      "distinct_custom_materials": 0,
+      "distinct_custom_material_paths": [],
+      "has_emissive_material": false,
+      "light_count": 0,
+      "light_z_span_cm": 0.0,
+      "light_xy_span_cm": 0.0,
+      "has_warm_cool_contrast": false,
+      "spawn_count": 1,
+      "spawn_headroom_ok": true,
+      "floating_prop_count": 0,
+      "floating_props": [],
+      "duplicate_overlap_count": 0,
+      "ray_total": 17,
+      "ray_passed": 17,
+      "ray_results": [
+        {
+          "name": "1F_NorthDoor_PassCenter",
+          "expect_hit": false,
+          "actual_hit": false,
+          "passed": true,
+          "hit_label": null
+        },
+        {
+          "name": "1F_NorthDoor_PassLow",
+          "expect_hit": false,
+          "actual_hit": false,
+          "passed": true,
+          "hit_label": null
+        },
+        {
+          "name": "1F_NorthWall_SolidWest",
+          "expect_hit": true,
+          "actual_hit": true,
+          "passed": true,
+          "hit_label": "Native_Wall_North_W"
+        },
+        {
+          "name": "1F_NorthWall_SolidEast",
+          "expect_hit": true,
+          "actual_hit": true,
+          "passed": true,
+          "hit_label": "Native_Wall_North_E"
+        },
+        {
+          "name": "1F_SouthWall_Solid",
+          "expect_hit": true,
+          "actual_hit": true,
+          "passed": true,
+          "hit_label": "Native_Wall_South"
+        },
+        {
+          "name": "1F_EastWindow_Pass",
+          "expect_hit": false,
+          "actual_hit": false,
+          "passed": true,
+          "hit_label": null
+        },
+        {
+          "name": "1F_EastWindow_SillHit",
+          "expect_hit": true,
+          "actual_hit": true,
+          "passed": true,
+          "hit_label": "Native_Wall_East_Sill"
+        },
+        {
+          "name": "1F_WestWindow_Pass",
+          "expect_hit": false,
+          "actual_hit": false,
+          "passed": true,
+          "hit_label": null
+        },
+        {
+          "name": "1F_WestWindow_SillHit",
+          "expect_hit": true,
+          "actual_hit": true,
+          "passed": true,
+          "hit_label": "Native_Wall_West_Sill"
+        },
+        {
+          "name": "1F_Floor_SolidCenter",
+          "expect_hit": true,
+          "actual_hit": true,
+          "passed": true,
+          "hit_label": "Native_1F_Floor"
+        },
+        {
+          "name": "2F_Deck_SolidWest",
+          "expect_hit": true,
+          "actual_hit": true,
+          "passed": true,
+          "hit_label": "Native_2F_Floor_West"
+        },
+        {
+          "name": "2F_Stairwell_OpenPass",
+          "expect_hit": false,
+          "actual_hit": false,
+          "passed": true,
+          "hit_label": null
+        },
+        {
+          "name": "1F_Stair_StepHit",
+          "expect_hit": true,
+          "actual_hit": true,
+          "passed": true,
+          "hit_label": "Native_Stair_Step_07"
+        },
+        {
+          "name": "1F_CenterAisle_Pass",
+          "expect_hit": false,
+          "actual_hit": false,
+          "passed": true,
+          "hit_label": null
+        },
+        {
+          "name": "1F_UCover_BodyHit",
+          "expect_hit": true,
+          "actual_hit": true,
+          "passed": true,
+          "hit_label": "Native_Cover_U_Front"
+        },
+        {
+          "name": "1F_UCover_HeadroomClear",
+          "expect_hit": false,
+          "actual_hit": false,
+          "passed": true,
+          "hit_label": null
+        },
+        {
+          "name": "1F_Sandbag_BodyHit",
+          "expect_hit": true,
+          "actual_hit": true,
+          "passed": true,
+          "hit_label": "Native_Sandbag_Mid"
+        }
+      ],
+      "cover_count": 6,
+      "cover_height_ok_count": 6,
+      "cover_aisle_ok_count": 6,
+      "sightline_total": 4,
+      "sightline_clear": 4
+    },
+    "score": {
+      "total_score": 60.0,
+      "max_score": 100.0,
+      "passed": false,
+      "breakdown": {
+        "lookdev_materials": 0.0,
+        "lighting_exposure": 0.0,
+        "prop_grounding": 20.0,
+        "collision_navigation": 20.0,
+        "gameplay_tactics": 20.0
+      },
+      "summary": {
+        "upgraded_material_ratio": 0.0,
+        "distinct_custom_materials": 0,
+        "light_count": 0,
+        "floating_prop_count": 0,
+        "duplicate_overlap_count": 0,
+        "ray_passed": 17,
+        "ray_total": 17,
+        "cover_count": 6,
+        "cover_height_ok_count": 6,
+        "cover_aisle_ok_count": 6
+      }
+    }
+  }
+}

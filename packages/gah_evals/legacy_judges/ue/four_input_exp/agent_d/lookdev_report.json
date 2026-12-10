@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "origin_cm": [
+    0.0,
+    19500.0,
+    0.0
+  ],
+  "prefix": "ExpD_EngineSync",
+  "material_modes": {
+    "M_UEH_ConcreteBunker": "hlsl_compiled",
+    "M_UEH_EmissiveTrim": "hlsl_compiled",
+    "M_UEH_IndustrialWall": "hlsl_compiled",
+    "M_UEH_RedBeacon": "hlsl_compiled",
+    "M_UEH_SandbagWeave": "hlsl_compiled",
+    "M_UEH_TacticalFloor": "hlsl_compiled"
+  },
+  "materials_applied": 45,
+  "locked_material_upgraded": 36,
+  "protected_detailed": 9,
+  "protected_sculpted_replaced": 5,
+  "details_spawned": 71,
+  "lights_spawned": 7,
+  "cleaned_old_details": 0
+}

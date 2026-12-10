@@ -1,0 +1,1903 @@
+{
+  "version": 1,
+  "created_at_utc": "2026-12-09T20:12:07.050168+00:00",
+  "source_mode": "engine_sync",
+  "origin_cm": [
+    0.0,
+    24000.0,
+    0.0
+  ],
+  "prefix": "ExpE_AssetReplace",
+  "counts_by_tier": {
+    "locked": 36,
+    "protected": 9,
+    "editable": 1
+  },
+  "entries": [
+    {
+      "label": "NativeE_1F_Floor",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1725",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "floor",
+      "location": [
+        0.0,
+        24000.0,
+        -10.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        10.3,
+        8.3,
+        0.2
+      ],
+      "bounds_origin": [
+        0.0,
+        24000.0,
+        -10.0
+      ],
+      "bounds_extent": [
+        515.0,
+        415.0,
+        10.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_floor",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Wall_North_W",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1726",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "wall",
+      "location": [
+        -305.0,
+        23600.0,
+        180.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        3.9,
+        0.3,
+        3.6
+      ],
+      "bounds_origin": [
+        -305.0,
+        23600.0,
+        180.0
+      ],
+      "bounds_extent": [
+        195.0,
+        15.0,
+        180.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_wall",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Wall_North_E",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1727",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "wall",
+      "location": [
+        305.0,
+        23600.0,
+        180.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        3.9,
+        0.3,
+        3.6
+      ],
+      "bounds_origin": [
+        305.0,
+        23600.0,
+        180.0
+      ],
+      "bounds_extent": [
+        195.0,
+        15.0,
+        180.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_wall",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Wall_North_Lintel",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1728",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "wall",
+      "location": [
+        0.0,
+        23600.0,
+        305.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        2.2,
+        0.3,
+        1.1
+      ],
+      "bounds_origin": [
+        0.0,
+        23600.0,
+        305.0
+      ],
+      "bounds_extent": [
+        110.0,
+        15.0,
+        55.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_wall",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Wall_South",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1729",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "wall",
+      "location": [
+        0.0,
+        24400.0,
+        180.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        10.3,
+        0.3,
+        3.6
+      ],
+      "bounds_origin": [
+        0.0,
+        24400.0,
+        180.0
+      ],
+      "bounds_extent": [
+        515.0,
+        15.0,
+        180.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_wall",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Wall_East_N",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1730",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "wall",
+      "location": [
+        500.0,
+        23750.0,
+        180.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.3,
+        3.0,
+        3.6
+      ],
+      "bounds_origin": [
+        500.0,
+        23750.0,
+        180.0
+      ],
+      "bounds_extent": [
+        15.0,
+        150.0,
+        180.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_wall",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Wall_East_S",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1731",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "wall",
+      "location": [
+        500.0,
+        24250.0,
+        180.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.3,
+        3.0,
+        3.6
+      ],
+      "bounds_origin": [
+        500.0,
+        24250.0,
+        180.0
+      ],
+      "bounds_extent": [
+        15.0,
+        150.0,
+        180.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_wall",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Wall_East_Sill",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1732",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "wall",
+      "location": [
+        500.0,
+        24000.0,
+        50.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.3,
+        2.0,
+        1.0
+      ],
+      "bounds_origin": [
+        500.0,
+        24000.0,
+        50.0
+      ],
+      "bounds_extent": [
+        15.0,
+        100.0,
+        50.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_wall",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Wall_East_Lintel",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1733",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "wall",
+      "location": [
+        500.0,
+        24000.0,
+        300.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.3,
+        2.0,
+        1.2
+      ],
+      "bounds_origin": [
+        500.0,
+        24000.0,
+        300.0
+      ],
+      "bounds_extent": [
+        15.0,
+        100.0,
+        60.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_wall",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Wall_West_N",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1734",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "wall",
+      "location": [
+        -500.0,
+        23750.0,
+        180.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.3,
+        3.0,
+        3.6
+      ],
+      "bounds_origin": [
+        -500.0,
+        23750.0,
+        180.0
+      ],
+      "bounds_extent": [
+        15.0,
+        150.0,
+        180.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_wall",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Wall_West_S",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1735",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "wall",
+      "location": [
+        -500.0,
+        24250.0,
+        180.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.3,
+        3.0,
+        3.6
+      ],
+      "bounds_origin": [
+        -500.0,
+        24250.0,
+        180.0
+      ],
+      "bounds_extent": [
+        15.0,
+        150.0,
+        180.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_wall",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Wall_West_Sill",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1736",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "wall",
+      "location": [
+        -500.0,
+        24000.0,
+        50.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.3,
+        2.0,
+        1.0
+      ],
+      "bounds_origin": [
+        -500.0,
+        24000.0,
+        50.0
+      ],
+      "bounds_extent": [
+        15.0,
+        100.0,
+        50.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_wall",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Wall_West_Lintel",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1737",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "wall",
+      "location": [
+        -500.0,
+        24000.0,
+        300.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.3,
+        2.0,
+        1.2
+      ],
+      "bounds_origin": [
+        -500.0,
+        24000.0,
+        300.0
+      ],
+      "bounds_extent": [
+        15.0,
+        100.0,
+        60.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_wall",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_2F_Floor_West",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1738",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "floor",
+      "location": [
+        -142.5,
+        24000.0,
+        350.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        7.45,
+        8.3,
+        0.2
+      ],
+      "bounds_origin": [
+        -142.5,
+        24000.0,
+        350.0
+      ],
+      "bounds_extent": [
+        372.5,
+        415.0,
+        10.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_floor",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_2F_Floor_NE",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1739",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "floor",
+      "location": [
+        372.5,
+        23845.0,
+        350.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        2.85,
+        5.2,
+        0.2
+      ],
+      "bounds_origin": [
+        372.5,
+        23845.0,
+        350.0
+      ],
+      "bounds_extent": [
+        142.5,
+        260.0,
+        10.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_floor",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_2F_Floor_SE_Edge",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1740",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "floor",
+      "location": [
+        472.5,
+        24260.0,
+        350.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.85,
+        3.1,
+        0.2
+      ],
+      "bounds_origin": [
+        472.5,
+        24260.0,
+        350.0
+      ],
+      "bounds_extent": [
+        42.5,
+        155.0,
+        10.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_floor",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_2F_Floor_S_Edge",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1741",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "floor",
+      "location": [
+        330.0,
+        24385.0,
+        350.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        2.0,
+        0.6,
+        0.2
+      ],
+      "bounds_origin": [
+        330.0,
+        24385.0,
+        350.0
+      ],
+      "bounds_extent": [
+        100.0,
+        30.0,
+        10.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_floor",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_2F_Wall_North",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1742",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "wall",
+      "location": [
+        0.0,
+        23600.0,
+        420.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        10.3,
+        0.26,
+        1.2
+      ],
+      "bounds_origin": [
+        0.0,
+        23600.0,
+        420.0
+      ],
+      "bounds_extent": [
+        515.0,
+        13.0,
+        60.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_wall",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_2F_Wall_South",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1743",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "wall",
+      "location": [
+        0.0,
+        24400.0,
+        420.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        10.3,
+        0.26,
+        1.2
+      ],
+      "bounds_origin": [
+        0.0,
+        24400.0,
+        420.0
+      ],
+      "bounds_extent": [
+        515.0,
+        13.0,
+        60.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_wall",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_2F_Wall_East",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1744",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "wall",
+      "location": [
+        500.0,
+        24000.0,
+        420.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.26,
+        8.0,
+        1.2
+      ],
+      "bounds_origin": [
+        500.0,
+        24000.0,
+        420.0
+      ],
+      "bounds_extent": [
+        13.0,
+        400.0,
+        60.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_wall",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_2F_Wall_West",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1745",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "wall",
+      "location": [
+        -500.0,
+        24000.0,
+        420.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.26,
+        8.0,
+        1.2
+      ],
+      "bounds_origin": [
+        -500.0,
+        24000.0,
+        420.0
+      ],
+      "bounds_extent": [
+        13.0,
+        400.0,
+        60.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_wall",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_2F_StairRail_W",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1746",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "stair",
+      "location": [
+        230.0,
+        24230.0,
+        415.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.16,
+        2.5,
+        1.1
+      ],
+      "bounds_origin": [
+        230.0,
+        24230.0,
+        415.0
+      ],
+      "bounds_extent": [
+        8.0,
+        125.0,
+        55.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_stair",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Stair_Step_01",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1747",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "stair",
+      "location": [
+        330.0,
+        24088.57,
+        12.86
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.5,
+        0.1914,
+        0.2571
+      ],
+      "bounds_origin": [
+        330.0,
+        24088.57,
+        12.86
+      ],
+      "bounds_extent": [
+        75.0,
+        9.57,
+        12.86
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_stair",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Stair_Step_02",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1748",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "stair",
+      "location": [
+        330.0,
+        24105.71,
+        25.71
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.5,
+        0.1914,
+        0.5143
+      ],
+      "bounds_origin": [
+        330.0,
+        24105.71,
+        25.71
+      ],
+      "bounds_extent": [
+        75.0,
+        9.57,
+        25.71
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_stair",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Stair_Step_03",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1749",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "stair",
+      "location": [
+        330.0,
+        24122.86,
+        38.57
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.5,
+        0.1914,
+        0.7714
+      ],
+      "bounds_origin": [
+        330.0,
+        24122.86,
+        38.57
+      ],
+      "bounds_extent": [
+        75.0,
+        9.57,
+        38.57
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_stair",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Stair_Step_04",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1750",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "stair",
+      "location": [
+        330.0,
+        24140.0,
+        51.43
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.5,
+        0.1914,
+        1.0286
+      ],
+      "bounds_origin": [
+        330.0,
+        24140.0,
+        51.43
+      ],
+      "bounds_extent": [
+        75.0,
+        9.57,
+        51.43
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_stair",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Stair_Step_05",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1751",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "stair",
+      "location": [
+        330.0,
+        24157.14,
+        64.29
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.5,
+        0.1914,
+        1.2857
+      ],
+      "bounds_origin": [
+        330.0,
+        24157.14,
+        64.29
+      ],
+      "bounds_extent": [
+        75.0,
+        9.57,
+        64.29
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_stair",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Stair_Step_06",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1752",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "stair",
+      "location": [
+        330.0,
+        24174.29,
+        77.14
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.5,
+        0.1914,
+        1.5429
+      ],
+      "bounds_origin": [
+        330.0,
+        24174.29,
+        77.14
+      ],
+      "bounds_extent": [
+        75.0,
+        9.57,
+        77.14
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_stair",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Stair_Step_07",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1753",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "stair",
+      "location": [
+        330.0,
+        24191.43,
+        90.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.5,
+        0.1914,
+        1.8
+      ],
+      "bounds_origin": [
+        330.0,
+        24191.43,
+        90.0
+      ],
+      "bounds_extent": [
+        75.0,
+        9.57,
+        90.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_stair",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Stair_Step_08",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1754",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "stair",
+      "location": [
+        330.0,
+        24208.57,
+        102.86
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.5,
+        0.1914,
+        2.0571
+      ],
+      "bounds_origin": [
+        330.0,
+        24208.57,
+        102.86
+      ],
+      "bounds_extent": [
+        75.0,
+        9.57,
+        102.86
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_stair",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Stair_Step_09",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1755",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "stair",
+      "location": [
+        330.0,
+        24225.71,
+        115.71
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.5,
+        0.1914,
+        2.3143
+      ],
+      "bounds_origin": [
+        330.0,
+        24225.71,
+        115.71
+      ],
+      "bounds_extent": [
+        75.0,
+        9.57,
+        115.71
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_stair",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Stair_Step_10",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1756",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "stair",
+      "location": [
+        330.0,
+        24242.86,
+        128.57
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.5,
+        0.1914,
+        2.5714
+      ],
+      "bounds_origin": [
+        330.0,
+        24242.86,
+        128.57
+      ],
+      "bounds_extent": [
+        75.0,
+        9.57,
+        128.57
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_stair",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Stair_Step_11",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1757",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "stair",
+      "location": [
+        330.0,
+        24260.0,
+        141.43
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.5,
+        0.1914,
+        2.8286
+      ],
+      "bounds_origin": [
+        330.0,
+        24260.0,
+        141.43
+      ],
+      "bounds_extent": [
+        75.0,
+        9.57,
+        141.43
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_stair",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Stair_Step_12",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1758",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "stair",
+      "location": [
+        330.0,
+        24277.14,
+        154.29
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.5,
+        0.1914,
+        3.0857
+      ],
+      "bounds_origin": [
+        330.0,
+        24277.14,
+        154.29
+      ],
+      "bounds_extent": [
+        75.0,
+        9.57,
+        154.29
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_stair",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Stair_Step_13",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1759",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "stair",
+      "location": [
+        330.0,
+        24294.29,
+        167.14
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.5,
+        0.1914,
+        3.3429
+      ],
+      "bounds_origin": [
+        330.0,
+        24294.29,
+        167.14
+      ],
+      "bounds_extent": [
+        75.0,
+        9.57,
+        167.14
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_stair",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Stair_Step_14",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1760",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "locked",
+      "semantic_role": "stair",
+      "location": [
+        330.0,
+        24311.43,
+        180.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.5,
+        0.1914,
+        3.6
+      ],
+      "bounds_origin": [
+        330.0,
+        24311.43,
+        180.0
+      ],
+      "bounds_extent": [
+        75.0,
+        9.57,
+        180.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_locked",
+        "UEH_Role_stair",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Cover_U_Front",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1761",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "protected",
+      "semantic_role": "cover",
+      "location": [
+        -220.0,
+        23902.5,
+        60.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        2.0,
+        0.45,
+        1.2
+      ],
+      "bounds_origin": [
+        -220.0,
+        23902.5,
+        60.0
+      ],
+      "bounds_extent": [
+        100.0,
+        22.5,
+        60.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_protected",
+        "UEH_Role_cover",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Cover_U_Left",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1762",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "protected",
+      "semantic_role": "cover",
+      "location": [
+        -297.5,
+        23982.5,
+        60.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.45,
+        1.15,
+        1.2
+      ],
+      "bounds_origin": [
+        -297.5,
+        23982.5,
+        60.0
+      ],
+      "bounds_extent": [
+        22.5,
+        57.5,
+        60.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_protected",
+        "UEH_Role_cover",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Cover_U_Right",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1763",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "protected",
+      "semantic_role": "cover",
+      "location": [
+        -142.5,
+        23982.5,
+        60.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.45,
+        1.15,
+        1.2
+      ],
+      "bounds_origin": [
+        -142.5,
+        23982.5,
+        60.0
+      ],
+      "bounds_extent": [
+        22.5,
+        57.5,
+        60.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_protected",
+        "UEH_Role_cover",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Sandbag_Left",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1764",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "protected",
+      "semantic_role": "cover",
+      "location": [
+        35.0,
+        23877.5,
+        52.5
+      ],
+      "rotation": [
+        0.0,
+        -42.0,
+        0.0
+      ],
+      "scale": [
+        0.76,
+        0.46,
+        1.05
+      ],
+      "bounds_origin": [
+        35.0,
+        23877.5,
+        52.5
+      ],
+      "bounds_extent": [
+        43.63,
+        42.52,
+        52.5
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_protected",
+        "UEH_Role_cover",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Sandbag_Mid",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1765",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "protected",
+      "semantic_role": "cover",
+      "location": [
+        100.0,
+        23855.0,
+        52.5
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.86,
+        0.46,
+        1.05
+      ],
+      "bounds_origin": [
+        100.0,
+        23855.0,
+        52.5
+      ],
+      "bounds_extent": [
+        43.0,
+        23.0,
+        52.5
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_protected",
+        "UEH_Role_cover",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_Sandbag_Right",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1766",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "protected",
+      "semantic_role": "cover",
+      "location": [
+        165.0,
+        23877.5,
+        52.5
+      ],
+      "rotation": [
+        0.0,
+        42.0,
+        -0.0
+      ],
+      "scale": [
+        0.76,
+        0.46,
+        1.05
+      ],
+      "bounds_origin": [
+        165.0,
+        23877.5,
+        52.5
+      ],
+      "bounds_extent": [
+        43.63,
+        42.52,
+        52.5
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_protected",
+        "UEH_Role_cover",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_全息战术台",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1767",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "protected",
+      "semantic_role": "custom",
+      "location": [
+        -60.0,
+        24220.0,
+        47.5
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.6,
+        1.0,
+        0.95
+      ],
+      "bounds_origin": [
+        -60.0,
+        24220.0,
+        47.5
+      ],
+      "bounds_extent": [
+        80.0,
+        50.0,
+        47.5
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_protected",
+        "UEH_Role_custom",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_补给终端",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1768",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "protected",
+      "semantic_role": "custom",
+      "location": [
+        320.0,
+        23760.0,
+        80.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.1,
+        0.7,
+        1.6
+      ],
+      "bounds_origin": [
+        320.0,
+        23760.0,
+        80.0
+      ],
+      "bounds_extent": [
+        55.0,
+        35.0,
+        80.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_protected",
+        "UEH_Role_custom",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_屋顶通信塔底座",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1769",
+      "class_name": "StaticMeshActor",
+      "lock_tier": "protected",
+      "semantic_role": "custom",
+      "location": [
+        -280.0,
+        23800.0,
+        400.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.6,
+        1.6,
+        0.8
+      ],
+      "bounds_origin": [
+        -280.0,
+        23800.0,
+        400.0
+      ],
+      "bounds_extent": [
+        80.0,
+        80.0,
+        40.0
+      ],
+      "materials_before": [
+        "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+      ],
+      "tags": [
+        "UEH_Lock_protected",
+        "UEH_Role_custom",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    },
+    {
+      "label": "NativeE_PlayerStart",
+      "path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.PlayerStart_17",
+      "class_name": "PlayerStart",
+      "lock_tier": "editable",
+      "semantic_role": "spawn",
+      "location": [
+        0.0,
+        23740.0,
+        95.0
+      ],
+      "rotation": [
+        0.0,
+        90.0,
+        -0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bounds_origin": [
+        0.0,
+        23796.0,
+        95.0
+      ],
+      "bounds_extent": [
+        128.0,
+        184.0,
+        128.0
+      ],
+      "materials_before": [],
+      "tags": [
+        "UEH_Lock_editable",
+        "UEH_Role_spawn",
+        "UEH_Studio_ExpE_AssetReplace",
+        "UEH_LockedManifest"
+      ]
+    }
+  ],
+  "stamped_count": 46
+}

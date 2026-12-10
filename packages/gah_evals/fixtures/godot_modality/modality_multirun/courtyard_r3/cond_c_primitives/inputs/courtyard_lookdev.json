@@ -1,0 +1,207 @@
+{
+  "theme": "chinese_courtyard",
+  "arena_size_m": [
+    22.0,
+    3.7,
+    18.0
+  ],
+  "shaders": {
+    "floor_shader": "shader_type spatial;\nrender_mode specular_schlick_ggx;\n\nvarying vec3 v_world_pos;\nvarying vec3 v_world_normal;\n\nvoid vertex() {\n\tv_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n\tv_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);\n}\n\nfloat hash21(vec2 p) {\n\tp = fract(p * vec2(123.34, 456.21));\n\tp += dot(p, p + 45.32);\n\treturn fract(p.x * p.y);\n}\n\nvoid fragment() {\n\tfloat row_id = floor(v_world_pos.z / 0.480);\n\tfloat row_offset = mod(row_id, 2.0) * (0.480);\n\tfloat shifted_x = v_world_pos.x + row_offset;\n\tfloat col_id = floor(shifted_x / 0.960);\n\n\tfloat fx = abs(fract(shifted_x / 0.960 + 0.5) - 0.5) * 0.960;\n\tfloat fz = abs(fract(v_world_pos.z / 0.480 + 0.5) - 0.5) * 0.480;\n\tfloat edge_dist = min(fx, fz);\n\tfloat grout = 1.0 - smoothstep(0.010, 0.026, edge_dist);\n\n\tfloat cell_rnd = hash21(vec2(col_id, row_id));\n\tfloat grain = sin(v_world_pos.x * 13.7 + v_world_pos.z * 9.3) * sin(v_world_pos.x * 5.1 - v_world_pos.z * 17.2);\n\tfloat moss_patch = smoothstep(0.58, 0.92, hash21(vec2(col_id * 0.5 + 3.0, row_id * 0.5 + 7.0))) * grout;\n\n\tvec3 stone_col = vec3(0.2800, 0.3100, 0.3400) * (0.86 + 0.24 * cell_rnd + 0.04 * grain);\n\t// 青石微微偏暖青色差，避免单调水泥感\n\tstone_col += vec3(0.014, 0.010, -0.008) * (cell_rnd - 0.5);\n\tvec3 seam_col = mix(vec3(0.1200, 0.1400, 0.1300), vec3(0.1600, 0.2500, 0.1400), moss_patch * 0.85);\n\n\tfloat top_mask = smoothstep(0.5, 0.9, v_world_normal.y);\n\tALBEDO = mix(stone_col, seam_col, grout * top_mask);\n\tMETALLIC = 0.02;\n\tROUGHNESS = mix(0.76 + 0.10 * cell_rnd, 0.56, grout * top_mask);\n}\n",
+    "wall_shader": "shader_type spatial;\nrender_mode specular_schlick_ggx;\n\nvarying vec3 v_world_pos;\nvarying vec3 v_world_normal;\n\nvoid vertex() {\n\tv_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n\tv_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);\n}\n\nvoid fragment() {\n\tfloat horiz = mix(v_world_pos.x, v_world_pos.z, step(0.5, abs(v_world_normal.x)));\n\tfloat y = v_world_pos.y;\n\n\tfloat is_dado = 1.0 - smoothstep(0.560, 0.600, y);\n\tfloat is_coping = smoothstep(3.480, 3.560, y);\n\n\t// 柔和粉墙石灰肌理与檐下自然微雨痕\n\tfloat mottle = 0.5 + 0.5 * (sin(horiz * 1.45 + y * 0.85) * 0.5 + cos(horiz * 3.7 - y * 2.1) * 0.35 + sin(horiz * 8.3 + y * 5.9) * 0.15);\n\tfloat rain_top = (1.0 - smoothstep(0.0, 0.55, max(0.0, 3.500 - y))) * (0.5 + 0.5 * sin(horiz * 4.2));\n\tfloat damp_bottom = (1.0 - smoothstep(0.580, 0.960, y)) * 0.08;\n\n\tvec3 plaster = vec3(0.7600, 0.7300, 0.6700) * (0.93 + 0.09 * mottle - 0.09 * rain_top - damp_bottom);\n\n\t// 青石勒脚砌缝\n\tfloat bx = abs(fract(horiz / 0.72 + 0.5) - 0.5) * 0.72;\n\tfloat by = abs(fract(y / 0.29 + 0.5) - 0.5) * 0.29;\n\tfloat bseam = 1.0 - smoothstep(0.008, 0.020, min(bx, by));\n\tvec3 dado = mix(vec3(0.2400, 0.2700, 0.3000) * (0.92 + 0.14 * mottle), vec3(0.2400, 0.2700, 0.3000) * 0.55, bseam);\n\n\tvec3 col = mix(plaster, dado, is_dado);\n\tcol = mix(col, vec3(0.1300, 0.1500, 0.1800), is_coping);\n\tALBEDO = col;\n\tMETALLIC = 0.0;\n\tROUGHNESS = mix(0.88, 0.78, is_dado);\n}\n",
+    "roof_shader": "shader_type spatial;\nrender_mode specular_schlick_ggx;\n\nvarying vec3 v_world_pos;\nvarying vec3 v_world_normal;\n\nvoid vertex() {\n\tv_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n\tv_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);\n}\n\nvoid fragment() {\n\t// 根据屋坡朝向自适应选择沿檐口方向作为筒瓦排布轴\n\tfloat along_eave = mix(v_world_pos.x, v_world_pos.z, step(0.5, abs(v_world_normal.x)));\n\tfloat down_slope = mix(v_world_pos.z, v_world_pos.x, step(0.5, abs(v_world_normal.x)));\n\n\tfloat flute = 0.5 + 0.5 * cos(along_eave * (6.283185 / 0.220));\n\tfloat row_phase = fract(down_slope / 0.340);\n\tfloat lap_shadow = smoothstep(0.0, 0.16, row_phase);\n\n\tvec3 col = vec3(0.1400, 0.1600, 0.1900) * (0.68 + 0.52 * flute) * (0.76 + 0.24 * lap_shadow);\n\tALBEDO = col;\n\tMETALLIC = 0.06;\n\tROUGHNESS = mix(0.76, 0.44, flute);\n}\n",
+    "water_shader": "shader_type spatial;\nrender_mode specular_schlick_ggx;\n\nvarying vec3 v_world_pos;\n\nvoid vertex() {\n\tv_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n}\n\nvoid fragment() {\n\tvec2 p = v_world_pos.xz;\n\tfloat w1 = sin(p.x * 2.6 + TIME * 1.1 + sin(p.y * 1.9 - TIME * 0.7));\n\tfloat w2 = cos(p.y * 3.1 - TIME * 0.9 + cos(p.x * 2.3 + TIME * 0.6));\n\tfloat ripple = 0.5 + 0.5 * (w1 * 0.55 + w2 * 0.45);\n\tfloat spec_sparkle = smoothstep(0.72, 0.96, ripple);\n\n\tvec3 water = mix(vec3(0.0500, 0.1800, 0.1700), vec3(0.1000, 0.2900, 0.2500), ripple * 0.75);\n\twater += vec3(0.08, 0.11, 0.10) * spec_sparkle;\n\tALBEDO = water;\n\tMETALLIC = 0.14;\n\tROUGHNESS = mix(0.12, 0.05, spec_sparkle);\n\tSPECULAR = 0.78;\n}\n"
+  },
+  "environment": {
+    "sky_top_color": [
+      0.1,
+      0.22,
+      0.46
+    ],
+    "sky_horizon_color": [
+      0.86,
+      0.54,
+      0.32
+    ],
+    "ground_bottom_color": [
+      0.14,
+      0.13,
+      0.11
+    ],
+    "ambient_light_color": [
+      0.58,
+      0.56,
+      0.62
+    ],
+    "ambient_light_energy": 0.28,
+    "tonemap_mode": 3,
+    "glow_enabled": true,
+    "glow_intensity": 0.36,
+    "glow_strength": 0.72,
+    "glow_bloom": 0.12,
+    "glow_hdr_threshold": 1.05,
+    "fog_enabled": true,
+    "fog_density": 0.003
+  },
+  "pbr_materials": {
+    "vermilion_wood": {
+      "albedo_color": [
+        0.44,
+        0.11,
+        0.09
+      ],
+      "metallic": 0.04,
+      "roughness": 0.46
+    },
+    "dark_walnut": {
+      "albedo_color": [
+        0.16,
+        0.1,
+        0.07
+      ],
+      "metallic": 0.04,
+      "roughness": 0.58
+    },
+    "carved_stone": {
+      "albedo_color": [
+        0.64,
+        0.62,
+        0.57
+      ],
+      "metallic": 0.02,
+      "roughness": 0.78
+    },
+    "lantern_glow": {
+      "albedo_color": [
+        0.96,
+        0.36,
+        0.12
+      ],
+      "emission": [
+        1.0,
+        0.52,
+        0.16
+      ],
+      "emission_energy_multiplier": 2.4,
+      "roughness": 0.45
+    },
+    "window_paper_glow": {
+      "albedo_color": [
+        0.95,
+        0.84,
+        0.62
+      ],
+      "emission": [
+        1.0,
+        0.78,
+        0.42
+      ],
+      "emission_energy_multiplier": 1.45,
+      "roughness": 0.7
+    },
+    "bamboo_jade": {
+      "albedo_color": [
+        0.22,
+        0.42,
+        0.19
+      ],
+      "metallic": 0.0,
+      "roughness": 0.52
+    }
+  },
+  "architectural_details": {
+    "courtyard_elements": [
+      "粉墙黛瓦围院（白粉墙 + 青石勒脚 + 黛瓦压顶）",
+      "双檐飞檐亭轩（朱漆木柱 + 柱础 + 匾额 + 宫灯）",
+      "翡翠荷花池与九曲青石桥",
+      "CSG 实心镂空月洞门花墙 + 太湖石假山翠竹借景",
+      "抄手游廊（朱漆廊柱 + 美人靠 + 挂廊红灯笼）"
+    ]
+  },
+  "recommended_lights": [
+    {
+      "name": "Sun_GoldenHour",
+      "type": "DirectionalLight3D",
+      "color": [
+        1.0,
+        0.84,
+        0.64
+      ],
+      "energy": 1.85
+    },
+    {
+      "name": "Lantern_Pavilion_L",
+      "position": [
+        -2.3,
+        3.3,
+        -4.1
+      ],
+      "color": [
+        1.0,
+        0.62,
+        0.24
+      ],
+      "energy": 2.4,
+      "range": 9.5
+    },
+    {
+      "name": "Lantern_Pavilion_R",
+      "position": [
+        2.3,
+        3.3,
+        -4.1
+      ],
+      "color": [
+        1.0,
+        0.62,
+        0.24
+      ],
+      "energy": 2.4,
+      "range": 9.5
+    },
+    {
+      "name": "Lantern_Corridor_N",
+      "position": [
+        -7.4,
+        2.7,
+        -2.5
+      ],
+      "color": [
+        1.0,
+        0.58,
+        0.22
+      ],
+      "energy": 1.9,
+      "range": 8.5
+    },
+    {
+      "name": "Lantern_Corridor_S",
+      "position": [
+        -7.4,
+        2.7,
+        3.2
+      ],
+      "color": [
+        1.0,
+        0.58,
+        0.22
+      ],
+      "energy": 1.9,
+      "range": 8.5
+    },
+    {
+      "name": "Lantern_MoonGate",
+      "position": [
+        6.9,
+        2.5,
+        0.2
+      ],
+      "color": [
+        1.0,
+        0.64,
+        0.28
+      ],
+      "energy": 2.1,
+      "range": 9.0
+    }
+  ]
+}

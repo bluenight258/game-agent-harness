@@ -1,0 +1,65 @@
+{
+  "project_dir": "packages/gah_evals/fixtures/godot_modality/modality_multirun/vault_r2/cond_c_primitives",
+  "viewport": [
+    1280,
+    720
+  ],
+  "overall_pass": true,
+  "gdscript_l1": {
+    "total": 3,
+    "passed": 3,
+    "all_passed": true,
+    "scripts": [
+      {
+        "file": "scripts/player_controller.gd",
+        "lines": 81,
+        "passed": true,
+        "errors": []
+      },
+      {
+        "file": "scripts/tactical_hud.gd",
+        "lines": 43,
+        "passed": true,
+        "errors": []
+      },
+      {
+        "file": "scripts/vault_ambient.gd",
+        "lines": 49,
+        "passed": true,
+        "errors": []
+      }
+    ]
+  },
+  "tscn_integrity": {
+    "total": 1,
+    "all_passed": true,
+    "scenes": [
+      {
+        "file": "scenes\\cyber_vault.tscn",
+        "lines": 2380,
+        "format": 3,
+        "load_steps_declared": 152,
+        "load_steps_expected": 152,
+        "ext_resources": 3,
+        "sub_resources": 148,
+        "passed": true,
+        "issues": []
+      }
+    ]
+  },
+  "hud_audit": {
+    "passed": true,
+    "hud_scripts_checked": 1,
+    "issues": [],
+    "warnings": []
+  },
+  "lookdev_audit": {
+    "passed": true,
+    "shader_material_count": 5,
+    "emissive_count": 8,
+    "light_count": 10,
+    "max_ambient_light_energy": 0.24,
+    "issues": [],
+    "recommendations": []
+  }
+}

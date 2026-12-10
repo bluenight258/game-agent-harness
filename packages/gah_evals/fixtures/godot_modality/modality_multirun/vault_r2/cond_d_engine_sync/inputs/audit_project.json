@@ -1,0 +1,59 @@
+{
+  "project_dir": "packages/gah_evals/fixtures/godot_modality/modality_multirun/vault_r2/cond_d_engine_sync",
+  "viewport": [
+    1280,
+    720
+  ],
+  "overall_pass": true,
+  "gdscript_l1": {
+    "total": 2,
+    "passed": 2,
+    "all_passed": true,
+    "scripts": [
+      {
+        "file": "scripts/player_controller.gd",
+        "lines": 73,
+        "passed": true,
+        "errors": []
+      },
+      {
+        "file": "scripts/vault_ambient_anim.gd",
+        "lines": 84,
+        "passed": true,
+        "errors": []
+      }
+    ]
+  },
+  "tscn_integrity": {
+    "total": 1,
+    "all_passed": true,
+    "scenes": [
+      {
+        "file": "scenes\\cyber_vault.tscn",
+        "lines": 2282,
+        "format": 3,
+        "load_steps_declared": 133,
+        "load_steps_expected": 133,
+        "ext_resources": 2,
+        "sub_resources": 130,
+        "passed": true,
+        "issues": []
+      }
+    ]
+  },
+  "hud_audit": {
+    "passed": true,
+    "hud_scripts_checked": 0,
+    "issues": [],
+    "warnings": []
+  },
+  "lookdev_audit": {
+    "passed": true,
+    "shader_material_count": 3,
+    "emissive_count": 8,
+    "light_count": 9,
+    "max_ambient_light_energy": 0.24,
+    "issues": [],
+    "recommendations": []
+  }
+}

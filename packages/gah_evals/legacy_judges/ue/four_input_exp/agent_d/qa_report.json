@@ -1,0 +1,66 @@
+{
+  "qa_raw": {
+    "ok": true,
+    "origin_cm": [
+      0.0,
+      19500.0,
+      0.0
+    ],
+    "prefix": "ExpD_EngineSync",
+    "total_actors": 124,
+    "mesh_count": 111,
+    "upgraded_mesh_count": 111,
+    "upgraded_material_ratio": 1.0,
+    "distinct_custom_materials": 6,
+    "distinct_custom_material_paths": [
+      "/Game/UEH_Lookdev/M_UEH_ConcreteBunker.M_UEH_ConcreteBunker",
+      "/Game/UEH_Lookdev/M_UEH_EmissiveTrim.M_UEH_EmissiveTrim",
+      "/Game/UEH_Lookdev/M_UEH_IndustrialWall.M_UEH_IndustrialWall",
+      "/Game/UEH_Lookdev/M_UEH_RedBeacon.M_UEH_RedBeacon",
+      "/Game/UEH_Lookdev/M_UEH_SandbagWeave.M_UEH_SandbagWeave",
+      "/Game/UEH_Lookdev/M_UEH_TacticalFloor.M_UEH_TacticalFloor"
+    ],
+    "has_emissive_material": true,
+    "light_count": 7,
+    "light_z_span_cm": 572.0,
+    "light_xy_span_cm": 1599.4,
+    "has_warm_cool_contrast": true,
+    "spawn_count": 1,
+    "spawn_headroom_ok": true,
+    "floating_prop_count": 0,
+    "floating_props": [],
+    "duplicate_overlap_count": 0,
+    "ray_total": 0,
+    "ray_passed": 0,
+    "ray_results": [],
+    "cover_count": 6,
+    "cover_height_ok_count": 6,
+    "cover_aisle_ok_count": 6,
+    "sightline_total": 4,
+    "sightline_clear": 4
+  },
+  "score": {
+    "total_score": 96.0,
+    "max_score": 100.0,
+    "passed": true,
+    "breakdown": {
+      "lookdev_materials": 20.0,
+      "lighting_exposure": 20.0,
+      "prop_grounding": 20.0,
+      "collision_navigation": 16.0,
+      "gameplay_tactics": 20.0
+    },
+    "summary": {
+      "upgraded_material_ratio": 1.0,
+      "distinct_custom_materials": 6,
+      "light_count": 7,
+      "floating_prop_count": 0,
+      "duplicate_overlap_count": 0,
+      "ray_passed": 0,
+      "ray_total": 0,
+      "cover_count": 6,
+      "cover_height_ok_count": 6,
+      "cover_aisle_ok_count": 6
+    }
+  }
+}

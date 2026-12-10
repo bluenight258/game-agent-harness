@@ -1,0 +1,779 @@
+{
+  "zones": {
+    "A": {
+      "origin": [
+        0.0,
+        6000.0,
+        0.0
+      ],
+      "prefix": "ExpA_Text",
+      "label": "(a) 纯文字输入"
+    },
+    "B": {
+      "origin": [
+        0.0,
+        10500.0,
+        0.0
+      ],
+      "prefix": "ExpB_Sketch",
+      "label": "(b) 草图PNG+文字"
+    },
+    "C": {
+      "origin": [
+        0.0,
+        15000.0,
+        0.0
+      ],
+      "prefix": "ExpC_StudioLock",
+      "label": "(c) Studio白盒锁定+精修"
+    },
+    "D": {
+      "origin": [
+        0.0,
+        19500.0,
+        0.0
+      ],
+      "prefix": "ExpD_EngineSync",
+      "label": "(d) UE原生白模同步锁定+精修"
+    }
+  },
+  "landmarks": [
+    {
+      "name": "north_door_frame",
+      "expected_local_xyz": [
+        0.0,
+        -400.0,
+        180.0
+      ],
+      "keywords": [
+        "north",
+        "北",
+        "door",
+        "门",
+        "wall_n",
+        "lintel"
+      ],
+      "match_radius_cm": 350.0,
+      "z_band_cm": 220.0
+    },
+    {
+      "name": "south_wall",
+      "expected_local_xyz": [
+        0.0,
+        400.0,
+        180.0
+      ],
+      "keywords": [
+        "south",
+        "南墙",
+        "wall_s"
+      ],
+      "match_radius_cm": 350.0,
+      "z_band_cm": 220.0
+    },
+    {
+      "name": "east_wall",
+      "expected_local_xyz": [
+        500.0,
+        0.0,
+        180.0
+      ],
+      "keywords": [
+        "east",
+        "东墙",
+        "wall_e"
+      ],
+      "match_radius_cm": 350.0,
+      "z_band_cm": 220.0
+    },
+    {
+      "name": "west_wall",
+      "expected_local_xyz": [
+        -500.0,
+        0.0,
+        180.0
+      ],
+      "keywords": [
+        "west",
+        "西墙",
+        "wall_w"
+      ],
+      "match_radius_cm": 350.0,
+      "z_band_cm": 220.0
+    },
+    {
+      "name": "stair_se",
+      "expected_local_xyz": [
+        330.0,
+        200.0,
+        180.0
+      ],
+      "keywords": [
+        "stair",
+        "step",
+        "楼梯",
+        "台阶"
+      ],
+      "match_radius_cm": 360.0,
+      "z_band_cm": 260.0
+    },
+    {
+      "name": "u_cover_west",
+      "expected_local_xyz": [
+        -220.0,
+        -40.0,
+        60.0
+      ],
+      "keywords": [
+        "u型",
+        "u_cover",
+        "west_cover",
+        "混凝土掩体",
+        "bunker",
+        "cover_u",
+        "cover_0",
+        "西侧掩体"
+      ],
+      "match_radius_cm": 360.0,
+      "z_band_cm": 160.0
+    },
+    {
+      "name": "arc_sandbag_mid",
+      "expected_local_xyz": [
+        100.0,
+        -140.0,
+        52.0
+      ],
+      "keywords": [
+        "沙袋",
+        "sandbag",
+        "arc",
+        "弧形",
+        "cover_1",
+        "中东掩体"
+      ],
+      "match_radius_cm": 360.0,
+      "z_band_cm": 160.0
+    },
+    {
+      "name": "holo_table_south",
+      "expected_local_xyz": [
+        -60.0,
+        220.0,
+        48.0
+      ],
+      "keywords": [
+        "战术台",
+        "holo",
+        "table",
+        "指挥台",
+        "custom_0"
+      ],
+      "match_radius_cm": 360.0,
+      "z_band_cm": 160.0
+    },
+    {
+      "name": "supply_terminal_ne",
+      "expected_local_xyz": [
+        320.0,
+        -240.0,
+        80.0
+      ],
+      "keywords": [
+        "终端",
+        "terminal",
+        "supply",
+        "补给",
+        "custom_1"
+      ],
+      "match_radius_cm": 360.0,
+      "z_band_cm": 180.0
+    },
+    {
+      "name": "roof_tower_nw",
+      "expected_local_xyz": [
+        -280.0,
+        -200.0,
+        400.0
+      ],
+      "keywords": [
+        "通信塔",
+        "tower",
+        "radar",
+        "antenna",
+        "custom_2"
+      ],
+      "match_radius_cm": 380.0,
+      "z_band_cm": 260.0
+    }
+  ],
+  "ray_probes": [
+    {
+      "name": "1F_NorthDoor_PassCenter",
+      "start_local": [
+        0.0,
+        -560.0,
+        110.0
+      ],
+      "end_local": [
+        0.0,
+        -240.0,
+        110.0
+      ],
+      "expect_hit": false
+    },
+    {
+      "name": "1F_NorthDoor_PassLow",
+      "start_local": [
+        0.0,
+        -560.0,
+        40.0
+      ],
+      "end_local": [
+        0.0,
+        -240.0,
+        40.0
+      ],
+      "expect_hit": false
+    },
+    {
+      "name": "1F_NorthWall_SolidWest",
+      "start_local": [
+        -320.0,
+        -560.0,
+        150.0
+      ],
+      "end_local": [
+        -320.0,
+        -240.0,
+        150.0
+      ],
+      "expect_hit": true
+    },
+    {
+      "name": "1F_NorthWall_SolidEast",
+      "start_local": [
+        320.0,
+        -560.0,
+        150.0
+      ],
+      "end_local": [
+        320.0,
+        -240.0,
+        150.0
+      ],
+      "expect_hit": true
+    },
+    {
+      "name": "1F_SouthWall_Solid",
+      "start_local": [
+        0.0,
+        240.0,
+        150.0
+      ],
+      "end_local": [
+        0.0,
+        560.0,
+        150.0
+      ],
+      "expect_hit": true
+    },
+    {
+      "name": "1F_EastWindow_Pass",
+      "start_local": [
+        350.0,
+        0.0,
+        165.0
+      ],
+      "end_local": [
+        650.0,
+        0.0,
+        165.0
+      ],
+      "expect_hit": false
+    },
+    {
+      "name": "1F_EastWindow_SillHit",
+      "start_local": [
+        350.0,
+        0.0,
+        55.0
+      ],
+      "end_local": [
+        650.0,
+        0.0,
+        55.0
+      ],
+      "expect_hit": true
+    },
+    {
+      "name": "1F_WestWindow_Pass",
+      "start_local": [
+        -650.0,
+        0.0,
+        165.0
+      ],
+      "end_local": [
+        -350.0,
+        0.0,
+        165.0
+      ],
+      "expect_hit": false
+    },
+    {
+      "name": "1F_WestWindow_SillHit",
+      "start_local": [
+        -650.0,
+        0.0,
+        55.0
+      ],
+      "end_local": [
+        -350.0,
+        0.0,
+        55.0
+      ],
+      "expect_hit": true
+    },
+    {
+      "name": "1F_Floor_SolidCenter",
+      "start_local": [
+        0.0,
+        0.0,
+        100.0
+      ],
+      "end_local": [
+        0.0,
+        0.0,
+        -80.0
+      ],
+      "expect_hit": true
+    },
+    {
+      "name": "2F_Deck_SolidWest",
+      "start_local": [
+        -200.0,
+        100.0,
+        480.0
+      ],
+      "end_local": [
+        -200.0,
+        100.0,
+        260.0
+      ],
+      "expect_hit": true
+    },
+    {
+      "name": "2F_Stairwell_OpenPass",
+      "start_local": [
+        330.0,
+        220.0,
+        520.0
+      ],
+      "end_local": [
+        330.0,
+        220.0,
+        240.0
+      ],
+      "expect_hit": false
+    },
+    {
+      "name": "1F_Stair_StepHit",
+      "start_local": [
+        330.0,
+        190.0,
+        260.0
+      ],
+      "end_local": [
+        330.0,
+        190.0,
+        20.0
+      ],
+      "expect_hit": true
+    },
+    {
+      "name": "1F_CenterAisle_Pass",
+      "start_local": [
+        -60.0,
+        -300.0,
+        120.0
+      ],
+      "end_local": [
+        -60.0,
+        80.0,
+        120.0
+      ],
+      "expect_hit": false
+    },
+    {
+      "name": "1F_UCover_BodyHit",
+      "start_local": [
+        -220.0,
+        -160.0,
+        65.0
+      ],
+      "end_local": [
+        -220.0,
+        -10.0,
+        65.0
+      ],
+      "expect_hit": true
+    },
+    {
+      "name": "1F_UCover_HeadroomClear",
+      "start_local": [
+        -220.0,
+        -160.0,
+        190.0
+      ],
+      "end_local": [
+        -220.0,
+        60.0,
+        190.0
+      ],
+      "expect_hit": false
+    },
+    {
+      "name": "1F_Sandbag_BodyHit",
+      "start_local": [
+        100.0,
+        -240.0,
+        55.0
+      ],
+      "end_local": [
+        100.0,
+        -40.0,
+        55.0
+      ],
+      "expect_hit": true
+    }
+  ],
+  "studio_sketch": {
+    "mode": "topdown_xy",
+    "unit": "cm",
+    "grid_cm": 50.0,
+    "bounds_cm": [
+      -700.0,
+      -600.0,
+      700.0,
+      600.0
+    ],
+    "floors": [
+      {
+        "id": "f1",
+        "name": "1F 战术大厅",
+        "elevation_cm": 0.0,
+        "height_cm": 360.0
+      },
+      {
+        "id": "f2",
+        "name": "2F 屋顶露台",
+        "elevation_cm": 360.0,
+        "height_cm": 320.0
+      }
+    ],
+    "active_floor_id": "f1",
+    "primitives": [
+      {
+        "id": "w_n",
+        "kind": "wall",
+        "floor_id": "f1",
+        "x1": -500,
+        "y1": -400,
+        "x2": 500,
+        "y2": -400,
+        "thickness_cm": 30,
+        "height_cm": 360,
+        "tag": "北墙"
+      },
+      {
+        "id": "w_s",
+        "kind": "wall",
+        "floor_id": "f1",
+        "x1": -500,
+        "y1": 400,
+        "x2": 500,
+        "y2": 400,
+        "thickness_cm": 30,
+        "height_cm": 360,
+        "tag": "南墙"
+      },
+      {
+        "id": "w_e",
+        "kind": "wall",
+        "floor_id": "f1",
+        "x1": 500,
+        "y1": -400,
+        "x2": 500,
+        "y2": 400,
+        "thickness_cm": 30,
+        "height_cm": 360,
+        "tag": "东墙"
+      },
+      {
+        "id": "w_w",
+        "kind": "wall",
+        "floor_id": "f1",
+        "x1": -500,
+        "y1": -400,
+        "x2": -500,
+        "y2": 400,
+        "thickness_cm": 30,
+        "height_cm": 360,
+        "tag": "西墙"
+      },
+      {
+        "id": "d_n",
+        "kind": "door",
+        "floor_id": "f1",
+        "style": "rect",
+        "x": 0,
+        "y": -400,
+        "width_cm": 220,
+        "height_cm": 250,
+        "depth_cm": 34,
+        "angle_deg": 0,
+        "tag": "北门入口"
+      },
+      {
+        "id": "win_e",
+        "kind": "window",
+        "floor_id": "f1",
+        "x": 500,
+        "y": 0,
+        "width_cm": 200,
+        "height_cm": 140,
+        "sill_height_cm": 100,
+        "depth_cm": 34,
+        "angle_deg": 90,
+        "tag": "东射击窗"
+      },
+      {
+        "id": "win_w",
+        "kind": "window",
+        "floor_id": "f1",
+        "x": -500,
+        "y": 0,
+        "width_cm": 200,
+        "height_cm": 140,
+        "sill_height_cm": 100,
+        "depth_cm": 34,
+        "angle_deg": 90,
+        "tag": "西射击窗"
+      },
+      {
+        "id": "st_se",
+        "kind": "stair",
+        "floor_id": "f1",
+        "x1": 330,
+        "y1": 80,
+        "x2": 330,
+        "y2": 320,
+        "width_cm": 150,
+        "height_cm": 360,
+        "steps": 14,
+        "tag": "东南楼梯"
+      },
+      {
+        "id": "op_se",
+        "kind": "opening",
+        "floor_id": "f2",
+        "x": 330,
+        "y": 230,
+        "width_cm": 200,
+        "depth_cm": 250,
+        "angle_deg": 0,
+        "railing": true,
+        "tag": "楼梯井洞口"
+      },
+      {
+        "id": "w2_n",
+        "kind": "wall",
+        "floor_id": "f2",
+        "x1": -500,
+        "y1": -400,
+        "x2": 500,
+        "y2": -400,
+        "thickness_cm": 26,
+        "height_cm": 120,
+        "tag": "2F北女儿墙"
+      },
+      {
+        "id": "w2_s",
+        "kind": "wall",
+        "floor_id": "f2",
+        "x1": -500,
+        "y1": 400,
+        "x2": 500,
+        "y2": 400,
+        "thickness_cm": 26,
+        "height_cm": 120,
+        "tag": "2F南女儿墙"
+      },
+      {
+        "id": "w2_e",
+        "kind": "wall",
+        "floor_id": "f2",
+        "x1": 500,
+        "y1": -400,
+        "x2": 500,
+        "y2": 400,
+        "thickness_cm": 26,
+        "height_cm": 120,
+        "tag": "2F东女儿墙"
+      },
+      {
+        "id": "w2_w",
+        "kind": "wall",
+        "floor_id": "f2",
+        "x1": -500,
+        "y1": -400,
+        "x2": -500,
+        "y2": 400,
+        "thickness_cm": 26,
+        "height_cm": 120,
+        "tag": "2F西女儿墙"
+      },
+      {
+        "id": "cov_u",
+        "kind": "cover",
+        "floor_id": "f1",
+        "shape_mode": "polygon",
+        "points": [
+          [
+            -320,
+            40
+          ],
+          [
+            -320,
+            -120
+          ],
+          [
+            -120,
+            -120
+          ],
+          [
+            -120,
+            40
+          ],
+          [
+            -165,
+            40
+          ],
+          [
+            -165,
+            -75
+          ],
+          [
+            -275,
+            -75
+          ],
+          [
+            -275,
+            40
+          ]
+        ],
+        "height_cm": 120,
+        "tag": "西侧U型混凝土掩体"
+      },
+      {
+        "id": "cov_sandbag",
+        "kind": "cover",
+        "floor_id": "f1",
+        "shape_mode": "polyline",
+        "points": [
+          [
+            10,
+            -100
+          ],
+          [
+            60,
+            -145
+          ],
+          [
+            140,
+            -145
+          ],
+          [
+            190,
+            -100
+          ]
+        ],
+        "thickness_cm": 48,
+        "height_cm": 105,
+        "tag": "中东弧形战术沙袋"
+      },
+      {
+        "id": "cust_holo",
+        "kind": "custom",
+        "floor_id": "f1",
+        "name": "全息战术台",
+        "shape_mode": "rect",
+        "x": -60,
+        "y": 220,
+        "width_cm": 160,
+        "depth_cm": 100,
+        "height_cm": 95,
+        "angle_deg": 0,
+        "tag": "全息战术台"
+      },
+      {
+        "id": "cust_term",
+        "kind": "custom",
+        "floor_id": "f1",
+        "name": "补给终端",
+        "shape_mode": "rect",
+        "x": 320,
+        "y": -240,
+        "width_cm": 110,
+        "depth_cm": 70,
+        "height_cm": 160,
+        "angle_deg": 0,
+        "tag": "补给终端"
+      },
+      {
+        "id": "cust_tower",
+        "kind": "custom",
+        "floor_id": "f2",
+        "name": "屋顶通信塔底座",
+        "shape_mode": "rect",
+        "x": -280,
+        "y": -200,
+        "width_cm": 160,
+        "depth_cm": 160,
+        "height_cm": 80,
+        "angle_deg": 0,
+        "tag": "屋顶通信塔底座"
+      },
+      {
+        "id": "sp_1",
+        "kind": "spawn",
+        "floor_id": "f1",
+        "x": 0,
+        "y": -260,
+        "angle_deg": 90,
+        "tag": "出生点"
+      }
+    ],
+    "strokes": [],
+    "zones": [
+      {
+        "id": "z_fire",
+        "floor_id": "f1",
+        "x1": -260,
+        "y1": -260,
+        "x2": 220,
+        "y2": 80,
+        "label": "交叉火力区"
+      }
+    ],
+    "labels": [
+      {
+        "id": "lb_1",
+        "floor_id": "f1",
+        "x": 0,
+        "y": -340,
+        "text": "北入口火力走廊"
+      }
+    ]
+  }
+}

@@ -1,0 +1,482 @@
+{
+  "level_name": "听雨轩 · 栖云小院",
+  "courtyard_size_m": [
+    22.0,
+    3.7,
+    18.0
+  ],
+  "hero_camera": {
+    "pos": [
+      0.0,
+      1.72,
+      7.25
+    ],
+    "look_at": [
+      0.0,
+      2.35,
+      -5.6
+    ],
+    "fov": 62.0
+  },
+  "moon_gate": {
+    "wall_z": -1.8,
+    "center": [
+      7.45,
+      1.48,
+      -1.8
+    ],
+    "radius_m": 1.24
+  },
+  "elements": [
+    {
+      "name": "PondBasinFloor",
+      "id": "pond_bed",
+      "lock": "locked",
+      "role": "pond",
+      "pos": [
+        0.0,
+        -0.65,
+        0.7
+      ],
+      "size": [
+        8.4,
+        0.3,
+        5.4
+      ]
+    },
+    {
+      "name": "PavilionTerrace",
+      "id": "pav_terrace",
+      "lock": "locked",
+      "role": "dais",
+      "pos": [
+        0.0,
+        0.32,
+        -5.6
+      ],
+      "size": [
+        7.4,
+        0.64,
+        5.0
+      ]
+    },
+    {
+      "name": "PavilionPillar_NW",
+      "id": "pav_p_nw",
+      "lock": "locked",
+      "role": "pillar",
+      "pos": [
+        -2.7,
+        2.14,
+        -7.2
+      ],
+      "size": [
+        0.34,
+        3.0,
+        0.34
+      ]
+    },
+    {
+      "name": "PavilionPillar_NE",
+      "id": "pav_p_ne",
+      "lock": "locked",
+      "role": "pillar",
+      "pos": [
+        2.7,
+        2.14,
+        -7.2
+      ],
+      "size": [
+        0.34,
+        3.0,
+        0.34
+      ]
+    },
+    {
+      "name": "PavilionPillar_SW",
+      "id": "pav_p_sw",
+      "lock": "locked",
+      "role": "pillar",
+      "pos": [
+        -2.7,
+        2.14,
+        -4.0
+      ],
+      "size": [
+        0.34,
+        3.0,
+        0.34
+      ]
+    },
+    {
+      "name": "PavilionPillar_SE",
+      "id": "pav_p_se",
+      "lock": "locked",
+      "role": "pillar",
+      "pos": [
+        2.7,
+        2.14,
+        -4.0
+      ],
+      "size": [
+        0.34,
+        3.0,
+        0.34
+      ]
+    },
+    {
+      "name": "BridgeSeg_South",
+      "id": "bridge_s",
+      "lock": "protected",
+      "role": "bridge",
+      "pos": [
+        -0.35,
+        0.04,
+        2.45
+      ],
+      "size": [
+        1.65,
+        0.16,
+        1.9
+      ]
+    },
+    {
+      "name": "BridgeSeg_Mid",
+      "id": "bridge_m",
+      "lock": "protected",
+      "role": "bridge",
+      "pos": [
+        0.45,
+        0.04,
+        0.7
+      ],
+      "size": [
+        3.25,
+        0.16,
+        1.65
+      ]
+    },
+    {
+      "name": "BridgeSeg_North",
+      "id": "bridge_n",
+      "lock": "protected",
+      "role": "bridge",
+      "pos": [
+        1.25,
+        0.04,
+        -1.05
+      ],
+      "size": [
+        1.65,
+        0.16,
+        1.9
+      ]
+    },
+    {
+      "name": "WestCorridorDeck",
+      "id": "corridor_w",
+      "lock": "protected",
+      "role": "corridor",
+      "pos": [
+        -8.9,
+        0.12,
+        0.6
+      ],
+      "size": [
+        3.8,
+        0.24,
+        11.4
+      ]
+    }
+  ],
+  "locked_baseline": [
+    {
+      "name": "CourtFloor_North",
+      "id": "floor_n",
+      "lock": "locked",
+      "role": "structure",
+      "pos": [
+        0.0,
+        -0.2,
+        -5.5
+      ],
+      "size": [
+        22.4,
+        0.4,
+        7.4
+      ]
+    },
+    {
+      "name": "CourtFloor_South",
+      "id": "floor_s",
+      "lock": "locked",
+      "role": "structure",
+      "pos": [
+        0.0,
+        -0.2,
+        6.2
+      ],
+      "size": [
+        22.4,
+        0.4,
+        6.0
+      ]
+    },
+    {
+      "name": "CourtFloor_West",
+      "id": "floor_w",
+      "lock": "locked",
+      "role": "structure",
+      "pos": [
+        -7.6,
+        -0.2,
+        0.7
+      ],
+      "size": [
+        7.2,
+        0.4,
+        5.0
+      ]
+    },
+    {
+      "name": "CourtFloor_East",
+      "id": "floor_e",
+      "lock": "locked",
+      "role": "structure",
+      "pos": [
+        7.6,
+        -0.2,
+        0.7
+      ],
+      "size": [
+        7.2,
+        0.4,
+        5.0
+      ]
+    },
+    {
+      "name": "PondBasinFloor",
+      "id": "pond_bed",
+      "lock": "locked",
+      "role": "pond",
+      "pos": [
+        0.0,
+        -0.65,
+        0.7
+      ],
+      "size": [
+        8.4,
+        0.3,
+        5.4
+      ]
+    },
+    {
+      "name": "Wall_North",
+      "id": "wall_n",
+      "lock": "locked",
+      "role": "structure",
+      "pos": [
+        0.0,
+        1.85,
+        -9.2
+      ],
+      "size": [
+        22.4,
+        3.7,
+        0.4
+      ]
+    },
+    {
+      "name": "Wall_South",
+      "id": "wall_s",
+      "lock": "locked",
+      "role": "structure",
+      "pos": [
+        0.0,
+        1.85,
+        9.2
+      ],
+      "size": [
+        22.4,
+        3.7,
+        0.4
+      ]
+    },
+    {
+      "name": "Wall_West",
+      "id": "wall_w",
+      "lock": "locked",
+      "role": "structure",
+      "pos": [
+        -11.2,
+        1.85,
+        0.0
+      ],
+      "size": [
+        0.4,
+        3.7,
+        18.8
+      ]
+    },
+    {
+      "name": "Wall_East",
+      "id": "wall_e",
+      "lock": "locked",
+      "role": "structure",
+      "pos": [
+        11.2,
+        1.85,
+        0.0
+      ],
+      "size": [
+        0.4,
+        3.7,
+        18.8
+      ]
+    },
+    {
+      "name": "PavilionTerrace",
+      "id": "pav_terrace",
+      "lock": "locked",
+      "role": "dais",
+      "pos": [
+        0.0,
+        0.32,
+        -5.6
+      ],
+      "size": [
+        7.4,
+        0.64,
+        5.0
+      ]
+    },
+    {
+      "name": "PavilionPillar_NW",
+      "id": "pav_p_nw",
+      "lock": "locked",
+      "role": "pillar",
+      "pos": [
+        -2.7,
+        2.14,
+        -7.2
+      ],
+      "size": [
+        0.34,
+        3.0,
+        0.34
+      ]
+    },
+    {
+      "name": "PavilionPillar_NE",
+      "id": "pav_p_ne",
+      "lock": "locked",
+      "role": "pillar",
+      "pos": [
+        2.7,
+        2.14,
+        -7.2
+      ],
+      "size": [
+        0.34,
+        3.0,
+        0.34
+      ]
+    },
+    {
+      "name": "PavilionPillar_SW",
+      "id": "pav_p_sw",
+      "lock": "locked",
+      "role": "pillar",
+      "pos": [
+        -2.7,
+        2.14,
+        -4.0
+      ],
+      "size": [
+        0.34,
+        3.0,
+        0.34
+      ]
+    },
+    {
+      "name": "PavilionPillar_SE",
+      "id": "pav_p_se",
+      "lock": "locked",
+      "role": "pillar",
+      "pos": [
+        2.7,
+        2.14,
+        -4.0
+      ],
+      "size": [
+        0.34,
+        3.0,
+        0.34
+      ]
+    },
+    {
+      "name": "BridgeSeg_South",
+      "id": "bridge_s",
+      "lock": "protected",
+      "role": "bridge",
+      "pos": [
+        -0.35,
+        0.04,
+        2.45
+      ],
+      "size": [
+        1.65,
+        0.16,
+        1.9
+      ]
+    },
+    {
+      "name": "BridgeSeg_Mid",
+      "id": "bridge_m",
+      "lock": "protected",
+      "role": "bridge",
+      "pos": [
+        0.45,
+        0.04,
+        0.7
+      ],
+      "size": [
+        3.25,
+        0.16,
+        1.65
+      ]
+    },
+    {
+      "name": "BridgeSeg_North",
+      "id": "bridge_n",
+      "lock": "protected",
+      "role": "bridge",
+      "pos": [
+        1.25,
+        0.04,
+        -1.05
+      ],
+      "size": [
+        1.65,
+        0.16,
+        1.9
+      ]
+    },
+    {
+      "name": "WestCorridorDeck",
+      "id": "corridor_w",
+      "lock": "protected",
+      "role": "corridor",
+      "pos": [
+        -8.9,
+        0.12,
+        0.6
+      ],
+      "size": [
+        3.8,
+        0.24,
+        11.4
+      ]
+    }
+  ]
+}

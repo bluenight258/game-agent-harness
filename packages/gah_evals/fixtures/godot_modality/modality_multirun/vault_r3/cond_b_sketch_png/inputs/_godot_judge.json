@@ -1,0 +1,856 @@
+{
+  "all_structural_nodes": [
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Floor",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "role": "structure",
+      "size": [
+        18.8,
+        0.4,
+        14.8
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Ceiling",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        5.2,
+        0.0
+      ],
+      "role": "structure",
+      "size": [
+        18.8,
+        0.4,
+        14.8
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Wall_North",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        2.5,
+        -7.2
+      ],
+      "role": "structure",
+      "size": [
+        18.8,
+        5.0,
+        0.4
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Wall_West",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -9.2,
+        2.5,
+        0.0
+      ],
+      "role": "structure",
+      "size": [
+        0.4,
+        5.0,
+        14.8
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Wall_East",
+      "node_type": "StaticBody3D",
+      "pos": [
+        9.2,
+        2.5,
+        0.0
+      ],
+      "role": "structure",
+      "size": [
+        0.4,
+        5.0,
+        14.8
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Wall_South_Left",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -5.3,
+        2.5,
+        7.2
+      ],
+      "role": "structure",
+      "size": [
+        7.4,
+        5.0,
+        0.4
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Wall_South_Right",
+      "node_type": "StaticBody3D",
+      "pos": [
+        5.3,
+        2.5,
+        7.2
+      ],
+      "role": "structure",
+      "size": [
+        7.4,
+        5.0,
+        0.4
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Wall_South_Lintel",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        4.0,
+        7.2
+      ],
+      "role": "structure",
+      "size": [
+        3.2,
+        2.0,
+        0.4
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "ExteriorApron",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        -0.2,
+        8.4
+      ],
+      "role": "",
+      "size": [
+        4.8,
+        0.4,
+        2.4
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Jamb_Left",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -1.69,
+        1.5,
+        7.18
+      ],
+      "role": "",
+      "size": [
+        0.18,
+        3.0,
+        0.56
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Jamb_Right",
+      "node_type": "StaticBody3D",
+      "pos": [
+        1.69,
+        1.5,
+        7.18
+      ],
+      "role": "",
+      "size": [
+        0.18,
+        3.0,
+        0.56
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Header_Top",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        3.09,
+        7.18
+      ],
+      "role": "",
+      "size": [
+        3.56,
+        0.18,
+        0.56
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "VaultSign_North",
+      "node_type": "Label3D",
+      "pos": [
+        0.0,
+        4.2,
+        -6.88
+      ],
+      "role": "",
+      "size": null
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "VaultDais",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        0.3,
+        -4.8
+      ],
+      "role": "dais",
+      "size": [
+        6.0,
+        0.6,
+        3.0
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "VaultStairRamp",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        0.234,
+        -2.905
+      ],
+      "role": "",
+      "size": [
+        2.8,
+        0.16,
+        1.065
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "StairCheek_L",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -1.47,
+        0.28,
+        -2.9
+      ],
+      "role": "",
+      "size": [
+        0.14,
+        0.56,
+        0.84
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "StairCheek_R",
+      "node_type": "StaticBody3D",
+      "pos": [
+        1.47,
+        0.28,
+        -2.9
+      ],
+      "role": "",
+      "size": [
+        0.14,
+        0.56,
+        0.84
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "VaultCorePedestal",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        1.84,
+        -5.0
+      ],
+      "role": "core",
+      "size": [
+        1.4,
+        2.2,
+        1.4
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Pillar_NW",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -5.0,
+        2.5,
+        -2.5
+      ],
+      "role": "pillar",
+      "size": [
+        0.84,
+        5.0,
+        0.84
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Pillar_NE",
+      "node_type": "StaticBody3D",
+      "pos": [
+        5.0,
+        2.5,
+        -2.5
+      ],
+      "role": "pillar",
+      "size": [
+        0.84,
+        5.0,
+        0.84
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Pillar_SW",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -5.0,
+        2.5,
+        2.5
+      ],
+      "role": "pillar",
+      "size": [
+        0.84,
+        5.0,
+        0.84
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Pillar_SE",
+      "node_type": "StaticBody3D",
+      "pos": [
+        5.0,
+        2.5,
+        2.5
+      ],
+      "role": "pillar",
+      "size": [
+        0.84,
+        5.0,
+        0.84
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Cover_Left",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -3.8,
+        0.55,
+        1.1
+      ],
+      "role": "cover",
+      "size": [
+        2.3,
+        1.1,
+        0.52
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Cover_Center",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        0.55,
+        2.6
+      ],
+      "role": "cover",
+      "size": [
+        2.5,
+        1.1,
+        0.52
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Cover_Right",
+      "node_type": "StaticBody3D",
+      "pos": [
+        3.8,
+        0.55,
+        0.4
+      ],
+      "role": "cover",
+      "size": [
+        2.2,
+        1.1,
+        0.52
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "HoloTerminal_West",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -4.4,
+        0.88,
+        -5.0
+      ],
+      "role": "",
+      "size": [
+        1.1,
+        1.76,
+        0.72
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "ScreenLabel",
+      "node_type": "Label3D",
+      "pos": [
+        -4.445,
+        1.58,
+        -5.1
+      ],
+      "role": "",
+      "size": null
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "HoloTerminal_East",
+      "node_type": "StaticBody3D",
+      "pos": [
+        4.4,
+        0.88,
+        -5.0
+      ],
+      "role": "",
+      "size": [
+        1.1,
+        1.76,
+        0.72
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "ScreenLabel",
+      "node_type": "Label3D",
+      "pos": [
+        4.445,
+        1.58,
+        -5.1
+      ],
+      "role": "",
+      "size": null
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "ServerRack_NW1",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -8.45,
+        1.4,
+        -5.6
+      ],
+      "role": "",
+      "size": [
+        0.84,
+        2.8,
+        1.14
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "ServerRack_NW2",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -8.45,
+        1.4,
+        -4.1
+      ],
+      "role": "",
+      "size": [
+        0.84,
+        2.8,
+        1.14
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "ServerRack_NE1",
+      "node_type": "StaticBody3D",
+      "pos": [
+        8.45,
+        1.4,
+        -5.6
+      ],
+      "role": "",
+      "size": [
+        0.84,
+        2.8,
+        1.14
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "ServerRack_NE2",
+      "node_type": "StaticBody3D",
+      "pos": [
+        8.45,
+        1.4,
+        -4.1
+      ],
+      "role": "",
+      "size": [
+        0.84,
+        2.8,
+        1.14
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "SecurityBeacon_NW",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -3.3,
+        0.68,
+        -3.1
+      ],
+      "role": "",
+      "size": [
+        0.38,
+        1.36,
+        0.38
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "SecurityBeacon_NE",
+      "node_type": "StaticBody3D",
+      "pos": [
+        3.3,
+        0.68,
+        -3.1
+      ],
+      "role": "",
+      "size": [
+        0.38,
+        1.36,
+        0.38
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "SecurityBeacon_SW",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -2.35,
+        0.68,
+        6.15
+      ],
+      "role": "",
+      "size": [
+        0.38,
+        1.36,
+        0.38
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "SecurityBeacon_SE",
+      "node_type": "StaticBody3D",
+      "pos": [
+        2.35,
+        0.68,
+        6.15
+      ],
+      "role": "",
+      "size": [
+        0.38,
+        1.36,
+        0.38
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "SupplyCrate_West",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -8.15,
+        0.52,
+        1.0
+      ],
+      "role": "",
+      "size": [
+        1.12,
+        1.04,
+        1.42
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "SupplyCrate_East",
+      "node_type": "StaticBody3D",
+      "pos": [
+        8.15,
+        0.52,
+        2.0
+      ],
+      "role": "",
+      "size": [
+        1.12,
+        1.04,
+        1.42
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "SupplyCrate_SouthWest",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -7.7,
+        0.32,
+        5.5
+      ],
+      "role": "",
+      "size": [
+        1.12,
+        0.64,
+        1.42
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "DisplayText",
+      "node_type": "Label3D",
+      "pos": [
+        -8.86,
+        2.47,
+        0.0
+      ],
+      "role": "",
+      "size": null
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "DisplayText",
+      "node_type": "Label3D",
+      "pos": [
+        8.86,
+        2.47,
+        0.0
+      ],
+      "role": "",
+      "size": null
+    }
+  ],
+  "checks": {
+    "nav_lane_clear": true,
+    "player_exists": true,
+    "sightline_to_core_clear": true,
+    "sightline_to_scoreboard_clear": true,
+    "south_door_open": true
+  },
+  "elements": [
+    {
+      "name": "VaultDais",
+      "pos": [
+        0.0,
+        0.3,
+        -4.8
+      ],
+      "role": "dais",
+      "size": [
+        6.0,
+        0.6,
+        3.0
+      ]
+    },
+    {
+      "name": "VaultCorePedestal",
+      "pos": [
+        0.0,
+        1.84,
+        -5.0
+      ],
+      "role": "core",
+      "size": [
+        1.4,
+        2.2,
+        1.4
+      ]
+    },
+    {
+      "name": "Pillar_NW",
+      "pos": [
+        -5.0,
+        2.5,
+        -2.5
+      ],
+      "role": "pillar",
+      "size": [
+        0.84,
+        5.0,
+        0.84
+      ]
+    },
+    {
+      "name": "Pillar_NE",
+      "pos": [
+        5.0,
+        2.5,
+        -2.5
+      ],
+      "role": "pillar",
+      "size": [
+        0.84,
+        5.0,
+        0.84
+      ]
+    },
+    {
+      "name": "Pillar_SW",
+      "pos": [
+        -5.0,
+        2.5,
+        2.5
+      ],
+      "role": "pillar",
+      "size": [
+        0.84,
+        5.0,
+        0.84
+      ]
+    },
+    {
+      "name": "Pillar_SE",
+      "pos": [
+        5.0,
+        2.5,
+        2.5
+      ],
+      "role": "pillar",
+      "size": [
+        0.84,
+        5.0,
+        0.84
+      ]
+    },
+    {
+      "name": "Cover_Left",
+      "pos": [
+        -3.8,
+        0.55,
+        1.1
+      ],
+      "role": "cover",
+      "size": [
+        2.3,
+        1.1,
+        0.52
+      ]
+    },
+    {
+      "name": "Cover_Center",
+      "pos": [
+        0.0,
+        0.55,
+        2.6
+      ],
+      "role": "cover",
+      "size": [
+        2.5,
+        1.1,
+        0.52
+      ]
+    },
+    {
+      "name": "Cover_Right",
+      "pos": [
+        3.8,
+        0.55,
+        0.4
+      ],
+      "role": "cover",
+      "size": [
+        2.2,
+        1.1,
+        0.52
+      ]
+    }
+  ],
+  "godot_version": "4.6.1-stable (official)",
+  "load_ok": true,
+  "metrics": {
+    "ambient_light_energy": 0.26,
+    "collision_shape_count": 39,
+    "cover_count": 3,
+    "eye_pos": [
+      0.0,
+      1.65,
+      5.4
+    ],
+    "glow_enabled": true,
+    "light_count": 9,
+    "min_cover_gap_m": 1.71,
+    "prop_nodes_added": 22,
+    "scoreboard_found": true,
+    "total_nodes": 369
+  },
+  "room_size_m": [
+    18.0,
+    5.0,
+    14.0
+  ]
+}

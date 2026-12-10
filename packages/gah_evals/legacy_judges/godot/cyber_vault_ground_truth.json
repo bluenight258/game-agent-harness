@@ -1,0 +1,298 @@
+{
+  "level_name": "CYBER VAULT // SECTOR 04",
+  "room_size_m": [
+    18.0,
+    5.0,
+    14.0
+  ],
+  "entrance_arch": {
+    "center": [
+      0.0,
+      1.5,
+      7.0
+    ],
+    "width_m": 3.2,
+    "height_m": 3.0
+  },
+  "player_spawn": {
+    "pos": [
+      0.0,
+      0.0,
+      5.4
+    ],
+    "eye_y": 1.65,
+    "look_at": [
+      0.0,
+      1.65,
+      -5.0
+    ]
+  },
+  "scoreboard": {
+    "text": "CYBER VAULT // SECTOR 04",
+    "pos": [
+      0.0,
+      3.85,
+      -6.65
+    ]
+  },
+  "elements": [
+    {
+      "id": "vault_dais",
+      "name": "VaultDais",
+      "role": "dais",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        0.3,
+        -4.8
+      ],
+      "size": [
+        6.0,
+        0.6,
+        3.0
+      ]
+    },
+    {
+      "id": "vault_core",
+      "name": "VaultCorePedestal",
+      "role": "core",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        1.35,
+        -5.0
+      ],
+      "size": [
+        1.4,
+        1.5,
+        1.4
+      ]
+    },
+    {
+      "id": "pillar_nw",
+      "name": "Pillar_NW",
+      "role": "pillar",
+      "lock": "locked",
+      "pos": [
+        -5.0,
+        2.5,
+        -2.5
+      ],
+      "size": [
+        0.8,
+        5.0,
+        0.8
+      ]
+    },
+    {
+      "id": "pillar_ne",
+      "name": "Pillar_NE",
+      "role": "pillar",
+      "lock": "locked",
+      "pos": [
+        5.0,
+        2.5,
+        -2.5
+      ],
+      "size": [
+        0.8,
+        5.0,
+        0.8
+      ]
+    },
+    {
+      "id": "pillar_sw",
+      "name": "Pillar_SW",
+      "role": "pillar",
+      "lock": "locked",
+      "pos": [
+        -5.0,
+        2.5,
+        2.5
+      ],
+      "size": [
+        0.8,
+        5.0,
+        0.8
+      ]
+    },
+    {
+      "id": "pillar_se",
+      "name": "Pillar_SE",
+      "role": "pillar",
+      "lock": "locked",
+      "pos": [
+        5.0,
+        2.5,
+        2.5
+      ],
+      "size": [
+        0.8,
+        5.0,
+        0.8
+      ]
+    },
+    {
+      "id": "cover_left",
+      "name": "Cover_Left",
+      "role": "cover",
+      "lock": "protected",
+      "pos": [
+        -3.8,
+        0.55,
+        1.1
+      ],
+      "size": [
+        2.4,
+        1.1,
+        0.55
+      ]
+    },
+    {
+      "id": "cover_center",
+      "name": "Cover_Center",
+      "role": "cover",
+      "lock": "protected",
+      "pos": [
+        0.0,
+        0.55,
+        2.6
+      ],
+      "size": [
+        2.6,
+        1.1,
+        0.55
+      ]
+    },
+    {
+      "id": "cover_right",
+      "name": "Cover_Right",
+      "role": "cover",
+      "lock": "protected",
+      "pos": [
+        3.8,
+        0.55,
+        0.4
+      ],
+      "size": [
+        2.2,
+        1.1,
+        0.55
+      ]
+    }
+  ],
+  "locked_walls": [
+    {
+      "name": "Floor",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "size": [
+        18.4,
+        0.4,
+        14.4
+      ]
+    },
+    {
+      "name": "Ceiling",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        5.2,
+        0.0
+      ],
+      "size": [
+        18.4,
+        0.4,
+        14.4
+      ]
+    },
+    {
+      "name": "Wall_North",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        2.5,
+        -7.2
+      ],
+      "size": [
+        18.4,
+        5.0,
+        0.4
+      ]
+    },
+    {
+      "name": "Wall_West",
+      "lock": "locked",
+      "pos": [
+        -9.2,
+        2.5,
+        0.0
+      ],
+      "size": [
+        0.4,
+        5.0,
+        14.4
+      ]
+    },
+    {
+      "name": "Wall_East",
+      "lock": "locked",
+      "pos": [
+        9.2,
+        2.5,
+        0.0
+      ],
+      "size": [
+        0.4,
+        5.0,
+        14.4
+      ]
+    },
+    {
+      "name": "Wall_South_Left",
+      "lock": "locked",
+      "pos": [
+        -5.3,
+        2.5,
+        7.2
+      ],
+      "size": [
+        7.4,
+        5.0,
+        0.4
+      ]
+    },
+    {
+      "name": "Wall_South_Right",
+      "lock": "locked",
+      "pos": [
+        5.3,
+        2.5,
+        7.2
+      ],
+      "size": [
+        7.4,
+        5.0,
+        0.4
+      ]
+    },
+    {
+      "name": "Wall_South_Lintel",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        4.0,
+        7.2
+      ],
+      "size": [
+        3.2,
+        2.0,
+        0.4
+      ]
+    }
+  ]
+}

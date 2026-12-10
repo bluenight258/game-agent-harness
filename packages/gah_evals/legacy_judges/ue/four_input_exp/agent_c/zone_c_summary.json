@@ -1,0 +1,93 @@
+{
+  "ok": true,
+  "zone": "Zone C",
+  "origin_cm": [
+    0.0,
+    15000.0,
+    0.0
+  ],
+  "prefix": "ExpC_StudioLock",
+  "step1_compile": {
+    "estimated_actor_count": 52,
+    "ast_passed": true,
+    "save_after_write": false,
+    "bounds_cm": {
+      "min": [
+        -500.0,
+        14600.0,
+        -10.0
+      ],
+      "max": [
+        500.0,
+        15400.0,
+        420.0
+      ]
+    },
+    "warnings": []
+  },
+  "step2_deploy": {
+    "cleaned_old_zone_c": 151,
+    "created_count": 52
+  },
+  "step3_lock_snapshot": {
+    "counts_by_tier": {
+      "locked": 40,
+      "protected": 11,
+      "editable": 1
+    },
+    "stamped_count": 52,
+    "out": ".harness\\legacy_artifacts\\scratch\\four_input_exp\\agent_c\\lock_manifest.json"
+  },
+  "step4_lookdev": {
+    "material_modes": {
+      "M_UEH_ConcreteBunker": "hlsl_compiled",
+      "M_UEH_EmissiveTrim": "hlsl_compiled",
+      "M_UEH_IndustrialWall": "hlsl_compiled",
+      "M_UEH_RedBeacon": "hlsl_compiled",
+      "M_UEH_SandbagWeave": "hlsl_compiled",
+      "M_UEH_TacticalFloor": "hlsl_compiled"
+    },
+    "materials_applied": 51,
+    "locked_material_upgraded": 40,
+    "protected_detailed": 11,
+    "details_spawned": 72,
+    "lights_spawned": 7,
+    "out": ".harness\\legacy_artifacts\\scratch\\four_input_exp\\agent_c\\lookdev_report.json"
+  },
+  "step5_verify_lock": {
+    "passed": true,
+    "locked_total": 40,
+    "locked_intact": 40,
+    "locked_violation_rate_pct": 0.0,
+    "locked_pos_rmse_cm": 0.0,
+    "protected_preserved_rate_pct": 100.0,
+    "out": ".harness\\legacy_artifacts\\scratch\\four_input_exp\\agent_c\\verify_report.json"
+  },
+  "step6_qa_audit": {
+    "score": {
+      "total_score": 96.0,
+      "max_score": 100.0,
+      "passed": true,
+      "breakdown": {
+        "lookdev_materials": 20.0,
+        "lighting_exposure": 20.0,
+        "prop_grounding": 20.0,
+        "collision_navigation": 16.0,
+        "gameplay_tactics": 20.0
+      },
+      "summary": {
+        "upgraded_material_ratio": 1.0,
+        "distinct_custom_materials": 6,
+        "light_count": 7,
+        "floating_prop_count": 0,
+        "duplicate_overlap_count": 0,
+        "ray_passed": 0,
+        "ray_total": 0,
+        "cover_count": 6,
+        "cover_height_ok_count": 6,
+        "cover_aisle_ok_count": 6
+      }
+    },
+    "out": ".harness\\legacy_artifacts\\scratch\\four_input_exp\\agent_c\\qa_report.json"
+  }
+}

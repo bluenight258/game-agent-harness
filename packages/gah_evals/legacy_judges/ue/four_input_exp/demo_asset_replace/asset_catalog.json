@@ -1,0 +1,290 @@
+{
+  "version": 1,
+  "scanned_at_utc": "2026-12-09T20:12:02.345931+00:00",
+  "package_paths": [
+    "/Game/UEH_DemoArtPack",
+    "/Engine/BasicShapes"
+  ],
+  "asset_count": 14,
+  "counts_by_class": {
+    "Material": 1,
+    "StaticMesh": 11,
+    "MaterialInstanceConstant": 2
+  },
+  "assets": [
+    {
+      "asset_name": "BasicShapeMaterial",
+      "package_path": "/Engine/BasicShapes/BasicShapeMaterial",
+      "object_path": "/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial",
+      "asset_class": "Material",
+      "material_slot_count": 0
+    },
+    {
+      "asset_name": "Cube",
+      "package_path": "/Engine/BasicShapes/Cube",
+      "object_path": "/Engine/BasicShapes/Cube.Cube",
+      "asset_class": "StaticMesh",
+      "material_slot_count": 1,
+      "bounds_min_cm": [
+        -50.0,
+        -50.0,
+        -50.0
+      ],
+      "bounds_max_cm": [
+        50.0,
+        50.0,
+        50.0
+      ],
+      "size_cm": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "pivot_bottom_z_offset_cm": 50.0
+    },
+    {
+      "asset_name": "Sphere",
+      "package_path": "/Engine/BasicShapes/Sphere",
+      "object_path": "/Engine/BasicShapes/Sphere.Sphere",
+      "asset_class": "StaticMesh",
+      "material_slot_count": 1,
+      "bounds_min_cm": [
+        -50.0,
+        -50.0,
+        -50.0
+      ],
+      "bounds_max_cm": [
+        50.0,
+        50.0,
+        50.0
+      ],
+      "size_cm": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "pivot_bottom_z_offset_cm": 50.0
+    },
+    {
+      "asset_name": "Cylinder",
+      "package_path": "/Engine/BasicShapes/Cylinder",
+      "object_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "asset_class": "StaticMesh",
+      "material_slot_count": 1,
+      "bounds_min_cm": [
+        -50.0,
+        -50.0,
+        -50.0
+      ],
+      "bounds_max_cm": [
+        50.0,
+        50.0,
+        50.0
+      ],
+      "size_cm": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "pivot_bottom_z_offset_cm": 50.0
+    },
+    {
+      "asset_name": "Cone",
+      "package_path": "/Engine/BasicShapes/Cone",
+      "object_path": "/Engine/BasicShapes/Cone.Cone",
+      "asset_class": "StaticMesh",
+      "material_slot_count": 1,
+      "bounds_min_cm": [
+        -50.0,
+        -50.0,
+        -50.0
+      ],
+      "bounds_max_cm": [
+        50.0,
+        50.0,
+        50.0
+      ],
+      "size_cm": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "pivot_bottom_z_offset_cm": 50.0
+    },
+    {
+      "asset_name": "Plane",
+      "package_path": "/Engine/BasicShapes/Plane",
+      "object_path": "/Engine/BasicShapes/Plane.Plane",
+      "asset_class": "StaticMesh",
+      "material_slot_count": 1,
+      "bounds_min_cm": [
+        -50.0,
+        -50.0,
+        -0.0
+      ],
+      "bounds_max_cm": [
+        50.0,
+        50.0,
+        0.0
+      ],
+      "size_cm": [
+        100.0,
+        100.0,
+        0.0
+      ],
+      "pivot_bottom_z_offset_cm": 0.0
+    },
+    {
+      "asset_name": "SM_TestProbe",
+      "package_path": "/Game/UEH_DemoArtPack/SM_TestProbe",
+      "object_path": "/Game/UEH_DemoArtPack/SM_TestProbe.SM_TestProbe",
+      "asset_class": "StaticMesh",
+      "material_slot_count": 0,
+      "bounds_min_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_max_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "size_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pivot_bottom_z_offset_cm": -0.0
+    },
+    {
+      "asset_name": "Cube1",
+      "package_path": "/Engine/BasicShapes/Cube1",
+      "object_path": "/Engine/BasicShapes/Cube1.Cube1",
+      "asset_class": "StaticMesh",
+      "material_slot_count": 1,
+      "bounds_min_cm": [
+        -50.0,
+        -50.0,
+        -50.0
+      ],
+      "bounds_max_cm": [
+        50.0,
+        50.0,
+        50.0
+      ],
+      "size_cm": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "pivot_bottom_z_offset_cm": 50.0
+    },
+    {
+      "asset_name": "SM_Mil_Sandbag_Barrier_01",
+      "package_path": "/Game/UEH_DemoArtPack/SM_Mil_Sandbag_Barrier_01",
+      "object_path": "/Game/UEH_DemoArtPack/SM_Mil_Sandbag_Barrier_01.SM_Mil_Sandbag_Barrier_01",
+      "asset_class": "StaticMesh",
+      "material_slot_count": 0,
+      "bounds_min_cm": [
+        -54.53,
+        -21.83,
+        -1.28
+      ],
+      "bounds_max_cm": [
+        54.53,
+        21.83,
+        105.28
+      ],
+      "size_cm": [
+        109.06,
+        43.66,
+        106.56
+      ],
+      "pivot_bottom_z_offset_cm": 1.28
+    },
+    {
+      "asset_name": "SM_SciFi_HoloConsole_A",
+      "package_path": "/Game/UEH_DemoArtPack/SM_SciFi_HoloConsole_A",
+      "object_path": "/Game/UEH_DemoArtPack/SM_SciFi_HoloConsole_A.SM_SciFi_HoloConsole_A",
+      "asset_class": "StaticMesh",
+      "material_slot_count": 0,
+      "bounds_min_cm": [
+        -78.0,
+        -48.0,
+        -47.5
+      ],
+      "bounds_max_cm": [
+        78.0,
+        48.0,
+        70.0
+      ],
+      "size_cm": [
+        156.0,
+        96.0,
+        117.5
+      ],
+      "pivot_bottom_z_offset_cm": 47.5
+    },
+    {
+      "asset_name": "SM_Tactical_SupplyTerminal_02",
+      "package_path": "/Game/UEH_DemoArtPack/SM_Tactical_SupplyTerminal_02",
+      "object_path": "/Game/UEH_DemoArtPack/SM_Tactical_SupplyTerminal_02.SM_Tactical_SupplyTerminal_02",
+      "asset_class": "StaticMesh",
+      "material_slot_count": 0,
+      "bounds_min_cm": [
+        35.0,
+        -20.0,
+        40.0
+      ],
+      "bounds_max_cm": [
+        107.0,
+        90.0,
+        200.0
+      ],
+      "size_cm": [
+        72.0,
+        110.0,
+        160.0
+      ],
+      "pivot_bottom_z_offset_cm": -40.0
+    },
+    {
+      "asset_name": "SM_Giant_SupplyCrate_20m",
+      "package_path": "/Game/UEH_DemoArtPack/SM_Giant_SupplyCrate_20m",
+      "object_path": "/Game/UEH_DemoArtPack/SM_Giant_SupplyCrate_20m.SM_Giant_SupplyCrate_20m",
+      "asset_class": "StaticMesh",
+      "material_slot_count": 0,
+      "bounds_min_cm": [
+        -1000.0,
+        -400.0,
+        0.0
+      ],
+      "bounds_max_cm": [
+        1000.0,
+        400.0,
+        800.0
+      ],
+      "size_cm": [
+        2000.0,
+        800.0,
+        800.0
+      ],
+      "pivot_bottom_z_offset_cm": -0.0
+    },
+    {
+      "asset_name": "BasicShapeMaterial_Inst",
+      "package_path": "/Engine/BasicShapes/BasicShapeMaterial_Inst",
+      "object_path": "/Engine/BasicShapes/BasicShapeMaterial_Inst.BasicShapeMaterial_Inst",
+      "asset_class": "MaterialInstanceConstant",
+      "material_slot_count": 0
+    },
+    {
+      "asset_name": "M_M_Cube_WorldGridMaterial_8D67460644F5AEE976EC80B26230FFEB",
+      "package_path": "/Engine/BasicShapes/M_Cube_WorldGridMaterial_8D67460644F5AEE976EC80B26230FFEB",
+      "object_path": "/Engine/BasicShapes/M_Cube_WorldGridMaterial_8D67460644F5AEE976EC80B26230FFEB.M_M_Cube_WorldGridMaterial_8D67460644F5AEE976EC80B26230FFEB",
+      "asset_class": "MaterialInstanceConstant",
+      "material_slot_count": 0
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "project_dir": "packages/gah_evals/fixtures/godot_modality/modality_multirun/courtyard_r3/cond_d_engine_sync",
+  "viewport": [
+    1280,
+    720
+  ],
+  "overall_pass": true,
+  "gdscript_l1": {
+    "total": 1,
+    "passed": 1,
+    "all_passed": true,
+    "scripts": [
+      {
+        "file": "scripts/courtyard_player.gd",
+        "lines": 94,
+        "passed": true,
+        "errors": []
+      }
+    ]
+  },
+  "tscn_integrity": {
+    "total": 1,
+    "all_passed": true,
+    "scenes": [
+      {
+        "file": "scenes\\chinese_courtyard.tscn",
+        "lines": 6384,
+        "format": 3,
+        "load_steps_declared": 323,
+        "load_steps_expected": 323,
+        "ext_resources": 1,
+        "sub_resources": 321,
+        "passed": true,
+        "issues": []
+      }
+    ]
+  },
+  "hud_audit": {
+    "passed": true,
+    "hud_scripts_checked": 1,
+    "issues": [],
+    "warnings": []
+  },
+  "lookdev_audit": {
+    "passed": true,
+    "shader_material_count": 4,
+    "emissive_count": 4,
+    "light_count": 13,
+    "max_ambient_light_energy": 0.28,
+    "issues": [],
+    "recommendations": []
+  }
+}

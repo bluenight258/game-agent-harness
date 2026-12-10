@@ -1,0 +1,1112 @@
+{
+  "all_structural_nodes": [
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Floor",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "role": "structure",
+      "size": [
+        18.8,
+        0.4,
+        14.8
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Ceiling",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        5.2,
+        0.0
+      ],
+      "role": "structure",
+      "size": [
+        18.8,
+        0.4,
+        14.8
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Wall_North",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        2.5,
+        -7.2
+      ],
+      "role": "structure",
+      "size": [
+        18.8,
+        5.0,
+        0.4
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Wall_West",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -9.2,
+        2.5,
+        0.0
+      ],
+      "role": "structure",
+      "size": [
+        0.4,
+        5.0,
+        14.0
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Wall_East",
+      "node_type": "StaticBody3D",
+      "pos": [
+        9.2,
+        2.5,
+        0.0
+      ],
+      "role": "structure",
+      "size": [
+        0.4,
+        5.0,
+        14.0
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Wall_South_Left",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -5.3,
+        2.5,
+        7.2
+      ],
+      "role": "structure",
+      "size": [
+        7.4,
+        5.0,
+        0.4
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Wall_South_Right",
+      "node_type": "StaticBody3D",
+      "pos": [
+        5.3,
+        2.5,
+        7.2
+      ],
+      "role": "structure",
+      "size": [
+        7.4,
+        5.0,
+        0.4
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Wall_South_Header",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        4.0,
+        7.2
+      ],
+      "role": "structure",
+      "size": [
+        3.2,
+        2.0,
+        0.4
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "DoorFrame_Left",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -1.68,
+        1.5,
+        7.15
+      ],
+      "role": "",
+      "size": [
+        0.18,
+        3.05,
+        0.56
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "DoorFrame_Right",
+      "node_type": "StaticBody3D",
+      "pos": [
+        1.68,
+        1.5,
+        7.15
+      ],
+      "role": "",
+      "size": [
+        0.18,
+        3.05,
+        0.56
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "DoorFrame_Top",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        3.08,
+        7.15
+      ],
+      "role": "",
+      "size": [
+        3.54,
+        0.18,
+        0.56
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Airlock_Floor",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        -0.2,
+        8.4
+      ],
+      "role": "structure",
+      "size": [
+        4.6,
+        0.4,
+        2.4
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Airlock_Ceiling",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        3.55,
+        8.4
+      ],
+      "role": "structure",
+      "size": [
+        4.6,
+        0.3,
+        2.4
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Airlock_Wall_L",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -2.2,
+        1.7,
+        8.4
+      ],
+      "role": "structure",
+      "size": [
+        0.3,
+        3.4,
+        2.4
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Airlock_Wall_R",
+      "node_type": "StaticBody3D",
+      "pos": [
+        2.2,
+        1.7,
+        8.4
+      ],
+      "role": "structure",
+      "size": [
+        0.3,
+        3.4,
+        2.4
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Airlock_BackWall",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        1.7,
+        9.5
+      ],
+      "role": "structure",
+      "size": [
+        4.6,
+        3.4,
+        0.3
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "SignLabel",
+      "node_type": "Label3D",
+      "pos": [
+        0.0,
+        4.35,
+        -6.9
+      ],
+      "role": "",
+      "size": null
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "WallSign_West",
+      "node_type": "Label3D",
+      "pos": [
+        -8.92,
+        3.15,
+        0.0
+      ],
+      "role": "structure",
+      "size": null
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "WallSign_East",
+      "node_type": "Label3D",
+      "pos": [
+        8.92,
+        3.15,
+        0.0
+      ],
+      "role": "structure",
+      "size": null
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Dais_Tier1",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        0.15,
+        -4.9
+      ],
+      "role": "dais",
+      "size": [
+        6.4,
+        0.3,
+        3.4
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Dais_Tier2",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        0.45,
+        -5.0
+      ],
+      "role": "dais",
+      "size": [
+        5.6,
+        0.3,
+        2.8
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Dais_Step1",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        0.1,
+        -2.75
+      ],
+      "role": "dais",
+      "size": [
+        2.8,
+        0.2,
+        0.5
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Dais_Step2",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        0.2,
+        -3.15
+      ],
+      "role": "dais",
+      "size": [
+        2.8,
+        0.4,
+        0.45
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "CoreBase",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        0.775,
+        -5.0
+      ],
+      "role": "core",
+      "size": [
+        1.55,
+        0.35,
+        1.55
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "CoreStrut_1",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -0.52,
+        2.08,
+        -5.52
+      ],
+      "role": "core",
+      "size": [
+        0.14,
+        1.9,
+        0.14
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "CoreStrut_2",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.52,
+        2.08,
+        -5.52
+      ],
+      "role": "core",
+      "size": [
+        0.14,
+        1.9,
+        0.14
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "CoreStrut_3",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -0.52,
+        2.08,
+        -4.48
+      ],
+      "role": "core",
+      "size": [
+        0.14,
+        1.9,
+        0.14
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "CoreStrut_4",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.52,
+        2.08,
+        -4.48
+      ],
+      "role": "core",
+      "size": [
+        0.14,
+        1.9,
+        0.14
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "CoreTopCrown",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        3.15,
+        -5.0
+      ],
+      "role": "core",
+      "size": [
+        1.28,
+        0.26,
+        1.28
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "ColumnBody",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -5.0,
+        2.5,
+        -2.5
+      ],
+      "role": "pillar",
+      "size": [
+        0.86,
+        5.0,
+        0.86
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "ColumnBody",
+      "node_type": "StaticBody3D",
+      "pos": [
+        5.0,
+        2.5,
+        -2.5
+      ],
+      "role": "pillar",
+      "size": [
+        0.86,
+        5.0,
+        0.86
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "ColumnBody",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -5.0,
+        2.5,
+        2.5
+      ],
+      "role": "pillar",
+      "size": [
+        0.86,
+        5.0,
+        0.86
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "ColumnBody",
+      "node_type": "StaticBody3D",
+      "pos": [
+        5.0,
+        2.5,
+        2.5
+      ],
+      "role": "pillar",
+      "size": [
+        0.86,
+        5.0,
+        0.86
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "ArmorCore",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -3.2,
+        0.55,
+        0.55
+      ],
+      "role": "core",
+      "size": [
+        2.0,
+        1.1,
+        0.58
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "ArmorCore",
+      "node_type": "StaticBody3D",
+      "pos": [
+        0.0,
+        0.55,
+        2.5
+      ],
+      "role": "core",
+      "size": [
+        2.2,
+        1.1,
+        0.58
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "ArmorCore",
+      "node_type": "StaticBody3D",
+      "pos": [
+        3.4,
+        0.55,
+        0.2
+      ],
+      "role": "core",
+      "size": [
+        2.0,
+        1.1,
+        0.58
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "ConsoleBase",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -4.2,
+        0.52,
+        -5.0
+      ],
+      "role": "",
+      "size": [
+        0.85,
+        1.04,
+        0.55
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "ConsoleBase",
+      "node_type": "StaticBody3D",
+      "pos": [
+        4.2,
+        0.52,
+        -5.0
+      ],
+      "role": "",
+      "size": [
+        0.85,
+        1.04,
+        0.55
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Cabinet",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -8.45,
+        1.25,
+        -4.6
+      ],
+      "role": "",
+      "size": [
+        0.85,
+        2.5,
+        1.15
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Cabinet",
+      "node_type": "StaticBody3D",
+      "pos": [
+        8.45,
+        1.25,
+        -4.6
+      ],
+      "role": "",
+      "size": [
+        0.85,
+        2.5,
+        1.15
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Cabinet",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -8.45,
+        1.25,
+        0.0
+      ],
+      "role": "",
+      "size": [
+        0.85,
+        2.5,
+        1.15
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "Cabinet",
+      "node_type": "StaticBody3D",
+      "pos": [
+        8.45,
+        1.25,
+        0.0
+      ],
+      "role": "",
+      "size": [
+        0.85,
+        2.5,
+        1.15
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "BollardPost",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -3.65,
+        0.45,
+        -3.0
+      ],
+      "role": "",
+      "size": [
+        0.26,
+        0.9,
+        0.26
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "BollardPost",
+      "node_type": "StaticBody3D",
+      "pos": [
+        3.65,
+        0.45,
+        -3.0
+      ],
+      "role": "",
+      "size": [
+        0.26,
+        0.9,
+        0.26
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "BollardPost",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -2.15,
+        0.45,
+        6.25
+      ],
+      "role": "",
+      "size": [
+        0.26,
+        0.9,
+        0.26
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "BollardPost",
+      "node_type": "StaticBody3D",
+      "pos": [
+        2.15,
+        0.45,
+        6.25
+      ],
+      "role": "",
+      "size": [
+        0.26,
+        0.9,
+        0.26
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "CrateBody",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -7.7,
+        0.32,
+        5.2
+      ],
+      "role": "",
+      "size": [
+        1.1,
+        0.64,
+        0.72
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "CrateBody",
+      "node_type": "StaticBody3D",
+      "pos": [
+        -7.65,
+        0.88,
+        5.22
+      ],
+      "role": "",
+      "size": [
+        0.85,
+        0.48,
+        0.56
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "CrateBody",
+      "node_type": "StaticBody3D",
+      "pos": [
+        7.7,
+        0.32,
+        5.2
+      ],
+      "role": "",
+      "size": [
+        1.1,
+        0.64,
+        0.72
+      ]
+    },
+    {
+      "harness_id": "",
+      "lock": "editable",
+      "name": "CrateBody",
+      "node_type": "StaticBody3D",
+      "pos": [
+        7.6,
+        0.28,
+        4.1
+      ],
+      "role": "",
+      "size": [
+        0.88,
+        0.56,
+        0.64
+      ]
+    }
+  ],
+  "checks": {
+    "nav_lane_clear": true,
+    "player_exists": true,
+    "sightline_to_core_clear": true,
+    "sightline_to_scoreboard_clear": true,
+    "south_door_open": true
+  },
+  "elements": [
+    {
+      "name": "Dais_Tier1",
+      "pos": [
+        0.0,
+        0.15,
+        -4.9
+      ],
+      "role": "dais",
+      "size": [
+        6.4,
+        0.3,
+        3.4
+      ]
+    },
+    {
+      "name": "Dais_Tier2",
+      "pos": [
+        0.0,
+        0.45,
+        -5.0
+      ],
+      "role": "dais",
+      "size": [
+        5.6,
+        0.3,
+        2.8
+      ]
+    },
+    {
+      "name": "Dais_Step1",
+      "pos": [
+        0.0,
+        0.1,
+        -2.75
+      ],
+      "role": "dais",
+      "size": [
+        2.8,
+        0.2,
+        0.5
+      ]
+    },
+    {
+      "name": "Dais_Step2",
+      "pos": [
+        0.0,
+        0.2,
+        -3.15
+      ],
+      "role": "dais",
+      "size": [
+        2.8,
+        0.4,
+        0.45
+      ]
+    },
+    {
+      "name": "CoreBase",
+      "pos": [
+        0.0,
+        0.775,
+        -5.0
+      ],
+      "role": "core",
+      "size": [
+        1.55,
+        0.35,
+        1.55
+      ]
+    },
+    {
+      "name": "CoreStrut_1",
+      "pos": [
+        -0.52,
+        2.08,
+        -5.52
+      ],
+      "role": "core",
+      "size": [
+        0.14,
+        1.9,
+        0.14
+      ]
+    },
+    {
+      "name": "CoreStrut_2",
+      "pos": [
+        0.52,
+        2.08,
+        -5.52
+      ],
+      "role": "core",
+      "size": [
+        0.14,
+        1.9,
+        0.14
+      ]
+    },
+    {
+      "name": "CoreStrut_3",
+      "pos": [
+        -0.52,
+        2.08,
+        -4.48
+      ],
+      "role": "core",
+      "size": [
+        0.14,
+        1.9,
+        0.14
+      ]
+    },
+    {
+      "name": "CoreStrut_4",
+      "pos": [
+        0.52,
+        2.08,
+        -4.48
+      ],
+      "role": "core",
+      "size": [
+        0.14,
+        1.9,
+        0.14
+      ]
+    },
+    {
+      "name": "CoreTopCrown",
+      "pos": [
+        0.0,
+        3.15,
+        -5.0
+      ],
+      "role": "core",
+      "size": [
+        1.28,
+        0.26,
+        1.28
+      ]
+    },
+    {
+      "name": "ColumnBody",
+      "pos": [
+        -5.0,
+        2.5,
+        -2.5
+      ],
+      "role": "pillar",
+      "size": [
+        0.86,
+        5.0,
+        0.86
+      ]
+    },
+    {
+      "name": "ColumnBody",
+      "pos": [
+        5.0,
+        2.5,
+        -2.5
+      ],
+      "role": "pillar",
+      "size": [
+        0.86,
+        5.0,
+        0.86
+      ]
+    },
+    {
+      "name": "ColumnBody",
+      "pos": [
+        -5.0,
+        2.5,
+        2.5
+      ],
+      "role": "pillar",
+      "size": [
+        0.86,
+        5.0,
+        0.86
+      ]
+    },
+    {
+      "name": "ColumnBody",
+      "pos": [
+        5.0,
+        2.5,
+        2.5
+      ],
+      "role": "pillar",
+      "size": [
+        0.86,
+        5.0,
+        0.86
+      ]
+    },
+    {
+      "name": "ArmorCore",
+      "pos": [
+        -3.2,
+        0.55,
+        0.55
+      ],
+      "role": "core",
+      "size": [
+        2.0,
+        1.1,
+        0.58
+      ]
+    },
+    {
+      "name": "ArmorCore",
+      "pos": [
+        0.0,
+        0.55,
+        2.5
+      ],
+      "role": "core",
+      "size": [
+        2.2,
+        1.1,
+        0.58
+      ]
+    },
+    {
+      "name": "ArmorCore",
+      "pos": [
+        3.4,
+        0.55,
+        0.2
+      ],
+      "role": "core",
+      "size": [
+        2.0,
+        1.1,
+        0.58
+      ]
+    }
+  ],
+  "godot_version": "4.6.1-stable (official)",
+  "load_ok": true,
+  "metrics": {
+    "ambient_light_energy": 0.26,
+    "collision_shape_count": 48,
+    "cover_count": 0,
+    "eye_pos": [
+      0.0,
+      1.65,
+      5.4
+    ],
+    "glow_enabled": true,
+    "light_count": 9,
+    "min_cover_gap_m": 0.0,
+    "prop_nodes_added": 37,
+    "scoreboard_found": true,
+    "total_nodes": 326
+  },
+  "room_size_m": [
+    18.0,
+    5.0,
+    16.65
+  ]
+}

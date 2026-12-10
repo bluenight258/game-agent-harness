@@ -1,0 +1,314 @@
+{
+  "ok": true,
+  "dry_run": true,
+  "plan": {
+    "min_confidence": 0.55,
+    "max_aspect_distortion": 1.45,
+    "matched_count": 5,
+    "fallback_to_sculpt_count": 4,
+    "skipped_joint_count": 0,
+    "matched_labels": [
+      "NativeE_Sandbag_Left",
+      "NativeE_Sandbag_Mid",
+      "NativeE_Sandbag_Right",
+      "NativeE_全息战术台",
+      "NativeE_补给终端"
+    ],
+    "replacements": [
+      {
+        "source_label": "NativeE_Sandbag_Left",
+        "source_path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1764",
+        "query": "NativeE_Sandbag_Left",
+        "target_bounds_origin_cm": [
+          35.0,
+          23877.5,
+          52.5
+        ],
+        "target_size_cm": [
+          76.0,
+          46.0,
+          105.0
+        ],
+        "asset_name": "SM_Mil_Sandbag_Barrier_01",
+        "asset_object_path": "/Game/UEH_DemoArtPack/SM_Mil_Sandbag_Barrier_01.SM_Mil_Sandbag_Barrier_01",
+        "score": 0.8679,
+        "semantic_score": 0.9,
+        "size_score": 0.7855,
+        "matched_terms": [
+          "sandbag"
+        ],
+        "transform": {
+          "location": [
+            35.0,
+            23877.5,
+            1.26
+          ],
+          "rotation_pyr": [
+            0.0,
+            -42.0,
+            0.0
+          ],
+          "scale": [
+            0.6969,
+            1.0536,
+            0.9854
+          ],
+          "fitted_size_cm": [
+            76.0,
+            46.0,
+            105.0
+          ],
+          "delta_yaw_deg": 0.0,
+          "distortion_ratio": 1.512,
+          "expected_bottom_z_cm": 0.0
+        },
+        "alternatives": []
+      },
+      {
+        "source_label": "NativeE_Sandbag_Mid",
+        "source_path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1765",
+        "query": "NativeE_Sandbag_Mid",
+        "target_bounds_origin_cm": [
+          100.0,
+          23855.0,
+          52.5
+        ],
+        "target_size_cm": [
+          86.0,
+          46.0,
+          105.0
+        ],
+        "asset_name": "SM_Mil_Sandbag_Barrier_01",
+        "asset_object_path": "/Game/UEH_DemoArtPack/SM_Mil_Sandbag_Barrier_01.SM_Mil_Sandbag_Barrier_01",
+        "score": 0.8857,
+        "semantic_score": 0.9,
+        "size_score": 0.849,
+        "matched_terms": [
+          "sandbag"
+        ],
+        "transform": {
+          "location": [
+            100.0,
+            23855.0,
+            1.26
+          ],
+          "rotation_pyr": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.7886,
+            1.0536,
+            0.9854
+          ],
+          "fitted_size_cm": [
+            86.0,
+            46.0,
+            105.0
+          ],
+          "delta_yaw_deg": 0.0,
+          "distortion_ratio": 1.336,
+          "expected_bottom_z_cm": 0.0
+        },
+        "alternatives": []
+      },
+      {
+        "source_label": "NativeE_Sandbag_Right",
+        "source_path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1766",
+        "query": "NativeE_Sandbag_Right",
+        "target_bounds_origin_cm": [
+          165.0,
+          23877.5,
+          52.5
+        ],
+        "target_size_cm": [
+          76.0,
+          46.0,
+          105.0
+        ],
+        "asset_name": "SM_Mil_Sandbag_Barrier_01",
+        "asset_object_path": "/Game/UEH_DemoArtPack/SM_Mil_Sandbag_Barrier_01.SM_Mil_Sandbag_Barrier_01",
+        "score": 0.8679,
+        "semantic_score": 0.9,
+        "size_score": 0.7855,
+        "matched_terms": [
+          "sandbag"
+        ],
+        "transform": {
+          "location": [
+            165.0,
+            23877.5,
+            1.26
+          ],
+          "rotation_pyr": [
+            0.0,
+            42.0,
+            0.0
+          ],
+          "scale": [
+            0.6969,
+            1.0536,
+            0.9854
+          ],
+          "fitted_size_cm": [
+            76.0,
+            46.0,
+            105.0
+          ],
+          "delta_yaw_deg": 0.0,
+          "distortion_ratio": 1.512,
+          "expected_bottom_z_cm": 0.0
+        },
+        "alternatives": []
+      },
+      {
+        "source_label": "NativeE_全息战术台",
+        "source_path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1767",
+        "query": "NativeE_全息战术台",
+        "target_bounds_origin_cm": [
+          -60.0,
+          24220.0,
+          47.5
+        ],
+        "target_size_cm": [
+          160.0,
+          100.0,
+          95.0
+        ],
+        "asset_name": "SM_SciFi_HoloConsole_A",
+        "asset_object_path": "/Game/UEH_DemoArtPack/SM_SciFi_HoloConsole_A.SM_SciFi_HoloConsole_A",
+        "score": 0.8928,
+        "semantic_score": 0.885,
+        "size_score": 0.9127,
+        "matched_terms": [
+          "holo"
+        ],
+        "transform": {
+          "location": [
+            -60.0,
+            24220.0,
+            38.4
+          ],
+          "rotation_pyr": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0256,
+            1.0417,
+            0.8085
+          ],
+          "fitted_size_cm": [
+            160.0,
+            100.0,
+            95.0
+          ],
+          "delta_yaw_deg": 0.0,
+          "distortion_ratio": 1.288,
+          "expected_bottom_z_cm": 0.0
+        },
+        "alternatives": [
+          {
+            "asset_name": "SM_Tactical_SupplyTerminal_02",
+            "object_path": "/Game/UEH_DemoArtPack/SM_Tactical_SupplyTerminal_02.SM_Tactical_SupplyTerminal_02",
+            "score": 0.866
+          }
+        ]
+      },
+      {
+        "source_label": "NativeE_补给终端",
+        "source_path": "/Temp/Untitled_1.Untitled_1:PersistentLevel.StaticMeshActor_1768",
+        "query": "NativeE_补给终端",
+        "target_bounds_origin_cm": [
+          320.0,
+          23760.0,
+          80.0
+        ],
+        "target_size_cm": [
+          110.0,
+          70.0,
+          160.0
+        ],
+        "asset_name": "SM_Tactical_SupplyTerminal_02",
+        "asset_object_path": "/Game/UEH_DemoArtPack/SM_Tactical_SupplyTerminal_02.SM_Tactical_SupplyTerminal_02",
+        "score": 0.9246,
+        "semantic_score": 0.9,
+        "size_score": 0.9878,
+        "matched_terms": [
+          "terminal"
+        ],
+        "transform": {
+          "location": [
+            355.0,
+            23690.97,
+            -40.0
+          ],
+          "rotation_pyr": [
+            0.0,
+            90.0,
+            0.0
+          ],
+          "scale": [
+            0.9722,
+            1.0,
+            1.0
+          ],
+          "fitted_size_cm": [
+            70.0,
+            110.0,
+            160.0
+          ],
+          "delta_yaw_deg": 90.0,
+          "distortion_ratio": 1.029,
+          "expected_bottom_z_cm": 0.0
+        },
+        "alternatives": []
+      }
+    ],
+    "fallback_to_sculpt": [
+      {
+        "label": "NativeE_Cover_U_Front",
+        "query": "NativeE_Cover_U_Front",
+        "target_size_cm": [
+          200.0,
+          45.0,
+          120.0
+        ],
+        "reason": "NO_CANDIDATE_ABOVE_CONFIDENCE"
+      },
+      {
+        "label": "NativeE_Cover_U_Left",
+        "query": "NativeE_Cover_U_Left",
+        "target_size_cm": [
+          45.0,
+          115.0,
+          120.0
+        ],
+        "reason": "NO_CANDIDATE_ABOVE_CONFIDENCE"
+      },
+      {
+        "label": "NativeE_Cover_U_Right",
+        "query": "NativeE_Cover_U_Right",
+        "target_size_cm": [
+          45.0,
+          115.0,
+          120.0
+        ],
+        "reason": "NO_CANDIDATE_ABOVE_CONFIDENCE"
+      },
+      {
+        "label": "NativeE_屋顶通信塔底座",
+        "query": "NativeE_屋顶通信塔底座",
+        "target_size_cm": [
+          160.0,
+          160.0,
+          80.0
+        ],
+        "reason": "NO_CANDIDATE_ABOVE_CONFIDENCE"
+      }
+    ],
+    "skipped_joints": []
+  }
+}

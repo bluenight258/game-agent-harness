@@ -1,0 +1,84 @@
+{
+  "ok": true,
+  "origin_cm": [
+    0.0,
+    24000.0,
+    0.0
+  ],
+  "prefix": "ExpE_AssetReplace",
+  "material_modes": {
+    "M_UEH_ConcreteBunker": "hlsl_compiled",
+    "M_UEH_EmissiveTrim": "hlsl_compiled",
+    "M_UEH_IndustrialWall": "hlsl_compiled",
+    "M_UEH_RedBeacon": "hlsl_compiled",
+    "M_UEH_SandbagWeave": "hlsl_compiled",
+    "M_UEH_TacticalFloor": "hlsl_compiled"
+  },
+  "materials_applied": 45,
+  "locked_material_upgraded": 36,
+  "protected_detailed": 4,
+  "protected_sculpted_replaced": 0,
+  "details_spawned": 26,
+  "lights_spawned": 7,
+  "cleaned_old_details": 0,
+  "asset_replace": {
+    "ok": true,
+    "origin_cm": [
+      0.0,
+      24000.0,
+      0.0
+    ],
+    "cleaned_previous": 0,
+    "replaced_count": 5,
+    "failed_count": 0,
+    "hidden_joints": 0,
+    "replaced": [
+      {
+        "source_label": "NativeE_Sandbag_Left",
+        "new_label": "ExpE_AssetReplace_Asset_SM_Mil_Sandbag_Barrier_01_0",
+        "asset_object_path": "/Game/UEH_DemoArtPack/SM_Mil_Sandbag_Barrier_01.SM_Mil_Sandbag_Barrier_01",
+        "score": 0.8679,
+        "actual_bottom_z_cm": -0.0,
+        "expected_bottom_z_cm": 0.0,
+        "bottom_z_error_cm": 0.0
+      },
+      {
+        "source_label": "NativeE_Sandbag_Mid",
+        "new_label": "ExpE_AssetReplace_Asset_SM_Mil_Sandbag_Barrier_01_1",
+        "asset_object_path": "/Game/UEH_DemoArtPack/SM_Mil_Sandbag_Barrier_01.SM_Mil_Sandbag_Barrier_01",
+        "score": 0.8857,
+        "actual_bottom_z_cm": -0.0,
+        "expected_bottom_z_cm": 0.0,
+        "bottom_z_error_cm": 0.0
+      },
+      {
+        "source_label": "NativeE_Sandbag_Right",
+        "new_label": "ExpE_AssetReplace_Asset_SM_Mil_Sandbag_Barrier_01_2",
+        "asset_object_path": "/Game/UEH_DemoArtPack/SM_Mil_Sandbag_Barrier_01.SM_Mil_Sandbag_Barrier_01",
+        "score": 0.8679,
+        "actual_bottom_z_cm": -0.0,
+        "expected_bottom_z_cm": 0.0,
+        "bottom_z_error_cm": 0.0
+      },
+      {
+        "source_label": "NativeE_全息战术台",
+        "new_label": "ExpE_AssetReplace_Asset_SM_SciFi_HoloConsole_A_3",
+        "asset_object_path": "/Game/UEH_DemoArtPack/SM_SciFi_HoloConsole_A.SM_SciFi_HoloConsole_A",
+        "score": 0.8928,
+        "actual_bottom_z_cm": -0.0,
+        "expected_bottom_z_cm": 0.0,
+        "bottom_z_error_cm": 0.0
+      },
+      {
+        "source_label": "NativeE_补给终端",
+        "new_label": "ExpE_AssetReplace_Asset_SM_Tactical_SupplyTerminal_02_4",
+        "asset_object_path": "/Game/UEH_DemoArtPack/SM_Tactical_SupplyTerminal_02.SM_Tactical_SupplyTerminal_02",
+        "score": 0.9246,
+        "actual_bottom_z_cm": 0.0,
+        "expected_bottom_z_cm": 0.0,
+        "bottom_z_error_cm": 0.0
+      }
+    ],
+    "failed": []
+  }
+}

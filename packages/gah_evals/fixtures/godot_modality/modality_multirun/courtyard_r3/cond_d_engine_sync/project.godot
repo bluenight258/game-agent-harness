@@ -1,0 +1,15 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+config/name="TingYuXuan Courtyard Ablation"
+run/main_scene="res://scenes/chinese_courtyard.tscn"
+config/features=PackedStringArray("4.6", "Forward Plus")
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[rendering]
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3

@@ -1,0 +1,65 @@
+{
+  "project_dir": "packages/gah_evals/fixtures/godot_modality/courtyard_ablation/cond_d_engine_sync",
+  "viewport": [
+    1280,
+    720
+  ],
+  "overall_pass": true,
+  "gdscript_l1": {
+    "total": 3,
+    "passed": 3,
+    "all_passed": true,
+    "scripts": [
+      {
+        "file": "scripts/courtyard_ambient.gd",
+        "lines": 125,
+        "passed": true,
+        "errors": []
+      },
+      {
+        "file": "scripts/courtyard_hud.gd",
+        "lines": 25,
+        "passed": true,
+        "errors": []
+      },
+      {
+        "file": "scripts/player_controller.gd",
+        "lines": 100,
+        "passed": true,
+        "errors": []
+      }
+    ]
+  },
+  "tscn_integrity": {
+    "total": 1,
+    "all_passed": true,
+    "scenes": [
+      {
+        "file": "scenes\\chinese_courtyard.tscn",
+        "lines": 7637,
+        "format": 3,
+        "load_steps_declared": 325,
+        "load_steps_expected": 325,
+        "ext_resources": 3,
+        "sub_resources": 321,
+        "passed": true,
+        "issues": []
+      }
+    ]
+  },
+  "hud_audit": {
+    "passed": true,
+    "hud_scripts_checked": 1,
+    "issues": [],
+    "warnings": []
+  },
+  "lookdev_audit": {
+    "passed": true,
+    "shader_material_count": 4,
+    "emissive_count": 6,
+    "light_count": 11,
+    "max_ambient_light_energy": 0.28,
+    "issues": [],
+    "recommendations": []
+  }
+}

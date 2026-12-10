@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "origin_cm": [
+    0.0,
+    15000.0,
+    0.0
+  ],
+  "prefix": "ExpC_StudioLock",
+  "material_modes": {
+    "M_UEH_ConcreteBunker": "hlsl_compiled",
+    "M_UEH_EmissiveTrim": "hlsl_compiled",
+    "M_UEH_IndustrialWall": "hlsl_compiled",
+    "M_UEH_RedBeacon": "hlsl_compiled",
+    "M_UEH_SandbagWeave": "hlsl_compiled",
+    "M_UEH_TacticalFloor": "hlsl_compiled"
+  },
+  "materials_applied": 51,
+  "locked_material_upgraded": 40,
+  "protected_detailed": 11,
+  "protected_sculpted_replaced": 7,
+  "details_spawned": 72,
+  "lights_spawned": 7,
+  "cleaned_old_details": 0
+}

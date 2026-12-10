@@ -1,0 +1,410 @@
+{
+  "scene_path": "res://scenes/cyber_vault.tscn",
+  "theme": "cyber_obsidian",
+  "locked_count": 21,
+  "locked_baseline": [
+    {
+      "name": "Floor",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "size": [
+        18.4,
+        0.4,
+        14.4
+      ],
+      "harness_id": "floor"
+    },
+    {
+      "name": "Ceiling",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        5.2,
+        0.0
+      ],
+      "size": [
+        18.4,
+        0.4,
+        14.4
+      ],
+      "harness_id": "ceiling"
+    },
+    {
+      "name": "Wall_North",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        2.5,
+        -7.2
+      ],
+      "size": [
+        18.4,
+        5.0,
+        0.4
+      ],
+      "harness_id": "wall_north"
+    },
+    {
+      "name": "Wall_West",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        -9.2,
+        2.5,
+        0.0
+      ],
+      "size": [
+        0.4,
+        5.0,
+        14.4
+      ],
+      "harness_id": "wall_west"
+    },
+    {
+      "name": "Wall_East",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        9.2,
+        2.5,
+        0.0
+      ],
+      "size": [
+        0.4,
+        5.0,
+        14.4
+      ],
+      "harness_id": "wall_east"
+    },
+    {
+      "name": "Wall_South_Left",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        -5.3,
+        2.5,
+        7.2
+      ],
+      "size": [
+        7.4,
+        5.0,
+        0.4
+      ],
+      "harness_id": "wall_south_left"
+    },
+    {
+      "name": "Wall_South_Right",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        5.3,
+        2.5,
+        7.2
+      ],
+      "size": [
+        7.4,
+        5.0,
+        0.4
+      ],
+      "harness_id": "wall_south_right"
+    },
+    {
+      "name": "Wall_South_Lintel",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        4.0,
+        7.2
+      ],
+      "size": [
+        3.2,
+        2.0,
+        0.4
+      ],
+      "harness_id": "wall_south_lintel"
+    },
+    {
+      "name": "VaultDais",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        0.3,
+        -4.8
+      ],
+      "size": [
+        6.0,
+        0.6,
+        3.0
+      ],
+      "harness_id": "vault_dais"
+    },
+    {
+      "name": "VaultCorePedestal",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        1.35,
+        -5.0
+      ],
+      "size": [
+        1.4,
+        1.5,
+        1.4
+      ],
+      "harness_id": "vault_core"
+    },
+    {
+      "name": "Pillar_NW",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        -5.0,
+        2.5,
+        -2.5
+      ],
+      "size": [
+        0.8,
+        5.0,
+        0.8
+      ],
+      "harness_id": "pillar_nw"
+    },
+    {
+      "name": "Pillar_NE",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        5.0,
+        2.5,
+        -2.5
+      ],
+      "size": [
+        0.8,
+        5.0,
+        0.8
+      ],
+      "harness_id": "pillar_ne"
+    },
+    {
+      "name": "Pillar_SW",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        -5.0,
+        2.5,
+        2.5
+      ],
+      "size": [
+        0.8,
+        5.0,
+        0.8
+      ],
+      "harness_id": "pillar_sw"
+    },
+    {
+      "name": "Pillar_SE",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        5.0,
+        2.5,
+        2.5
+      ],
+      "size": [
+        0.8,
+        5.0,
+        0.8
+      ],
+      "harness_id": "pillar_se"
+    },
+    {
+      "name": "Cover_Left",
+      "node_type": "StaticBody3D",
+      "lock": "protected",
+      "pos": [
+        -3.8,
+        0.55,
+        1.1
+      ],
+      "size": [
+        2.4,
+        1.1,
+        0.55
+      ],
+      "harness_id": "cover_left"
+    },
+    {
+      "name": "Cover_Center",
+      "node_type": "StaticBody3D",
+      "lock": "protected",
+      "pos": [
+        0.0,
+        0.55,
+        2.6
+      ],
+      "size": [
+        2.6,
+        1.1,
+        0.55
+      ],
+      "harness_id": "cover_center"
+    },
+    {
+      "name": "Cover_Right",
+      "node_type": "StaticBody3D",
+      "lock": "protected",
+      "pos": [
+        3.8,
+        0.55,
+        0.4
+      ],
+      "size": [
+        2.2,
+        1.1,
+        0.55
+      ],
+      "harness_id": "cover_right"
+    },
+    {
+      "name": "DaisStep_1",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        0.15,
+        -3.05
+      ],
+      "size": [
+        2.8,
+        0.3,
+        0.5
+      ],
+      "harness_id": "daisstep_1"
+    },
+    {
+      "name": "DaisStep_2",
+      "node_type": "StaticBody3D",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        0.45,
+        -3.45
+      ],
+      "size": [
+        2.8,
+        0.3,
+        0.35
+      ],
+      "harness_id": "daisstep_2"
+    },
+    {
+      "name": "PlayerSpawn",
+      "node_type": "Marker3D",
+      "lock": "locked",
+      "pos": [
+        0.0,
+        0.0,
+        5.4
+      ],
+      "size": null,
+      "harness_id": ""
+    },
+    {
+      "name": "Scoreboard3D",
+      "node_type": "Label3D",
+      "lock": "protected",
+      "pos": [
+        0.0,
+        3.85,
+        -6.65
+      ],
+      "size": null,
+      "harness_id": ""
+    }
+  ],
+  "editable_nodes": [
+    "CyberVault",
+    "WorldEnvironment",
+    "MainLight",
+    "Structure",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Mesh",
+    "Col",
+    "Player",
+    "Col",
+    "Camera3D"
+  ],
+  "checklist": [
+    {
+      "id": "lookdev_materials",
+      "title": "1. 材质 Look-Dev 精修",
+      "criterion": "地板/墙面升级为程序化 ShaderMaterial + PBR 粗糙度/金属度反差，禁止保留纯色白盒。"
+    },
+    {
+      "id": "atmosphere_lighting",
+      "title": "2. 高对比氛围布光",
+      "criterion": "暗调高对比环境光（ambient_light_energy <= 0.35）+ Glow + >= 4 盏冷暖交替 3D 灯光。"
+    },
+    {
+      "id": "tactical_props_detail",
+      "title": "3. 战术道具与建筑细部散布",
+      "criterion": "在非锁定开放区域合理增添 >= 4 处贴地道具或建筑细部（终端/能量柱/护墙板/灯框等），不穿模不堵通道。"
+    },
+    {
+      "id": "collision_navigation",
+      "title": "4. 碰撞体与可通行性检查",
+      "criterion": "核心结构与新增道具具备物理碰撞体（>= 8 个碰撞体），且出生点至目标区存在畅通通道。"
+    },
+    {
+      "id": "gameplay_sightlines_and_hud",
+      "title": "5. 玩法视线、掩体间距与 HUD 检查",
+      "criterion": "出生点主视线与 3D 标牌零遮挡、战术掩体净距 >= 1.2m 可穿行，且若含 2D HUD 则零裁切零重叠。"
+    }
+  ],
+  "prompt_markdown": "## 引擎白模锁定接力约束（目标场景：`res://scenes/cyber_vault.tscn`，主题：`cyber_obsidian`）\n\n### 1. 不可违背的几何不变量（必须满足 `locked_mutation_rate == 0%`）\n- 以下 **21** 个由人类在引擎中定死的 `locked` / `protected` 结构节点，**严禁移动、缩放、旋转、重命名或删除**（仅允许替换其视觉材质、挂载装饰子件或增添外围灯光/道具）：\n  - `Floor` (StaticBody3D, `locked`) pos=`[0.0, -0.2, 0.0]` size=`[18.4, 0.4, 14.4]`\n  - `Ceiling` (StaticBody3D, `locked`) pos=`[0.0, 5.2, 0.0]` size=`[18.4, 0.4, 14.4]`\n  - `Wall_North` (StaticBody3D, `locked`) pos=`[0.0, 2.5, -7.2]` size=`[18.4, 5.0, 0.4]`\n  - `Wall_West` (StaticBody3D, `locked`) pos=`[-9.2, 2.5, 0.0]` size=`[0.4, 5.0, 14.4]`\n  - `Wall_East` (StaticBody3D, `locked`) pos=`[9.2, 2.5, 0.0]` size=`[0.4, 5.0, 14.4]`\n  - `Wall_South_Left` (StaticBody3D, `locked`) pos=`[-5.3, 2.5, 7.2]` size=`[7.4, 5.0, 0.4]`\n  - `Wall_South_Right` (StaticBody3D, `locked`) pos=`[5.3, 2.5, 7.2]` size=`[7.4, 5.0, 0.4]`\n  - `Wall_South_Lintel` (StaticBody3D, `locked`) pos=`[0.0, 4.0, 7.2]` size=`[3.2, 2.0, 0.4]`\n  - `VaultDais` (StaticBody3D, `locked`) pos=`[0.0, 0.3, -4.8]` size=`[6.0, 0.6, 3.0]`\n  - `VaultCorePedestal` (StaticBody3D, `locked`) pos=`[0.0, 1.35, -5.0]` size=`[1.4, 1.5, 1.4]`\n  - `Pillar_NW` (StaticBody3D, `locked`) pos=`[-5.0, 2.5, -2.5]` size=`[0.8, 5.0, 0.8]`\n  - `Pillar_NE` (StaticBody3D, `locked`) pos=`[5.0, 2.5, -2.5]` size=`[0.8, 5.0, 0.8]`\n  - `Pillar_SW` (StaticBody3D, `locked`) pos=`[-5.0, 2.5, 2.5]` size=`[0.8, 5.0, 0.8]`\n  - `Pillar_SE` (StaticBody3D, `locked`) pos=`[5.0, 2.5, 2.5]` size=`[0.8, 5.0, 0.8]`\n  - `Cover_Left` (StaticBody3D, `protected`) pos=`[-3.8, 0.55, 1.1]` size=`[2.4, 1.1, 0.55]`\n  - `Cover_Center` (StaticBody3D, `protected`) pos=`[0.0, 0.55, 2.6]` size=`[2.6, 1.1, 0.55]`\n  - `Cover_Right` (StaticBody3D, `protected`) pos=`[3.8, 0.55, 0.4]` size=`[2.2, 1.1, 0.55]`\n  - `DaisStep_1` (StaticBody3D, `locked`) pos=`[0.0, 0.15, -3.05]` size=`[2.8, 0.3, 0.5]`\n  - `DaisStep_2` (StaticBody3D, `locked`) pos=`[0.0, 0.45, -3.45]` size=`[2.8, 0.3, 0.35]`\n  - `PlayerSpawn` (Marker3D, `locked`) pos=`[0.0, 0.0, 5.4]` size=`None`\n  - `Scoreboard3D` (Label3D, `protected`) pos=`[0.0, 3.85, -6.65]` size=`None`\n\n### 2. 固定 5 项 AI 精修操作清单（逐项可验）\n- **1. 材质 Look-Dev 精修**：地板/墙面升级为程序化 ShaderMaterial + PBR 粗糙度/金属度反差，禁止保留纯色白盒。\n- **2. 高对比氛围布光**：暗调高对比环境光（ambient_light_energy <= 0.35）+ Glow + >= 4 盏冷暖交替 3D 灯光。\n- **3. 战术道具与建筑细部散布**：在非锁定开放区域合理增添 >= 4 处贴地道具或建筑细部（终端/能量柱/护墙板/灯框等），不穿模不堵通道。\n- **4. 碰撞体与可通行性检查**：核心结构与新增道具具备物理碰撞体（>= 8 个碰撞体），且出生点至目标区存在畅通通道。\n- **5. 玩法视线、掩体间距与 HUD 检查**：出生点主视线与 3D 标牌零遮挡、战术掩体净距 >= 1.2m 可穿行，且若含 2D HUD 则零裁切零重叠。"
+}
