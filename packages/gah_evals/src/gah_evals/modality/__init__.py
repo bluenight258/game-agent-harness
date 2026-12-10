@@ -19,8 +19,13 @@ __all__ = [
     "EngineName",
     "FORBIDDEN_PATHS_END_MARKER",
     "FORBIDDEN_PATHS_START_MARKER",
+    "GEOMETRY_METRIC_KEYS",
+    "HUMAN_DATA_PLACEHOLDER",
+    "LEGACY_GODOT_PROVENANCE_NOTE",
+    "LOCK_METRIC_KEYS",
     "LockLevel",
     "ModelName",
+    "OPERATIONAL_METRIC_KEYS",
     "ObservedElement",
     "RUN_CSV_COLUMNS",
     "RayCheck",
@@ -30,6 +35,7 @@ __all__ = [
     "VALID_ENGINES",
     "Vec3",
     "audit_transcript",
+    "build_report",
     "build_ue_actor_dump_script",
     "build_ue_graybox_script",
     "compute_gt_deviation",
@@ -38,8 +44,11 @@ __all__ = [
     "dump_scene_spec",
     "extract_prompt_body",
     "extract_scene_spec_from_files",
+    "judge_run",
+    "judge_runs_root",
     "load_forbidden_substrings_from_protocol",
     "load_godot_scene_meta",
+    "load_judged_runs",
     "load_scene_spec",
     "observed_from_godot_tscn",
     "observed_from_ue_dump",
@@ -50,6 +59,8 @@ __all__ = [
     "render_refine_checklist_markdown",
     "run_ue_graybox_live",
     "scene_spec_from_godot_tscn",
+    "write_judged_json",
+    "write_report_files",
     "write_runs_csv",
 ]
 
@@ -127,6 +138,21 @@ _RUNS_EXPORTS: frozenset[str] = frozenset(
         "write_runs_csv",
     }
 )
+_REPORT_EXPORTS: frozenset[str] = frozenset(
+    {
+        "GEOMETRY_METRIC_KEYS",
+        "HUMAN_DATA_PLACEHOLDER",
+        "LEGACY_GODOT_PROVENANCE_NOTE",
+        "LOCK_METRIC_KEYS",
+        "OPERATIONAL_METRIC_KEYS",
+        "build_report",
+        "judge_run",
+        "judge_runs_root",
+        "load_judged_runs",
+        "write_judged_json",
+        "write_report_files",
+    }
+)
 
 
 def __getattr__(name: str) -> Any:
@@ -159,4 +185,8 @@ def __getattr__(name: str) -> Any:
         from . import runs
 
         return getattr(runs, name)
+    if name in _REPORT_EXPORTS:
+        from . import report
+
+        return getattr(report, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

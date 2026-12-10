@@ -213,6 +213,65 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="可选：即便检出违规也返回退出码 0（仍完整打印审计 JSON）。",
     )
+
+    judge_parser = subparsers.add_parser(
+        "judge",
+        help="批量裁判指定引擎的运行目录（支持 run_meta.json 布局与历史 Godot 归档布局），输出确定性 judged JSON。",
+    )
+    judge_parser.add_argument(
+        "--engine",
+        required=True,
+        choices=("ue", "godot"),
+        help="待裁判的目标引擎：ue | godot。",
+    )
+    judge_parser.add_argument(
+        "--runs-root",
+        required=True,
+        type=Path,
+        help="包含各运行子目录的根目录路径。",
+    )
+    judge_parser.add_argument(
+        "--out",
+        required=True,
+        type=Path,
+        help="输出确定性已裁判 JSON 文件路径。",
+    )
+    judge_parser.add_argument(
+        "--scenes-dir",
+        type=Path,
+        default=None,
+        help="可选：引擎无关 .scene.json 场景规格目录（默认 packages/gah_evals/scenes）。",
+    )
+    judge_parser.add_argument(
+        "--provenance-note",
+        type=str,
+        default=None,
+        help="可选：附加至本批运行的来源与重判口径说明（如“来自 v0.5.1 旧运行，按新口径重判”）。",
+    )
+
+    report_parser = subparsers.add_parser(
+        "report",
+        help="合并一个或多个 judged JSON 文件，生成严格确定性、可逐字节复现的 Markdown 与 JSON 汇总报告。",
+    )
+    report_parser.add_argument(
+        "--judged",
+        required=True,
+        nargs="+",
+        type=Path,
+        help="一个或多个已裁判 JSON 文件路径（支持合并 UE 与 Godot 跨引擎汇总）。",
+    )
+    report_parser.add_argument(
+        "--out-md",
+        required=True,
+        type=Path,
+        help="输出简体中文 Markdown 报告文件路径。",
+    )
+    report_parser.add_argument(
+        "--out-json",
+        required=True,
+        type=Path,
+        help="输出确定性结构化 JSON 报告文件路径。",
+    )
     return parser
 
 
@@ -306,6 +365,41 @@ def main(argv: Sequence[str] | None = None) -> int:
         sys.stdout.write(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
         if not report["clean"] and not args.no_fail_on_violation:
             return 1
+        return 0
+    if args.command == "judge":
+        _ensure_monorepo_sibling_paths()
+        from .report import judge_runs_root, write_judged_json
+
+        judged_runs = judge_runs_root(
+            args.runs_root,
+            engine=args.engine,
+            scenes_dir=args.scenes_dir,
+            provenance_note=args.provenance_note,
+        )
+        out_path = write_judged_json(judged_runs, args.out, engine=args.engine)
+        summary = {
+            "count": len(judged_runs),
+            "engine": args.engine,
+            "out": str(out_path),
+        }
+        sys.stdout.write(json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+        return 0
+    if args.command == "report":
+        _ensure_monorepo_sibling_paths()
+        from .report import load_judged_runs, write_report_files
+
+        judged_runs = load_judged_runs(args.judged)
+        md_path, json_path = write_report_files(
+            judged_runs,
+            out_md=args.out_md,
+            out_json=args.out_json,
+        )
+        summary = {
+            "count": len(judged_runs),
+            "out_json": str(json_path),
+            "out_md": str(md_path),
+        }
+        sys.stdout.write(json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
         return 0
     print(f"未知子命令：{args.command}", file=sys.stderr)
     return 2
