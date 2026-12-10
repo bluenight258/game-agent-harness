@@ -12,6 +12,7 @@ __all__ = [
     "SceneSpec",
     "Vec3",
     "build_ue_actor_dump_script",
+    "build_ue_graybox_script",
     "compute_gt_deviation",
     "compute_layout_fidelity",
     "compute_lock_audit",
@@ -22,6 +23,7 @@ __all__ = [
     "observed_from_godot_tscn",
     "observed_from_ue_dump",
     "parse_tscn_nodes",
+    "run_ue_graybox_live",
     "scene_spec_from_godot_tscn",
 ]
 
@@ -59,6 +61,12 @@ _UE_IO_EXPORTS: frozenset[str] = frozenset(
         "observed_from_ue_dump",
     }
 )
+_UE_BUILDER_EXPORTS: frozenset[str] = frozenset(
+    {
+        "build_ue_graybox_script",
+        "run_ue_graybox_live",
+    }
+)
 
 
 def __getattr__(name: str) -> Any:
@@ -79,4 +87,8 @@ def __getattr__(name: str) -> Any:
         from . import ue_io
 
         return getattr(ue_io, name)
+    if name in _UE_BUILDER_EXPORTS:
+        from . import ue_builder
+
+        return getattr(ue_builder, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
