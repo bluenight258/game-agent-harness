@@ -11,6 +11,7 @@ __all__ = [
     "RayCheck",
     "SceneSpec",
     "Vec3",
+    "build_ue_actor_dump_script",
     "compute_gt_deviation",
     "compute_layout_fidelity",
     "compute_lock_audit",
@@ -19,6 +20,7 @@ __all__ = [
     "load_godot_scene_meta",
     "load_scene_spec",
     "observed_from_godot_tscn",
+    "observed_from_ue_dump",
     "parse_tscn_nodes",
     "scene_spec_from_godot_tscn",
 ]
@@ -51,6 +53,12 @@ _METRICS_EXPORTS: frozenset[str] = frozenset(
         "compute_lock_audit",
     }
 )
+_UE_IO_EXPORTS: frozenset[str] = frozenset(
+    {
+        "build_ue_actor_dump_script",
+        "observed_from_ue_dump",
+    }
+)
 
 
 def __getattr__(name: str) -> Any:
@@ -67,4 +75,8 @@ def __getattr__(name: str) -> Any:
         from . import metrics
 
         return getattr(metrics, name)
+    if name in _UE_IO_EXPORTS:
+        from . import ue_io
+
+        return getattr(ue_io, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
