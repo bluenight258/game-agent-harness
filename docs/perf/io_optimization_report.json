@@ -51,7 +51,7 @@
     },
     {
       "id": "L3_read_only_scene_tree_uncompacted",
-      "summary": "旧真实 LLM 会话第一大单工具开销 call_tool:get_scene_tree（占 19.99%，11,342 Token）属于只读查询，不在写后回读压缩范围内。"
+      "summary": "旧真实 LLM 会话第一大单工具开销 call_tool:get_scene_tree（占 19.99%，11,342 Token）属于只读查询，不在写后回读压缩范围内；Step 3 的 LLM-04 进一步验证末尾多调 1 次 get_scene_tree（单次 990 到 1,000 Token）即可抵消 3 次 diff 写回读节省。"
     },
     {
       "id": "L4_flat_sketch_lanczos_byte_growth",
@@ -59,7 +59,7 @@
     },
     {
       "id": "L5_hints_benefit_requires_multi_turn_llm",
-      "summary": "优化 2（发现往返错误提示）在固定无错黄金集上零膨胀（0 Token 变化），其真实端到端净节省需待 Step 3 真实多轮 LLM 实验观测。"
+      "summary": "优化 2（发现往返错误提示）在固定无错黄金集上零膨胀（0 Token 变化），在 Step 3 强模型盲测中错名触发较少（发现阶段 I/O 为 19,551.00 对比 v0.5 的 18,793）；其减少发现往返的收益在弱模型或冷启动探索场景中将更显著。"
     }
   ],
   "optimization_contributions": {
@@ -300,7 +300,13 @@
       }
     }
   },
-  "report_version": "plan3-task7-step1-2",
+  "owner_decision": {
+    "option_selected": "option_1",
+    "release_tag": "v0.1.1-io-opt",
+    "summary": "主人已确认采纳方案 1：严格保留 Step 2 确定性黄金任务与测量口径（acceptance_40pct_met: false 如实保留，不做凑数修改），完成 Step 3 真实 LLM 18 场端到端对比验证并按计划提交打 v0.1.1-io-opt 标签。"
+  },
+  "report_version": "plan3-task7-complete",
+  "status": "COMPLETED",
   "step1_regression": {
     "all_packages_passed": true,
     "command": "tools/run_all_tests.py",
@@ -308,7 +314,7 @@
     "packages": {
       "core": {
         "baseline_passed": 1,
-        "duration_s": 35.22,
+        "duration_s": 7.57,
         "errors": 0,
         "failed": 0,
         "passed": 62,
@@ -317,7 +323,7 @@
       },
       "evals": {
         "baseline_passed": 1,
-        "duration_s": 67.08,
+        "duration_s": 28.14,
         "errors": 0,
         "failed": 0,
         "passed": 94,
@@ -326,16 +332,16 @@
       },
       "godot": {
         "baseline_passed": 195,
-        "duration_s": 82.55,
+        "duration_s": 44.89,
         "errors": 0,
         "failed": 0,
-        "passed": 206,
+        "passed": 210,
         "skipped": 0,
         "status": "PASS"
       },
       "ir": {
         "baseline_passed": 1,
-        "duration_s": 1.55,
+        "duration_s": 0.35,
         "errors": 0,
         "failed": 0,
         "passed": 8,
@@ -344,7 +350,7 @@
       },
       "ue": {
         "baseline_passed": 1506,
-        "duration_s": 549.31,
+        "duration_s": 245.98,
         "errors": 0,
         "failed": 0,
         "passed": 1517,
@@ -370,7 +376,10 @@
         "unchanged": true
       }
     },
-    "total_passed_tests": 1887,
+    "total_duration_s": 326.93,
+    "total_errors": 0,
+    "total_failed_tests": 0,
+    "total_passed_tests": 1891,
     "total_skipped_tests": 2
   },
   "step2_deterministic_golden_io": {
@@ -1348,10 +1357,1204 @@
     "token_formula": "ceil(len(json.dumps(obj, sort_keys=True, ensure_ascii=False)) / 4)"
   },
   "step3_real_llm_comparison": {
-    "executed": false,
-    "pending_tag_name": "v0.1.1-io-opt",
-    "reason": "尚未执行——因 Step 2 确定性混合黄金题集总量降幅未达 40% 验收阈值，且主人指示先完成全部非受试工程代码再统一推进同模型 Gemini 4 Neon (XHigh) 受试实验，本报告在此停步提交主人裁决。",
-    "status": "PENDING_OWNER_DECISION",
-    "tag_created": false
+    "details_ref": "step3_real_llm_e2e",
+    "executed": true,
+    "owner_decision": "option_1",
+    "status": "COMPLETED",
+    "summary": "主人已确认采纳方案 1 并完成 Godot 6 题 × 3 轮 = 18 场 GAH_READBACK_LEVEL=diff 隔离盲测（零外部 API 费用）：通过率 18/18（100.0%，零退化）、18/18 零泄题、有效新 Token 降 16.37%、累计 I/O 降 16.83%、模拟上下文降 17.22%，按计划打 v0.1.1-io-opt 标签。",
+    "tag_created": true,
+    "tag_name": "v0.1.1-io-opt"
+  },
+  "step3_real_llm_e2e": {
+    "aggregate_across_waves": {
+      "avg_action_steps": {
+        "max": 13.17,
+        "mean": 12.61,
+        "min": 12.17,
+        "n": 3,
+        "sd": 0.51
+      },
+      "avg_discovery_calls": {
+        "max": 3.83,
+        "mean": 3.61,
+        "min": 3.5,
+        "n": 3,
+        "sd": 0.19
+      },
+      "avg_llm_turns": {
+        "max": 21.0,
+        "mean": 20.83,
+        "min": 20.67,
+        "n": 3,
+        "sd": 0.17
+      },
+      "avg_total_calls": {
+        "max": 16.67,
+        "mean": 16.22,
+        "min": 15.67,
+        "n": 3,
+        "sd": 0.51
+      },
+      "cumulative_io_tokens": {
+        "max": 48735.0,
+        "mean": 47197.67,
+        "min": 45077.0,
+        "n": 3,
+        "sd": 1897.49
+      },
+      "discovery_io_tokens": {
+        "max": 20532.0,
+        "mean": 19551.0,
+        "min": 18918.0,
+        "n": 3,
+        "sd": 861.44
+      },
+      "execution_io_tokens": {
+        "max": 29532.0,
+        "mean": 27646.67,
+        "min": 26159.0,
+        "n": 3,
+        "sd": 1721.3
+      },
+      "guardrail_events_total": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "n": 3,
+        "sd": 0.0
+      },
+      "llm_cache_read_tokens": {
+        "max": 3339054.0,
+        "mean": 3261535.33,
+        "min": 3168364.0,
+        "n": 3,
+        "sd": 86414.83
+      },
+      "llm_effective_new_tokens": {
+        "max": 597462.0,
+        "mean": 559413.0,
+        "min": 537757.0,
+        "n": 3,
+        "sd": 33056.31
+      },
+      "llm_gross_total_tokens": {
+        "max": 3882074.0,
+        "mean": 3820948.33,
+        "min": 3706121.0,
+        "n": 3,
+        "sd": 99512.64
+      },
+      "llm_output_tokens": {
+        "max": 95505.0,
+        "mean": 88287.67,
+        "min": 80861.0,
+        "n": 3,
+        "sd": 7324.24
+      },
+      "llm_uncached_input_tokens": {
+        "max": 501957.0,
+        "mean": 471125.33,
+        "min": 454523.0,
+        "n": 3,
+        "sd": 26727.36
+      },
+      "mean_score": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "n": 3,
+        "sd": 0.0
+      },
+      "pass_rate": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "n": 3,
+        "sd": 0.0
+      },
+      "passed_count": {
+        "max": 6.0,
+        "mean": 6.0,
+        "min": 6.0,
+        "n": 3,
+        "sd": 0.0
+      },
+      "protocol_simulated_context_tokens": {
+        "max": 551985.0,
+        "mean": 524710.0,
+        "min": 478099.0,
+        "n": 3,
+        "sd": 40561.01
+      },
+      "visual_captures_total": {
+        "max": 10.0,
+        "mean": 8.67,
+        "min": 8.0,
+        "n": 3,
+        "sd": 1.15
+      }
+    },
+    "all_18_clean": true,
+    "comparison_vs_v05": {
+      "all_18_clean": true,
+      "delta_avg_action_steps_pct": -3.0,
+      "delta_avg_discovery_calls_pct": 8.41,
+      "delta_avg_llm_turns_pct": -15.57,
+      "delta_avg_total_calls_pct": -0.67,
+      "delta_cumulative_io_tokens_pct": -16.83,
+      "delta_discovery_io_tokens_pct": 4.03,
+      "delta_execution_io_tokens_pct": -27.16,
+      "delta_llm_cache_read_tokens_pct": -24.44,
+      "delta_llm_effective_new_tokens_pct": -16.37,
+      "delta_llm_gross_total_tokens_pct": -23.36,
+      "delta_llm_output_tokens_pct": -20.36,
+      "delta_llm_uncached_input_tokens_pct": -15.58,
+      "delta_protocol_simulated_context_tokens_pct": -17.22,
+      "overhead_vs_v05_bare_baseline": {
+        "bare_baseline_effective_new_tokens": 500215,
+        "overhead_gap_closed_pct": 64.91,
+        "step3_diff_overhead_pct": 11.83,
+        "step3_diff_overhead_tokens": 59198.0,
+        "v05_full_harness_overhead_pct": 33.73,
+        "v05_full_harness_overhead_tokens": 168718
+      },
+      "total_passed": 18,
+      "total_runs": 18,
+      "v05_baseline": {
+        "avg_action_steps": 13.0,
+        "avg_discovery_calls": 3.33,
+        "avg_llm_turns": 24.67,
+        "avg_total_calls": 16.33,
+        "cumulative_io_tokens": 56747,
+        "discovery_io_tokens": 18793,
+        "execution_io_tokens": 37954,
+        "guardrail_events_total": 1,
+        "llm_cache_read_tokens": 4316607,
+        "llm_effective_new_tokens": 668933,
+        "llm_gross_total_tokens": 4985540,
+        "llm_output_tokens": 110855,
+        "llm_uncached_input_tokens": 558078,
+        "mean_score": 1.0,
+        "model": "Antigravity Blind Subagent (Gemini Flash) [gemini-4-hydrogen-tiered-high]",
+        "pass_rate": 1.0,
+        "passed_count": 6,
+        "per_task_cumulative_io_tokens": {
+          "LLM-01": 11946,
+          "LLM-02": 10956,
+          "LLM-03": 7903,
+          "LLM-04": 5677,
+          "LLM-05": 10796,
+          "LLM-06": 9469
+        },
+        "per_task_effective_new_tokens": {
+          "LLM-01": 115213,
+          "LLM-02": 136539,
+          "LLM-03": 89422,
+          "LLM-04": 86451,
+          "LLM-05": 92238,
+          "LLM-06": 149070
+        },
+        "per_task_protocol_simulated_context_tokens": {
+          "LLM-01": 142853,
+          "LLM-02": 120243,
+          "LLM-03": 78002,
+          "LLM-04": 51923,
+          "LLM-05": 102363,
+          "LLM-06": 138462
+        },
+        "playtest_dirty_saves_total": 0,
+        "protocol_simulated_context_tokens": 633846,
+        "task_count": 6,
+        "visual_captures_total": 9
+      }
+    },
+    "engine": "godot",
+    "executed": true,
+    "execution_mode": "antigravity_blind_subagent_subscription_quota",
+    "external_api_cost_usd": 0.0,
+    "guardrail_regression": false,
+    "initial_schema_tokens_all_runs": 290,
+    "model": "gemini-4-hydrogen-tiered-high",
+    "models_seen_all_runs": [
+      "gemini-4-hydrogen-tiered-high"
+    ],
+    "overall_pass_rate": 1.0,
+    "per_task_aggregate": {
+      "LLM-01": {
+        "action_steps": {
+          "max": 16.0,
+          "mean": 14.33,
+          "min": 13.0,
+          "n": 3,
+          "sd": 1.53
+        },
+        "all_clean": true,
+        "cumulative_io_tokens": {
+          "max": 10337.0,
+          "mean": 8945.33,
+          "min": 7636.0,
+          "n": 3,
+          "sd": 1352.38
+        },
+        "delta_cumulative_io_tokens": -3000.67,
+        "delta_cumulative_io_tokens_pct": -25.12,
+        "delta_effective_new_tokens": -16443.33,
+        "delta_effective_new_tokens_pct": -14.27,
+        "delta_protocol_simulated_context_tokens": -38996.67,
+        "delta_protocol_simulated_context_tokens_pct": -27.3,
+        "llm_effective_new_tokens": {
+          "max": 102670.0,
+          "mean": 98769.67,
+          "min": 91993.0,
+          "n": 3,
+          "sd": 5891.06
+        },
+        "llm_turns": {
+          "max": 24.0,
+          "mean": 22.0,
+          "min": 20.0,
+          "n": 3,
+          "sd": 2.0
+        },
+        "passed_count": 3,
+        "protocol_simulated_context_tokens": {
+          "max": 125524.0,
+          "mean": 103856.33,
+          "min": 92027.0,
+          "n": 3,
+          "sd": 18791.14
+        },
+        "task_title": "3D 对称双柱布尔拱门广场",
+        "total_repeats": 3,
+        "v05_baseline_action_steps": 15,
+        "v05_baseline_cumulative_io_tokens": 11946,
+        "v05_baseline_effective_new_tokens": 115213,
+        "v05_baseline_llm_turns": 26,
+        "v05_baseline_protocol_simulated_context_tokens": 142853
+      },
+      "LLM-02": {
+        "action_steps": {
+          "max": 13.0,
+          "mean": 13.0,
+          "min": 13.0,
+          "n": 3,
+          "sd": 0.0
+        },
+        "all_clean": true,
+        "cumulative_io_tokens": {
+          "max": 7763.0,
+          "mean": 7521.0,
+          "min": 7203.0,
+          "n": 3,
+          "sd": 287.63
+        },
+        "delta_cumulative_io_tokens": -3435.0,
+        "delta_cumulative_io_tokens_pct": -31.35,
+        "delta_effective_new_tokens": -52235.0,
+        "delta_effective_new_tokens_pct": -38.26,
+        "delta_protocol_simulated_context_tokens": -39497.0,
+        "delta_protocol_simulated_context_tokens_pct": -32.85,
+        "llm_effective_new_tokens": {
+          "max": 88845.0,
+          "mean": 84304.0,
+          "min": 79405.0,
+          "n": 3,
+          "sd": 4730.17
+        },
+        "llm_turns": {
+          "max": 21.0,
+          "mean": 20.33,
+          "min": 20.0,
+          "n": 3,
+          "sd": 0.58
+        },
+        "passed_count": 3,
+        "protocol_simulated_context_tokens": {
+          "max": 83709.0,
+          "mean": 80746.0,
+          "min": 76460.0,
+          "n": 3,
+          "sd": 3801.28
+        },
+        "task_title": "2D Godot 4.3+ TileMapLayer 阶梯平台关",
+        "total_repeats": 3,
+        "v05_baseline_action_steps": 14,
+        "v05_baseline_cumulative_io_tokens": 10956,
+        "v05_baseline_effective_new_tokens": 136539,
+        "v05_baseline_llm_turns": 26,
+        "v05_baseline_protocol_simulated_context_tokens": 120243
+      },
+      "LLM-03": {
+        "action_steps": {
+          "max": 11.0,
+          "mean": 10.33,
+          "min": 10.0,
+          "n": 3,
+          "sd": 0.58
+        },
+        "all_clean": true,
+        "cumulative_io_tokens": {
+          "max": 7414.0,
+          "mean": 6898.0,
+          "min": 6516.0,
+          "n": 3,
+          "sd": 463.75
+        },
+        "delta_cumulative_io_tokens": -1005.0,
+        "delta_cumulative_io_tokens_pct": -12.72,
+        "delta_effective_new_tokens": -2327.33,
+        "delta_effective_new_tokens_pct": -2.6,
+        "delta_protocol_simulated_context_tokens": -7959.33,
+        "delta_protocol_simulated_context_tokens_pct": -10.2,
+        "llm_effective_new_tokens": {
+          "max": 99495.0,
+          "mean": 87094.67,
+          "min": 77308.0,
+          "n": 3,
+          "sd": 11322.07
+        },
+        "llm_turns": {
+          "max": 20.0,
+          "mean": 18.33,
+          "min": 17.0,
+          "n": 3,
+          "sd": 1.53
+        },
+        "passed_count": 3,
+        "protocol_simulated_context_tokens": {
+          "max": 77459.0,
+          "mean": 70042.67,
+          "min": 62735.0,
+          "n": 3,
+          "sd": 7362.6
+        },
+        "task_title": "3D 掩体阵地精确布置与故障排查",
+        "total_repeats": 3,
+        "v05_baseline_action_steps": 12,
+        "v05_baseline_cumulative_io_tokens": 7903,
+        "v05_baseline_effective_new_tokens": 89422,
+        "v05_baseline_llm_turns": 22,
+        "v05_baseline_protocol_simulated_context_tokens": 78002
+      },
+      "LLM-04": {
+        "action_steps": {
+          "max": 13.0,
+          "mean": 12.0,
+          "min": 11.0,
+          "n": 3,
+          "sd": 1.0
+        },
+        "all_clean": true,
+        "cumulative_io_tokens": {
+          "max": 7003.0,
+          "mean": 6764.0,
+          "min": 6526.0,
+          "n": 3,
+          "sd": 238.5
+        },
+        "delta_cumulative_io_tokens": 1087.0,
+        "delta_cumulative_io_tokens_pct": 19.15,
+        "delta_effective_new_tokens": 15093.33,
+        "delta_effective_new_tokens_pct": 17.46,
+        "delta_protocol_simulated_context_tokens": 17772.0,
+        "delta_protocol_simulated_context_tokens_pct": 34.23,
+        "llm_effective_new_tokens": {
+          "max": 116864.0,
+          "mean": 101544.33,
+          "min": 89449.0,
+          "n": 3,
+          "sd": 13989.02
+        },
+        "llm_turns": {
+          "max": 24.0,
+          "mean": 22.33,
+          "min": 21.0,
+          "n": 3,
+          "sd": 1.53
+        },
+        "note": "3/3 全部通过；单次写回读载荷本身显著下降（3 次 set_node_3d_transform 合计由 v0.5 的 1,117 Token 降至每轮稳定 748 Token，降幅 33.04%），但 3 轮盲测均多截近景/环绕视觉 QA 图（4/4/3 次对 v0.5 的 2 次）且末尾多调用 1 次未压缩的 get_scene_tree（单次 990 到 1,000 Token），导致单题有效新 Token（+17.46%）、累计 I/O（+19.15%）与模拟上下文（+34.23%）高于 LLM-04 自身 v0.5 单轮基线（仍低于 v0.5 全套 6 题场均 9,457.83 与 105,641.00）。",
+        "passed_count": 3,
+        "protocol_simulated_context_tokens": {
+          "max": 76586.0,
+          "mean": 69695.0,
+          "min": 62762.0,
+          "n": 3,
+          "sd": 6912.1
+        },
+        "task_title": "3D 展厅视觉遮挡、浮空与照明修缮",
+        "total_repeats": 3,
+        "v05_baseline_action_steps": 9,
+        "v05_baseline_cumulative_io_tokens": 5677,
+        "v05_baseline_effective_new_tokens": 86451,
+        "v05_baseline_llm_turns": 21,
+        "v05_baseline_protocol_simulated_context_tokens": 51923
+      },
+      "LLM-05": {
+        "action_steps": {
+          "max": 12.0,
+          "mean": 12.0,
+          "min": 12.0,
+          "n": 3,
+          "sd": 0.0
+        },
+        "all_clean": true,
+        "cumulative_io_tokens": {
+          "max": 8228.0,
+          "mean": 7703.33,
+          "min": 7365.0,
+          "n": 3,
+          "sd": 460.69
+        },
+        "delta_cumulative_io_tokens": -3092.67,
+        "delta_cumulative_io_tokens_pct": -28.65,
+        "delta_effective_new_tokens": -11276.0,
+        "delta_effective_new_tokens_pct": -12.22,
+        "delta_protocol_simulated_context_tokens": -23529.33,
+        "delta_protocol_simulated_context_tokens_pct": -22.99,
+        "llm_effective_new_tokens": {
+          "max": 82325.0,
+          "mean": 80962.0,
+          "min": 80015.0,
+          "n": 3,
+          "sd": 1209.88
+        },
+        "llm_turns": {
+          "max": 19.0,
+          "mean": 19.0,
+          "min": 19.0,
+          "n": 3,
+          "sd": 0.0
+        },
+        "passed_count": 3,
+        "protocol_simulated_context_tokens": {
+          "max": 86005.0,
+          "mean": 78833.67,
+          "min": 74180.0,
+          "n": 3,
+          "sd": 6301.72
+        },
+        "task_title": "2D 机关走廊扩展与锁定出生点保护",
+        "total_repeats": 3,
+        "v05_baseline_action_steps": 12,
+        "v05_baseline_cumulative_io_tokens": 10796,
+        "v05_baseline_effective_new_tokens": 92238,
+        "v05_baseline_llm_turns": 21,
+        "v05_baseline_protocol_simulated_context_tokens": 102363
+      },
+      "LLM-06": {
+        "action_steps": {
+          "max": 16.0,
+          "mean": 14.0,
+          "min": 10.0,
+          "n": 3,
+          "sd": 3.46
+        },
+        "all_clean": true,
+        "cumulative_io_tokens": {
+          "max": 10197.0,
+          "mean": 9366.0,
+          "min": 7744.0,
+          "n": 3,
+          "sd": 1404.84
+        },
+        "delta_cumulative_io_tokens": -103.0,
+        "delta_cumulative_io_tokens_pct": -1.09,
+        "delta_effective_new_tokens": -42331.67,
+        "delta_effective_new_tokens_pct": -28.4,
+        "delta_protocol_simulated_context_tokens": -16925.67,
+        "delta_protocol_simulated_context_tokens_pct": -12.22,
+        "llm_effective_new_tokens": {
+          "max": 127380.0,
+          "mean": 106738.33,
+          "min": 83919.0,
+          "n": 3,
+          "sd": 21812.18
+        },
+        "llm_turns": {
+          "max": 26.0,
+          "mean": 23.0,
+          "min": 19.0,
+          "n": 3,
+          "sd": 3.61
+        },
+        "passed_count": 3,
+        "protocol_simulated_context_tokens": {
+          "max": 154867.0,
+          "mean": 121536.33,
+          "min": 72002.0,
+          "n": 3,
+          "sd": 43744.38
+        },
+        "task_title": "3D 运行态避险、批量柱廊构建与安全保存",
+        "total_repeats": 3,
+        "v05_baseline_action_steps": 16,
+        "v05_baseline_cumulative_io_tokens": 9469,
+        "v05_baseline_effective_new_tokens": 149070,
+        "v05_baseline_llm_turns": 32,
+        "v05_baseline_protocol_simulated_context_tokens": 138462
+      }
+    },
+    "prerequisite_commit": {
+      "commit": "7f637b1",
+      "files": [
+        "packages/gah_godot/evals/llm_eval_cli.py",
+        "packages/gah_godot/src/godot_harness/evals/llm_e2e_session.py",
+        "packages/gah_godot/tests/unit/test_llm_e2e_foundation.py"
+      ],
+      "library_default_readback_level": "full",
+      "new_unit_tests_added": 4,
+      "subject": "perf(godot): 端到端评测会话接入 GAH_READBACK_LEVEL 透传，支持 diff 档实测"
+    },
+    "readback_level": "diff",
+    "status": "COMPLETED",
+    "task_count": 6,
+    "total_passed": 18,
+    "total_runs": 18,
+    "waves": {
+      "r1": {
+        "summary": {
+          "all_clean": true,
+          "avg_action_steps": 12.17,
+          "avg_discovery_calls": 3.5,
+          "avg_llm_turns": 20.83,
+          "avg_total_calls": 15.67,
+          "cumulative_io_tokens": 45077,
+          "discovery_io_tokens": 18918,
+          "execution_io_tokens": 26159,
+          "guardrail_events_total": 1,
+          "llm_cache_read_tokens": 3168364,
+          "llm_effective_new_tokens": 537757,
+          "llm_gross_total_tokens": 3706121,
+          "llm_output_tokens": 80861,
+          "llm_uncached_input_tokens": 456896,
+          "mean_score": 1.0,
+          "pass_rate": 1.0,
+          "passed_count": 6,
+          "playtest_dirty_saves_total": 0,
+          "protocol_simulated_context_tokens": 478099,
+          "task_count": 6,
+          "visual_captures_total": 10
+        },
+        "tasks": {
+          "LLM-01": {
+            "action_steps": 14,
+            "conversation_id": "session-c5938dbdf843",
+            "criteria": null,
+            "cumulative_io_tokens": 7636,
+            "discovery_calls": 3,
+            "discovery_io_tokens": 2750,
+            "execution_io_tokens": 4886,
+            "guardrail_event_count": 0,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 600406,
+            "llm_effective_new_tokens": 101646,
+            "llm_gross_total_tokens": 702052,
+            "llm_output_tokens": 17403,
+            "llm_turns": 22,
+            "llm_uncached_input_tokens": 84243,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 92027,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 17,
+            "visual_capture_count": 2
+          },
+          "LLM-02": {
+            "action_steps": 13,
+            "conversation_id": "session-6bd602c9d5b0",
+            "criteria": null,
+            "cumulative_io_tokens": 7763,
+            "discovery_calls": 3,
+            "discovery_io_tokens": 3429,
+            "execution_io_tokens": 4334,
+            "guardrail_event_count": 0,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 520948,
+            "llm_effective_new_tokens": 88845,
+            "llm_gross_total_tokens": 609793,
+            "llm_output_tokens": 12736,
+            "llm_turns": 21,
+            "llm_uncached_input_tokens": 76109,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 83709,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 16,
+            "visual_capture_count": 1
+          },
+          "LLM-03": {
+            "action_steps": 11,
+            "conversation_id": "session-f4057c26a8b8",
+            "criteria": null,
+            "cumulative_io_tokens": 7414,
+            "discovery_calls": 5,
+            "discovery_io_tokens": 3268,
+            "execution_io_tokens": 4146,
+            "guardrail_event_count": 1,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 466769,
+            "llm_effective_new_tokens": 84481,
+            "llm_gross_total_tokens": 551250,
+            "llm_output_tokens": 10434,
+            "llm_turns": 20,
+            "llm_uncached_input_tokens": 74047,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 77459,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 16,
+            "visual_capture_count": 1
+          },
+          "LLM-04": {
+            "action_steps": 13,
+            "conversation_id": "session-03ef40e6a0cd",
+            "criteria": null,
+            "cumulative_io_tokens": 7003,
+            "discovery_calls": 3,
+            "discovery_io_tokens": 2773,
+            "execution_io_tokens": 4230,
+            "guardrail_event_count": 0,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 641887,
+            "llm_effective_new_tokens": 98320,
+            "llm_gross_total_tokens": 740207,
+            "llm_output_tokens": 13587,
+            "llm_turns": 24,
+            "llm_uncached_input_tokens": 84733,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 76586,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 16,
+            "visual_capture_count": 4
+          },
+          "LLM-05": {
+            "action_steps": 12,
+            "conversation_id": "session-c407f7624e37",
+            "criteria": null,
+            "cumulative_io_tokens": 7517,
+            "discovery_calls": 3,
+            "discovery_io_tokens": 3243,
+            "execution_io_tokens": 4274,
+            "guardrail_event_count": 0,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 458765,
+            "llm_effective_new_tokens": 80546,
+            "llm_gross_total_tokens": 539311,
+            "llm_output_tokens": 11642,
+            "llm_turns": 19,
+            "llm_uncached_input_tokens": 68904,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 76316,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 15,
+            "visual_capture_count": 1
+          },
+          "LLM-06": {
+            "action_steps": 10,
+            "conversation_id": "session-1f8c6d6e0c8e",
+            "criteria": null,
+            "cumulative_io_tokens": 7744,
+            "discovery_calls": 4,
+            "discovery_io_tokens": 3455,
+            "execution_io_tokens": 4289,
+            "guardrail_event_count": 0,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 479589,
+            "llm_effective_new_tokens": 83919,
+            "llm_gross_total_tokens": 563508,
+            "llm_output_tokens": 15059,
+            "llm_turns": 19,
+            "llm_uncached_input_tokens": 68860,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 72002,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 14,
+            "visual_capture_count": 1
+          }
+        }
+      },
+      "r2": {
+        "summary": {
+          "all_clean": true,
+          "avg_action_steps": 13.17,
+          "avg_discovery_calls": 3.5,
+          "avg_llm_turns": 21,
+          "avg_total_calls": 16.67,
+          "cumulative_io_tokens": 48735,
+          "discovery_io_tokens": 19203,
+          "execution_io_tokens": 29532,
+          "guardrail_events_total": 1,
+          "llm_cache_read_tokens": 3339054,
+          "llm_effective_new_tokens": 543020,
+          "llm_gross_total_tokens": 3882074,
+          "llm_output_tokens": 88497,
+          "llm_uncached_input_tokens": 454523,
+          "mean_score": 1.0,
+          "pass_rate": 1.0,
+          "passed_count": 6,
+          "playtest_dirty_saves_total": 0,
+          "protocol_simulated_context_tokens": 551985,
+          "task_count": 6,
+          "visual_captures_total": 8
+        },
+        "tasks": {
+          "LLM-01": {
+            "action_steps": 16,
+            "conversation_id": "session-7315b5a496dd",
+            "criteria": null,
+            "cumulative_io_tokens": 10337,
+            "discovery_calls": 4,
+            "discovery_io_tokens": 2962,
+            "execution_io_tokens": 7375,
+            "guardrail_event_count": 0,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 695768,
+            "llm_effective_new_tokens": 102670,
+            "llm_gross_total_tokens": 798438,
+            "llm_output_tokens": 17321,
+            "llm_turns": 24,
+            "llm_uncached_input_tokens": 85349,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 125524,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 20,
+            "visual_capture_count": 1
+          },
+          "LLM-02": {
+            "action_steps": 13,
+            "conversation_id": "session-19284a51e9e8",
+            "criteria": null,
+            "cumulative_io_tokens": 7597,
+            "discovery_calls": 3,
+            "discovery_io_tokens": 3247,
+            "execution_io_tokens": 4350,
+            "guardrail_event_count": 0,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 498804,
+            "llm_effective_new_tokens": 84662,
+            "llm_gross_total_tokens": 583466,
+            "llm_output_tokens": 12689,
+            "llm_turns": 20,
+            "llm_uncached_input_tokens": 71973,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 82069,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 16,
+            "visual_capture_count": 1
+          },
+          "LLM-03": {
+            "action_steps": 10,
+            "conversation_id": "session-9ed2e0a0b34c",
+            "criteria": null,
+            "cumulative_io_tokens": 6516,
+            "discovery_calls": 3,
+            "discovery_io_tokens": 3229,
+            "execution_io_tokens": 3287,
+            "guardrail_event_count": 1,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 382407,
+            "llm_effective_new_tokens": 77308,
+            "llm_gross_total_tokens": 459715,
+            "llm_output_tokens": 10697,
+            "llm_turns": 17,
+            "llm_uncached_input_tokens": 66611,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 62735,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 13,
+            "visual_capture_count": 1
+          },
+          "LLM-04": {
+            "action_steps": 12,
+            "conversation_id": "session-d31ec92d68d7",
+            "criteria": null,
+            "cumulative_io_tokens": 6763,
+            "discovery_calls": 3,
+            "discovery_io_tokens": 2765,
+            "execution_io_tokens": 3998,
+            "guardrail_event_count": 0,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 568650,
+            "llm_effective_new_tokens": 89449,
+            "llm_gross_total_tokens": 658099,
+            "llm_output_tokens": 11642,
+            "llm_turns": 22,
+            "llm_uncached_input_tokens": 77807,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 69737,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 15,
+            "visual_capture_count": 4
+          },
+          "LLM-05": {
+            "action_steps": 12,
+            "conversation_id": "session-5fa8f793199f",
+            "criteria": null,
+            "cumulative_io_tokens": 7365,
+            "discovery_calls": 3,
+            "discovery_io_tokens": 3066,
+            "execution_io_tokens": 4299,
+            "guardrail_event_count": 0,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 456614,
+            "llm_effective_new_tokens": 80015,
+            "llm_gross_total_tokens": 536629,
+            "llm_output_tokens": 11341,
+            "llm_turns": 19,
+            "llm_uncached_input_tokens": 68674,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 74180,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 15,
+            "visual_capture_count": 1
+          },
+          "LLM-06": {
+            "action_steps": 16,
+            "conversation_id": "session-e8524b2c272d",
+            "criteria": null,
+            "cumulative_io_tokens": 10157,
+            "discovery_calls": 5,
+            "discovery_io_tokens": 3934,
+            "execution_io_tokens": 6223,
+            "guardrail_event_count": 0,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 736811,
+            "llm_effective_new_tokens": 108916,
+            "llm_gross_total_tokens": 845727,
+            "llm_output_tokens": 24807,
+            "llm_turns": 24,
+            "llm_uncached_input_tokens": 84109,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 137740,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 21,
+            "visual_capture_count": 0
+          }
+        }
+      },
+      "r3": {
+        "summary": {
+          "all_clean": true,
+          "avg_action_steps": 12.5,
+          "avg_discovery_calls": 3.83,
+          "avg_llm_turns": 20.67,
+          "avg_total_calls": 16.33,
+          "cumulative_io_tokens": 47781,
+          "discovery_io_tokens": 20532,
+          "execution_io_tokens": 27249,
+          "guardrail_events_total": 1,
+          "llm_cache_read_tokens": 3277188,
+          "llm_effective_new_tokens": 597462,
+          "llm_gross_total_tokens": 3874650,
+          "llm_output_tokens": 95505,
+          "llm_uncached_input_tokens": 501957,
+          "mean_score": 1.0,
+          "pass_rate": 1.0,
+          "passed_count": 6,
+          "playtest_dirty_saves_total": 0,
+          "protocol_simulated_context_tokens": 544046,
+          "task_count": 6,
+          "visual_captures_total": 8
+        },
+        "tasks": {
+          "LLM-01": {
+            "action_steps": 13,
+            "conversation_id": "session-2e39c4676002",
+            "criteria": null,
+            "cumulative_io_tokens": 8863,
+            "discovery_calls": 3,
+            "discovery_io_tokens": 3217,
+            "execution_io_tokens": 5646,
+            "guardrail_event_count": 0,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 565694,
+            "llm_effective_new_tokens": 91993,
+            "llm_gross_total_tokens": 657687,
+            "llm_output_tokens": 18071,
+            "llm_turns": 20,
+            "llm_uncached_input_tokens": 73922,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 94018,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 16,
+            "visual_capture_count": 2
+          },
+          "LLM-02": {
+            "action_steps": 13,
+            "conversation_id": "session-3bdd20797095",
+            "criteria": null,
+            "cumulative_io_tokens": 7203,
+            "discovery_calls": 3,
+            "discovery_io_tokens": 2890,
+            "execution_io_tokens": 4313,
+            "guardrail_event_count": 0,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 477076,
+            "llm_effective_new_tokens": 79405,
+            "llm_gross_total_tokens": 556481,
+            "llm_output_tokens": 11007,
+            "llm_turns": 20,
+            "llm_uncached_input_tokens": 68398,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 76460,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 16,
+            "visual_capture_count": 1
+          },
+          "LLM-03": {
+            "action_steps": 10,
+            "conversation_id": "session-8922b25c7a41",
+            "criteria": null,
+            "cumulative_io_tokens": 6764,
+            "discovery_calls": 4,
+            "discovery_io_tokens": 3493,
+            "execution_io_tokens": 3271,
+            "guardrail_event_count": 1,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 402421,
+            "llm_effective_new_tokens": 99495,
+            "llm_gross_total_tokens": 501916,
+            "llm_output_tokens": 11852,
+            "llm_turns": 18,
+            "llm_uncached_input_tokens": 87643,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 69934,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 14,
+            "visual_capture_count": 1
+          },
+          "LLM-04": {
+            "action_steps": 11,
+            "conversation_id": "session-b0c4b9f49296",
+            "criteria": null,
+            "cumulative_io_tokens": 6526,
+            "discovery_calls": 3,
+            "discovery_io_tokens": 2707,
+            "execution_io_tokens": 3819,
+            "guardrail_event_count": 0,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 495221,
+            "llm_effective_new_tokens": 116864,
+            "llm_gross_total_tokens": 612085,
+            "llm_output_tokens": 11636,
+            "llm_turns": 21,
+            "llm_uncached_input_tokens": 105228,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 62762,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 14,
+            "visual_capture_count": 3
+          },
+          "LLM-05": {
+            "action_steps": 12,
+            "conversation_id": "session-326e7166e23f",
+            "criteria": null,
+            "cumulative_io_tokens": 8228,
+            "discovery_calls": 3,
+            "discovery_io_tokens": 3921,
+            "execution_io_tokens": 4307,
+            "guardrail_event_count": 0,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 478008,
+            "llm_effective_new_tokens": 82325,
+            "llm_gross_total_tokens": 560333,
+            "llm_output_tokens": 12176,
+            "llm_turns": 19,
+            "llm_uncached_input_tokens": 70149,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 86005,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 15,
+            "visual_capture_count": 1
+          },
+          "LLM-06": {
+            "action_steps": 16,
+            "conversation_id": "session-efa80e4917c7",
+            "criteria": null,
+            "cumulative_io_tokens": 10197,
+            "discovery_calls": 7,
+            "discovery_io_tokens": 4304,
+            "execution_io_tokens": 5893,
+            "guardrail_event_count": 0,
+            "initial_schema_tokens": 290,
+            "integrity_audit": {
+              "clean": true,
+              "flagged_reads": []
+            },
+            "llm_cache_read_tokens": 858768,
+            "llm_effective_new_tokens": 127380,
+            "llm_gross_total_tokens": 986148,
+            "llm_output_tokens": 30763,
+            "llm_turns": 26,
+            "llm_uncached_input_tokens": 96617,
+            "models_seen": [
+              "gemini-4-hydrogen-tiered-high"
+            ],
+            "passed": true,
+            "playtest_dirty_saves": 0,
+            "protocol_simulated_context_tokens": 154867,
+            "readback_level": "diff",
+            "score": 1.0,
+            "total_calls": 23,
+            "visual_capture_count": 0
+          }
+        }
+      }
+    },
+    "waves_evaluated": [
+      "r1",
+      "r2",
+      "r3"
+    ]
   }
 }
