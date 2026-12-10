@@ -5,6 +5,11 @@ from __future__ import annotations
 import dataclasses
 from typing import Any
 
+from gah_core.readback import (
+    ReadbackLevel,
+    compact_tool_response,
+    parse_readback_level,
+)
 from ue_harness.adapters.base import UEEngineAdapter
 from ue_harness.config import HarnessConfig
 from ue_harness.gateway.orchestrator import HarnessOrchestrator
@@ -368,6 +373,80 @@ def _to_plain_dict(obj: Any) -> Any:
     return obj
 
 
+_SNAPSHOT_PAIR_KEYS: tuple[tuple[str, str], ...] = (
+    ("before", "after"),
+    ("before_snapshot", "after_snapshot"),
+    ("baseline_snapshot", "readback_snapshot"),
+)
+
+
+def _has_dict_snapshot_pair(payload: Any) -> bool:
+    """判定负载字典是否已包含成对的字典型前后快照。"""
+    if not isinstance(payload, dict):
+        return False
+    return any(
+        bk in payload
+        and ak in payload
+        and isinstance(payload[bk], dict)
+        and isinstance(payload[ak], dict)
+        for bk, ak in _SNAPSHOT_PAIR_KEYS
+    )
+
+
+def _compact_call_tool_payloads(
+    data_payload: Any,
+    verif_payload: Any,
+    *,
+    level: ReadbackLevel,
+    fallback_property: str = "",
+) -> tuple[Any, Any]:
+    """对 call_tool 实际执行的工具响应负载应用写后回读压缩（兼容结构体字典快照与向量/标量属性回读）。"""
+    if level == "full":
+        return data_payload, verif_payload
+
+    norm_data = data_payload
+    norm_verif = verif_payload
+
+    if (
+        level == "diff"
+        and not _has_dict_snapshot_pair(data_payload)
+        and not _has_dict_snapshot_pair(verif_payload)
+    ):
+        prop_name = ""
+        if isinstance(verif_payload, dict) and isinstance(
+            verif_payload.get("property_name"), str
+        ):
+            prop_name = verif_payload["property_name"].strip()
+        if (
+            not prop_name
+            and isinstance(data_payload, dict)
+            and isinstance(data_payload.get("property_name"), str)
+        ):
+            prop_name = data_payload["property_name"].strip()
+        if not prop_name:
+            prop_name = fallback_property.strip()
+        prop_key = prop_name or "value"
+
+        if (
+            isinstance(data_payload, dict)
+            and "before" in data_payload
+            and "after" in data_payload
+        ):
+            norm_data = dict(data_payload)
+            norm_data["before"] = {prop_key: data_payload["before"]}
+            norm_data["after"] = {prop_key: data_payload["after"]}
+        elif (
+            isinstance(verif_payload, dict)
+            and "before" in verif_payload
+            and "after" in verif_payload
+        ):
+            norm_verif = dict(verif_payload)
+            norm_verif["before"] = {prop_key: verif_payload["before"]}
+            norm_verif["after"] = {prop_key: verif_payload["after"]}
+
+    return compact_tool_response(norm_data, norm_verif, level=level)
+
+
 def _validate_batch_count(value: Any) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < 1:
         raise ValueError(
@@ -393,6 +472,7 @@ class ToolSearchHost:
         bEnableToolSearch: bool | None = None,
         tool_search_enabled: bool | None = None,
         config: HarnessConfig | None = None,
+        readback_level: ReadbackLevel | None = None,
     ) -> None:
         if bEnableToolSearch is not None:
             resolved_flag = bool(bEnableToolSearch)
@@ -403,6 +483,10 @@ class ToolSearchHost:
 
         self.enable_tool_search = resolved_flag
         self.bEnableToolSearch = resolved_flag
+        self.readback_level: ReadbackLevel = parse_readback_level(
+            readback_level,
+            default="full",
+        )
 
         if orchestrator is not None:
             self.orchestrator = orchestrator
@@ -721,6 +805,17 @@ class ToolSearchHost:
             approval_token=approval_token,
         )
         resp = self.orchestrator.handle_tool_call(req)
+        data_payload = _to_plain_dict(resp.data)
+        verif_payload = _to_plain_dict(resp.verification)
+        if self.readback_level != "full":
+            data_payload, verif_payload = _compact_call_tool_payloads(
+                data_payload,
+                verif_payload,
+                level=self.readback_level,
+                fallback_property=str(
+                    args_dict.get("property_name") or args_dict.get("property") or ""
+                ).strip(),
+            )
         return {
             "success": resp.success,
             "ok": resp.success,
@@ -728,9 +823,9 @@ class ToolSearchHost:
             "tool_name": canonical_name,
             "toolset": resolved_toolset,
             "risk_tier": resp.risk_tier.value if resp.risk_tier is not None else None,
-            "data": _to_plain_dict(resp.data),
+            "data": data_payload,
             "advisories": list(resp.advisories),
-            "verification": _to_plain_dict(resp.verification),
+            "verification": verif_payload,
             "error": _to_plain_dict(resp.error),
             "step_index": resp.step_index,
             "duration_ms": resp.duration_ms,

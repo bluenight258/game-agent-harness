@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import signal
 import sys
@@ -24,6 +25,7 @@ from ue_harness.workbench import (  # noqa: E402
     WorkbenchServer,
     ensure_system_tools_server,
 )
+from gah_core.readback import parse_readback_level  # noqa: E402
 
 
 def _run_http_self_check(
@@ -203,6 +205,10 @@ def main(argv: list[str] | None = None) -> int:
                 pass
 
     try:
+        resolved_readback_level = parse_readback_level(
+            os.environ.get("GAH_READBACK_LEVEL"),
+            default="diff",
+        )
         if args.no_system_server:
             actual_sys_port = 0
             system_tools_reused = False
@@ -220,6 +226,7 @@ def main(argv: list[str] | None = None) -> int:
             initial_backend=args.backend,
             system_tools_port=actual_sys_port,
             workbench_port=args.port,
+            readback_level=resolved_readback_level,
         )
         chat_engine = WorkbenchChatEngine(runtime)
         server = WorkbenchServer(

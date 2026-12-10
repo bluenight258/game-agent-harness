@@ -7,6 +7,11 @@ import json
 import math
 from typing import Any
 
+from gah_core.readback import (
+    ReadbackLevel,
+    compact_tool_response,
+    parse_readback_level,
+)
 from godot_harness.config import HarnessConfig
 from godot_harness.gateway.orchestrator import HarnessOrchestrator
 from godot_harness.gateway.schema_validator import SchemaValidator
@@ -320,6 +325,80 @@ def _to_plain_dict(obj: Any) -> Any:
     return obj
 
 
+_SNAPSHOT_PAIR_KEYS: tuple[tuple[str, str], ...] = (
+    ("before", "after"),
+    ("before_snapshot", "after_snapshot"),
+    ("baseline_snapshot", "readback_snapshot"),
+)
+
+
+def _has_dict_snapshot_pair(payload: Any) -> bool:
+    """判定负载字典是否已包含成对的字典型前后快照。"""
+    if not isinstance(payload, dict):
+        return False
+    return any(
+        bk in payload
+        and ak in payload
+        and isinstance(payload[bk], dict)
+        and isinstance(payload[ak], dict)
+        for bk, ak in _SNAPSHOT_PAIR_KEYS
+    )
+
+
+def _compact_call_tool_payloads(
+    data_payload: Any,
+    verif_payload: Any,
+    *,
+    level: ReadbackLevel,
+    fallback_property: str = "",
+) -> tuple[Any, Any]:
+    """对 call_tool 实际执行的工具响应负载应用写后回读压缩（兼容整树字典快照与单属性回读）。"""
+    if level == "full":
+        return data_payload, verif_payload
+
+    norm_data = data_payload
+    norm_verif = verif_payload
+
+    if (
+        level == "diff"
+        and not _has_dict_snapshot_pair(data_payload)
+        and not _has_dict_snapshot_pair(verif_payload)
+    ):
+        prop_name = ""
+        if isinstance(verif_payload, dict) and isinstance(
+            verif_payload.get("property_name"), str
+        ):
+            prop_name = verif_payload["property_name"].strip()
+        if (
+            not prop_name
+            and isinstance(data_payload, dict)
+            and isinstance(data_payload.get("property_name"), str)
+        ):
+            prop_name = data_payload["property_name"].strip()
+        if not prop_name:
+            prop_name = fallback_property.strip()
+        prop_key = prop_name or "value"
+
+        if (
+            isinstance(data_payload, dict)
+            and "before" in data_payload
+            and "after" in data_payload
+        ):
+            norm_data = dict(data_payload)
+            norm_data["before"] = {prop_key: data_payload["before"]}
+            norm_data["after"] = {prop_key: data_payload["after"]}
+        elif (
+            isinstance(verif_payload, dict)
+            and "before" in verif_payload
+            and "after" in verif_payload
+        ):
+            norm_verif = dict(verif_payload)
+            norm_verif["before"] = {prop_key: verif_payload["before"]}
+            norm_verif["after"] = {prop_key: verif_payload["after"]}
+
+    return compact_tool_response(norm_data, norm_verif, level=level)
+
+
 def _validate_batch_count(value: Any) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < 1:
         raise ValueError(
@@ -346,6 +425,7 @@ class ToolSearchHost:
         tool_search_enabled: bool | None = None,
         config: HarnessConfig | None = None,
         compact_readback: bool = False,
+        readback_level: ReadbackLevel | None = None,
     ) -> None:
         if bEnableToolSearch is not None:
             resolved_flag = bool(bEnableToolSearch)
@@ -354,9 +434,16 @@ class ToolSearchHost:
         else:
             resolved_flag = bool(enable_tool_search)
 
+        default_level: ReadbackLevel = (
+            "compact" if bool(compact_readback) else "full"
+        )
+        effective_level = parse_readback_level(readback_level, default=default_level)
+
         self.enable_tool_search = resolved_flag
         self.bEnableToolSearch = resolved_flag
-        self.compact_readback = bool(compact_readback)
+        self.readback_level: ReadbackLevel = effective_level
+        self.compact_readback: bool = effective_level != "full"
+        self._compact_readback: bool = self.compact_readback
 
         if orchestrator is not None:
             self.orchestrator = orchestrator
@@ -689,21 +776,16 @@ class ToolSearchHost:
         resp = self.orchestrator.handle_tool_call(req)
         data_payload = _to_plain_dict(resp.data)
         verif_payload = _to_plain_dict(resp.verification)
-        if self.compact_readback:
-            # 紧凑模式：L4 事务回读与静默空操作拦截仍 100% 完整执行，仅在返回给 LLM 前裁剪冗长的前后整树快照
-            if isinstance(data_payload, dict):
-                data_payload = {
-                    k: v
-                    for k, v in data_payload.items()
-                    if k not in ("before", "after", "before_snapshot", "after_snapshot", "baseline_snapshot", "readback_snapshot")
-                }
-            if isinstance(verif_payload, dict):
-                verif_payload = {
-                    k: v
-                    for k, v in verif_payload.items()
-                    if k not in ("baseline_value", "readback_value", "expected_value", "before_value", "after_value", "before_snapshot", "after_snapshot")
-                }
-                verif_payload["compact"] = True
+        if self.readback_level != "full":
+            # L4 事务回读与静默空操作拦截仍 100% 完整执行，仅对 call_tool 业务执行返回体按档位裁剪快照或提取叶子变化
+            data_payload, verif_payload = _compact_call_tool_payloads(
+                data_payload,
+                verif_payload,
+                level=self.readback_level,
+                fallback_property=str(
+                    args_dict.get("property_name") or args_dict.get("property") or ""
+                ).strip(),
+            )
         return {
             "success": resp.success,
             "ok": resp.success,

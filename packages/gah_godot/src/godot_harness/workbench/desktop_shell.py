@@ -489,16 +489,23 @@ def run_embedded_desktop_app(
     mode: Literal["sim", "live", "auto"] = "auto",
 ) -> int:
     """独立启动内嵌 Flask 线程 + PySide6 QWebEngineView 桌面壳（无外网、无实机也可运行）。"""
+    import os
     from godot_harness.workbench.llm_client import WorkbenchChatEngine
     from godot_harness.workbench.runtime import WorkbenchRuntime
     from godot_harness.workbench.server import WorkbenchServer, ensure_system_tools_server
+    from gah_core.readback import parse_readback_level
 
+    resolved_readback_level = parse_readback_level(
+        os.environ.get("GAH_READBACK_LEVEL"),
+        default="diff",
+    )
     sys_srv, sys_info = ensure_system_tools_server(workspace_root, port=system_port)
     runtime = WorkbenchRuntime(
         workspace_root,
         initial_backend=mode,
         system_tools_port=int(sys_info["port"]),
         workbench_port=port,
+        readback_level=resolved_readback_level,
     )
     server = WorkbenchServer(
         port=port,

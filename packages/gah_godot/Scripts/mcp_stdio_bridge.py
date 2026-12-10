@@ -6,6 +6,7 @@ import argparse
 import copy
 import json
 import math
+import os
 from pathlib import Path
 import sys
 from typing import Any, BinaryIO, Literal
@@ -20,6 +21,7 @@ if str(SRC_DIR) not in sys.path:
 from godot_harness.config import ALLOWED_LOOPBACK_HOST  # noqa: E402
 from godot_harness.workbench.desktop_shell import validate_loopback_ui_url  # noqa: E402
 from godot_harness.workbench.runtime import VALID_BACKEND_MODES, WorkbenchRuntime  # noqa: E402
+from gah_core.readback import ReadbackLevel, parse_readback_level  # noqa: E402
 
 
 def validate_loopback_mcp_url(url: str) -> str:
@@ -132,7 +134,17 @@ class _McpStdioBridge:
         backend: Literal["sim", "live", "auto"] = "sim",
         timeout_s: float = 120.0,
         no_fallback: bool = False,
+        readback_level: ReadbackLevel | None = None,
     ) -> None:
+        raw_readback_level = (
+            os.environ.get("GAH_READBACK_LEVEL")
+            if readback_level is None
+            else readback_level
+        )
+        self.readback_level: ReadbackLevel = parse_readback_level(
+            raw_readback_level,
+            default="diff",
+        )
         self.url = validate_loopback_mcp_url(url)
         self.backend = backend
         self.timeout_s = timeout_s
@@ -158,7 +170,9 @@ class _McpStdioBridge:
     def _get_fallback_runtime(self) -> WorkbenchRuntime:
         if self.fallback_runtime is None:
             self.fallback_runtime = WorkbenchRuntime(
-                REPO_ROOT, initial_backend=self.backend
+                REPO_ROOT,
+                initial_backend=self.backend,
+                readback_level=self.readback_level,
             )
         return self.fallback_runtime
 
@@ -266,6 +280,7 @@ def run_stdio_bridge(
     backend: Literal["sim", "live", "auto"] = "sim",
     timeout_s: float = 120.0,
     no_fallback: bool = False,
+    readback_level: ReadbackLevel | None = None,
     in_stream: BinaryIO | None = None,
     out_stream: BinaryIO | None = None,
 ) -> int:
@@ -277,6 +292,7 @@ def run_stdio_bridge(
         backend=backend,
         timeout_s=timeout_s,
         no_fallback=no_fallback,
+        readback_level=readback_level,
     )
     try:
         while True:

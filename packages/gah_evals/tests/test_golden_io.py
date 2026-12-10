@@ -48,10 +48,20 @@ def test_estimate_json_tokens_formula() -> None:
 
 @pytest.mark.parametrize("engine", ["godot", "ue"])
 @pytest.mark.parametrize("level", ["compact", "diff"])
-def test_unimplemented_readback_levels_raise_before_task4(engine: str, level: str) -> None:
-    """在计划三任务 4 接入引擎回读压缩前，传入 compact 或 diff 必须抛出 NotImplementedError。"""
-    with pytest.raises(NotImplementedError):
-        measure_golden_io(engine, readback_level=level)  # type: ignore[arg-type]
+def test_compact_and_diff_levels_pass_and_reduce_response_tokens(
+    engine: str,
+    level: str,
+) -> None:
+    """双引擎在 compact 与 diff 档下均必须 18 题全过、确定性相等，且返回体总 Token 小于 full 档。"""
+    full_res = measure_golden_io(engine, readback_level="full")  # type: ignore[arg-type]
+    first_res = measure_golden_io(engine, readback_level=level)  # type: ignore[arg-type]
+    second_res = measure_golden_io(engine, readback_level=level)  # type: ignore[arg-type]
+
+    assert first_res["all_passed"] is True
+    assert len(first_res["tasks"]) == 18
+    assert first_res == second_res
+    assert first_res["readback_level"] == level
+    assert first_res["total_response_tokens"] < full_res["total_response_tokens"]
 
 
 def test_invalid_engine_or_readback_level_raises_value_error() -> None:

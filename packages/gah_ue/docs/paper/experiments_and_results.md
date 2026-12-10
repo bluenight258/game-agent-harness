@@ -67,4 +67,4 @@ cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe Scripts/harness/run_data
    - 执行 `ue_harness.evals check-paper`（底层调用 `ue_harness.evals.consistency_checker.PaperConsistencyChecker`）：校验 `docs/paper/` 全部 5 篇论文文档，确认全部引用路径、AST 符号、端口及 `18` 任务消融数据 100% 一致。
 
 3. **全量单元测试统计（`tests/unit/`）**：
-   - 全量单元测试（AST 共 `120` 个 `def test_*` 函数，经 `pytest` 参数化展开后共 **`162`** 条实测用例）全部通过，覆盖：`test_gateway_and_scheduler.py`（25 条）、`test_transactions_and_state.py`（25 条）、`test_adapters_and_mcp_host.py`（26 条）、`test_ops_and_verification.py`（23 条）、`test_skills_and_docs.py`（48 条）及 `test_evals_and_paper.py`（15 条）。
+   - 全量单元测试（AST 共 `125` 个 `def test_*` 函数，经 `pytest` 参数化展开后共 **`167`** 条实测用例）全部通过，覆盖：`test_gateway_and_scheduler.py`（25 条）、`test_transactions_and_state.py`（25 条）、`test_adapters_and_mcp_host.py`（26 条）、`test_ops_and_verification.py`（23 条）、`test_skills_and_docs.py`（48 条）、`test_evals_and_paper.py`（15 条）及 `test_readback_level.py`（5 条）。

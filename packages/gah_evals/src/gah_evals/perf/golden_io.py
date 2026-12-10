@@ -12,8 +12,9 @@ import tempfile
 from typing import Any, Literal
 from unittest.mock import patch
 
+from gah_core.readback import ReadbackLevel, parse_readback_level
+
 EngineName = Literal["ue", "godot"]
-ReadbackLevel = Literal["full", "compact", "diff"]
 
 VALID_ENGINES: tuple[str, ...] = ("ue", "godot")
 VALID_READBACK_LEVELS: tuple[str, ...] = ("full", "compact", "diff")
@@ -296,19 +297,15 @@ def measure_golden_io(
         raise ValueError(
             f"不支持的引擎标识 {engine!r}；合法取值为 'ue' 或 'godot'。"
         )
-    if readback_level not in VALID_READBACK_LEVELS:
+    if not isinstance(readback_level, str) or not readback_level.strip():
         raise ValueError(
             f"非法的 readback_level 取值 {readback_level!r}；合法取值为 'full'、'compact' 或 'diff'。"
         )
-    if readback_level != "full":
-        raise NotImplementedError(
-            f"当前阶段仅支持 readback_level='full'（收到 {readback_level!r}）；"
-            "'compact' 与 'diff' 将在计划三任务 4 接入双引擎回读压缩后启用。"
-        )
+    resolved_level = parse_readback_level(readback_level, default="full")
 
     if engine == "godot":
-        return _measure_godot_golden_io(readback_level)
-    return _measure_ue_golden_io(readback_level)
+        return _measure_godot_golden_io(resolved_level)
+    return _measure_ue_golden_io(resolved_level)
 
 
 def render_golden_baseline_markdown(

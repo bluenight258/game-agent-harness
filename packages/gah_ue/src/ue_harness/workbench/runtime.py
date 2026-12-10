@@ -25,6 +25,7 @@ import uuid
 
 import requests
 
+from gah_core.readback import ReadbackLevel, parse_readback_level
 from ue_harness.adapters.base import UEEngineAdapter
 from ue_harness.adapters.sim_adapter import SimUEAdapter
 from ue_harness.adapters.ue5_live_bridge import UE5LiveBridgeAdapter
@@ -663,11 +664,21 @@ class WorkbenchRuntime:
         settings_path: Path | None = None,
         system_tools_port: int = 8765,
         workbench_port: int = 8766,
+        readback_level: ReadbackLevel | None = None,
     ) -> None:
         if initial_backend not in VALID_BACKENDS:
             raise ValueError(
                 f"Unsupported initial_backend {initial_backend!r}; expected one of {VALID_BACKENDS}."
             )
+        raw_readback_level = (
+            os.environ.get("GAH_READBACK_LEVEL")
+            if readback_level is None
+            else readback_level
+        )
+        self.readback_level: ReadbackLevel = parse_readback_level(
+            raw_readback_level,
+            default="diff",
+        )
         self.workspace_root: Path = Path(workspace_root).resolve()
         self.system_tools_port: int = _validate_port(system_tools_port, "system_tools_port")
         self.workbench_port: int = _validate_port(workbench_port, "workbench_port")
@@ -735,7 +746,11 @@ class WorkbenchRuntime:
             risk_gate=risk_gate,
             tx_middleware=TransactionMiddleware(adapter),
         )
-        tool_host = ToolSearchHost(orchestrator=orchestrator, bEnableToolSearch=True)
+        tool_host = ToolSearchHost(
+            orchestrator=orchestrator,
+            bEnableToolSearch=True,
+            readback_level=self.readback_level,
+        )
         return adapter, orchestrator, tool_host, health
 
     def _load_settings(self) -> WorkbenchSettings:

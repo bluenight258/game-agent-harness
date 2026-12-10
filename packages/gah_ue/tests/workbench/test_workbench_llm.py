@@ -287,7 +287,13 @@ def test_openai_compat_serializes_multi_tool_calls_and_handles_http_error(
         assert [t["step_index"] for t in res["tool_trace"]] == [1, 2]
         assert res["tool_trace"][0]["success"] is True
         assert res["tool_trace"][1]["success"] is True
-        assert res["tool_trace"][1]["verification"]["after"] == [10.0, 20.0, 30.0]
+        assert res["tool_trace"][1]["verification"]["verified"] is True
+        assert res["tool_trace"][1]["verification"]["readback_level"] == "diff"
+        assert [c["after"] for c in res["tool_trace"][1]["data"]["changes"]] == [
+            10.0,
+            20.0,
+            30.0,
+        ]
 
         # 确认只暴露了 4 个元工具且 URL 归一化到 /v1/chat/completions
         assert captured_requests[0]["url"] == "https://api.example.com/v1/chat/completions"
@@ -531,7 +537,13 @@ def test_mock_demo_state_query_silent_noop_and_cleanup(tmp_path: Path) -> None:
             },
         )
         assert normal_write["success"] is True
-        assert normal_write["verification"]["after"] == [10.0, 20.0, 30.0]
+        assert normal_write["verification"]["verified"] is True
+        assert normal_write["verification"]["readback_level"] == "diff"
+        assert [c["after"] for c in normal_write["data"]["changes"]] == [
+            10.0,
+            20.0,
+            30.0,
+        ]
 
         # 3. 未知提示词引导
         guide_res = engine.send_message("你好，你能做什么？", session_id="s1")
