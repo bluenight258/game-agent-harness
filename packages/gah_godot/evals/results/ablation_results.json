@@ -1102,19 +1102,19 @@
   },
   "runtime_timing": {
     "Unprotected Baseline": {
-      "measured_total_ms": 6.116,
+      "measured_total_ms": 5.924,
       "total_steps": 21,
-      "measured_avg_step_latency_ms": 0.2912
+      "measured_avg_step_latency_ms": 0.2821
     },
     "Serial+Readback": {
-      "measured_total_ms": 12.527,
+      "measured_total_ms": 12.43,
       "total_steps": 21,
-      "measured_avg_step_latency_ms": 0.5965
+      "measured_avg_step_latency_ms": 0.5919
     },
     "Full Harness+ToolSearch": {
-      "measured_total_ms": 377.691,
+      "measured_total_ms": 361.569,
       "total_steps": 31,
-      "measured_avg_step_latency_ms": 12.1836
+      "measured_avg_step_latency_ms": 11.6635
     }
   }
 }

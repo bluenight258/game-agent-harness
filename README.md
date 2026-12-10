@@ -14,8 +14,26 @@
 | `packages/gah_ue` | `ue_harness` | **UE5 引擎包**：面向 Unreal Engine 5.8.4，提供适配器（Remote Control、无头与 Sim 三轨）、UE 规范工具目录、AST 参数校验规则、事务快照、程序化材质与布光（Lookdev）、资产检索及 C++ 编译租约运维模块。 |
 | `packages/gah_godot` | `godot_harness` | **Godot 引擎包**：面向 Godot 4.6.1，提供适配器（EditorPlugin、无头与 Sim 三轨）、Godot 规范工具目录、参数校验规则、分级快照、CSG 与 TileMap 几何操作、程序化材质与布光（Lookdev）及 HUD 取证审计模块。 |
 
-### 设计文档与实施计划
+### P1 阶段里程碑（`v0.1.0-p1`）与 `gah_core` 已落地模块清单
 
+当前仓库已完成计划一（P0 基线冻结 + P1 零回归核心抽取）里程碑 `v0.1.0-p1`：三包全量测试（`core` 38 项、`ue` 1506 项通过与 2 项跳过、`godot` 195 项通过）与根仓库工具测试（27 项通过）全部合格，双引擎四元工具首轮 Schema Token 基线严格保持 **UE `289`、Godot `290`** 不变。`packages/gah_core` 已落地以下引擎无关核心模块：
+
+| 核心模块导入路径 | 源码路径 | 核心职责与双引擎兼容层机制 |
+| :--- | :--- | :--- |
+| `gah_core.protocol` | `packages/gah_core/src/gah_core/protocol/` | 共享精修协议规范 v1（`refine_protocol_v1.json` 与 `load_refine_protocol()` 加载器，定义三级结构锁、5 项质量清单硬判据与 0 到 20 分计分口径）。 |
+| `gah_core.models` | `packages/gah_core/src/gah_core/models.py` | 跨引擎 100% 一致的 31 项核心数据类、风险分级枚举（`RiskTier`、`ToolCallRequest`、`BudgetConfig`、`GatewayResponse` 等）与统一异常体系（`HarnessError` 等）；双引擎通过显式 `ImportFrom` 重导出。 |
+| `gah_core.config` | `packages/gah_core/src/gah_core/config.py` | 跨引擎共享的 7 项安全与护栏阈值常量（`ALLOWED_LOOPBACK_HOST = "127.0.0.1"`、`BANNED_LOCAL_HOSTS`、常规/重型超时下限、熔断阈值、批处理阈值、高危资产数量阈值）；双引擎通过显式 `ImportFrom` 重导出。 |
+| `gah_core.state` | `packages/gah_core/src/gah_core/state/{task_store,progress_log}.py` | 双层 SHA-256 防篡改任务存储 `TaskStore` 与只追加会话交接日志 `ProgressLog`；双引擎旧路径采用显式 `ImportFrom` 配合 `sys.modules[__name__] = _impl` 模块对象别名兼容。 |
+| `gah_core.scheduler` | `packages/gah_core/src/gah_core/scheduler/serial_dispatcher.py` | 单通道 FIFO 主线程串行调度器 `SerialDispatcher` 与 `DispatchResult`；双引擎通过显式 `ImportFrom` 与具名子类参数化工作线程名、免批处理集合、批量参数键及建议/拒绝文案。 |
+| `gah_core.gateway.budget` | `packages/gah_core/src/gah_core/gateway/budget.py` | 硬预算门控、重型工具 `120.0s` 超时下限提升与连续失败熔断器 `BudgetGuard`；双引擎通过显式 `ImportFrom` 与具名子类参数化各自 `HEAVY_OP_TOOLS`（UE 7 项 / Godot 5 项）。 |
+| `gah_core.mcp_host.system_tools_server` | `packages/gah_core/src/gah_core/mcp_host/system_tools_server.py` | 零 MCP Token 隐藏系统工具 HTTP 服务 `SystemToolsServer`、`create_system_tools_app`、`DEFAULT_SYSTEM_TOOLS_PORT` 与回环绑定校验 `validate_bind_host`；双引擎通过具名子类参数化默认端口（UE `8765` / Godot `8775`）、Flask 应用名、动作清单、受保护路径前缀与租约提示标签。 |
+
+### 设计文档、协议规范与基线文档索引
+
+- 共享精修协议规范 v1：`docs/specs/refine_protocol_v1.md`（附旧指标名映射表：`docs/specs/legacy_metric_map.md`）
+- v0.5 双引擎测试、Token 与消融冻结基线：`docs/baseline/baseline_v0.5.json`
+- 核心模块跨引擎相似度与迁移状态表：`docs/baseline/core_extraction_status.md`
+- P1 核心抽取前后消融对比与 Token 基线核对报告：`docs/baseline/ablation_diff.md`
 - 合并总体设计规范：`docs/superpowers/specs/2026-12-10-unified-harness-design.md`
 - 计划一（P0 + P1 核心抽取与基线对齐）：`docs/superpowers/plans/2026-12-10-p0-p1-core-extraction.md`
 - 计划二（四种输入跨引擎实验补强）：`docs/superpowers/plans/2026-12-10-modality-experiment-strengthening.md`

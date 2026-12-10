@@ -44,13 +44,13 @@
 
 | 模块 | 参考相似度 | 本阶段处理 | 当前状态 |
 | --- | ---: | --- | --- |
-| `state/task_store.py` | 1.00 | 迁移（任务 7） | 待迁移（任务 7） |
-| `state/progress_log.py` | 0.99 | 迁移（任务 7） | 待迁移（任务 7） |
-| `gateway/budget.py` | 0.97 | 迁移（任务 8） | 待迁移（任务 8） |
-| `mcp_host/system_tools_server.py` | 0.95 | 迁移（任务 9） | 待迁移（任务 9） |
-| `scheduler/serial_dispatcher.py` | 0.93 | 迁移（任务 8） | 待迁移（任务 8） |
-| `models.py` | 0.81 | 只迁相同的定义（任务 6） | 待迁移（任务 6） |
-| `config.py` | 0.67（行级实测） | 只迁相同的安全与阈值常量（任务 6） | 待迁移（任务 6） |
+| `state/task_store.py` | 1.00 | 迁移（任务 7） | **已完成迁移**（`92fd669`：显式 `ImportFrom` + `sys.modules` 模块对象别名） |
+| `state/progress_log.py` | 0.99 | 迁移（任务 7） | **已完成迁移**（`92fd669`：显式 `ImportFrom` + `sys.modules` 模块对象别名） |
+| `gateway/budget.py` | 0.97 | 迁移（任务 8） | **已完成迁移**（`17d47d6`：显式 `ImportFrom` + 具名子类参数化 `heavy_op_tools`） |
+| `mcp_host/system_tools_server.py` | 0.95 | 迁移（任务 9） | **已完成迁移**（`6804f5e`：显式 `ImportFrom` + 具名子类参数化端口/应用名/动作清单/受保护路径前缀与租约标签） |
+| `scheduler/serial_dispatcher.py` | 0.93 | 迁移（任务 8） | **已完成迁移**（`17d47d6`：显式 `ImportFrom` + 具名子类参数化工作线程名与批处理建议策略） |
+| `models.py` | 0.81 | 只迁相同的定义（任务 6） | **已完成迁移**（`8f7ed48`：31 项共享定义迁入 `gah_core.models`，引擎侧显式 `ImportFrom` 重导出） |
+| `config.py` | 0.67（行级实测） | 只迁相同的安全与阈值常量（任务 6） | **已完成迁移**（`8f7ed48`：7 项安全与阈值常量迁入 `gah_core.config`，引擎侧显式 `ImportFrom` 重导出） |
 | `transactions/readback.py`、`mcp_host/tool_search.py`、`evals/golden_suite.py`、`workbench/desktop_shell.py` | 0.71 到 0.88 | 本阶段不动，记入后续 | 保持原位（P2–P4 规划） |
 | `gateway/orchestrator.py`、`transactions/tx_middleware.py`、`gateway/schema_validator.py`、`workbench/llm_client.py`、`gateway/risk_gate.py` 等 | 0.11 到 0.61 | 本阶段不动，P2 以后按引擎钩子重构 | 保持原位（P2–P4 规划） |
 
@@ -60,15 +60,17 @@
 
 ### 3.1 同相对路径配对业务模块（24 对）
 
+> 说明：下表中的行级 `difflib` 与 AST 分类计数均为核心抽取前（v0.5 导入基线 `da02bca`）对双引擎原始源码的实测快照；前 7 项已在 P1 任务 6 到任务 9 完成迁移。
+
 | 相对路径 | 行级 `difflib` | `identical` 数 | `different` 数 | `only_ue` 数 | `only_godot` 数 | 阶段归属 |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| `state/task_store.py` | 1.00 | 10 | 0 | 0 | 0 | **P1 任务 7**（`sys.modules` 模块别名） |
-| `state/progress_log.py` | 0.98 | 6 | 0 | 0 | 0 | **P1 任务 7**（`sys.modules` 模块别名） |
-| `gateway/budget.py` | 0.97 | 1 | 1 | 0 | 0 | **P1 任务 8**（参数化重型工具集合） |
-| `mcp_host/system_tools_server.py` | 0.95 | 3 | 2 | 0 | 0 | **P1 任务 9**（参数化端口、应用名与动作表） |
-| `scheduler/serial_dispatcher.py` | 0.93 | 3 | 1 | 0 | 0 | **P1 任务 8**（参数化线程名与批处理建议策略） |
-| `models.py` | 0.80 | 31 | 3 | 8 | 5 | **P1 任务 6**（抽出 31 个相同数据类/枚举/异常） |
-| `config.py` | 0.67 | 8 | 4 | 4 | 3 | **P1 任务 6**（抽出 7 个跨引擎安全与阈值常量） |
+| `state/task_store.py` | 1.00 | 10 | 0 | 0 | 0 | **已完成迁移**（P1 任务 7，`92fd669`：显式 `ImportFrom` + `sys.modules` 模块别名） |
+| `state/progress_log.py` | 0.98 | 6 | 0 | 0 | 0 | **已完成迁移**（P1 任务 7，`92fd669`：显式 `ImportFrom` + `sys.modules` 模块别名） |
+| `gateway/budget.py` | 0.97 | 1 | 1 | 0 | 0 | **已完成迁移**（P1 任务 8，`17d47d6`：显式 `ImportFrom` + 具名子类参数化重型工具集合） |
+| `mcp_host/system_tools_server.py` | 0.95 | 3 | 2 | 0 | 0 | **已完成迁移**（P1 任务 9，`6804f5e`：显式 `ImportFrom` + 具名子类参数化端口、应用名与动作清单） |
+| `scheduler/serial_dispatcher.py` | 0.93 | 3 | 1 | 0 | 0 | **已完成迁移**（P1 任务 8，`17d47d6`：显式 `ImportFrom` + 具名子类参数化线程名与批处理建议策略） |
+| `models.py` | 0.80 | 31 | 3 | 8 | 5 | **已完成迁移**（P1 任务 6，`8f7ed48`：抽出 31 个相同数据类/枚举/异常，显式 `ImportFrom` 重导出） |
+| `config.py` | 0.67 | 8 | 4 | 4 | 3 | **已完成迁移**（P1 任务 6，`8f7ed48`：抽出 7 个跨引擎安全与阈值常量，显式 `ImportFrom` 重导出） |
 | `evals/golden_suite.py` | 0.89 | 2 | 5 | 0 | 0 | 暂不迁移（P4 评测包统一） |
 | `workbench/desktop_shell.py` | 0.84 | 11 | 5 | 0 | 2 | 暂不迁移（P3 工作台包统一） |
 | `transactions/readback.py` | 0.72 | 9 | 0 | 7 | 3 | 暂不迁移（核心数值 diff 9 项已完全相同，P2 抽入核心） |
@@ -110,9 +112,9 @@ Godot 包将创作工坊、精修审计、视口截图与双向同步独立在 `
 
 ---
 
-## 4. P1 目标迁移模块（Task 6–9）顶层符号明细与迁移指引
+## 4. P1 已完成迁移模块（Task 6–9）顶层符号明细与兼容层落地记录
 
-本节完整列出计划一任务 6 到任务 9 即将迁入 `packages/gah_core` 的 7 个模块的全部顶层定义分类结果及代码级差异根因。
+本节完整记录计划一任务 6 到任务 9 已迁入 `packages/gah_core` 的 7 个模块在抽取前的顶层定义分类结果、代码级差异根因，以及实际落地的提交短 SHA 与双引擎兼容层机制。
 
 ### 4.1 `models.py`（任务 6：只迁相同的定义）
 
@@ -130,6 +132,7 @@ Godot 包将创作工坊、精修审计、视口截图与双向同步独立在 `
 - **任务 6 实施注意点**：
   1. 计划一要求核验的 `RiskTier`、`ToolCallRequest`、`BudgetConfig` 三者经 AST 比对均为 **100% `identical`**，无需做字段并集拆分。
   2. `GatewayResponse` 虽然两边 AST 完全一致，但其字段注解 `verification: WriteVerificationResult | None = None` 引用了留在引擎层的 `WriteVerificationResult`。由于 `gah_core.models` 启用 `from __future__ import annotations`，运行时实例化与 `dataclasses` 反射不受影响；若需兼容 `typing.get_type_hints(GatewayResponse)`，可在 `gah_core.models` 的 `if TYPE_CHECKING:` 块中声明 `WriteVerificationResult: TypeAlias = Any`（不形成任何引擎包导入，且不影响 `compare_modules` 判定的运行时类身份）。
+- **P1 落地记录**：**已完成迁移**（提交 `8f7ed48`）。全部 31 项共享定义迁入 `gah_core.models`；`ue_harness.models` 与 `godot_harness.models` 均采用括号显式列名 `ImportFrom`（零 `import *`，兼容 `PaperConsistencyChecker` 静态 AST 扫描）重导出共享符号并保留各自差异/独有定义，跨三包类对象身份（`is`）完全一致；同时在双引擎顶层 `__init__.py` 补充了未全局安装态下定位同级 `../gah_core/src` 的路径兜底。
 
 ### 4.2 `config.py`（任务 6：抽出跨引擎安全与阈值常量）
 
@@ -143,6 +146,7 @@ Godot 包将创作工坊、精修审计、视口截图与双向同步独立在 `
   - `UE_ROOT`、`UE_CMD_EXE`、`UE_PYTHON_EXE`、`ALLOWED_SOURCE_SUBDIR`
 - **`only_godot`（共 3 项，保留在 `godot_harness.config`）**：
   - `PROTECTED_HARNESS_ADDON_PREFIX`、`DESTRUCTIVE_CONFIG_FILES`、`DESTRUCTIVE_INTERNAL_DIRS`
+- **P1 落地记录**：**已完成迁移**（提交 `8f7ed48`）。7 个跨引擎安全与护栏阈值常量迁入 `gah_core.config`；`ue_harness.config` 与 `godot_harness.config` 采用显式列名 `ImportFrom`（零 `import *`）重导出，`HOST_PYTHON_EXE`、`HarnessConfig` 及各引擎专属配置项保留在各引擎包。
 
 ### 4.3 `state/task_store.py`（任务 7：`sys.modules` 模块别名迁移）
 
@@ -150,6 +154,7 @@ Godot 包将创作工坊、精修审计、视口截图与双向同步独立在 `
   `VALID_STATUSES`、`_LOCK_REGISTRY_GUARD`、`_TASK_STORE_LOCKS`、`_get_task_store_lock`、`_MissingTaskManifestError`、`_compute_immutable_hash`、`_compute_chain_hash`、`_atomic_write_json`、`_clone_entry`、`TaskStore`
 - **`different`（0 项）**、**`only_ue`（0 项）**、**`only_godot`（0 项）**。
 - **差异说明与迁移方案**：两边唯一区别是文件首行模块文档字符串（“双层防篡改封印”与“双层 SHA-256 防篡改封印”）及 `from <pkg>.models import ...`。内部依赖的 6 个模型/异常符号全部在 4.1 节 `gah_core.models` 的 `identical` 清单内，因此迁入 `gah_core.state.task_store` 后，两边引擎包均可直接使用 `sys.modules[__name__] = _impl` 模块对象别名，完美保持 `monkeypatch.setattr` 穿透语义。
+- **P1 落地记录**：**已完成迁移**（提交 `92fd669`）。核心实现位于 `gah_core.state.task_store`；双引擎旧路径兼容层先通过显式列名 `from gah_core.state.task_store import VALID_STATUSES, TaskStore` 暴露静态 AST 符号（零 `import *`），再执行 `sys.modules[__name__] = _impl`，确保模块身份唯一、`monkeypatch` 穿透与进程内目录级 `RLock` 锁表共享。
 
 ### 4.4 `state/progress_log.py`（任务 7：`sys.modules` 模块别名迁移）
 
@@ -157,6 +162,7 @@ Godot 包将创作工坊、精修审计、视口截图与双向同步独立在 `
   `VALID_PROGRESS_EVENTS`、`_LOCK_REGISTRY_GUARD`、`_PROGRESS_LOG_LOCKS`、`_get_progress_log_lock`、`ProgressLogEntry`、`ProgressLog`
 - **`different`（0 项）**、**`only_ue`（0 项）**、**`only_godot`（0 项）**。
 - **差异说明与迁移方案**：行级 `difflib` 为 `0.98`（字符级 `0.99`）的原因仅是 `ProgressLog` 类文档字符串多了“单调”二字，以及 `tail()` 中 `raise ValueError(...)` 一行折为三行；剥离文档字符串后语法树 **100% 相同**。内部依赖仅 `ProgressLogCorruptedError`、`ProgressLogError` 与 `TaskStore`，同样可直接使用 `sys.modules[__name__] = _impl` 模块对象别名。
+- **P1 落地记录**：**已完成迁移**（提交 `92fd669`）。核心实现位于 `gah_core.state.progress_log`；双引擎旧路径兼容层采用显式列名 `from gah_core.state.progress_log import VALID_PROGRESS_EVENTS, ProgressLog, ProgressLogEntry`（零 `import *`）配合 `sys.modules[__name__] = _impl` 模块对象别名。
 
 ### 4.5 `gateway/budget.py`（任务 8：参数化重型工具集合）
 
@@ -167,6 +173,7 @@ Godot 包将创作工坊、精修审计、视口截图与双向同步独立在 `
 - **`only_ue`（0 项）**、**`only_godot`（0 项）**。
 - **任务 8 关键警示（隐式模块级全局引用）**：
   虽然 `BudgetGuard` 类的归一化 AST 在两边完全一致，但 `BudgetGuard.resolve_timeout()` 内部通过词法作用域引用了模块级全局变量 `HEAVY_OP_TOOLS`（`if is_heavy or norm_tool in HEAVY_OP_TOOLS`）。若直接把 `BudgetGuard` 搬到 `gah_core.gateway.budget` 而不把 `heavy_op_tools` 参数化，所有通过核心类执行的调用都会绑定到核心模块自身的 `HEAVY_OP_TOOLS`，导致 Godot（或 UE）的重型工具丢失 `120.0s` 强制超时下限提升！因此任务 8 必须在 `BudgetGuard.__init__` 中增加关键字参数 `heavy_op_tools: frozenset[str] | set[str] | None = None`（实例保存 `self.heavy_op_tools`），并在各引擎兼容层注入本引擎的 `HEAVY_OP_TOOLS`（同时核查旧测试是否对 `budget` 做过模块级 `monkeypatch`）。
+- **P1 落地记录**：**已完成迁移**（提交 `17d47d6`）。`gah_core.gateway.budget.BudgetGuard` 通过构造关键字参数 `heavy_op_tools` 参数化实例级重型工具集（非 `__init__` 方法零模块级词法引用）；双引擎兼容层采用显式 `ImportFrom`（零 `import *`）、保留各自模块级 `HEAVY_OP_TOOLS`（UE 7 项 / Godot 5 项），并定义显式具名签名同名子类 `class BudgetGuard(_CoreBudgetGuard)` 默认绑定本引擎 `HEAVY_OP_TOOLS`（经静态 AST 守卫扫描确认双引擎 85 个测试文件零模块级打桩）。
 
 ### 4.6 `scheduler/serial_dispatcher.py`（任务 8：参数化调度线程名与批处理建议策略）
 
@@ -181,6 +188,7 @@ Godot 包将创作工坊、精修审计、视口截图与双向同步独立在 `
      - 批处理建议文案：UE 前缀为 `"BATCH_USE_EXECUTE_PYTHON"`、结尾建议 `"consolidate into a single 'execute_python' batch script."`；Godot 前缀为 `"BATCH_USE_GDSCRIPT_BATCH"`、结尾建议 `"consolidate into a batch tool or single 'execute_gdscript' script."`。
      - `REJECT` 并发碰撞异常文案：UE 为 `"Concurrent Game Thread call ..."`；Godot 为 `"Concurrent Godot main-thread call ..."`。
   - 以上 4 处均为纯常量配置差异，任务 8 可将其提炼为 `SerialDispatcher.__init__` 的关键字参数（默认取 UE 值，`batch_threshold` 默认从 `gah_core.config.BATCH_HOMOGENEOUS_THRESHOLD` 读取），两边引擎包兼容层以子类或包装绑定各自默认值。
+- **P1 落地记录**：**已完成迁移**（提交 `17d47d6`）。`gah_core.scheduler.serial_dispatcher.SerialDispatcher` 从 `gah_core.config.BATCH_HOMOGENEOUS_THRESHOLD`（`5`）读取批处理阈值，并将 `worker_thread_name`、`batch_exempt_tools`、`batch_list_keys`、`batch_advisory_code`、`batch_advisory_guidance`、`thread_label` 全部提炼为仅限关键字参数；双引擎兼容层采用显式 `ImportFrom`（零 `import *`）重导出 `DispatchResult` 等共享符号，并通过显式具名签名同名子类 `class SerialDispatcher(_CoreSerialDispatcher)` 注入各自引擎默认值。
 
 ### 4.7 `mcp_host/system_tools_server.py`（任务 9：参数化端口、应用名与租约提示标签）
 
@@ -195,6 +203,7 @@ Godot 包将创作工坊、精修审计、视口截图与双向同步独立在 `
 - **任务 9 实施注意点**：
   - 按计划一任务 9 接口要求，核心模块新增 `validate_bind_host(host: str) -> str`（仅允许 `"127.0.0.1"`，拒绝 `"0.0.0.0"`、`"localhost"`、`"::1"` 等），将端口、应用名、允许动作集合 `allowed_actions`（默认 `HIDDEN_SYSTEM_ACTIONS`）、受保护路径前缀/租约名词等参数化；
   - 两个引擎包兼容层分别导出 `DEFAULT_SYSTEM_TOOLS_PORT = 8765`（UE）与 `DEFAULT_SYSTEM_TOOLS_PORT = 8775`（Godot），并注意同步重绑定 `HiddenSystemToolsServer = SystemToolsServer` 指向本引擎兼容子类/工厂。
+- **P1 落地记录**：**已完成迁移**（提交 `6804f5e`）。`gah_core.mcp_host.system_tools_server` 导出 `validate_bind_host(host: str) -> str`（严格仅允许 `"127.0.0.1"`）与 `DEFAULT_SYSTEM_TOOLS_PORT = 8765`，并将 `port`、`app_name`、`allowed_actions`、`protected_path_prefixes` 与 `lease_label` 全面参数化；双引擎兼容层采用显式 `ImportFrom`（零 `import *`），分别导出 `DEFAULT_SYSTEM_TOOLS_PORT`（UE `8765` / Godot `8775`）与 `validate_bind_host`，通过显式具名签名子类 `class SystemToolsServer(_CoreSystemToolsServer)` 及工厂函数 `create_system_tools_app` 绑定引擎专属参数，并同步重绑定 `HiddenSystemToolsServer = SystemToolsServer`。
 
 ---
 
@@ -247,7 +256,7 @@ Godot 包将创作工坊、精修审计、视口截图与双向同步独立在 `
 
 ### 5.3 单侧引擎独有模块清单（无跨引擎同名或语义配对，保留原包）
 
-- **仅 `ue_harness` 拥有（17 个文件）**：
+- **仅 `ue_harness` 拥有（18 个文件）**：
   - `ops/` 子包（7 个文件）：`__init__.py`、`build_router.py`、`compiler_parser.py`、`lease.py`、`log_ring.py`、`verification.py`、`watchdog.py`（C++ 编译路由、构建租约、日志环、进程看门狗）
   - `skill_validator/` 子包（3 个文件）：`__init__.py`、`__main__.py`、`validator.py`
   - `adapters/rc_python_translator.py`、`mcp_host/blueprint_serializer.py`
