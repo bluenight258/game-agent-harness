@@ -5,6 +5,10 @@ from __future__ import annotations
 import dataclasses
 from typing import Any
 
+from gah_core.mcp_host.hints import (
+    suggest_tool_names,
+    with_hint,
+)
 from gah_core.readback import (
     ReadbackLevel,
     compact_tool_response,
@@ -20,6 +24,9 @@ from ue_harness.transactions.tx_middleware import TransactionMiddleware
 HIDDEN_SYSTEM_TOOLS: frozenset[str] = frozenset(
     {"health", "acquire_lease", "release_lease", "tasks_snapshot", "log_tail"}
 )
+
+# 仅对真正的参数 Schema 校验失败附带 expected_schema，安全护栏/审批/熔断/静默空操作原样保留
+_ARG_VALIDATION_ERROR_CODES: frozenset[str] = frozenset({"INVALID_SCHEMA"})
 
 
 def _is_hidden_system_tool_ref(name: str) -> bool:
@@ -522,6 +529,14 @@ class ToolSearchHost:
                     )
                 self._tool_to_toolset[t_name] = (ts_name, tool_def)
 
+    def _visible_tool_names(self) -> list[str]:
+        """返回对模型可见的规范工具名称列表（与 describe_tools 可见范围一致，排除隐藏系统工具）。"""
+        return [
+            t_name
+            for t_name in self._tool_to_toolset
+            if not _is_hidden_system_tool_ref(t_name)
+        ]
+
     def list_tools(self) -> list[dict[str, Any]]:
         """返回符合 MCP tools/list 格式的规范化工具列表。"""
         if self.enable_tool_search:
@@ -786,10 +801,16 @@ class ToolSearchHost:
                 "success": False,
                 "ok": False,
                 "tool_name": clean_name,
-                "error": {
-                    "code": "UNKNOWN_TOOL",
-                    "message": f"Unknown MCP tool '{clean_name}'.",
-                },
+                "error": with_hint(
+                    {
+                        "code": "UNKNOWN_TOOL",
+                        "message": f"Unknown MCP tool '{clean_name}'.",
+                    },
+                    did_you_mean=suggest_tool_names(
+                        clean_name,
+                        self._visible_tool_names(),
+                    ),
+                ),
             }
 
         self._call_counter += 1
@@ -807,6 +828,19 @@ class ToolSearchHost:
         resp = self.orchestrator.handle_tool_call(req)
         data_payload = _to_plain_dict(resp.data)
         verif_payload = _to_plain_dict(resp.verification)
+        error_payload = _to_plain_dict(resp.error)
+        if (
+            not resp.success
+            and isinstance(error_payload, dict)
+            and error_payload.get("code") in _ARG_VALIDATION_ERROR_CODES
+            and catalog_entry is not None
+        ):
+            canonical_schema = catalog_entry[1].get("inputSchema")
+            if isinstance(canonical_schema, dict):
+                error_payload = with_hint(
+                    error_payload,
+                    expected_schema=canonical_schema,
+                )
         if self.readback_level != "full":
             data_payload, verif_payload = _compact_call_tool_payloads(
                 data_payload,
@@ -826,7 +860,7 @@ class ToolSearchHost:
             "data": data_payload,
             "advisories": list(resp.advisories),
             "verification": verif_payload,
-            "error": _to_plain_dict(resp.error),
+            "error": error_payload,
             "step_index": resp.step_index,
             "duration_ms": resp.duration_ms,
             "effective_timeout_s": resp.effective_timeout_s,
