@@ -1,23 +1,35 @@
-"""跨引擎四种输入模态评估、场景规格定义、白模提取与统一裁判指标子包。"""
+"""跨引擎四种输入模态评估、场景规格定义、白模提取、运行排程、轨迹审计与统一裁判指标子包。"""
 
 from __future__ import annotations
 
 from typing import Any
 
 __all__ = [
+    "BYPASS_SANDBOX_VIOLATION_LABEL",
     "CHECKLIST_MARKER",
     "ConditionName",
+    "DEFAULT_CONDITIONS",
+    "DEFAULT_FLASH_REPEATS",
+    "DEFAULT_PROTOCOL_REL_PATH",
+    "DEFAULT_REPEATS",
+    "DEFAULT_SCENE_IDS",
     "DEFAULT_UE_ZONE_BY_SCENE",
     "ENGINE_NOTE_MARKER",
     "ElementSpec",
     "EngineName",
+    "FORBIDDEN_PATHS_END_MARKER",
+    "FORBIDDEN_PATHS_START_MARKER",
     "LockLevel",
+    "ModelName",
     "ObservedElement",
+    "RUN_CSV_COLUMNS",
     "RayCheck",
+    "RunSlot",
     "SceneSpec",
     "VALID_CONDITIONS",
     "VALID_ENGINES",
     "Vec3",
+    "audit_transcript",
     "build_ue_actor_dump_script",
     "build_ue_graybox_script",
     "compute_gt_deviation",
@@ -26,16 +38,19 @@ __all__ = [
     "dump_scene_spec",
     "extract_prompt_body",
     "extract_scene_spec_from_files",
+    "load_forbidden_substrings_from_protocol",
     "load_godot_scene_meta",
     "load_scene_spec",
     "observed_from_godot_tscn",
     "observed_from_ue_dump",
     "parse_tscn_nodes",
+    "plan_runs",
     "prepare_condition_inputs",
     "render_engine_coordinate_note",
     "render_refine_checklist_markdown",
     "run_ue_graybox_live",
     "scene_spec_from_godot_tscn",
+    "write_runs_csv",
 ]
 
 _SCENE_SPEC_EXPORTS: frozenset[str] = frozenset(
@@ -93,6 +108,25 @@ _CONDITIONS_EXPORTS: frozenset[str] = frozenset(
         "render_refine_checklist_markdown",
     }
 )
+_RUNS_EXPORTS: frozenset[str] = frozenset(
+    {
+        "BYPASS_SANDBOX_VIOLATION_LABEL",
+        "DEFAULT_CONDITIONS",
+        "DEFAULT_FLASH_REPEATS",
+        "DEFAULT_PROTOCOL_REL_PATH",
+        "DEFAULT_REPEATS",
+        "DEFAULT_SCENE_IDS",
+        "FORBIDDEN_PATHS_END_MARKER",
+        "FORBIDDEN_PATHS_START_MARKER",
+        "ModelName",
+        "RUN_CSV_COLUMNS",
+        "RunSlot",
+        "audit_transcript",
+        "load_forbidden_substrings_from_protocol",
+        "plan_runs",
+        "write_runs_csv",
+    }
+)
 
 
 def __getattr__(name: str) -> Any:
@@ -121,4 +155,8 @@ def __getattr__(name: str) -> Any:
         from . import conditions
 
         return getattr(conditions, name)
+    if name in _RUNS_EXPORTS:
+        from . import runs
+
+        return getattr(runs, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

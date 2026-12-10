@@ -9,7 +9,20 @@ from pathlib import Path
 import sys
 
 from .godot_io import extract_scene_spec_from_files
+from .runs import (
+    DEFAULT_CONDITIONS,
+    DEFAULT_FLASH_REPEATS,
+    DEFAULT_PROTOCOL_REL_PATH,
+    DEFAULT_REPEATS,
+    DEFAULT_SCENE_IDS,
+    audit_transcript,
+    load_forbidden_substrings_from_protocol,
+    plan_runs,
+    write_runs_csv,
+)
 from .scene_spec import dump_scene_spec, load_scene_spec
+
+_REPO_ROOT: Path = Path(__file__).resolve().parents[5]
 
 
 def _ensure_monorepo_sibling_paths() -> None:
@@ -125,6 +138,81 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="可选：UE 实验分区标签前缀（未指定时 cyber_vault 默认 Vault，tingyu_courtyard 默认 Tingyu）。",
     )
+
+    plan_parser = subparsers.add_parser(
+        "plan-runs",
+        help="按固定随机种子生成跨场景、跨条件、多重复与对照模型的确定性实验排程 CSV。",
+    )
+    plan_parser.add_argument(
+        "--engine",
+        required=True,
+        choices=("ue", "godot"),
+        help="目标实验引擎：ue | godot。",
+    )
+    plan_parser.add_argument(
+        "--seed",
+        type=int,
+        default=2026,
+        help="确定性随机打乱种子（默认 2026）。",
+    )
+    plan_parser.add_argument(
+        "--out",
+        required=True,
+        type=Path,
+        help="输出运行排程 CSV 文件路径。",
+    )
+    plan_parser.add_argument(
+        "--scenes",
+        nargs="+",
+        default=list(DEFAULT_SCENE_IDS),
+        help="参与排程的场景 ID 列表（默认 cyber_vault tingyu_courtyard）。",
+    )
+    plan_parser.add_argument(
+        "--conditions",
+        nargs="+",
+        default=list(DEFAULT_CONDITIONS),
+        help="参与排程的输入条件列表（默认 a_text b_sketch_png c_primitives d_engine_sync）。",
+    )
+    plan_parser.add_argument(
+        "--repeats",
+        type=int,
+        default=DEFAULT_REPEATS,
+        help="主模型 inherit 每格重复次数（默认 3）。",
+    )
+    plan_parser.add_argument(
+        "--flash-repeats",
+        type=int,
+        default=DEFAULT_FLASH_REPEATS,
+        help="对照模型 flash 每格重复次数（默认 1）。",
+    )
+
+    audit_parser = subparsers.add_parser(
+        "audit",
+        help="依据受试书面协议禁读路径清单审计子会话 transcript.jsonl 的工具调用合规性。",
+    )
+    audit_parser.add_argument(
+        "--transcript",
+        required=True,
+        type=Path,
+        help="待审计的受试子会话 transcript.jsonl 文件路径。",
+    )
+    audit_parser.add_argument(
+        "--protocol",
+        type=Path,
+        default=None,
+        help="受试书面协议 Markdown 文件路径（默认使用仓库 docs/experiments/modality_protocol_v1.md）。",
+    )
+    audit_parser.add_argument(
+        "--forbidden",
+        action="append",
+        default=None,
+        help="可选：额外追加的禁读路径或子串（可重复传入，用于隔离其他运行的输出目录）。",
+    )
+    audit_parser.add_argument(
+        "--no-fail-on-violation",
+        action="store_true",
+        help="可选：即便检出违规也返回退出码 0（仍完整打印审计 JSON）。",
+    )
     return parser
 
 
@@ -184,6 +272,40 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         rendered_map = {k: str(v) for k, v in outputs.items()}
         sys.stdout.write(json.dumps(rendered_map, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+        return 0
+    if args.command == "plan-runs":
+        slots = plan_runs(
+            engine=args.engine,
+            scene_ids=list(args.scenes),
+            conditions=list(args.conditions),
+            repeats=args.repeats,
+            flash_repeats=args.flash_repeats,
+            seed=args.seed,
+        )
+        out_path = write_runs_csv(slots, args.out)
+        summary = {
+            "count": len(slots),
+            "engine": args.engine,
+            "out": str(out_path),
+            "seed": args.seed,
+        }
+        sys.stdout.write(json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+        return 0
+    if args.command == "audit":
+        protocol_path = (
+            args.protocol
+            if args.protocol is not None
+            else (_REPO_ROOT / DEFAULT_PROTOCOL_REL_PATH)
+        )
+        forbidden = load_forbidden_substrings_from_protocol(protocol_path)
+        if args.forbidden:
+            for extra in args.forbidden:
+                if extra and extra not in forbidden:
+                    forbidden.append(extra)
+        report = audit_transcript(args.transcript, forbidden_substrings=forbidden)
+        sys.stdout.write(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+        if not report["clean"] and not args.no_fail_on_violation:
+            return 1
         return 0
     print(f"未知子命令：{args.command}", file=sys.stderr)
     return 2
