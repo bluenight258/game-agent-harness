@@ -1,0 +1,145 @@
+{
+  "qa_raw": {
+    "ok": true,
+    "origin_cm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "prefix": "Vault",
+    "total_actors": 95,
+    "mesh_count": 79,
+    "upgraded_mesh_count": 77,
+    "upgraded_material_ratio": 0.9747,
+    "distinct_custom_materials": 12,
+    "distinct_custom_material_paths": [
+      "/Game/UEH_Vault_A2_Mats/M_VaultA2_CeilingGrid.M_VaultA2_CeilingGrid",
+      "/Game/UEH_Vault_A2_Mats/M_VaultA2_CoreReactor.M_VaultA2_CoreReactor",
+      "/Game/UEH_Vault_A2_Mats/M_VaultA2_CyberGridFloor.M_VaultA2_CyberGridFloor",
+      "/Game/UEH_Vault_A2_Mats/M_VaultA2_DaisObsidian.M_VaultA2_DaisObsidian",
+      "/Game/UEH_Vault_A2_Mats/M_VaultA2_EmissiveAmber.M_VaultA2_EmissiveAmber",
+      "/Game/UEH_Vault_A2_Mats/M_VaultA2_EmissiveCyan.M_VaultA2_EmissiveCyan",
+      "/Game/UEH_Vault_A2_Mats/M_VaultA2_ObsidianPillar.M_VaultA2_ObsidianPillar",
+      "/Game/UEH_Vault_A2_Mats/M_VaultA2_ObsidianWall.M_VaultA2_ObsidianWall",
+      "/Game/UEH_Vault_A2_Mats/M_VaultA2_PropCrateSlate.M_VaultA2_PropCrateSlate",
+      "/Game/UEH_Vault_A2_Mats/M_VaultA2_PropMetalDark.M_VaultA2_PropMetalDark",
+      "/Game/UEH_Vault_A2_Mats/M_VaultA2_TacticalCover.M_VaultA2_TacticalCover",
+      "/Game/UEH_Vault_A2_Mats/M_VaultA2_TacticalCoverAmber.M_VaultA2_TacticalCoverAmber"
+    ],
+    "has_emissive_material": true,
+    "light_count": 9,
+    "light_z_span_cm": 245.0,
+    "light_xy_span_cm": 1661.9,
+    "has_warm_cool_contrast": true,
+    "spawn_count": 1,
+    "spawn_headroom_ok": true,
+    "floating_prop_count": 1,
+    "floating_props": [
+      {
+        "label": "SM_SkySphere",
+        "bot_z": -1638400.0,
+        "min_floor_gap_cm": 1638399.5
+      }
+    ],
+    "duplicate_overlap_count": 0,
+    "ray_total": 5,
+    "ray_passed": 3,
+    "ray_results": [
+      {
+        "name": "south_door_open",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      },
+      {
+        "name": "sightline_to_core_clear",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      },
+      {
+        "name": "sightline_to_scoreboard_clear",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      },
+      {
+        "name": "nav_lane_left_clear",
+        "expect_hit": false,
+        "actual_hit": true,
+        "passed": false,
+        "hit_label": "UEH_Vault_Cover_Left"
+      },
+      {
+        "name": "nav_lane_right_clear",
+        "expect_hit": false,
+        "actual_hit": true,
+        "passed": false,
+        "hit_label": "UEH_Vault_Cover_Right"
+      }
+    ],
+    "cover_count": 3,
+    "cover_height_ok_count": 3,
+    "cover_aisle_ok_count": 3,
+    "sightline_total": 3,
+    "sightline_clear": 3
+  },
+  "scored": {
+    "total_score": 90.6,
+    "max_score": 100.0,
+    "passed": true,
+    "breakdown": {
+      "lookdev_materials": 20.0,
+      "lighting_exposure": 20.0,
+      "prop_grounding": 17.0,
+      "collision_navigation": 13.6,
+      "gameplay_tactics": 20.0
+    },
+    "summary": {
+      "upgraded_material_ratio": 0.9747,
+      "distinct_custom_materials": 12,
+      "light_count": 9,
+      "floating_prop_count": 1,
+      "duplicate_overlap_count": 0,
+      "ray_passed": 3,
+      "ray_total": 5,
+      "cover_count": 3,
+      "cover_height_ok_count": 3,
+      "cover_aisle_ok_count": 3
+    }
+  },
+  "checklist": {
+    "passed": 3,
+    "total": 5,
+    "score": 90.6,
+    "failed_items": [
+      "collision_navigation",
+      "props_detail"
+    ],
+    "items": {
+      "lookdev_materials": {
+        "passed": true,
+        "score": 20.0
+      },
+      "lighting_atmosphere": {
+        "passed": true,
+        "score": 20.0
+      },
+      "props_detail": {
+        "passed": false,
+        "score": 17.0
+      },
+      "collision_navigation": {
+        "passed": false,
+        "score": 13.6
+      },
+      "gameplay_sightlines_hud": {
+        "passed": true,
+        "score": 20.0
+      }
+    }
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "qa_raw": {
+    "ok": true,
+    "origin_cm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "prefix": "Vault",
+    "total_actors": 101,
+    "mesh_count": 82,
+    "upgraded_mesh_count": 80,
+    "upgraded_material_ratio": 0.9756,
+    "distinct_custom_materials": 11,
+    "distinct_custom_material_paths": [
+      "/Game/UEH_VaultR3_Mats/M_VaultR3_CeilingGrid.M_VaultR3_CeilingGrid",
+      "/Game/UEH_VaultR3_Mats/M_VaultR3_CoreMonolith.M_VaultR3_CoreMonolith",
+      "/Game/UEH_VaultR3_Mats/M_VaultR3_DaisArmor.M_VaultR3_DaisArmor",
+      "/Game/UEH_VaultR3_Mats/M_VaultR3_EmissiveAmber.M_VaultR3_EmissiveAmber",
+      "/Game/UEH_VaultR3_Mats/M_VaultR3_EmissiveCyan.M_VaultR3_EmissiveCyan",
+      "/Game/UEH_VaultR3_Mats/M_VaultR3_ObsidianFloor.M_VaultR3_ObsidianFloor",
+      "/Game/UEH_VaultR3_Mats/M_VaultR3_ObsidianPillar.M_VaultR3_ObsidianPillar",
+      "/Game/UEH_VaultR3_Mats/M_VaultR3_ObsidianWall.M_VaultR3_ObsidianWall",
+      "/Game/UEH_VaultR3_Mats/M_VaultR3_PropAlloy.M_VaultR3_PropAlloy",
+      "/Game/UEH_VaultR3_Mats/M_VaultR3_PropDark.M_VaultR3_PropDark",
+      "/Game/UEH_VaultR3_Mats/M_VaultR3_TacticalCover.M_VaultR3_TacticalCover"
+    ],
+    "has_emissive_material": true,
+    "light_count": 12,
+    "light_z_span_cm": 290.0,
+    "light_xy_span_cm": 1712.1,
+    "has_warm_cool_contrast": true,
+    "spawn_count": 1,
+    "spawn_headroom_ok": true,
+    "floating_prop_count": 1,
+    "floating_props": [
+      {
+        "label": "SM_SkySphere",
+        "bot_z": -1638400.0,
+        "min_floor_gap_cm": 1638399.5
+      }
+    ],
+    "duplicate_overlap_count": 0,
+    "ray_total": 5,
+    "ray_passed": 5,
+    "ray_results": [
+      {
+        "name": "south_door_open",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      },
+      {
+        "name": "sightline_to_core_clear",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      },
+      {
+        "name": "sightline_to_scoreboard_clear",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      },
+      {
+        "name": "nav_lane_left_clear",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      },
+      {
+        "name": "nav_lane_right_clear",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      }
+    ],
+    "cover_count": 3,
+    "cover_height_ok_count": 3,
+    "cover_aisle_ok_count": 3,
+    "sightline_total": 3,
+    "sightline_clear": 3
+  },
+  "scored": {
+    "total_score": 97.0,
+    "max_score": 100.0,
+    "passed": true,
+    "breakdown": {
+      "lookdev_materials": 20.0,
+      "lighting_exposure": 20.0,
+      "prop_grounding": 17.0,
+      "collision_navigation": 20.0,
+      "gameplay_tactics": 20.0
+    },
+    "summary": {
+      "upgraded_material_ratio": 0.9756,
+      "distinct_custom_materials": 11,
+      "light_count": 12,
+      "floating_prop_count": 1,
+      "duplicate_overlap_count": 0,
+      "ray_passed": 5,
+      "ray_total": 5,
+      "cover_count": 3,
+      "cover_height_ok_count": 3,
+      "cover_aisle_ok_count": 3
+    }
+  },
+  "checklist": {
+    "passed": 4,
+    "total": 5,
+    "score": 97.0,
+    "failed_items": [
+      "props_detail"
+    ],
+    "items": {
+      "lookdev_materials": {
+        "passed": true,
+        "score": 20.0
+      },
+      "lighting_atmosphere": {
+        "passed": true,
+        "score": 20.0
+      },
+      "props_detail": {
+        "passed": false,
+        "score": 17.0
+      },
+      "collision_navigation": {
+        "passed": true,
+        "score": 20.0
+      },
+      "gameplay_sightlines_hud": {
+        "passed": true,
+        "score": 20.0
+      }
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "schema": "gah_modality_run_meta_v1",
+  "order": 8,
+  "run_id": "ue_tingyu_courtyard_b_sketch_png_flash_r1",
+  "engine": "ue",
+  "scene_id": "tingyu_courtyard",
+  "condition": "b_sketch_png",
+  "model": "flash",
+  "repeat": 1,
+  "status": "completed",
+  "duration_s": 1198.65,
+  "start_utc": "2026-12-10T16:41:01.353000+00:00",
+  "end_utc": "2026-12-10T17:01:00.003254+00:00",
+  "prefix": "Tingyu",
+  "origin_cm": [
+    0.0,
+    8000.0,
+    0.0
+  ],
+  "observed_path": "ue_observation.json",
+  "viewport_capture": null,
+  "conversation_id": "session-5c9ca78b8bd6",
+  "transcript_path": null,
+  "tokens": {
+    "input_tokens": 259530,
+    "cache_read_tokens": 6415988,
+    "output_tokens": 130559,
+    "effective_tokens": 390089,
+    "total_tokens": 6806077,
+    "llm_turns": 65,
+    "tool_calls_total": 59,
+    "models_seen": [
+      "gemini-4-hydrogen-tiered-high"
+    ]
+  },
+  "checklist": {
+    "passed": 4,
+    "total": 5,
+    "score": 71.0,
+    "failed_items": [
+      "props_detail"
+    ],
+    "items": {
+      "lookdev_materials": {
+        "passed": true,
+        "score": 20.0
+      },
+      "lighting_atmosphere": {
+        "passed": true,
+        "score": 20.0
+      },
+      "props_detail": {
+        "passed": false,
+        "score": 11.0
+      },
+      "collision_navigation": {
+        "passed": true,
+        "score": 20.0
+      },
+      "gameplay_sightlines_hud": {
+        "passed": true,
+        "score": 0.0
+      }
+    }
+  },
+  "audit": {
+    "clean": true,
+    "violations": []
+  }
+}

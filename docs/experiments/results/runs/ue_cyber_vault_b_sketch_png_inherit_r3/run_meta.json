@@ -1,0 +1,70 @@
+{
+  "schema": "gah_modality_run_meta_v1",
+  "order": 2,
+  "run_id": "ue_cyber_vault_b_sketch_png_inherit_r3",
+  "engine": "ue",
+  "scene_id": "cyber_vault",
+  "condition": "b_sketch_png",
+  "model": "inherit",
+  "repeat": 3,
+  "status": "completed",
+  "duration_s": 1036.87,
+  "start_utc": "2026-12-10T14:40:58.480000+00:00",
+  "end_utc": "2026-12-10T14:58:15.354573+00:00",
+  "prefix": "Vault",
+  "origin_cm": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "observed_path": "ue_observation.json",
+  "viewport_capture": null,
+  "conversation_id": "session-4a529be0a50f",
+  "transcript_path": null,
+  "tokens": {
+    "input_tokens": 184650,
+    "cache_read_tokens": 2227495,
+    "output_tokens": 69324,
+    "effective_tokens": 253974,
+    "total_tokens": 2481469,
+    "llm_turns": 33,
+    "tool_calls_total": 31,
+    "models_seen": [
+      "gemini-4-neon-xhigh"
+    ]
+  },
+  "checklist": {
+    "passed": 4,
+    "total": 5,
+    "score": 97.0,
+    "failed_items": [
+      "props_detail"
+    ],
+    "items": {
+      "lookdev_materials": {
+        "passed": true,
+        "score": 20.0
+      },
+      "lighting_atmosphere": {
+        "passed": true,
+        "score": 20.0
+      },
+      "props_detail": {
+        "passed": false,
+        "score": 17.0
+      },
+      "collision_navigation": {
+        "passed": true,
+        "score": 20.0
+      },
+      "gameplay_sightlines_hud": {
+        "passed": true,
+        "score": 20.0
+      }
+    }
+  },
+  "audit": {
+    "clean": true,
+    "violations": []
+  }
+}

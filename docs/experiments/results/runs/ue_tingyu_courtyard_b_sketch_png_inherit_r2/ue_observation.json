@@ -1,0 +1,1783 @@
+{
+  "actors": [
+    {
+      "bounds_extent_cm": [
+        360.0,
+        1100.0,
+        30.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Floor_North",
+      "location_cm": [
+        540.0,
+        8000.0,
+        -30.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_floor",
+        "UEH_Id_Floor_North",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        290.0,
+        1100.0,
+        30.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Floor_South",
+      "location_cm": [
+        -610.0,
+        8000.0,
+        -30.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_floor",
+        "UEH_Id_Floor_South",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        250.0,
+        350.0,
+        30.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Floor_West",
+      "location_cm": [
+        -70.0,
+        7250.0,
+        -30.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_floor",
+        "UEH_Id_Floor_West",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        250.0,
+        350.0,
+        30.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Floor_East",
+      "location_cm": [
+        -70.0,
+        8750.0,
+        -30.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_floor",
+        "UEH_Id_Floor_East",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        200.0,
+        1100.0,
+        30.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Floor_NorthOuter",
+      "location_cm": [
+        1100.0,
+        8000.0,
+        -30.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_floor",
+        "UEH_Id_Floor_NorthOuter",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        13.0,
+        1100.0,
+        185.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Wall_North",
+      "location_cm": [
+        887.0,
+        8000.0,
+        185.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_wall",
+        "UEH_Id_Wall_North",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        13.0,
+        1100.0,
+        185.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Wall_South",
+      "location_cm": [
+        -887.0,
+        8000.0,
+        185.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_wall",
+        "UEH_Id_Wall_South",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        874.0,
+        13.0,
+        185.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Wall_West",
+      "location_cm": [
+        0.0,
+        6913.0,
+        185.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_wall",
+        "UEH_Id_Wall_West",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        874.0,
+        13.0,
+        185.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Wall_East",
+      "location_cm": [
+        0.0,
+        9087.0,
+        185.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_wall",
+        "UEH_Id_Wall_East",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        914.0,
+        1118.0,
+        12.5
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Wall_Coping",
+      "location_cm": [
+        0.0,
+        8000.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_wall",
+        "UEH_Id_Wall_Coping",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        875.0,
+        1075.0,
+        13.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Wall_Plinths",
+      "location_cm": [
+        0.0,
+        8000.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_wall",
+        "UEH_Id_Wall_Plinths",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        260.0,
+        410.0,
+        10.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Pond_Bed",
+      "location_cm": [
+        -70.0,
+        8000.0,
+        -60.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_pond",
+        "UEH_Id_Pond_Bed",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        250.0,
+        400.0,
+        2.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Pond_Water",
+      "location_cm": [
+        -70.0,
+        8000.0,
+        -20.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_pond",
+        "UEH_Id_Pond_Water",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        269.0,
+        420.0,
+        7.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Pond_Curb",
+      "location_cm": [
+        -70.0,
+        8000.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_pond",
+        "UEH_Id_Pond_Curb",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        225.0,
+        357.4987,
+        6.5356
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Pond_LotusCluster",
+      "location_cm": [
+        -70.0,
+        8000.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_pond",
+        "UEH_Id_Pond_LotusCluster",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        97.5,
+        83.0,
+        7.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Bridge_South",
+      "location_cm": [
+        -242.5,
+        7965.0,
+        5.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_bridge",
+        "UEH_Id_Bridge_South",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        80.0,
+        163.0,
+        7.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Bridge_Mid",
+      "location_cm": [
+        -70.0,
+        8045.0,
+        5.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_bridge",
+        "UEH_Id_Bridge_Mid",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        97.5,
+        82.5,
+        7.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Bridge_North",
+      "location_cm": [
+        102.5,
+        8125.5,
+        5.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_bridge",
+        "UEH_Id_Bridge_North",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        12.0,
+        83.0,
+        3.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Bridge_Step_S",
+      "location_cm": [
+        -352.0,
+        7965.0,
+        3.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_bridge",
+        "UEH_Id_Bridge_Step_S",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        12.0,
+        82.5,
+        3.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Bridge_Step_N",
+      "location_cm": [
+        212.0,
+        8125.5,
+        3.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_bridge",
+        "UEH_Id_Bridge_Step_N",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        270.0,
+        163.0,
+        35.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Bridge_Piers",
+      "location_cm": [
+        -70.0,
+        8045.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_bridge",
+        "UEH_Id_Bridge_Piers",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        260.0,
+        370.0,
+        32.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Pavilion_Dais",
+      "location_cm": [
+        550.0,
+        8000.0,
+        32.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_dais",
+        "UEH_Id_Pavilion_Dais",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        9.0,
+        200.0,
+        8.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Dais_Step_1",
+      "location_cm": [
+        245.0,
+        8000.0,
+        8.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_structure",
+        "UEH_Id_Dais_Step_1",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        9.0,
+        200.0,
+        16.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Dais_Step_2",
+      "location_cm": [
+        263.0,
+        8000.0,
+        16.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_structure",
+        "UEH_Id_Dais_Step_2",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        9.0,
+        200.0,
+        24.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Dais_Step_3",
+      "location_cm": [
+        281.0,
+        8000.0,
+        24.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_structure",
+        "UEH_Id_Dais_Step_3",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        34.0,
+        219.0,
+        32.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Dais_StepCheeks",
+      "location_cm": [
+        290.0,
+        8000.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_structure",
+        "UEH_Id_Dais_StepCheeks",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        17.0,
+        17.0,
+        150.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Pillar_NW",
+      "location_cm": [
+        718.0,
+        7730.0,
+        232.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_pillar",
+        "UEH_Id_Pillar_NW",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        17.0,
+        17.0,
+        150.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Pillar_NE",
+      "location_cm": [
+        718.0,
+        8270.0,
+        232.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_pillar",
+        "UEH_Id_Pillar_NE",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        17.0,
+        17.0,
+        150.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Pillar_SW",
+      "location_cm": [
+        396.0,
+        7730.0,
+        232.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_pillar",
+        "UEH_Id_Pillar_SW",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        17.0,
+        17.0,
+        150.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Pillar_SE",
+      "location_cm": [
+        396.0,
+        8270.0,
+        232.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_pillar",
+        "UEH_Id_Pillar_SE",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        189.0,
+        298.0,
+        9.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Pavilion_Plinths",
+      "location_cm": [
+        557.0,
+        8000.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_structure",
+        "UEH_Id_Pavilion_Plinths",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        5.0,
+        249.5,
+        151.5
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Pavilion_LatticeScreen",
+      "location_cm": [
+        718.0,
+        8000.0,
+        64.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_wall",
+        "UEH_Id_Pavilion_LatticeScreen",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        346.6249,
+        458.9607,
+        181.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Pavilion_CeilingFrame",
+      "location_cm": [
+        557.0,
+        8000.0,
+        380.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_ceiling",
+        "UEH_Id_Pavilion_CeilingFrame",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        570.0,
+        187.0,
+        12.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Corridor_Platform",
+      "location_cm": [
+        -60.0,
+        7113.0,
+        12.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_corridor",
+        "UEH_Id_Corridor_Platform",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        115.0,
+        12.0,
+        6.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Corridor_EntryStep",
+      "location_cm": [
+        -195.0,
+        7312.0,
+        6.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_corridor",
+        "UEH_Id_Corridor_EntryStep",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        12.0,
+        12.0,
+        126.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Corridor_Pillar_1",
+      "location_cm": [
+        -600.0,
+        7278.0,
+        164.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_pillar",
+        "UEH_Id_Corridor_Pillar_1",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        12.0,
+        12.0,
+        126.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Corridor_Pillar_2",
+      "location_cm": [
+        -330.0,
+        7278.0,
+        164.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_pillar",
+        "UEH_Id_Corridor_Pillar_2",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        12.0,
+        12.0,
+        126.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Corridor_Pillar_3",
+      "location_cm": [
+        -60.0,
+        7278.0,
+        164.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_pillar",
+        "UEH_Id_Corridor_Pillar_3",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        12.0,
+        12.0,
+        126.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Corridor_Pillar_4",
+      "location_cm": [
+        210.0,
+        7278.0,
+        164.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_pillar",
+        "UEH_Id_Corridor_Pillar_4",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        12.0,
+        12.0,
+        126.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Tingyu_Corridor_Pillar_5",
+      "location_cm": [
+        480.0,
+        7278.0,
+        164.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_pillar",
+        "UEH_Id_Corridor_Pillar_5",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        559.0,
+        19.0,
+        7.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Corridor_Plinths",
+      "location_cm": [
+        -60.0,
+        7278.0,
+        24.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_corridor",
+        "UEH_Id_Corridor_Plinths",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        570.0,
+        188.321,
+        168.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Corridor_TimberAndBenches",
+      "location_cm": [
+        -60.0,
+        7113.0,
+        24.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_corridor",
+        "UEH_Id_Corridor_TimberAndBenches",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        598.0,
+        222.6188,
+        69.3617
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Corridor_CeilingFrame",
+      "location_cm": [
+        -60.0,
+        7130.0,
+        326.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_ceiling",
+        "UEH_Id_Corridor_CeilingFrame",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        16.0,
+        329.5,
+        160.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_EastFlowerWall",
+      "location_cm": [
+        180.0,
+        8744.5,
+        160.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_wall",
+        "UEH_Id_EastFlowerWall",
+        "UEH_Lock_locked"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        27.0,
+        336.0,
+        172.5
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_EastFlowerWall_Coping",
+      "location_cm": [
+        180.0,
+        8744.5,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_wall",
+        "UEH_Id_EastFlowerWall_Coping",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        17.0,
+        57.0,
+        57.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_EastFlowerWall_WindowLattice",
+      "location_cm": [
+        180.0,
+        8515.0,
+        166.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_wall",
+        "UEH_Id_EastFlowerWall_WindowLattice",
+        "UEH_Lock_protected"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        54.0,
+        54.0,
+        37.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Prop_StoneTable",
+      "location_cm": [
+        555.0,
+        8000.0,
+        64.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_prop",
+        "UEH_Id_Prop_StoneTable",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        20.0,
+        19.6962,
+        22.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Prop_StoneStool_1",
+      "location_cm": [
+        481.0,
+        7926.0,
+        64.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_prop",
+        "UEH_Id_Prop_StoneStool_1",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        20.0,
+        19.6962,
+        22.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Prop_StoneStool_2",
+      "location_cm": [
+        481.0,
+        8074.0,
+        64.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_prop",
+        "UEH_Id_Prop_StoneStool_2",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        20.0,
+        19.6962,
+        22.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Prop_StoneStool_3",
+      "location_cm": [
+        629.0,
+        7926.0,
+        64.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_prop",
+        "UEH_Id_Prop_StoneStool_3",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        20.0,
+        19.6962,
+        22.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Prop_StoneStool_4",
+      "location_cm": [
+        629.0,
+        8074.0,
+        64.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_prop",
+        "UEH_Id_Prop_StoneStool_4",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        54.0,
+        68.6017,
+        126.7381
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Prop_TaihuRock_Main",
+      "location_cm": [
+        535.0,
+        8745.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_prop",
+        "UEH_Id_Prop_TaihuRock_Main",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        50.1796,
+        58.92,
+        62.197
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Prop_TaihuRock_Side",
+      "location_cm": [
+        560.0,
+        8535.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_prop",
+        "UEH_Id_Prop_TaihuRock_Side",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        36.0,
+        31.1769,
+        92.5
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Prop_StoneLantern_East",
+      "location_cm": [
+        455.0,
+        8865.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_prop",
+        "UEH_Id_Prop_StoneLantern_East",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        41.0,
+        41.0,
+        32.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Prop_StoneVat_CorridorN",
+      "location_cm": [
+        565.0,
+        7210.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_prop",
+        "UEH_Id_Prop_StoneVat_CorridorN",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        41.0,
+        41.0,
+        32.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Prop_StoneVat_CorridorS",
+      "location_cm": [
+        -690.0,
+        7210.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_prop",
+        "UEH_Id_Prop_StoneVat_CorridorS",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        33.0,
+        33.0,
+        38.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Prop_SouthUrn_W",
+      "location_cm": [
+        -695.0,
+        7550.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_prop",
+        "UEH_Id_Prop_SouthUrn_W",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        33.0,
+        33.0,
+        38.0
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Prop_SouthUrn_E",
+      "location_cm": [
+        -695.0,
+        8450.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_prop",
+        "UEH_Id_Prop_SouthUrn_E",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        82.0,
+        24.0,
+        23.25
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Prop_CourtyardBench_E",
+      "location_cm": [
+        -220.0,
+        8945.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_prop",
+        "UEH_Id_Prop_CourtyardBench_E",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        157.6779,
+        134.1567,
+        212.1311
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Prop_Pine_SE",
+      "location_cm": [
+        -740.0,
+        8925.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_prop",
+        "UEH_Id_Prop_Pine_SE",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        150.2692,
+        146.4365,
+        213.3326
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Prop_Pine_NW",
+      "location_cm": [
+        740.0,
+        7075.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_prop",
+        "UEH_Id_Prop_Pine_NW",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        87.6542,
+        101.1639,
+        210.9913
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Bamboo_NE_North",
+      "location_cm": [
+        765.0,
+        8620.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_foliage",
+        "UEH_Id_Bamboo_NE_North",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        84.2283,
+        107.1653,
+        216.1983
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Bamboo_NE_Corner",
+      "location_cm": [
+        780.0,
+        8910.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_foliage",
+        "UEH_Id_Bamboo_NE_Corner",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        83.705,
+        75.7147,
+        194.5883
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Bamboo_NE_East",
+      "location_cm": [
+        520.0,
+        8985.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_foliage",
+        "UEH_Id_Bamboo_NE_East",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        164.8781,
+        133.8395,
+        285.5368
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Pine_Outer_OuterN_W",
+      "location_cm": [
+        1030.0,
+        7440.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_foliage",
+        "UEH_Id_Pine_Outer_OuterN_W",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        153.8897,
+        136.45,
+        276.2447
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Pine_Outer_OuterN_E",
+      "location_cm": [
+        1045.0,
+        8260.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_foliage",
+        "UEH_Id_Pine_Outer_OuterN_E",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        64.0116,
+        203.0269,
+        271.5472
+      ],
+      "class": "DynamicMeshActor",
+      "label": "UEH_Tingyu_Bamboo_OuterN_Mid",
+      "location_cm": [
+        995.0,
+        7860.0,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Tingyu",
+        "UEH_Role_foliage",
+        "UEH_Id_Bamboo_OuterN_Mid",
+        "UEH_Lock_editable"
+      ]
+    }
+  ],
+  "origin_cm": [
+    0.0,
+    8000.0,
+    0.0
+  ],
+  "prefix": "Tingyu"
+}

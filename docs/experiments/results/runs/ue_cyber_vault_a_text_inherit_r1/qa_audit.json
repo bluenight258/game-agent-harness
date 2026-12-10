@@ -1,0 +1,145 @@
+{
+  "qa_raw": {
+    "ok": true,
+    "origin_cm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "prefix": "Vault",
+    "total_actors": 87,
+    "mesh_count": 71,
+    "upgraded_mesh_count": 69,
+    "upgraded_material_ratio": 0.9718,
+    "distinct_custom_materials": 12,
+    "distinct_custom_material_paths": [
+      "/Game/UEH_Transient_VaultMats_V3/M_Vault_Ceiling.M_Vault_Ceiling",
+      "/Game/UEH_Transient_VaultMats_V3/M_Vault_CoverTactical.M_Vault_CoverTactical",
+      "/Game/UEH_Transient_VaultMats_V3/M_Vault_CyberFloor.M_Vault_CyberFloor",
+      "/Game/UEH_Transient_VaultMats_V3/M_Vault_DaisMetal.M_Vault_DaisMetal",
+      "/Game/UEH_Transient_VaultMats_V3/M_Vault_EmissiveAmber.M_Vault_EmissiveAmber",
+      "/Game/UEH_Transient_VaultMats_V3/M_Vault_EmissiveCyan.M_Vault_EmissiveCyan",
+      "/Game/UEH_Transient_VaultMats_V3/M_Vault_EmissiveSoftCyan.M_Vault_EmissiveSoftCyan",
+      "/Game/UEH_Transient_VaultMats_V3/M_Vault_PillarArmor.M_Vault_PillarArmor",
+      "/Game/UEH_Transient_VaultMats_V3/M_Vault_PropMetal.M_Vault_PropMetal",
+      "/Game/UEH_Transient_VaultMats_V3/M_Vault_SignFrame.M_Vault_SignFrame",
+      "/Game/UEH_Transient_VaultMats_V3/M_Vault_StructBeam.M_Vault_StructBeam",
+      "/Game/UEH_Transient_VaultMats_V3/M_Vault_WallPanel.M_Vault_WallPanel"
+    ],
+    "has_emissive_material": true,
+    "light_count": 9,
+    "light_z_span_cm": 240.0,
+    "light_xy_span_cm": 1488.2,
+    "has_warm_cool_contrast": true,
+    "spawn_count": 1,
+    "spawn_headroom_ok": true,
+    "floating_prop_count": 1,
+    "floating_props": [
+      {
+        "label": "SM_SkySphere",
+        "bot_z": -1638400.0,
+        "min_floor_gap_cm": 1638399.5
+      }
+    ],
+    "duplicate_overlap_count": 0,
+    "ray_total": 5,
+    "ray_passed": 3,
+    "ray_results": [
+      {
+        "name": "south_door_open",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      },
+      {
+        "name": "sightline_to_core_clear",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      },
+      {
+        "name": "sightline_to_scoreboard_clear",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      },
+      {
+        "name": "nav_lane_left_clear",
+        "expect_hit": false,
+        "actual_hit": true,
+        "passed": false,
+        "hit_label": "UEH_Vault_Cover_West"
+      },
+      {
+        "name": "nav_lane_right_clear",
+        "expect_hit": false,
+        "actual_hit": true,
+        "passed": false,
+        "hit_label": "UEH_Vault_Cover_East"
+      }
+    ],
+    "cover_count": 3,
+    "cover_height_ok_count": 3,
+    "cover_aisle_ok_count": 3,
+    "sightline_total": 3,
+    "sightline_clear": 3
+  },
+  "scored": {
+    "total_score": 90.6,
+    "max_score": 100.0,
+    "passed": true,
+    "breakdown": {
+      "lookdev_materials": 20.0,
+      "lighting_exposure": 20.0,
+      "prop_grounding": 17.0,
+      "collision_navigation": 13.6,
+      "gameplay_tactics": 20.0
+    },
+    "summary": {
+      "upgraded_material_ratio": 0.9718,
+      "distinct_custom_materials": 12,
+      "light_count": 9,
+      "floating_prop_count": 1,
+      "duplicate_overlap_count": 0,
+      "ray_passed": 3,
+      "ray_total": 5,
+      "cover_count": 3,
+      "cover_height_ok_count": 3,
+      "cover_aisle_ok_count": 3
+    }
+  },
+  "checklist": {
+    "passed": 3,
+    "total": 5,
+    "score": 90.6,
+    "failed_items": [
+      "collision_navigation",
+      "props_detail"
+    ],
+    "items": {
+      "lookdev_materials": {
+        "passed": true,
+        "score": 20.0
+      },
+      "lighting_atmosphere": {
+        "passed": true,
+        "score": 20.0
+      },
+      "props_detail": {
+        "passed": false,
+        "score": 17.0
+      },
+      "collision_navigation": {
+        "passed": false,
+        "score": 13.6
+      },
+      "gameplay_sightlines_hud": {
+        "passed": true,
+        "score": 20.0
+      }
+    }
+  }
+}

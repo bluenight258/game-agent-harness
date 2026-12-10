@@ -1,0 +1,133 @@
+{
+  "qa_raw": {
+    "ok": true,
+    "origin_cm": [
+      0.0,
+      8000.0,
+      0.0
+    ],
+    "prefix": "Tingyu",
+    "total_actors": 150,
+    "mesh_count": 136,
+    "upgraded_mesh_count": 136,
+    "upgraded_material_ratio": 1.0,
+    "distinct_custom_materials": 17,
+    "distinct_custom_material_paths": [
+      "/Game/UEH_TingyuB_RuntimeMats/M_TingyuB_BambooGreen.M_TingyuB_BambooGreen",
+      "/Game/UEH_TingyuB_RuntimeMats/M_TingyuB_Bluestone.M_TingyuB_Bluestone",
+      "/Game/UEH_TingyuB_RuntimeMats/M_TingyuB_CarvedStone.M_TingyuB_CarvedStone",
+      "/Game/UEH_TingyuB_RuntimeMats/M_TingyuB_DarkRoofTile.M_TingyuB_DarkRoofTile",
+      "/Game/UEH_TingyuB_RuntimeMats/M_TingyuB_DarkWalnut.M_TingyuB_DarkWalnut",
+      "/Game/UEH_TingyuB_RuntimeMats/M_TingyuB_EmeraldWater.M_TingyuB_EmeraldWater",
+      "/Game/UEH_TingyuB_RuntimeMats/M_TingyuB_EmissiveGold.M_TingyuB_EmissiveGold",
+      "/Game/UEH_TingyuB_RuntimeMats/M_TingyuB_EmissiveRedLantern.M_TingyuB_EmissiveRedLantern",
+      "/Game/UEH_TingyuB_RuntimeMats/M_TingyuB_EmissiveWarmScreen.M_TingyuB_EmissiveWarmScreen",
+      "/Game/UEH_TingyuB_RuntimeMats/M_TingyuB_LotusLeaf.M_TingyuB_LotusLeaf",
+      "/Game/UEH_TingyuB_RuntimeMats/M_TingyuB_LotusPink.M_TingyuB_LotusPink",
+      "/Game/UEH_TingyuB_RuntimeMats/M_TingyuB_PineNeedle.M_TingyuB_PineNeedle"
+    ],
+    "has_emissive_material": true,
+    "light_count": 11,
+    "light_z_span_cm": 485.0,
+    "light_xy_span_cm": 2074.1,
+    "has_warm_cool_contrast": true,
+    "spawn_count": 1,
+    "spawn_headroom_ok": true,
+    "floating_prop_count": 3,
+    "floating_props": [
+      {
+        "label": "UEH_Tingyu_Pavilion_DoubleEaveRoof",
+        "bot_z": 282.0,
+        "min_floor_gap_cm": 282.0
+      },
+      {
+        "label": "UEH_Tingyu_Veranda_Roof",
+        "bot_z": 264.1,
+        "min_floor_gap_cm": 264.1
+      },
+      {
+        "label": "UEH_Tingyu_Veranda_Lanterns",
+        "bot_z": 224.0,
+        "min_floor_gap_cm": 224.0
+      }
+    ],
+    "duplicate_overlap_count": 0,
+    "ray_total": 2,
+    "ray_passed": 2,
+    "ray_results": [
+      {
+        "name": "sightline_to_pavilion_clear",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      },
+      {
+        "name": "moon_gate_open",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      }
+    ],
+    "cover_count": 0,
+    "cover_height_ok_count": 0,
+    "cover_aisle_ok_count": 0,
+    "sightline_total": 0,
+    "sightline_clear": 0
+  },
+  "scored": {
+    "total_score": 71.0,
+    "max_score": 100.0,
+    "passed": false,
+    "breakdown": {
+      "lookdev_materials": 20.0,
+      "lighting_exposure": 20.0,
+      "prop_grounding": 11.0,
+      "collision_navigation": 20.0,
+      "gameplay_tactics": 0.0
+    },
+    "summary": {
+      "upgraded_material_ratio": 1.0,
+      "distinct_custom_materials": 17,
+      "light_count": 11,
+      "floating_prop_count": 3,
+      "duplicate_overlap_count": 0,
+      "ray_passed": 2,
+      "ray_total": 2,
+      "cover_count": 0,
+      "cover_height_ok_count": 0,
+      "cover_aisle_ok_count": 0
+    }
+  },
+  "checklist": {
+    "passed": 4,
+    "total": 5,
+    "score": 71.0,
+    "failed_items": [
+      "props_detail"
+    ],
+    "items": {
+      "lookdev_materials": {
+        "passed": true,
+        "score": 20.0
+      },
+      "lighting_atmosphere": {
+        "passed": true,
+        "score": 20.0
+      },
+      "props_detail": {
+        "passed": false,
+        "score": 11.0
+      },
+      "collision_navigation": {
+        "passed": true,
+        "score": 20.0
+      },
+      "gameplay_sightlines_hud": {
+        "passed": true,
+        "score": 0.0
+      }
+    }
+  }
+}

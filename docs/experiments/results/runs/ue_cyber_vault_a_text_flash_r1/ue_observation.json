@@ -1,0 +1,1899 @@
+{
+  "actors": [
+    {
+      "bounds_extent_cm": [
+        820.0,
+        980.0,
+        20.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Floor",
+      "location_cm": [
+        0.0,
+        0.0,
+        -20.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_floor",
+        "UEH_Id_floor_main",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        760.0,
+        940.0,
+        20.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Ceiling",
+      "location_cm": [
+        0.0,
+        0.0,
+        520.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_structure",
+        "UEH_Id_ceiling_main",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        20.0,
+        940.0,
+        250.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Wall_North",
+      "location_cm": [
+        720.0,
+        0.0,
+        250.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_wall",
+        "UEH_Id_wall_north",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        740.0,
+        20.0,
+        250.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Wall_West",
+      "location_cm": [
+        0.0,
+        -920.0,
+        250.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_wall",
+        "UEH_Id_wall_west",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        740.0,
+        20.0,
+        250.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Wall_East",
+      "location_cm": [
+        0.0,
+        920.0,
+        250.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_wall",
+        "UEH_Id_wall_east",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        20.0,
+        390.0,
+        250.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Wall_South_W",
+      "location_cm": [
+        -720.0,
+        -550.0,
+        250.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_wall",
+        "UEH_Id_wall_south_w",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        20.0,
+        390.0,
+        250.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Wall_South_E",
+      "location_cm": [
+        -720.0,
+        550.0,
+        250.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_wall",
+        "UEH_Id_wall_south_e",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        20.0,
+        160.0,
+        100.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Wall_South_Top",
+      "location_cm": [
+        -720.0,
+        0.0,
+        400.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_wall",
+        "UEH_Id_wall_south_top",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        26.0,
+        14.0,
+        150.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_GateFrame_W",
+      "location_cm": [
+        -720.0,
+        -174.0,
+        150.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_structure",
+        "UEH_Id_gate_frame_w",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        26.0,
+        14.0,
+        150.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_GateFrame_E",
+      "location_cm": [
+        -720.0,
+        174.0,
+        150.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_structure",
+        "UEH_Id_gate_frame_e",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        27.0,
+        188.0,
+        12.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_GateFrame_Top",
+      "location_cm": [
+        -720.0,
+        0.0,
+        312.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_structure",
+        "UEH_Id_gate_frame_top",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        2.0,
+        4.0,
+        150.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_GateGlow_W",
+      "location_cm": [
+        -693.0,
+        -174.0,
+        150.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_structure",
+        "UEH_Id_gate_glow_w",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        2.0,
+        4.0,
+        150.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_GateGlow_E",
+      "location_cm": [
+        -693.0,
+        174.0,
+        150.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_structure",
+        "UEH_Id_gate_glow_e",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        140.0,
+        280.0,
+        30.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Dais",
+      "location_cm": [
+        480.0,
+        0.0,
+        30.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_dais",
+        "UEH_Id_dais_main",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        15.0,
+        130.0,
+        10.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Dais_Step1",
+      "location_cm": [
+        265.0,
+        0.0,
+        10.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_dais",
+        "UEH_Id_dais_step1",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        15.0,
+        130.0,
+        20.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Dais_Step2",
+      "location_cm": [
+        295.0,
+        0.0,
+        20.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_dais",
+        "UEH_Id_dais_step2",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        15.0,
+        130.0,
+        30.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Dais_Step3",
+      "location_cm": [
+        325.0,
+        0.0,
+        30.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_dais",
+        "UEH_Id_dais_step3",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        2.5,
+        70.0,
+        3.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Dais_TrimGlow_W",
+      "location_cm": [
+        338.0,
+        -205.0,
+        3.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_dais",
+        "UEH_Id_dais_trim_glow_w",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        2.5,
+        70.0,
+        3.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Dais_TrimGlow_E",
+      "location_cm": [
+        338.0,
+        205.0,
+        3.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_dais",
+        "UEH_Id_dais_trim_glow_e",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        90.0,
+        90.0,
+        15.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Core_Base",
+      "location_cm": [
+        480.0,
+        0.0,
+        75.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_core",
+        "UEH_Id_core_base",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        77.5,
+        77.5,
+        3.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Core_Ring",
+      "location_cm": [
+        480.0,
+        0.0,
+        92.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_core",
+        "UEH_Id_core_ring",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        55.0,
+        55.0,
+        25.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Core_Pedestal",
+      "location_cm": [
+        480.0,
+        0.0,
+        115.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_core",
+        "UEH_Id_core_pedestal",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        31.0,
+        31.0,
+        50.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Core_Crystal",
+      "location_cm": [
+        480.0,
+        0.0,
+        190.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        45.0,
+        -0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_core",
+        "UEH_Id_core_crystal",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        67.5,
+        67.5,
+        15.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Core_Cap",
+      "location_cm": [
+        480.0,
+        0.0,
+        255.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_core",
+        "UEH_Id_core_cap",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        6.0,
+        6.0,
+        87.5
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Core_Strut_1",
+      "location_cm": [
+        425.0,
+        -55.0,
+        165.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_core",
+        "UEH_Id_core_strut_1",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        6.0,
+        6.0,
+        87.5
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Core_Strut_2",
+      "location_cm": [
+        425.0,
+        55.0,
+        165.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_core",
+        "UEH_Id_core_strut_2",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        6.0,
+        6.0,
+        87.5
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Core_Strut_3",
+      "location_cm": [
+        535.0,
+        -55.0,
+        165.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_core",
+        "UEH_Id_core_strut_3",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        6.0,
+        6.0,
+        87.5
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Core_Strut_4",
+      "location_cm": [
+        535.0,
+        55.0,
+        165.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_core",
+        "UEH_Id_core_strut_4",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        40.0,
+        40.0,
+        250.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Pillar_SW",
+      "location_cm": [
+        -220.0,
+        -480.0,
+        250.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_pillar",
+        "UEH_Id_pillar_sw",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        53.0,
+        53.0,
+        14.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Pillar_SW_Base",
+      "location_cm": [
+        -220.0,
+        -480.0,
+        14.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_pillar",
+        "UEH_Id_pillar_sw_base",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        53.0,
+        53.0,
+        14.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Pillar_SW_Cap",
+      "location_cm": [
+        -220.0,
+        -480.0,
+        486.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_pillar",
+        "UEH_Id_pillar_sw_cap",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        5.0,
+        2.0,
+        230.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Pillar_SW_Glow",
+      "location_cm": [
+        -220.0,
+        -439.0,
+        230.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_pillar",
+        "UEH_Id_pillar_sw_glow",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        40.0,
+        40.0,
+        250.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Pillar_SE",
+      "location_cm": [
+        -220.0,
+        480.0,
+        250.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_pillar",
+        "UEH_Id_pillar_se",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        53.0,
+        53.0,
+        14.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Pillar_SE_Base",
+      "location_cm": [
+        -220.0,
+        480.0,
+        14.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_pillar",
+        "UEH_Id_pillar_se_base",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        53.0,
+        53.0,
+        14.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Pillar_SE_Cap",
+      "location_cm": [
+        -220.0,
+        480.0,
+        486.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_pillar",
+        "UEH_Id_pillar_se_cap",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        5.0,
+        2.0,
+        230.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Pillar_SE_Glow",
+      "location_cm": [
+        -220.0,
+        439.0,
+        230.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_pillar",
+        "UEH_Id_pillar_se_glow",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        40.0,
+        40.0,
+        250.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Pillar_NW",
+      "location_cm": [
+        220.0,
+        -480.0,
+        250.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_pillar",
+        "UEH_Id_pillar_nw",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        53.0,
+        53.0,
+        14.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Pillar_NW_Base",
+      "location_cm": [
+        220.0,
+        -480.0,
+        14.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_pillar",
+        "UEH_Id_pillar_nw_base",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        53.0,
+        53.0,
+        14.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Pillar_NW_Cap",
+      "location_cm": [
+        220.0,
+        -480.0,
+        486.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_pillar",
+        "UEH_Id_pillar_nw_cap",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        5.0,
+        2.0,
+        230.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Pillar_NW_Glow",
+      "location_cm": [
+        220.0,
+        -439.0,
+        230.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_pillar",
+        "UEH_Id_pillar_nw_glow",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        40.0,
+        40.0,
+        250.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Pillar_NE",
+      "location_cm": [
+        220.0,
+        480.0,
+        250.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_pillar",
+        "UEH_Id_pillar_ne",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        53.0,
+        53.0,
+        14.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Pillar_NE_Base",
+      "location_cm": [
+        220.0,
+        480.0,
+        14.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_pillar",
+        "UEH_Id_pillar_ne_base",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        53.0,
+        53.0,
+        14.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Pillar_NE_Cap",
+      "location_cm": [
+        220.0,
+        480.0,
+        486.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_pillar",
+        "UEH_Id_pillar_ne_cap",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        5.0,
+        2.0,
+        230.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Pillar_NE_Glow",
+      "location_cm": [
+        220.0,
+        439.0,
+        230.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_pillar",
+        "UEH_Id_pillar_ne_glow",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        30.0,
+        80.0,
+        54.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Cover_SouthMid",
+      "location_cm": [
+        -350.0,
+        0.0,
+        54.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_cover",
+        "UEH_Id_cover_southmid",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        30.0,
+        65.0,
+        55.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Cover_West",
+      "location_cm": [
+        -130.0,
+        -210.0,
+        55.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_cover",
+        "UEH_Id_cover_west",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        30.0,
+        65.0,
+        56.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Cover_East",
+      "location_cm": [
+        10.0,
+        210.0,
+        56.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_cover",
+        "UEH_Id_cover_east",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        3.0,
+        380.0,
+        42.5
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Sign_Backplate",
+      "location_cm": [
+        697.0,
+        0.0,
+        365.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_structure",
+        "UEH_Id_sign_backplate",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        128.0,
+        240.3077,
+        128.0
+      ],
+      "class": "TextRenderActor",
+      "label": "UEH_Vault_Sign_Title",
+      "location_cm": [
+        692.0,
+        0.0,
+        365.0
+      ],
+      "rotation_deg": [
+        0.0,
+        180.0,
+        -0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_structure",
+        "UEH_Id_sign_title",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        27.5,
+        35.0,
+        48.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Prop_Terminal_W",
+      "location_cm": [
+        -620.0,
+        -260.0,
+        48.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        25.0,
+        -0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_prop",
+        "UEH_Id_prop_terminal_w",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        4.0,
+        31.0,
+        18.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Prop_Terminal_W_Screen",
+      "location_cm": [
+        -615.0,
+        -260.0,
+        114.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        -20.0,
+        25.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_prop",
+        "UEH_Id_prop_terminal_w_scr",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        27.5,
+        35.0,
+        48.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Prop_Terminal_E",
+      "location_cm": [
+        -620.0,
+        260.0,
+        48.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        -25.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_prop",
+        "UEH_Id_prop_terminal_e",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        4.0,
+        31.0,
+        18.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Prop_Terminal_E_Screen",
+      "location_cm": [
+        -615.0,
+        260.0,
+        114.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        -20.0,
+        -25.0,
+        -0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_prop",
+        "UEH_Id_prop_terminal_e_scr",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        22.5,
+        22.5,
+        65.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Prop_DataPylon_W",
+      "location_cm": [
+        400.0,
+        -220.0,
+        125.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_prop",
+        "UEH_Id_prop_pylon_w",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        25.0,
+        25.0,
+        7.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Prop_DataPylon_W_Ring",
+      "location_cm": [
+        400.0,
+        -220.0,
+        175.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_prop",
+        "UEH_Id_prop_pylon_w_ring",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        22.5,
+        22.5,
+        65.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Prop_DataPylon_E",
+      "location_cm": [
+        400.0,
+        220.0,
+        125.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_prop",
+        "UEH_Id_prop_pylon_e",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        25.0,
+        25.0,
+        7.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Prop_DataPylon_E_Ring",
+      "location_cm": [
+        400.0,
+        220.0,
+        175.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_prop",
+        "UEH_Id_prop_pylon_e_ring",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        15.0,
+        15.0,
+        80.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Prop_Beacon_SW",
+      "location_cm": [
+        -460.0,
+        -720.0,
+        80.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_prop",
+        "UEH_Id_prop_beacon_sw",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        17.0,
+        17.0,
+        17.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Prop_Beacon_SW_Head",
+      "location_cm": [
+        -460.0,
+        -720.0,
+        170.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Sphere.Sphere",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_prop",
+        "UEH_Id_prop_beacon_sw_head",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        15.0,
+        15.0,
+        80.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Prop_Beacon_SE",
+      "location_cm": [
+        -460.0,
+        720.0,
+        80.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_prop",
+        "UEH_Id_prop_beacon_se",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        17.0,
+        17.0,
+        17.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Prop_Beacon_SE_Head",
+      "location_cm": [
+        -460.0,
+        720.0,
+        170.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Sphere.Sphere",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_prop",
+        "UEH_Id_prop_beacon_se_head",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        55.0,
+        37.5,
+        38.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Prop_Crate_W",
+      "location_cm": [
+        60.0,
+        -780.0,
+        38.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_prop",
+        "UEH_Id_prop_crate_w",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        51.0,
+        34.0,
+        2.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Prop_Crate_W_Trim",
+      "location_cm": [
+        60.0,
+        -780.0,
+        77.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_prop",
+        "UEH_Id_prop_crate_w_trim",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        55.0,
+        37.5,
+        38.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Prop_Crate_E",
+      "location_cm": [
+        -80.0,
+        780.0,
+        38.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_prop",
+        "UEH_Id_prop_crate_e",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        51.0,
+        34.0,
+        2.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Prop_Crate_E_Trim",
+      "location_cm": [
+        -80.0,
+        780.0,
+        77.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_prop",
+        "UEH_Id_prop_crate_e_trim",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        22.5,
+        900.0,
+        25.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Detail_Beam_1",
+      "location_cm": [
+        -380.0,
+        0.0,
+        475.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_structure",
+        "UEH_Id_detail_beam_1",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        22.5,
+        900.0,
+        25.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Detail_Beam_2",
+      "location_cm": [
+        0.0,
+        0.0,
+        475.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_structure",
+        "UEH_Id_detail_beam_2",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        22.5,
+        900.0,
+        25.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Detail_Beam_3",
+      "location_cm": [
+        380.0,
+        0.0,
+        475.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_structure",
+        "UEH_Id_detail_beam_3",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        410.0,
+        4.0,
+        1.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Detail_FloorGuide_W",
+      "location_cm": [
+        -150.0,
+        -165.0,
+        1.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_structure",
+        "UEH_Id_detail_floor_guide_w",
+        "UEH_Lock_editable"
+      ]
+    },
+    {
+      "bounds_extent_cm": [
+        410.0,
+        4.0,
+        1.0
+      ],
+      "class": "StaticMeshActor",
+      "label": "UEH_Vault_Detail_FloorGuide_E",
+      "location_cm": [
+        -150.0,
+        165.0,
+        1.0
+      ],
+      "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tags": [
+        "UEH_Studio",
+        "UEH_Studio_Vault",
+        "UEH_Role_structure",
+        "UEH_Id_detail_floor_guide_e",
+        "UEH_Lock_editable"
+      ]
+    }
+  ],
+  "origin_cm": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "prefix": "Vault"
+}

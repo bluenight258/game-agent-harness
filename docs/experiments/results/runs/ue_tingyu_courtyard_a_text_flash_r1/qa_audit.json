@@ -1,0 +1,164 @@
+{
+  "qa_raw": {
+    "ok": true,
+    "origin_cm": [
+      0.0,
+      8000.0,
+      0.0
+    ],
+    "prefix": "Tingyu",
+    "total_actors": 242,
+    "mesh_count": 229,
+    "upgraded_mesh_count": 229,
+    "upgraded_material_ratio": 1.0,
+    "distinct_custom_materials": 16,
+    "distinct_custom_material_paths": [
+      "/Engine/Transient.M_Tingyu_Bamboo",
+      "/Engine/Transient.M_Tingyu_Bark",
+      "/Engine/Transient.M_Tingyu_Bluestone",
+      "/Engine/Transient.M_Tingyu_BluestoneDark",
+      "/Engine/Transient.M_Tingyu_CrimsonWood",
+      "/Engine/Transient.M_Tingyu_DarkTile",
+      "/Engine/Transient.M_Tingyu_DarkWood",
+      "/Engine/Transient.M_Tingyu_Gold",
+      "/Engine/Transient.M_Tingyu_LanternEmissive",
+      "/Engine/Transient.M_Tingyu_LotusEmissive",
+      "/Engine/Transient.M_Tingyu_LotusLeaf",
+      "/Engine/Transient.M_Tingyu_PineLeaf"
+    ],
+    "has_emissive_material": true,
+    "light_count": 10,
+    "light_z_span_cm": 290.0,
+    "light_xy_span_cm": 2078.7,
+    "has_warm_cool_contrast": true,
+    "spawn_count": 1,
+    "spawn_headroom_ok": true,
+    "floating_prop_count": 9,
+    "floating_props": [
+      {
+        "label": "UEH_Tingyu_PavilionLantern_Body_W",
+        "bot_z": 250.0,
+        "min_floor_gap_cm": 58.0
+      },
+      {
+        "label": "UEH_Tingyu_PavilionLantern_Body_E",
+        "bot_z": 250.0,
+        "min_floor_gap_cm": 58.0
+      },
+      {
+        "label": "UEH_Tingyu_CorridorLantern_Cord_1",
+        "bot_z": 268.0,
+        "min_floor_gap_cm": 40.0
+      },
+      {
+        "label": "UEH_Tingyu_CorridorLantern_Body_1",
+        "bot_z": 234.0,
+        "min_floor_gap_cm": 74.0
+      },
+      {
+        "label": "UEH_Tingyu_CorridorLantern_Cord_2",
+        "bot_z": 268.0,
+        "min_floor_gap_cm": 40.0
+      },
+      {
+        "label": "UEH_Tingyu_CorridorLantern_Body_2",
+        "bot_z": 234.0,
+        "min_floor_gap_cm": 74.0
+      },
+      {
+        "label": "UEH_Tingyu_CorridorLantern_Cord_3",
+        "bot_z": 268.0,
+        "min_floor_gap_cm": 40.0
+      },
+      {
+        "label": "UEH_Tingyu_CorridorLantern_Body_3",
+        "bot_z": 234.0,
+        "min_floor_gap_cm": 74.0
+      },
+      {
+        "label": "UEH_Tingyu_PineBranch_W",
+        "bot_z": 212.0,
+        "min_floor_gap_cm": 96.0
+      }
+    ],
+    "duplicate_overlap_count": 0,
+    "ray_total": 2,
+    "ray_passed": 2,
+    "ray_results": [
+      {
+        "name": "sightline_to_pavilion_clear",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      },
+      {
+        "name": "moon_gate_open",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      }
+    ],
+    "cover_count": 0,
+    "cover_height_ok_count": 0,
+    "cover_aisle_ok_count": 0,
+    "sightline_total": 0,
+    "sightline_clear": 0
+  },
+  "scored": {
+    "total_score": 66.0,
+    "max_score": 100.0,
+    "passed": false,
+    "breakdown": {
+      "lookdev_materials": 20.0,
+      "lighting_exposure": 18.0,
+      "prop_grounding": 8.0,
+      "collision_navigation": 20.0,
+      "gameplay_tactics": 0.0
+    },
+    "summary": {
+      "upgraded_material_ratio": 1.0,
+      "distinct_custom_materials": 16,
+      "light_count": 10,
+      "floating_prop_count": 9,
+      "duplicate_overlap_count": 0,
+      "ray_passed": 2,
+      "ray_total": 2,
+      "cover_count": 0,
+      "cover_height_ok_count": 0,
+      "cover_aisle_ok_count": 0
+    }
+  },
+  "checklist": {
+    "passed": 3,
+    "total": 5,
+    "score": 66.0,
+    "failed_items": [
+      "lighting_atmosphere",
+      "props_detail"
+    ],
+    "items": {
+      "lookdev_materials": {
+        "passed": true,
+        "score": 20.0
+      },
+      "lighting_atmosphere": {
+        "passed": false,
+        "score": 18.0
+      },
+      "props_detail": {
+        "passed": false,
+        "score": 8.0
+      },
+      "collision_navigation": {
+        "passed": true,
+        "score": 20.0
+      },
+      "gameplay_sightlines_hud": {
+        "passed": true,
+        "score": 0.0
+      }
+    }
+  }
+}

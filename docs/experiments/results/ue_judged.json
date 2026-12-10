@@ -1,0 +1,3055 @@
+{
+  "engine": "ue",
+  "run_count": 32,
+  "runs": [
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "collision_navigation",
+          "props_detail"
+        ],
+        "passed": 3,
+        "score": 90.6,
+        "total": 5
+      },
+      "condition": "a_text",
+      "duration_s": 482.74,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 19,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 19
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": false,
+        "matched_count": 9,
+        "mean_footprint_iou": 0.2998,
+        "position_rmse_m": 0.9117,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.9092
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.2998
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.9117
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.9092
+        }
+      },
+      "model": "flash",
+      "observed_count": 70,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 1,
+      "run_id": "ue_cyber_vault_a_text_flash_r1",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 2892555,
+        "effective_tokens": 246726,
+        "input_tokens": 177759,
+        "llm_turns": 46,
+        "output_tokens": 68967,
+        "tool_calls_total": 43,
+        "total_tokens": 3139281
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "collision_navigation",
+          "props_detail"
+        ],
+        "passed": 3,
+        "score": 90.6,
+        "total": 5
+      },
+      "condition": "a_text",
+      "duration_s": 1510.99,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 94.74,
+        "guaranteed_by_input": false,
+        "total": 19
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": false,
+        "matched_count": 9,
+        "mean_footprint_iou": 0.27,
+        "position_rmse_m": 0.6924,
+        "room_size_error_pct": 0.07,
+        "xz_rmse_m": 0.65
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 94.74
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.27
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.6924
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.07
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.65
+        }
+      },
+      "model": "inherit",
+      "observed_count": 70,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 1,
+      "run_id": "ue_cyber_vault_a_text_inherit_r1",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 6771771,
+        "effective_tokens": 384072,
+        "input_tokens": 260672,
+        "llm_turns": 67,
+        "output_tokens": 123400,
+        "tool_calls_total": 52,
+        "total_tokens": 7155843
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "collision_navigation",
+          "props_detail"
+        ],
+        "passed": 3,
+        "score": 90.6,
+        "total": 5
+      },
+      "condition": "a_text",
+      "duration_s": 859.14,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 94.74,
+        "guaranteed_by_input": false,
+        "total": 19
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": false,
+        "matched_count": 9,
+        "mean_footprint_iou": 0.5086,
+        "position_rmse_m": 0.8753,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.8737
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 94.74
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.5086
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.8753
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.8737
+        }
+      },
+      "model": "inherit",
+      "observed_count": 78,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 2,
+      "run_id": "ue_cyber_vault_a_text_inherit_r2",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 2646854,
+        "effective_tokens": 244266,
+        "input_tokens": 163261,
+        "llm_turns": 37,
+        "output_tokens": 81005,
+        "tool_calls_total": 36,
+        "total_tokens": 2891120
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "props_detail"
+        ],
+        "passed": 4,
+        "score": 97.0,
+        "total": 5
+      },
+      "condition": "a_text",
+      "duration_s": 966.78,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 94.74,
+        "guaranteed_by_input": false,
+        "total": 19
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": false,
+        "matched_count": 9,
+        "mean_footprint_iou": 0.1696,
+        "position_rmse_m": 0.9156,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.9101
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 94.74
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.1696
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.9156
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.9101
+        }
+      },
+      "model": "inherit",
+      "observed_count": 75,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 3,
+      "run_id": "ue_cyber_vault_a_text_inherit_r3",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 2098941,
+        "effective_tokens": 331354,
+        "input_tokens": 252197,
+        "llm_turns": 32,
+        "output_tokens": 79157,
+        "tool_calls_total": 29,
+        "total_tokens": 2430295
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "props_detail"
+        ],
+        "passed": 4,
+        "score": 97.0,
+        "total": 5
+      },
+      "condition": "b_sketch_png",
+      "duration_s": 361.26,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 19,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 19
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": false,
+        "matched_count": 9,
+        "mean_footprint_iou": 0.5916,
+        "position_rmse_m": 0.3129,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.3078
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.5916
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.3129
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.3078
+        }
+      },
+      "model": "flash",
+      "observed_count": 78,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 1,
+      "run_id": "ue_cyber_vault_b_sketch_png_flash_r1",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 1480649,
+        "effective_tokens": 180905,
+        "input_tokens": 127010,
+        "llm_turns": 29,
+        "output_tokens": 53895,
+        "tool_calls_total": 34,
+        "total_tokens": 1661554
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "props_detail"
+        ],
+        "passed": 4,
+        "score": 97.0,
+        "total": 5
+      },
+      "condition": "b_sketch_png",
+      "duration_s": 934.37,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 19,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 19
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": false,
+        "matched_count": 9,
+        "mean_footprint_iou": 0.9078,
+        "position_rmse_m": 0.1083,
+        "room_size_error_pct": 1.27,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.9078
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.1083
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 1.27
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 48,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 1,
+      "run_id": "ue_cyber_vault_b_sketch_png_inherit_r1",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 3018323,
+        "effective_tokens": 279501,
+        "input_tokens": 180508,
+        "llm_turns": 36,
+        "output_tokens": 98993,
+        "tool_calls_total": 41,
+        "total_tokens": 3297824
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "props_detail"
+        ],
+        "passed": 4,
+        "score": 97.0,
+        "total": 5
+      },
+      "condition": "b_sketch_png",
+      "duration_s": 1067.11,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 19,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 19
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": false,
+        "matched_count": 9,
+        "mean_footprint_iou": 0.7971,
+        "position_rmse_m": 0.1667,
+        "room_size_error_pct": 1.69,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.7971
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.1667
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 1.69
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 87,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 2,
+      "run_id": "ue_cyber_vault_b_sketch_png_inherit_r2",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 2581993,
+        "effective_tokens": 269181,
+        "input_tokens": 186449,
+        "llm_turns": 35,
+        "output_tokens": 82732,
+        "tool_calls_total": 34,
+        "total_tokens": 2851174
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "props_detail"
+        ],
+        "passed": 4,
+        "score": 97.0,
+        "total": 5
+      },
+      "condition": "b_sketch_png",
+      "duration_s": 1036.87,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 14,
+        "gt_deviation_rate_pct": 73.68,
+        "guaranteed_by_input": false,
+        "total": 19
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": false,
+        "matched_count": 9,
+        "mean_footprint_iou": 0.9697,
+        "position_rmse_m": 0.1667,
+        "room_size_error_pct": 1.27,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 73.68
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.9697
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.1667
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 1.27
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 98,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 3,
+      "run_id": "ue_cyber_vault_b_sketch_png_inherit_r3",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 2227495,
+        "effective_tokens": 253974,
+        "input_tokens": 184650,
+        "llm_turns": 33,
+        "output_tokens": 69324,
+        "tool_calls_total": 31,
+        "total_tokens": 2481469
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "props_detail"
+        ],
+        "passed": 4,
+        "score": 97.0,
+        "total": 5
+      },
+      "condition": "c_primitives",
+      "duration_s": 674.32,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 19
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": true,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 16,
+        "protected_preserved": 3,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 3
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "flash",
+      "observed_count": 48,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": null,
+      "repeat": 1,
+      "run_id": "ue_cyber_vault_c_primitives_flash_r1",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 2136590,
+        "effective_tokens": 212314,
+        "input_tokens": 151383,
+        "llm_turns": 34,
+        "output_tokens": 60931,
+        "tool_calls_total": 43,
+        "total_tokens": 2348904
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "props_detail"
+        ],
+        "passed": 4,
+        "score": 97.0,
+        "total": 5
+      },
+      "condition": "c_primitives",
+      "duration_s": 870.72,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 19
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": true,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 16,
+        "protected_preserved": 3,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 3
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 65,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": null,
+      "repeat": 1,
+      "run_id": "ue_cyber_vault_c_primitives_inherit_r1",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 2190509,
+        "effective_tokens": 249521,
+        "input_tokens": 195808,
+        "llm_turns": 35,
+        "output_tokens": 53713,
+        "tool_calls_total": 37,
+        "total_tokens": 2440030
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "props_detail"
+        ],
+        "passed": 4,
+        "score": 97.0,
+        "total": 5
+      },
+      "condition": "c_primitives",
+      "duration_s": 752.71,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 19
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": true,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 16,
+        "protected_preserved": 3,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 3
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 40,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": null,
+      "repeat": 2,
+      "run_id": "ue_cyber_vault_c_primitives_inherit_r2",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 3093690,
+        "effective_tokens": 255332,
+        "input_tokens": 171905,
+        "llm_turns": 36,
+        "output_tokens": 83427,
+        "tool_calls_total": 37,
+        "total_tokens": 3349022
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "props_detail"
+        ],
+        "passed": 4,
+        "score": 97.0,
+        "total": 5
+      },
+      "condition": "c_primitives",
+      "duration_s": 831.43,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 19
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": true,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 16,
+        "protected_preserved": 3,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 3
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 58,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": null,
+      "repeat": 3,
+      "run_id": "ue_cyber_vault_c_primitives_inherit_r3",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 2934267,
+        "effective_tokens": 279801,
+        "input_tokens": 183014,
+        "llm_turns": 34,
+        "output_tokens": 96787,
+        "tool_calls_total": 35,
+        "total_tokens": 3214068
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "props_detail"
+        ],
+        "passed": 4,
+        "score": 97.0,
+        "total": 5
+      },
+      "condition": "d_engine_sync",
+      "duration_s": 431.96,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 19
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": true,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 16,
+        "protected_preserved": 3,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 3
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "flash",
+      "observed_count": 63,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": null,
+      "repeat": 1,
+      "run_id": "ue_cyber_vault_d_engine_sync_flash_r1",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 3232948,
+        "effective_tokens": 224029,
+        "input_tokens": 176010,
+        "llm_turns": 41,
+        "output_tokens": 48019,
+        "tool_calls_total": 41,
+        "total_tokens": 3456977
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "props_detail"
+        ],
+        "passed": 4,
+        "score": 97.0,
+        "total": 5
+      },
+      "condition": "d_engine_sync",
+      "duration_s": 966.27,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 19
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": true,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 16,
+        "protected_preserved": 3,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 3
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 68,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": null,
+      "repeat": 1,
+      "run_id": "ue_cyber_vault_d_engine_sync_inherit_r1",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 4420396,
+        "effective_tokens": 424681,
+        "input_tokens": 325833,
+        "llm_turns": 38,
+        "output_tokens": 98848,
+        "tool_calls_total": 42,
+        "total_tokens": 4845077
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "props_detail"
+        ],
+        "passed": 4,
+        "score": 97.0,
+        "total": 5
+      },
+      "condition": "d_engine_sync",
+      "duration_s": 738.0,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 19
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": true,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 16,
+        "protected_preserved": 3,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 3
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 72,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": null,
+      "repeat": 2,
+      "run_id": "ue_cyber_vault_d_engine_sync_inherit_r2",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 3477943,
+        "effective_tokens": 267110,
+        "input_tokens": 194396,
+        "llm_turns": 36,
+        "output_tokens": 72714,
+        "tool_calls_total": 41,
+        "total_tokens": 3745053
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "props_detail"
+        ],
+        "passed": 4,
+        "score": 97.0,
+        "total": 5
+      },
+      "condition": "d_engine_sync",
+      "duration_s": 830.46,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 19
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": true,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 16,
+        "protected_preserved": 3,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 3
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 81,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": null,
+      "repeat": 3,
+      "run_id": "ue_cyber_vault_d_engine_sync_inherit_r3",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 4261066,
+        "effective_tokens": 275729,
+        "input_tokens": 200580,
+        "llm_turns": 41,
+        "output_tokens": 75149,
+        "tool_calls_total": 45,
+        "total_tokens": 4536795
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "lighting_atmosphere",
+          "props_detail"
+        ],
+        "passed": 3,
+        "score": 66.0,
+        "total": 5
+      },
+      "condition": "a_text",
+      "duration_s": 1145.54,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 18
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": false,
+        "matched_count": 10,
+        "mean_footprint_iou": 0.2678,
+        "position_rmse_m": 0.7622,
+        "room_size_error_pct": 23.31,
+        "xz_rmse_m": 0.7538
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.2678
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.7622
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 23.31
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.7538
+        }
+      },
+      "model": "flash",
+      "observed_count": 230,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 1,
+      "run_id": "ue_tingyu_courtyard_a_text_flash_r1",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 7886081,
+        "effective_tokens": 454824,
+        "input_tokens": 318174,
+        "llm_turns": 80,
+        "output_tokens": 136650,
+        "tool_calls_total": 69,
+        "total_tokens": 8340905
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": 5,
+        "score": 80.0,
+        "total": 5
+      },
+      "condition": "a_text",
+      "duration_s": 1058.35,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 18
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": false,
+        "matched_count": 10,
+        "mean_footprint_iou": 0.2497,
+        "position_rmse_m": 0.6371,
+        "room_size_error_pct": 23.37,
+        "xz_rmse_m": 0.5985
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.2497
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.6371
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 23.37
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.5985
+        }
+      },
+      "model": "inherit",
+      "observed_count": 114,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 1,
+      "run_id": "ue_tingyu_courtyard_a_text_inherit_r1",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 3110541,
+        "effective_tokens": 345436,
+        "input_tokens": 209710,
+        "llm_turns": 36,
+        "output_tokens": 135726,
+        "tool_calls_total": 39,
+        "total_tokens": 3455977
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": 5,
+        "score": 80.0,
+        "total": 5
+      },
+      "condition": "a_text",
+      "duration_s": 1143.39,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 18
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": false,
+        "matched_count": 10,
+        "mean_footprint_iou": 0.3222,
+        "position_rmse_m": 0.6406,
+        "room_size_error_pct": 24.46,
+        "xz_rmse_m": 0.6284
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.3222
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.6406
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 24.46
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.6284
+        }
+      },
+      "model": "inherit",
+      "observed_count": 307,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 2,
+      "run_id": "ue_tingyu_courtyard_a_text_inherit_r2",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 3311344,
+        "effective_tokens": 350422,
+        "input_tokens": 213812,
+        "llm_turns": 32,
+        "output_tokens": 136610,
+        "tool_calls_total": 48,
+        "total_tokens": 3661766
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": 5,
+        "score": 80.0,
+        "total": 5
+      },
+      "condition": "a_text",
+      "duration_s": 1336.65,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 18
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": false,
+        "matched_count": 10,
+        "mean_footprint_iou": 0.0745,
+        "position_rmse_m": 0.6535,
+        "room_size_error_pct": 27.29,
+        "xz_rmse_m": 0.6058
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.0745
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.6535
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 27.29
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.6058
+        }
+      },
+      "model": "inherit",
+      "observed_count": 446,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 3,
+      "run_id": "ue_tingyu_courtyard_a_text_inherit_r3",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 5281715,
+        "effective_tokens": 391918,
+        "input_tokens": 248761,
+        "llm_turns": 46,
+        "output_tokens": 143157,
+        "tool_calls_total": 46,
+        "total_tokens": 5673633
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [
+          "props_detail"
+        ],
+        "passed": 4,
+        "score": 71.0,
+        "total": 5
+      },
+      "condition": "b_sketch_png",
+      "duration_s": 1198.65,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 18
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": false,
+        "matched_count": 10,
+        "mean_footprint_iou": 0.852,
+        "position_rmse_m": 0.2217,
+        "room_size_error_pct": 22.11,
+        "xz_rmse_m": 0.1909
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.852
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.2217
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 22.11
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.1909
+        }
+      },
+      "model": "flash",
+      "observed_count": 137,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 1,
+      "run_id": "ue_tingyu_courtyard_b_sketch_png_flash_r1",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 6415988,
+        "effective_tokens": 390089,
+        "input_tokens": 259530,
+        "llm_turns": 65,
+        "output_tokens": 130559,
+        "tool_calls_total": 59,
+        "total_tokens": 6806077
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": 5,
+        "score": 80.0,
+        "total": 5
+      },
+      "condition": "b_sketch_png",
+      "duration_s": 1110.66,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 18
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": false,
+        "matched_count": 10,
+        "mean_footprint_iou": 0.5759,
+        "position_rmse_m": 2.017,
+        "room_size_error_pct": 5.02,
+        "xz_rmse_m": 2.0088
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.5759
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 2.017
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 5.02
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 2.0088
+        }
+      },
+      "model": "inherit",
+      "observed_count": 47,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 1,
+      "run_id": "ue_tingyu_courtyard_b_sketch_png_inherit_r1",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 3731454,
+        "effective_tokens": 357110,
+        "input_tokens": 214646,
+        "llm_turns": 37,
+        "output_tokens": 142464,
+        "tool_calls_total": 42,
+        "total_tokens": 4088564
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": 5,
+        "score": 80.0,
+        "total": 5
+      },
+      "condition": "b_sketch_png",
+      "duration_s": 1129.89,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 18
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": false,
+        "matched_count": 10,
+        "mean_footprint_iou": 0.9146,
+        "position_rmse_m": 0.1219,
+        "room_size_error_pct": 1.75,
+        "xz_rmse_m": 0.0402
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.9146
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.1219
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 1.75
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.0402
+        }
+      },
+      "model": "inherit",
+      "observed_count": 67,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 2,
+      "run_id": "ue_tingyu_courtyard_b_sketch_png_inherit_r2",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 4265174,
+        "effective_tokens": 342603,
+        "input_tokens": 219201,
+        "llm_turns": 42,
+        "output_tokens": 123402,
+        "tool_calls_total": 41,
+        "total_tokens": 4607777
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": 5,
+        "score": 80.0,
+        "total": 5
+      },
+      "condition": "b_sketch_png",
+      "duration_s": 1641.84,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 18
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": false,
+        "matched_count": 10,
+        "mean_footprint_iou": 0.7816,
+        "position_rmse_m": 0.0261,
+        "room_size_error_pct": 16.71,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.7816
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.0261
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 16.71
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 92,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 3,
+      "run_id": "ue_tingyu_courtyard_b_sketch_png_inherit_r3",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 7837062,
+        "effective_tokens": 517193,
+        "input_tokens": 314764,
+        "llm_turns": 59,
+        "output_tokens": 202429,
+        "tool_calls_total": 66,
+        "total_tokens": 8354255
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": 5,
+        "score": 80.0,
+        "total": 5
+      },
+      "condition": "c_primitives",
+      "duration_s": 646.25,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 18
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": true,
+        "matched_count": 10,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 15.68,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 14,
+        "protected_preserved": 4,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 4
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 15.68
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "flash",
+      "observed_count": 255,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": null,
+      "repeat": 1,
+      "run_id": "ue_tingyu_courtyard_c_primitives_flash_r1",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 2493139,
+        "effective_tokens": 248040,
+        "input_tokens": 167913,
+        "llm_turns": 32,
+        "output_tokens": 80127,
+        "tool_calls_total": 29,
+        "total_tokens": 2741179
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "c_primitives",
+      "duration_s": 1532.31,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": null,
+        "gt_deviation_rate_pct": null,
+        "guaranteed_by_input": true,
+        "total": 18
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": false,
+      "incomplete": true,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": true,
+        "matched_count": null,
+        "mean_footprint_iou": null,
+        "position_rmse_m": null,
+        "room_size_error_pct": null,
+        "xz_rmse_m": null
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": 14,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": 4
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": null
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": null
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": null
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": null
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": null
+        }
+      },
+      "model": "inherit",
+      "observed_count": 0,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": null,
+      "repeat": 1,
+      "run_id": "ue_tingyu_courtyard_c_primitives_inherit_r1",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "failed",
+      "tokens": {
+        "cache_read_tokens": 5114229,
+        "effective_tokens": 335219,
+        "input_tokens": 222169,
+        "llm_turns": 44,
+        "output_tokens": 113050,
+        "tool_calls_total": 51,
+        "total_tokens": 5449448
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": 5,
+        "score": 80.0,
+        "total": 5
+      },
+      "condition": "c_primitives",
+      "duration_s": 1170.54,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 18
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": true,
+        "matched_count": 10,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 23.42,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 14,
+        "protected_preserved": 4,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 4
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 23.42
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 249,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": null,
+      "repeat": 2,
+      "run_id": "ue_tingyu_courtyard_c_primitives_inherit_r2",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 4287003,
+        "effective_tokens": 327458,
+        "input_tokens": 211959,
+        "llm_turns": 42,
+        "output_tokens": 115499,
+        "tool_calls_total": 53,
+        "total_tokens": 4614461
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": 5,
+        "score": 80.0,
+        "total": 5
+      },
+      "condition": "c_primitives",
+      "duration_s": 1540.15,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 18
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": true,
+        "matched_count": 10,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 14,
+        "protected_preserved": 4,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 4
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 294,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": null,
+      "repeat": 3,
+      "run_id": "ue_tingyu_courtyard_c_primitives_inherit_r3",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 5554041,
+        "effective_tokens": 407751,
+        "input_tokens": 265123,
+        "llm_turns": 52,
+        "output_tokens": 142628,
+        "tool_calls_total": 49,
+        "total_tokens": 5961792
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": 5,
+        "score": 80.0,
+        "total": 5
+      },
+      "condition": "d_engine_sync",
+      "duration_s": 604.69,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 18
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": true,
+        "matched_count": 10,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 14,
+        "protected_preserved": 4,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 4
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "flash",
+      "observed_count": 227,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": null,
+      "repeat": 1,
+      "run_id": "ue_tingyu_courtyard_d_engine_sync_flash_r1",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 4329765,
+        "effective_tokens": 320660,
+        "input_tokens": 219993,
+        "llm_turns": 41,
+        "output_tokens": 100667,
+        "tool_calls_total": 63,
+        "total_tokens": 4650425
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": 5,
+        "score": 80.0,
+        "total": 5
+      },
+      "condition": "d_engine_sync",
+      "duration_s": 1536.4,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 18
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": true,
+        "matched_count": 10,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 15.14,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 14,
+        "protected_preserved": 4,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 4
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 15.14
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 55,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": null,
+      "repeat": 1,
+      "run_id": "ue_tingyu_courtyard_d_engine_sync_inherit_r1",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 5821032,
+        "effective_tokens": 475829,
+        "input_tokens": 330727,
+        "llm_turns": 43,
+        "output_tokens": 145102,
+        "tool_calls_total": 45,
+        "total_tokens": 6296861
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": 5,
+        "score": 80.0,
+        "total": 5
+      },
+      "condition": "d_engine_sync",
+      "duration_s": 957.95,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 18
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": true,
+        "matched_count": 10,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 14,
+        "protected_preserved": 4,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 4
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 42,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": null,
+      "repeat": 2,
+      "run_id": "ue_tingyu_courtyard_d_engine_sync_inherit_r2",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 3715355,
+        "effective_tokens": 351850,
+        "input_tokens": 230805,
+        "llm_turns": 33,
+        "output_tokens": 121045,
+        "tool_calls_total": 44,
+        "total_tokens": 4067205
+      }
+    },
+    {
+      "audit": {
+        "clean": true,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": 5,
+        "score": 80.0,
+        "total": 5
+      },
+      "condition": "d_engine_sync",
+      "duration_s": 1865.91,
+      "engine": "ue",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 18
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": true,
+        "matched_count": 10,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 23.45,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 14,
+        "protected_preserved": 4,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 4
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 23.45
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 670,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": null,
+      "repeat": 3,
+      "run_id": "ue_tingyu_courtyard_d_engine_sync_inherit_r3",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": 8432367,
+        "effective_tokens": 491355,
+        "input_tokens": 323004,
+        "llm_turns": 54,
+        "output_tokens": 168351,
+        "tool_calls_total": 63,
+        "total_tokens": 8923722
+      }
+    }
+  ],
+  "schema": "gah_modality_judged_v1"
+}

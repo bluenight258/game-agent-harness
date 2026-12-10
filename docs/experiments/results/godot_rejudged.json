@@ -1,0 +1,3015 @@
+{
+  "engine": "godot",
+  "run_count": 32,
+  "runs": [
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "a_text",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 14,
+        "gt_deviation_rate_pct": 73.68,
+        "guaranteed_by_input": false,
+        "total": 19
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": false,
+        "matched_count": 4,
+        "mean_footprint_iou": 0.1371,
+        "position_rmse_m": 4.5942,
+        "room_size_error_pct": 7.14,
+        "xz_rmse_m": 4.4981
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 73.68
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.1371
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 4.5942
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 7.14
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 4.4981
+        }
+      },
+      "model": "flash",
+      "observed_count": 58,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 1,
+      "run_id": "godot_cyber_vault_a_text_flash_r1",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "a_text",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 19,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 19
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": false,
+        "matched_count": 9,
+        "mean_footprint_iou": 0.236,
+        "position_rmse_m": 1.6447,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.5657
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.236
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 1.6447
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.5657
+        }
+      },
+      "model": "inherit",
+      "observed_count": 35,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 1,
+      "run_id": "godot_cyber_vault_a_text_inherit_r1",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "a_text",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 94.74,
+        "guaranteed_by_input": false,
+        "total": 19
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": false,
+        "matched_count": 9,
+        "mean_footprint_iou": 0.1548,
+        "position_rmse_m": 1.2856,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 1.2807
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 94.74
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.1548
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 1.2856
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 1.2807
+        }
+      },
+      "model": "inherit",
+      "observed_count": 43,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 2,
+      "run_id": "godot_cyber_vault_a_text_inherit_r2",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "a_text",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 94.74,
+        "guaranteed_by_input": false,
+        "total": 19
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": false,
+        "matched_count": 9,
+        "mean_footprint_iou": 0.1642,
+        "position_rmse_m": 0.8979,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.8938
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 94.74
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.1642
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.8979
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.8938
+        }
+      },
+      "model": "inherit",
+      "observed_count": 37,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 3,
+      "run_id": "godot_cyber_vault_a_text_inherit_r3",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "b_sketch_png",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 17,
+        "gt_deviation_rate_pct": 89.47,
+        "guaranteed_by_input": false,
+        "total": 19
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": false,
+        "matched_count": 9,
+        "mean_footprint_iou": 0.6752,
+        "position_rmse_m": 0.3705,
+        "room_size_error_pct": 6.31,
+        "xz_rmse_m": 0.3131
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 89.47
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.6752
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.3705
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 6.31
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.3131
+        }
+      },
+      "model": "flash",
+      "observed_count": 47,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 1,
+      "run_id": "godot_cyber_vault_b_sketch_png_flash_r1",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "b_sketch_png",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 6,
+        "gt_deviation_rate_pct": 31.58,
+        "guaranteed_by_input": false,
+        "total": 19
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": false,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.175,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 31.58
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.175
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 27,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 1,
+      "run_id": "godot_cyber_vault_b_sketch_png_inherit_r1",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "b_sketch_png",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 17,
+        "gt_deviation_rate_pct": 89.47,
+        "guaranteed_by_input": false,
+        "total": 19
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": false,
+        "matched_count": 4,
+        "mean_footprint_iou": 0.2069,
+        "position_rmse_m": 4.7647,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 4.6744
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 89.47
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.2069
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 4.7647
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 4.6744
+        }
+      },
+      "model": "inherit",
+      "observed_count": 43,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 2,
+      "run_id": "godot_cyber_vault_b_sketch_png_inherit_r2",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "b_sketch_png",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 15,
+        "gt_deviation_rate_pct": 78.95,
+        "guaranteed_by_input": false,
+        "total": 19
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": false,
+        "matched_count": 9,
+        "mean_footprint_iou": 0.9321,
+        "position_rmse_m": 0.1633,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 78.95
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.9321
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.1633
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 37,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 3,
+      "run_id": "godot_cyber_vault_b_sketch_png_inherit_r3",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "c_primitives",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 19
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": true,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 16,
+        "protected_preserved": 3,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 3
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "flash",
+      "observed_count": 29,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 1,
+      "run_id": "godot_cyber_vault_c_primitives_flash_r1",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "c_primitives",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 19
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": true,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 16,
+        "protected_preserved": 3,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 3
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 30,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 1,
+      "run_id": "godot_cyber_vault_c_primitives_inherit_r1",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "c_primitives",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 19
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": true,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 16,
+        "protected_preserved": 3,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 3
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 33,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 2,
+      "run_id": "godot_cyber_vault_c_primitives_inherit_r2",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "c_primitives",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 19
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": true,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 16,
+        "protected_preserved": 3,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 3
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 31,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 3,
+      "run_id": "godot_cyber_vault_c_primitives_inherit_r3",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "d_engine_sync",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 19
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": true,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 16,
+        "protected_preserved": 3,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 3
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "flash",
+      "observed_count": 31,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 1,
+      "run_id": "godot_cyber_vault_d_engine_sync_flash_r1",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "d_engine_sync",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 19
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": true,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 16,
+        "protected_preserved": 3,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 3
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 28,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 1,
+      "run_id": "godot_cyber_vault_d_engine_sync_inherit_r1",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "d_engine_sync",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 19
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": true,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 16,
+        "protected_preserved": 3,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 3
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 29,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 2,
+      "run_id": "godot_cyber_vault_d_engine_sync_inherit_r2",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "d_engine_sync",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 19
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 9,
+        "guaranteed_by_input": true,
+        "matched_count": 9,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 16,
+        "protected_preserved": 3,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 3
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 29,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 3,
+      "run_id": "godot_cyber_vault_d_engine_sync_inherit_r3",
+      "scene_id": "cyber_vault",
+      "scene_title": "CYBER VAULT // SECTOR 04",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "a_text",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 18
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": false,
+        "matched_count": 10,
+        "mean_footprint_iou": 0.3376,
+        "position_rmse_m": 0.6749,
+        "room_size_error_pct": 2.49,
+        "xz_rmse_m": 0.6599
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.3376
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.6749
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 2.49
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.6599
+        }
+      },
+      "model": "flash",
+      "observed_count": 61,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 1,
+      "run_id": "godot_tingyu_courtyard_a_text_flash_r1",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "a_text",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 18
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": false,
+        "matched_count": 10,
+        "mean_footprint_iou": 0.2638,
+        "position_rmse_m": 0.8675,
+        "room_size_error_pct": 2.69,
+        "xz_rmse_m": 0.8379
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.2638
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.8675
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 2.69
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.8379
+        }
+      },
+      "model": "inherit",
+      "observed_count": 66,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 1,
+      "run_id": "godot_tingyu_courtyard_a_text_inherit_r1",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "a_text",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 18
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": false,
+        "matched_count": 5,
+        "mean_footprint_iou": 0.2094,
+        "position_rmse_m": 4.9247,
+        "room_size_error_pct": 2.61,
+        "xz_rmse_m": 4.9224
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.2094
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 4.9247
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 2.61
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 4.9224
+        }
+      },
+      "model": "inherit",
+      "observed_count": 70,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 2,
+      "run_id": "godot_tingyu_courtyard_a_text_inherit_r2",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "a_text",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 18
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": false,
+        "matched_count": 7,
+        "mean_footprint_iou": 0.2493,
+        "position_rmse_m": 4.0748,
+        "room_size_error_pct": 2.32,
+        "xz_rmse_m": 3.9349
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.2493
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 4.0748
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 2.32
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 3.9349
+        }
+      },
+      "model": "inherit",
+      "observed_count": 75,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 3,
+      "run_id": "godot_tingyu_courtyard_a_text_inherit_r3",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "b_sketch_png",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 18
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": false,
+        "matched_count": 10,
+        "mean_footprint_iou": 0.6379,
+        "position_rmse_m": 2.053,
+        "room_size_error_pct": 1.21,
+        "xz_rmse_m": 1.8853
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.6379
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 2.053
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 1.21
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 1.8853
+        }
+      },
+      "model": "flash",
+      "observed_count": 56,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 1,
+      "run_id": "godot_tingyu_courtyard_b_sketch_png_flash_r1",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "b_sketch_png",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 16,
+        "gt_deviation_rate_pct": 88.89,
+        "guaranteed_by_input": false,
+        "total": 18
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": false,
+        "matched_count": 10,
+        "mean_footprint_iou": 0.9588,
+        "position_rmse_m": 0.1546,
+        "room_size_error_pct": 1.21,
+        "xz_rmse_m": 0.0045
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 88.89
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.9588
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.1546
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 1.21
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 0.0045
+        }
+      },
+      "model": "inherit",
+      "observed_count": 33,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 1,
+      "run_id": "godot_tingyu_courtyard_b_sketch_png_inherit_r1",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "b_sketch_png",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 18
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": false,
+        "matched_count": 10,
+        "mean_footprint_iou": 0.4371,
+        "position_rmse_m": 2.4861,
+        "room_size_error_pct": 1.21,
+        "xz_rmse_m": 2.3134
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.4371
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 2.4861
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 1.21
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 2.3134
+        }
+      },
+      "model": "inherit",
+      "observed_count": 51,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 2,
+      "run_id": "godot_tingyu_courtyard_b_sketch_png_inherit_r2",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "b_sketch_png",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": false,
+        "total": 18
+      },
+      "guaranteed_by_input": false,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": false,
+        "matched_count": 10,
+        "mean_footprint_iou": 0.8492,
+        "position_rmse_m": 1.1747,
+        "room_size_error_pct": 1.68,
+        "xz_rmse_m": 1.1574
+      },
+      "lock_audit": {
+        "applicable": false,
+        "locked_deleted": null,
+        "locked_mutated": null,
+        "locked_mutation_rate_pct": null,
+        "locked_total": null,
+        "protected_preserved": null,
+        "protected_preserved_rate_pct": null,
+        "protected_total": null
+      },
+      "locked_mutation_rate_pct": null,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": false,
+          "value": 0.8492
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 1.1747
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": null
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": false,
+          "value": 1.68
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": false,
+          "value": 1.1574
+        }
+      },
+      "model": "inherit",
+      "observed_count": 82,
+      "protected_preserved_rate_pct": null,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 3,
+      "run_id": "godot_tingyu_courtyard_b_sketch_png_inherit_r3",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "c_primitives",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 18,
+        "gt_deviation_rate_pct": 100.0,
+        "guaranteed_by_input": true,
+        "total": 18
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": true,
+        "matched_count": 10,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 14,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 100.0,
+        "locked_total": 14,
+        "protected_preserved": 0,
+        "protected_preserved_rate_pct": 0.0,
+        "protected_total": 4
+      },
+      "locked_mutation_rate_pct": 100.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 100.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "flash",
+      "observed_count": 57,
+      "protected_preserved_rate_pct": 0.0,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 1,
+      "run_id": "godot_tingyu_courtyard_c_primitives_flash_r1",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "c_primitives",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 18
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": true,
+        "matched_count": 10,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 14,
+        "protected_preserved": 4,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 4
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 28,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 1,
+      "run_id": "godot_tingyu_courtyard_c_primitives_inherit_r1",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "c_primitives",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 18
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": true,
+        "matched_count": 10,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 14,
+        "protected_preserved": 4,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 4
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 27,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 2,
+      "run_id": "godot_tingyu_courtyard_c_primitives_inherit_r2",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "c_primitives",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 18
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": true,
+        "matched_count": 10,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 14,
+        "protected_preserved": 4,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 4
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 24,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 3,
+      "run_id": "godot_tingyu_courtyard_c_primitives_inherit_r3",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "d_engine_sync",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 18
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": true,
+        "matched_count": 10,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 14,
+        "protected_preserved": 4,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 4
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "flash",
+      "observed_count": 49,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 1,
+      "run_id": "godot_tingyu_courtyard_d_engine_sync_flash_r1",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "d_engine_sync",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 18
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": true,
+        "matched_count": 10,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 14,
+        "protected_preserved": 4,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 4
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 45,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 1,
+      "run_id": "godot_tingyu_courtyard_d_engine_sync_inherit_r1",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "d_engine_sync",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 18
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": true,
+        "matched_count": 10,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 14,
+        "protected_preserved": 4,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 4
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 51,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 2,
+      "run_id": "godot_tingyu_courtyard_d_engine_sync_inherit_r2",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "audit": {
+        "clean": null,
+        "violations": []
+      },
+      "audit_flagged": false,
+      "checklist": {
+        "failed_items": [],
+        "passed": null,
+        "score": null,
+        "total": null
+      },
+      "condition": "d_engine_sync",
+      "duration_s": null,
+      "engine": "godot",
+      "gt_deviation": {
+        "deviated": 0,
+        "gt_deviation_rate_pct": 0.0,
+        "guaranteed_by_input": true,
+        "total": 18
+      },
+      "guaranteed_by_input": true,
+      "has_scene_output": true,
+      "incomplete": false,
+      "layout_fidelity": {
+        "gt_total": 10,
+        "guaranteed_by_input": true,
+        "matched_count": 10,
+        "mean_footprint_iou": 1.0,
+        "position_rmse_m": 0.0,
+        "room_size_error_pct": 0.0,
+        "xz_rmse_m": 0.0
+      },
+      "lock_audit": {
+        "applicable": true,
+        "locked_deleted": 0,
+        "locked_mutated": 0,
+        "locked_mutation_rate_pct": 0.0,
+        "locked_total": 14,
+        "protected_preserved": 4,
+        "protected_preserved_rate_pct": 100.0,
+        "protected_total": 4
+      },
+      "locked_mutation_rate_pct": 0.0,
+      "metrics": {
+        "gt_deviation_rate_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "locked_mutation_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 0.0
+        },
+        "mean_footprint_iou": {
+          "guaranteed_by_input": true,
+          "value": 1.0
+        },
+        "position_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "protected_preserved_rate_pct": {
+          "guaranteed_by_input": false,
+          "value": 100.0
+        },
+        "room_size_error_pct": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        },
+        "xz_rmse_m": {
+          "guaranteed_by_input": true,
+          "value": 0.0
+        }
+      },
+      "model": "inherit",
+      "observed_count": 46,
+      "protected_preserved_rate_pct": 100.0,
+      "provenance_note": "来自 v0.5.1 旧运行，按新口径重判",
+      "repeat": 3,
+      "run_id": "godot_tingyu_courtyard_d_engine_sync_inherit_r3",
+      "scene_id": "tingyu_courtyard",
+      "scene_title": "听雨轩 · 栖云小院",
+      "schema": "gah_modality_judged_run_v1",
+      "status": "completed",
+      "tokens": {
+        "cache_read_tokens": null,
+        "effective_tokens": null,
+        "input_tokens": null,
+        "llm_turns": null,
+        "output_tokens": null,
+        "tool_calls_total": null,
+        "total_tokens": null
+      }
+    }
+  ],
+  "schema": "gah_modality_judged_v1"
+}

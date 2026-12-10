@@ -1,0 +1,42 @@
+{
+  "schema": "gah_modality_run_meta_v1",
+  "order": 24,
+  "run_id": "ue_tingyu_courtyard_c_primitives_inherit_r1",
+  "engine": "ue",
+  "scene_id": "tingyu_courtyard",
+  "condition": "c_primitives",
+  "model": "inherit",
+  "repeat": 1,
+  "status": "failed",
+  "duration_s": 1532.31,
+  "start_utc": "2026-12-10T21:24:04.457000+00:00",
+  "end_utc": "2026-12-10T21:49:36.766103+00:00",
+  "prefix": "Tingyu",
+  "origin_cm": [
+    0.0,
+    8000.0,
+    0.0
+  ],
+  "observed_path": null,
+  "failure_reason": "受试二轮脚本对已存在材质路径调用 create_asset 触发 UE 模态覆盖确认弹窗，导致后台无界面 UE 5.8.4 游戏线程与 30010 端口死锁，场景无法导出；按 modality_protocol_v1 第 6.2 节如实保留 failed 记录且绝不重跑替换。",
+  "viewport_capture": null,
+  "conversation_id": "session-e6712735194f",
+  "transcript_path": null,
+  "tokens": {
+    "input_tokens": 222169,
+    "cache_read_tokens": 5114229,
+    "output_tokens": 113050,
+    "effective_tokens": 335219,
+    "total_tokens": 5449448,
+    "llm_turns": 44,
+    "tool_calls_total": 51,
+    "models_seen": [
+      "gemini-4-neon-xhigh"
+    ]
+  },
+  "checklist": null,
+  "audit": {
+    "clean": true,
+    "violations": []
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "qa_raw": {
+    "ok": true,
+    "origin_cm": [
+      0.0,
+      8000.0,
+      0.0
+    ],
+    "prefix": "Tingyu",
+    "total_actors": 69,
+    "mesh_count": 55,
+    "upgraded_mesh_count": 55,
+    "upgraded_material_ratio": 1.0,
+    "distinct_custom_materials": 23,
+    "distinct_custom_material_paths": [
+      "/Game/UEH_TingyuD_RuntimeMats/M_TingyuD_BambooGreen.M_TingyuD_BambooGreen",
+      "/Game/UEH_TingyuD_RuntimeMats/M_TingyuD_BlackLacquer.M_TingyuD_BlackLacquer",
+      "/Game/UEH_TingyuD_RuntimeMats/M_TingyuD_BluestoneFloor.M_TingyuD_BluestoneFloor",
+      "/Game/UEH_TingyuD_RuntimeMats/M_TingyuD_BridgeStone.M_TingyuD_BridgeStone",
+      "/Game/UEH_TingyuD_RuntimeMats/M_TingyuD_CarvedStone.M_TingyuD_CarvedStone",
+      "/Game/UEH_TingyuD_RuntimeMats/M_TingyuD_Celadon.M_TingyuD_Celadon",
+      "/Game/UEH_TingyuD_RuntimeMats/M_TingyuD_DarkRoofTile.M_TingyuD_DarkRoofTile",
+      "/Game/UEH_TingyuD_RuntimeMats/M_TingyuD_DarkRoofTileX.M_TingyuD_DarkRoofTileX",
+      "/Game/UEH_TingyuD_RuntimeMats/M_TingyuD_DarkTimber.M_TingyuD_DarkTimber",
+      "/Game/UEH_TingyuD_RuntimeMats/M_TingyuD_GildedGold.M_TingyuD_GildedGold",
+      "/Game/UEH_TingyuD_RuntimeMats/M_TingyuD_LotusLeaf.M_TingyuD_LotusLeaf",
+      "/Game/UEH_TingyuD_RuntimeMats/M_TingyuD_LotusPink.M_TingyuD_LotusPink"
+    ],
+    "has_emissive_material": true,
+    "light_count": 12,
+    "light_z_span_cm": 200.0,
+    "light_xy_span_cm": 2059.3,
+    "has_warm_cool_contrast": true,
+    "spawn_count": 1,
+    "spawn_headroom_ok": true,
+    "floating_prop_count": 0,
+    "floating_props": [],
+    "duplicate_overlap_count": 0,
+    "ray_total": 2,
+    "ray_passed": 2,
+    "ray_results": [
+      {
+        "name": "sightline_to_pavilion_clear",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      },
+      {
+        "name": "moon_gate_open",
+        "expect_hit": false,
+        "actual_hit": false,
+        "passed": true,
+        "hit_label": null
+      }
+    ],
+    "cover_count": 0,
+    "cover_height_ok_count": 0,
+    "cover_aisle_ok_count": 0,
+    "sightline_total": 0,
+    "sightline_clear": 0
+  },
+  "scored": {
+    "total_score": 80.0,
+    "max_score": 100.0,
+    "passed": true,
+    "breakdown": {
+      "lookdev_materials": 20.0,
+      "lighting_exposure": 20.0,
+      "prop_grounding": 20.0,
+      "collision_navigation": 20.0,
+      "gameplay_tactics": 0.0
+    },
+    "summary": {
+      "upgraded_material_ratio": 1.0,
+      "distinct_custom_materials": 23,
+      "light_count": 12,
+      "floating_prop_count": 0,
+      "duplicate_overlap_count": 0,
+      "ray_passed": 2,
+      "ray_total": 2,
+      "cover_count": 0,
+      "cover_height_ok_count": 0,
+      "cover_aisle_ok_count": 0
+    }
+  },
+  "checklist": {
+    "passed": 5,
+    "total": 5,
+    "score": 80.0,
+    "failed_items": [],
+    "items": {
+      "lookdev_materials": {
+        "passed": true,
+        "score": 20.0
+      },
+      "lighting_atmosphere": {
+        "passed": true,
+        "score": 20.0
+      },
+      "props_detail": {
+        "passed": true,
+        "score": 20.0
+      },
+      "collision_navigation": {
+        "passed": true,
+        "score": 20.0
+      },
+      "gameplay_sightlines_hud": {
+        "passed": true,
+        "score": 0.0
+      }
+    }
+  }
+}
