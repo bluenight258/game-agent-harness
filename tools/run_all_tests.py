@@ -1,4 +1,4 @@
-"""分包独立运行 core、ue、godot 的 pytest 测试并与 v0.5 基线自动比对。"""
+"""分包独立运行 core、ir、evals、ue、godot 的 pytest 测试并与 v0.5 基线自动比对。"""
 
 from __future__ import annotations
 
@@ -17,13 +17,17 @@ if str(REPO_ROOT) not in sys.path:
 
 from tools.record_baseline import SUMMARY_KEYS, parse_pytest_summary  # noqa: E402
 
-PACKAGE_ORDER: tuple[str, ...] = ("core", "ue", "godot")
+PACKAGE_ORDER: tuple[str, ...] = ("core", "ir", "evals", "ue", "godot")
 PACKAGE_REL_DIRS: dict[str, str] = {
     "core": "packages/gah_core",
+    "ir": "packages/gah_ir",
+    "evals": "packages/gah_evals",
     "ue": "packages/gah_ue",
     "godot": "packages/gah_godot",
 }
 DEFAULT_CORE_BASELINE: dict[str, int] = {"passed": 1}
+OPTIONAL_BASELINE_PACKAGES: tuple[str, ...] = ("core", "ir", "evals")
+REQUIRED_BASELINE_PACKAGES: tuple[str, ...] = ("ue", "godot")
 DEFAULT_BASELINE_REL_PATH = "docs/baseline/baseline_v0.5.json"
 PYTEST_ARGS: tuple[str, ...] = ("-q", "-p", "no:cacheprovider")
 
@@ -70,7 +74,7 @@ def compare_with_baseline(
 
 
 def load_package_baselines(baseline_path: Path) -> dict[str, dict[str, int]]:
-    """读取基线 JSON 文件并返回 core、ue、godot 各自的基线 summary 字典。"""
+    """读取基线 JSON 文件并返回 core、ir、evals、ue、godot 各自的基线 summary 字典。"""
     payload: dict[str, Any] = {}
     if baseline_path.is_file():
         payload = json.loads(baseline_path.read_text(encoding="utf-8"))
@@ -80,13 +84,14 @@ def load_package_baselines(baseline_path: Path) -> dict[str, dict[str, int]]:
         raise FileNotFoundError(f"未找到基线文件：{baseline_path}")
 
     baselines: dict[str, dict[str, int]] = {}
-    core_entry = payload.get("core")
-    if isinstance(core_entry, dict) and isinstance(core_entry.get("summary"), dict):
-        baselines["core"] = {k: int(v) for k, v in core_entry["summary"].items()}
-    else:
-        baselines["core"] = dict(DEFAULT_CORE_BASELINE)
+    for pkg in OPTIONAL_BASELINE_PACKAGES:
+        entry = payload.get(pkg)
+        if isinstance(entry, dict) and isinstance(entry.get("summary"), dict):
+            baselines[pkg] = {k: int(v) for k, v in entry["summary"].items()}
+        else:
+            baselines[pkg] = dict(DEFAULT_CORE_BASELINE)
 
-    for engine in ("ue", "godot"):
+    for engine in REQUIRED_BASELINE_PACKAGES:
         engine_entry = payload.get(engine)
         if not isinstance(engine_entry, dict) or not isinstance(engine_entry.get("summary"), dict):
             raise ValueError(f"基线文件 {baseline_path} 缺少 {engine}.summary 字段。")
@@ -205,13 +210,13 @@ def format_summary_table(results: list[PackageRunResult]) -> str:
 def build_parser() -> argparse.ArgumentParser:
     """构建分包测试汇总脚本命令行解析器。"""
     parser = argparse.ArgumentParser(
-        description="依次在 core、ue、godot 子包目录独立运行 pytest 并校验 v0.5 基线。"
+        description="依次在 core、ir、evals、ue、godot 子包目录独立运行 pytest 并校验 v0.5 基线。"
     )
     parser.add_argument(
         "--only",
         choices=PACKAGE_ORDER,
         default=None,
-        help="仅运行指定的单个包（可选值：core | ue | godot）。",
+        help="仅运行指定的单个包（可选值：core | ir | evals | ue | godot）。",
     )
     parser.add_argument(
         "--repo-root",

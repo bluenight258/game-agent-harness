@@ -1,0 +1,9 @@
+[project]
+name = "gah-ir"
+version = "0.1.0"
+description = "跨引擎 Agent Harness 场景中间表示（IR）与坐标系双向换算包"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "../gah_core/src"]
+testpaths = ["tests"]

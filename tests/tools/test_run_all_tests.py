@@ -8,7 +8,13 @@ import subprocess
 
 import pytest
 
-from tools.run_all_tests import compare_with_baseline, main
+from tools.run_all_tests import (
+    PACKAGE_ORDER,
+    PACKAGE_REL_DIRS,
+    compare_with_baseline,
+    load_package_baselines,
+    main,
+)
 
 
 def test_fewer_passed_is_reported() -> None:
@@ -111,13 +117,97 @@ def test_cli_unparseable_pytest_output_returns_nonzero(
     assert "core" in out
 
 
-def test_cli_all_three_packages_detects_baseline_regression(
+def test_package_order_and_rel_dirs_include_ir_and_evals() -> None:
+    """验证分包顺序与相对目录映射包含 core、ir、evals、ue、godot 五个包。"""
+    assert PACKAGE_ORDER == ("core", "ir", "evals", "ue", "godot")
+    assert PACKAGE_REL_DIRS == {
+        "core": "packages/gah_core",
+        "ir": "packages/gah_ir",
+        "evals": "packages/gah_evals",
+        "ue": "packages/gah_ue",
+        "godot": "packages/gah_godot",
+    }
+
+
+def test_load_package_baselines_defaults_for_ir_and_evals(tmp_path: Path) -> None:
+    """验证 baseline_v0.5.json 缺少 ir 与 evals 时回退到至少 1 条测试通过的默认基线。"""
+    baseline_path = tmp_path / "baseline_v0.5.json"
+    baseline_path.write_text(
+        json.dumps(
+            {
+                "ue": {"summary": {"passed": 1506, "failed": 0, "skipped": 2, "errors": 0}},
+                "godot": {"summary": {"passed": 195, "failed": 0, "skipped": 0, "errors": 0}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    baselines = load_package_baselines(baseline_path)
+    assert baselines["core"] == {"passed": 1}
+    assert baselines["ir"] == {"passed": 1}
+    assert baselines["evals"] == {"passed": 1}
+    assert compare_with_baseline({"passed": 0, "failed": 0, "errors": 0}, baselines["ir"]) != []
+    assert compare_with_baseline({"passed": 1, "failed": 0, "errors": 0}, baselines["ir"]) == []
+
+
+@pytest.mark.parametrize(
+    ("pkg_key", "pkg_folder"),
+    [("ir", "gah_ir"), ("evals", "gah_evals")],
+)
+def test_cli_only_ir_and_evals_pass_with_mocked_subprocess(
+    pkg_key: str,
+    pkg_folder: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """验证默认按 core、ue、godot 顺序依次执行，且任一包低于基线时退出码为 1。"""
-    for rel in ("packages/gah_core", "packages/gah_ue", "packages/gah_godot"):
+    """验证 --only ir 与 --only evals 分别只执行对应子包目录的 pytest 并合格返回 0。"""
+    target_dir = tmp_path / "packages" / pkg_folder
+    target_dir.mkdir(parents=True)
+    baseline_path = tmp_path / "docs" / "baseline" / "baseline_v0.5.json"
+    baseline_path.parent.mkdir(parents=True)
+    baseline_path.write_text(
+        json.dumps(
+            {
+                "ue": {"summary": {"passed": 1506}},
+                "godot": {"summary": {"passed": 195}},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    called_cwds: list[Path] = []
+
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        called_cwds.append(Path(str(kwargs["cwd"])))
+        return subprocess.CompletedProcess(
+            args=cmd,
+            returncode=0,
+            stdout="4 passed in 0.04s\n",
+            stderr="",
+        )
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    rc = main(["--only", pkg_key, "--repo-root", str(tmp_path)])
+    out = capsys.readouterr().out
+
+    assert rc == 0
+    assert called_cwds == [target_dir]
+    assert pkg_key in out
+
+
+def test_cli_all_five_packages_detects_baseline_regression(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """验证默认按 core、ir、evals、ue、godot 顺序依次执行，且任一包低于基线时退出码为 1。"""
+    for rel in (
+        "packages/gah_core",
+        "packages/gah_ir",
+        "packages/gah_evals",
+        "packages/gah_ue",
+        "packages/gah_godot",
+    ):
         (tmp_path / rel).mkdir(parents=True)
     baseline_path = tmp_path / "docs" / "baseline" / "baseline_v0.5.json"
     baseline_path.parent.mkdir(parents=True)
@@ -133,6 +223,8 @@ def test_cli_all_three_packages_detects_baseline_regression(
 
     mock_outputs = {
         "gah_core": "1 passed in 0.03s\n",
+        "gah_ir": "8 passed in 0.04s\n",
+        "gah_evals": "3 passed in 0.05s\n",
         "gah_ue": "1505 passed, 3 skipped in 10.00s\n",
         "gah_godot": "195 passed in 2.00s\n",
     }
@@ -152,7 +244,7 @@ def test_cli_all_three_packages_detects_baseline_regression(
     rc = main(["--repo-root", str(tmp_path)])
     out = capsys.readouterr().out
 
-    assert visited_order == ["gah_core", "gah_ue", "gah_godot"]
+    assert visited_order == ["gah_core", "gah_ir", "gah_evals", "gah_ue", "gah_godot"]
     assert rc == 1
     assert "1505" in out and "1506" in out
 
