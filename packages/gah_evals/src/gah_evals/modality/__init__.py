@@ -5,11 +5,18 @@ from __future__ import annotations
 from typing import Any
 
 __all__ = [
+    "CHECKLIST_MARKER",
+    "ConditionName",
+    "DEFAULT_UE_ZONE_BY_SCENE",
+    "ENGINE_NOTE_MARKER",
     "ElementSpec",
+    "EngineName",
     "LockLevel",
     "ObservedElement",
     "RayCheck",
     "SceneSpec",
+    "VALID_CONDITIONS",
+    "VALID_ENGINES",
     "Vec3",
     "build_ue_actor_dump_script",
     "build_ue_graybox_script",
@@ -17,12 +24,16 @@ __all__ = [
     "compute_layout_fidelity",
     "compute_lock_audit",
     "dump_scene_spec",
+    "extract_prompt_body",
     "extract_scene_spec_from_files",
     "load_godot_scene_meta",
     "load_scene_spec",
     "observed_from_godot_tscn",
     "observed_from_ue_dump",
     "parse_tscn_nodes",
+    "prepare_condition_inputs",
+    "render_engine_coordinate_note",
+    "render_refine_checklist_markdown",
     "run_ue_graybox_live",
     "scene_spec_from_godot_tscn",
 ]
@@ -67,6 +78,21 @@ _UE_BUILDER_EXPORTS: frozenset[str] = frozenset(
         "run_ue_graybox_live",
     }
 )
+_CONDITIONS_EXPORTS: frozenset[str] = frozenset(
+    {
+        "CHECKLIST_MARKER",
+        "ConditionName",
+        "DEFAULT_UE_ZONE_BY_SCENE",
+        "ENGINE_NOTE_MARKER",
+        "EngineName",
+        "VALID_CONDITIONS",
+        "VALID_ENGINES",
+        "extract_prompt_body",
+        "prepare_condition_inputs",
+        "render_engine_coordinate_note",
+        "render_refine_checklist_markdown",
+    }
+)
 
 
 def __getattr__(name: str) -> Any:
@@ -91,4 +117,8 @@ def __getattr__(name: str) -> Any:
         from . import ue_builder
 
         return getattr(ue_builder, name)
+    if name in _CONDITIONS_EXPORTS:
+        from . import conditions
+
+        return getattr(conditions, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

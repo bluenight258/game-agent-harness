@@ -82,6 +82,49 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="连接在线 UE 5.8 (127.0.0.1:30010) 执行白模构建、导出观测值并打印指标审计 JSON。",
     )
+
+    prepare_parser = subparsers.add_parser(
+        "prepare",
+        help="按场景规格、输入条件（a/b/c/d）与目标引擎（ue/godot）一键生成单场实验输入材料。",
+    )
+    prepare_parser.add_argument(
+        "--scene",
+        required=True,
+        type=Path,
+        help="输入引擎无关场景规格 .scene.json 文件路径。",
+    )
+    prepare_parser.add_argument(
+        "--condition",
+        required=True,
+        choices=("a_text", "b_sketch_png", "c_primitives", "d_engine_sync"),
+        help="实验输入条件：a_text | b_sketch_png | c_primitives | d_engine_sync。",
+    )
+    prepare_parser.add_argument(
+        "--engine",
+        required=True,
+        choices=("ue", "godot"),
+        help="目标引擎：ue | godot。",
+    )
+    prepare_parser.add_argument(
+        "--out-dir",
+        required=True,
+        type=Path,
+        help="本场输入材料输出目录。",
+    )
+    prepare_parser.add_argument(
+        "--origin-cm",
+        nargs=3,
+        type=float,
+        default=None,
+        metavar=("X", "Y", "Z"),
+        help="可选：UE 世界坐标系实验分区原点偏移（厘米）。未指定时 c_primitives 默认 0 0 0，d_engine_sync 使用场景默认分区原点。",
+    )
+    prepare_parser.add_argument(
+        "--prefix",
+        type=str,
+        default=None,
+        help="可选：UE 实验分区标签前缀（未指定时 cyber_vault 默认 Vault，tingyu_courtyard 默认 Tingyu）。",
+    )
     return parser
 
 
@@ -116,6 +159,31 @@ def main(argv: Sequence[str] | None = None) -> int:
             origin_cm=origin_cm,
         )
         sys.stdout.write(script if script.endswith("\n") else script + "\n")
+        return 0
+    if args.command == "prepare":
+        _ensure_monorepo_sibling_paths()
+        from .conditions import prepare_condition_inputs
+
+        spec = load_scene_spec(args.scene)
+        origin_cm_opt = (
+            (
+                float(args.origin_cm[0]),
+                float(args.origin_cm[1]),
+                float(args.origin_cm[2]),
+            )
+            if args.origin_cm is not None
+            else None
+        )
+        outputs = prepare_condition_inputs(
+            spec,
+            condition=args.condition,
+            engine=args.engine,
+            out_dir=args.out_dir,
+            origin_cm=origin_cm_opt,
+            prefix=args.prefix,
+        )
+        rendered_map = {k: str(v) for k, v in outputs.items()}
+        sys.stdout.write(json.dumps(rendered_map, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
         return 0
     print(f"未知子命令：{args.command}", file=sys.stderr)
     return 2
