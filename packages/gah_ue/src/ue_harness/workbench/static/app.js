@@ -40,7 +40,7 @@
   };
 
   const state = {
-    activeView: "chat",
+    activeView: "workspace",
     backendMode: "sim",
     workbenchPort: 8766,
     systemToolsPort: 8765,
@@ -688,17 +688,25 @@
   }
 
   /* =========================================================
-     视图导航切换
+     视图导航切换（合并「创作工坊 + AI 对话」为默认主协作台）
   ========================================================= */
+  function normalizeViewName(rawView) {
+    if (rawView === "tools" || rawView === "monitor") {
+      return rawView;
+    }
+    return "workspace";
+  }
+
   function switchView(viewName) {
     if (!viewName) return;
+    const resolved = normalizeViewName(viewName);
     const apply = function () {
-      state.activeView = viewName;
+      state.activeView = resolved;
       document.querySelectorAll(".nav-tab").forEach(function (btn) {
-        btn.classList.toggle("active", btn.dataset.view === viewName);
+        btn.classList.toggle("active", btn.dataset.view === resolved);
       });
       document.querySelectorAll(".view-pane").forEach(function (pane) {
-        pane.classList.toggle("active", pane.id === "view-" + viewName);
+        pane.classList.toggle("active", pane.id === "view-" + resolved);
       });
       const engine = fx();
       if (engine) {
@@ -711,15 +719,15 @@
     };
 
     const engine = fx();
-    if (engine && state.activeView !== viewName) {
+    if (engine && state.activeView !== resolved) {
       engine.withViewTransition(apply);
     } else {
       apply();
     }
 
-    if (viewName === "tools" && !state.catalog) {
+    if (resolved === "tools" && !state.catalog) {
       loadCatalog();
-    } else if (viewName === "monitor") {
+    } else if (resolved === "monitor") {
       if (state.auditDirty) {
         renderAuditEvents();
       }
@@ -730,12 +738,7 @@
         const eng = fx();
         if (eng) eng.syncAllSliders();
       }, 60);
-    } else if (viewName === "ablation") {
-      if (!state.ablationData) {
-        loadAblationSummary();
-      }
-      loadLiveBenchmark();
-    } else if (viewName === "studio") {
+    } else if (resolved === "workspace") {
       if (window.UE5Studio && typeof window.UE5Studio.onActivated === "function") {
         window.UE5Studio.onActivated();
       }
@@ -908,73 +911,69 @@
     },
   ];
 
+  /**
+   * 构造紧凑版协作欢迎提示条：替代旧版占满整屏的 Hero 卡片，
+   * 保证下方拉帘对话区在较小高度下也能一眼看到协作指引并留足上方白模画板面积。
+   */
   function buildWelcomeHero() {
-    const welcome = el("div", "chat-welcome hero-deck spotlight-surface");
-
-    const top = el("div", "hero-top");
-    const cubeStage = el("div", "hero-cube-stage");
-    cubeStage.title = "拖动鼠标旋转 Unreal 左手 Z-Up 空间立方体";
-    const cubeCanvas = document.createElement("canvas");
-    cubeCanvas.className = "hero-cube-canvas";
-    cubeCanvas.width = 168;
-    cubeCanvas.height = 152;
-    cubeStage.appendChild(cubeCanvas);
-    cubeStage.appendChild(el("span", "hero-cube-caption", "LH Z-UP · DRAG TO ORBIT"));
-    top.appendChild(cubeStage);
-
-    const copy = el("div", "hero-copy");
-    copy.appendChild(el("span", "hero-eyebrow", "MODEL PROPOSES · HARNESS EXECUTES"));
-    copy.appendChild(el("h3", "hero-title", "UE5 Agent Harness 串行安全对话工作台"));
+    const welcome = el("div", "collab-welcome-compact");
+    const copy = el("div", "");
+    copy.appendChild(el("strong", "", "画板 × AI 实时协作已就绪："));
     copy.appendChild(
-      el(
-        "p",
-        "hero-desc",
-        "默认运行在 Mock 免 Key 演练模式，也可随时切入 OpenAI / DeepSeek / Gemini / Ollama 及 UE 5.8.4 实机。每次调用均经 4 元工具渐进发现与五层确定性护栏（Schema → RiskGate → Budget → GameThread Serial → Tx+Readback）保护。"
+      document.createTextNode(
+        "直接输入中文指令修改上方白模（如“画一圈带门洞外墙”“加 4 根对称柱子和 2 个掩体”“把选中元素右移 200”“锁定全部墙体”），所有改动均支持 Ctrl+Z 一键撤销；拖拽上方分隔条可自由拉大画板或对话区。"
       )
     );
-    top.appendChild(copy);
-    welcome.appendChild(top);
-
-    const statsRow = el("div", "hero-stats-row");
-    const s1 = el("div", "hero-stat-pill");
-    s1.appendChild(el("span", "hero-stat-num", "91.9%"));
-    s1.appendChild(el("span", "hero-stat-lbl", "Schema Token 压缩（289 vs 3,586）"));
-    const s2 = el("div", "hero-stat-pill");
-    s2.appendChild(el("span", "hero-stat-num emerald", "100.0%"));
-    s2.appendChild(el("span", "hero-stat-lbl", "18 项黄金任务确定性通过率"));
-    const s3 = el("div", "hero-stat-pill");
-    s3.appendChild(el("span", "hero-stat-num violet", "16 / 50"));
-    s3.appendChild(el("span", "hero-stat-lbl", "全中文注释 UE5 语义工具集"));
-    statsRow.appendChild(s1);
-    statsRow.appendChild(s2);
-    statsRow.appendChild(s3);
-    welcome.appendChild(statsRow);
-
-    const grid = el("div", "hero-scenarios");
-    HERO_SCENARIOS.forEach(function (sc) {
-      const card = el("button", "scenario-card tilt-card");
-      card.type = "button";
-      const head = el("div", "scenario-head");
-      head.appendChild(el("span", "scenario-title", sc.title));
-      head.appendChild(el("span", "scenario-tag" + (sc.tone ? " " + sc.tone : ""), sc.tag));
-      card.appendChild(head);
-      card.appendChild(el("span", "scenario-sub", sc.sub));
-      card.addEventListener("click", function () {
-        $("chat-input").value = sc.prompt;
-        updateCharCounter();
-        submitChatMessage(sc.prompt);
-      });
-      grid.appendChild(card);
-    });
-    welcome.appendChild(grid);
-
-    const engine = fx();
-    if (engine) {
-      window.requestAnimationFrame(function () {
-        engine.mountHeroCube(cubeCanvas);
-      });
-    }
+    welcome.appendChild(copy);
     return welcome;
+  }
+
+  /**
+   * 渲染 AI 即时改画板回执卡片（安全 DOM 构造，严禁原始 HTML 字符串注入）：
+   * 展示本轮改动摘要、受 locked 结构锁拦截的条目数，以及一键撤销按钮。
+   */
+  function renderAiStudioPatchCard(patch) {
+    if (!patch || typeof patch !== "object") {
+      return null;
+    }
+    const card = el("div", "ai-patch-card");
+    const info = el("div", "ai-patch-info");
+    const applied = Number(patch.applied_count || (Array.isArray(patch.ops) ? patch.ops.length : 0));
+    const blocked = Number(patch.blocked_count || (Array.isArray(patch.blocked_ops) ? patch.blocked_ops.length : 0));
+    info.appendChild(
+      el(
+        "div",
+        "ai-patch-title",
+        "画板实时协作已同步（生效 " + applied + " 项" + (blocked > 0 ? " · 锁拦截 " + blocked + " 项" : "") + "）"
+      )
+    );
+    if (patch.summary) {
+      info.appendChild(el("div", "ai-patch-detail", String(patch.summary)));
+    }
+    if (blocked > 0 && Array.isArray(patch.blocked_ops)) {
+      const reasons = patch.blocked_ops
+        .slice(0, 3)
+        .map(function (b) {
+          return (b.id || "图元") + "：" + (b.reason || "受锁保护");
+        })
+        .join("；");
+      info.appendChild(el("div", "ai-patch-blocked", "结构锁护栏拦截：" + reasons));
+    }
+    card.appendChild(info);
+
+    if (applied > 0) {
+      const undoBtn = el("button", "btn btn-secondary btn-xs", "撤销本次画板改动");
+      undoBtn.type = "button";
+      undoBtn.addEventListener("click", function () {
+        if (window.UE5Studio && typeof window.UE5Studio.undoLastAiPatch === "function") {
+          window.UE5Studio.undoLastAiPatch();
+          undoBtn.disabled = true;
+          undoBtn.textContent = "已撤销 ✓";
+        }
+      });
+      card.appendChild(undoBtn);
+    }
+    return card;
   }
 
   function isSafeSketchUrl(url) {
@@ -1169,6 +1168,13 @@
         bubble.appendChild(el("div", "chat-att-skipped-tag", "图片已跳过（保留纯文本摘要）"));
       }
 
+      if (rec.studio_patch) {
+        const patchCard = renderAiStudioPatchCard(rec.studio_patch);
+        if (patchCard) {
+          bubble.appendChild(patchCard);
+        }
+      }
+
       if (Array.isArray(rec.tool_trace) && rec.tool_trace.length > 0) {
         bubble.appendChild(renderChatTracePanel(rec.tool_trace));
       }
@@ -1355,6 +1361,20 @@
           return a.sketch_id;
         });
       }
+      // 画板即时协作：携带当前画板图元与选中项快照，允许 AI 直接改动画板白模
+      const collabToggle = $("chat-collab-toggle");
+      const allowStudioEdit = !collabToggle || Boolean(collabToggle.checked);
+      if (
+        allowStudioEdit &&
+        window.UE5Studio &&
+        typeof window.UE5Studio.getCollabContext === "function"
+      ) {
+        const studioCtx = window.UE5Studio.getCollabContext();
+        if (studioCtx && typeof studioCtx === "object") {
+          studioCtx.allow_edit = true;
+          reqBody.studio_context = studioCtx;
+        }
+      }
       const res = await apiRequest("/api/workbench/chat", {
         method: "POST",
         body: reqBody,
@@ -1362,6 +1382,8 @@
       const body = res.data || {};
       const isErr = !res.ok || body.ok === false || body.status === "error";
       const trace = Array.isArray(body.tool_trace) ? body.tool_trace : [];
+      const studioPatch =
+        body.studio_patch && typeof body.studio_patch === "object" ? body.studio_patch : null;
 
       if (isErr) {
         if (pendingAtts.length > 0) {
@@ -1373,12 +1395,25 @@
         renderChatAttachmentStrip();
       }
 
+      // 若后端返回画板补丁，立即在上方画板实时应用（单次压入 Undo 栈并触发青色高亮）
+      if (
+        !isErr &&
+        studioPatch &&
+        Array.isArray(studioPatch.ops) &&
+        studioPatch.ops.length > 0 &&
+        window.UE5Studio &&
+        typeof window.UE5Studio.applyAiOps === "function"
+      ) {
+        window.UE5Studio.applyAiOps(studioPatch.ops, studioPatch);
+      }
+
       state.chatRecords.push({
         role: "assistant",
         content: body.reply || body.error || "请求执行完成。",
         status: body.status || (isErr ? "error" : "completed"),
         tool_trace: trace,
         token_stats: body.token_stats || null,
+        studio_patch: studioPatch,
       });
       renderChatMessages();
 
@@ -3212,25 +3247,21 @@
   ========================================================= */
   function buildPaletteCommands() {
     const cmds = [
-      { group: "视图导航", title: "AI 对话工作台", sub: "自然语言对话、3D 空间舱与 ASK 审批", tag: "Alt+1", run: function () { switchView("chat"); } },
+      { group: "视图导航", title: "创作与 AI 协作工作台", sub: "上方 2.5D 白模画板 + 下方 AI 实时协作对话", tag: "Alt+1", run: function () { switchView("workspace"); } },
       { group: "视图导航", title: "工具演练台", sub: "浏览 16 工具集 / 50 中文注释 UE5 工具并手动执行", tag: "Alt+2", run: function () { switchView("tools"); } },
       { group: "视图导航", title: "agy & 日志监控", sub: "外部 MCP 一键接入、实时审计流与 8765 日志环", tag: "Alt+3", run: function () { switchView("monitor"); } },
-      { group: "视图导航", title: "消融与论文仪表盘", sub: "18 任务消融柱状图、五维雷达图与 AAIF 自检", tag: "Alt+4", run: function () { switchView("ablation"); } },
-      { group: "视图导航", title: "切换到：创作工坊", sub: "提示词积木、双轨交互画板、确定性白盒配方与双出口", tag: "Alt+5", run: function () { switchView("studio"); } },
 
-      { group: "创作工坊配方", title: "配方：画板白盒直出 (sketch_blockout)", sub: "将 2D 俯视/立面画板中的墙段、门洞、柱子、掩体与靶标直出 UE5", tag: "STUDIO", run: function () { switchView("studio"); if (window.UE5Studio && window.UE5Studio.selectRecipe) window.UE5Studio.selectRecipe("sketch_blockout"); } },
-      { group: "创作工坊配方", title: "配方：参数化房间 / 靶场大厅 (parametric_room)", sub: "按长宽高、壁厚、门洞与屋顶横梁数量一键生成围合大厅", tag: "STUDIO", run: function () { switchView("studio"); if (window.UE5Studio && window.UE5Studio.selectRecipe) window.UE5Studio.selectRecipe("parametric_room"); } },
-      { group: "创作工坊配方", title: "配方：柱阵 / 掩体阵列 (prop_array)", sub: "以确定性种子生成线性、网格或环形柱阵与掩体", tag: "STUDIO", run: function () { switchView("studio"); if (window.UE5Studio && window.UE5Studio.selectRecipe) window.UE5Studio.selectRecipe("prop_array"); } },
-      { group: "创作工坊配方", title: "配方：氛围三点布光 + 后期曝光 (lighting_rig)", sub: "Candela 主辅轮廓三点光与无界 PostProcessVolume", tag: "STUDIO", run: function () { switchView("studio"); if (window.UE5Studio && window.UE5Studio.selectRecipe) window.UE5Studio.selectRecipe("lighting_rig"); } },
-      { group: "创作工坊配方", title: "配方：PBR / 霓虹动态材质套组 (neon_material_pack)", sub: "母材质与多渐变 MaterialInstanceConstant，带 PIE 存盘双保险", tag: "STUDIO", run: function () { switchView("studio"); if (window.UE5Studio && window.UE5Studio.selectRecipe) window.UE5Studio.selectRecipe("neon_material_pack"); } },
+      { group: "创作工坊配方", title: "配方：画板白盒直出 (sketch_blockout)", sub: "将 2D 俯视/立面画板中的墙段、门洞、柱子、掩体与靶标直出 UE5", tag: "STUDIO", run: function () { switchView("workspace"); if (window.UE5Studio && window.UE5Studio.selectRecipe) window.UE5Studio.selectRecipe("sketch_blockout"); } },
+      { group: "创作工坊配方", title: "配方：参数化房间 / 靶场大厅 (parametric_room)", sub: "按长宽高、壁厚、门洞与屋顶横梁数量一键生成围合大厅", tag: "STUDIO", run: function () { switchView("workspace"); if (window.UE5Studio && window.UE5Studio.selectRecipe) window.UE5Studio.selectRecipe("parametric_room"); } },
+      { group: "创作工坊配方", title: "配方：柱阵 / 掩体阵列 (prop_array)", sub: "以确定性种子生成线性、网格或环形柱阵与掩体", tag: "STUDIO", run: function () { switchView("workspace"); if (window.UE5Studio && window.UE5Studio.selectRecipe) window.UE5Studio.selectRecipe("prop_array"); } },
+      { group: "创作工坊配方", title: "配方：氛围三点布光 + 后期曝光 (lighting_rig)", sub: "Candela 主辅轮廓三点光与无界 PostProcessVolume", tag: "STUDIO", run: function () { switchView("workspace"); if (window.UE5Studio && window.UE5Studio.selectRecipe) window.UE5Studio.selectRecipe("lighting_rig"); } },
+      { group: "创作工坊配方", title: "配方：PBR / 霓虹动态材质套组 (neon_material_pack)", sub: "母材质与多渐变 MaterialInstanceConstant，带 PIE 存盘双保险", tag: "STUDIO", run: function () { switchView("workspace"); if (window.UE5Studio && window.UE5Studio.selectRecipe) window.UE5Studio.selectRecipe("neon_material_pack"); } },
 
       { group: "核心操作", title: "切换至 Sim 仿真模式", sub: "零风险本地确定性 UE 仿真适配器", tag: "BACKEND", run: function () { switchBackend("sim"); } },
       { group: "核心操作", title: "切换至 UE 5.8.4 实机模式", sub: "连接 127.0.0.1:30010 / 8000 本地编辑器", tag: "BACKEND", run: function () { switchBackend("ue5_live"); } },
       { group: "核心操作", title: "打开大模型 Provider 设置", sub: "配置 OpenAI / DeepSeek / Gemini / Ollama", tag: "CONFIG", run: openSettingsModal },
       { group: "核心操作", title: "立即刷新端口与事件流", sub: "重新探测 8765 / 8766 / 30010 / 8000", tag: "SYNC", run: function () { refreshState(); pollEvents(); } },
-      { group: "核心操作", title: "清空当前对话会话", sub: "重置上下文并返回 3D 欢迎舱", tag: "CHAT", run: clearChatSession },
-      { group: "核心操作", title: "重新复现消融实验 (--seed 42)", sub: "临时隔离目录复现并核验 SHA-256", tag: "EVAL", run: function () { switchView("ablation"); runReproducibleAblation(); } },
-      { group: "核心操作", title: "运行论文与 AAIF 规范自检", sub: "check-paper + skill_validator 全量检查", tag: "AUDIT", run: function () { switchView("ablation"); runSelfChecks(); } },
+      { group: "核心操作", title: "清空当前对话会话", sub: "重置下方 AI 协作对话记录", tag: "CHAT", run: clearChatSession },
 
       { group: "工作室主题", title: "主题：极曜黑曜 (Obsidian Aurora)", sub: "深空黑曜 + 虚幻青蓝 + 翡翠遥测（默认）", tag: "THEME", run: function () { if (fx()) fx().setTheme("obsidian"); } },
       { group: "工作室主题", title: "主题：虚幻钛金 (Unreal Gold)", sub: "碳素石墨 + 影院流金 + 冰川青", tag: "THEME", run: function () { if (fx()) fx().setTheme("unreal-gold"); } },
@@ -3556,7 +3587,7 @@
         }
       }
       if (ev.altKey && !ev.ctrlKey && !ev.metaKey) {
-        const viewMap = { "1": "chat", "2": "tools", "3": "monitor", "4": "ablation", "5": "studio" };
+        const viewMap = { "1": "workspace", "2": "tools", "3": "monitor" };
         if (viewMap[ev.key]) {
           ev.preventDefault();
           switchView(viewMap[ev.key]);
@@ -3605,12 +3636,14 @@
       });
     });
 
-    // 视图 1：对话工作台
+    // 视图 1：合并协作工作台（居中画板按钮）
     $("btn-chat-clear").addEventListener("click", clearChatSession);
     const openStudioBtn = $("btn-chat-open-studio");
     if (openStudioBtn) {
       openStudioBtn.addEventListener("click", function () {
-        switchView("studio");
+        switchView("workspace");
+        const fitBtn = $("btn-studio-fit");
+        if (fitBtn) fitBtn.click();
       });
     }
     const lbBackdrop = $("sketch-lightbox-backdrop");
@@ -3749,9 +3782,11 @@
     });
     $("btn-refresh-system-logs").addEventListener("click", refreshSystemLogs);
 
-    // 视图 4：消融与论文
-    $("btn-run-ablation").addEventListener("click", runReproducibleAblation);
-    $("btn-run-self-check").addEventListener("click", runSelfChecks);
+    // 已移除的消融视图按钮做防御性空值判断，保留向后兼容不抛出空指针异常
+    const runAblBtn = $("btn-run-ablation");
+    if (runAblBtn) runAblBtn.addEventListener("click", runReproducibleAblation);
+    const runSelfBtn = $("btn-run-self-check");
+    if (runSelfBtn) runSelfBtn.addEventListener("click", runSelfChecks);
     const lbSimBtn = $("btn-run-live-bench-sim");
     if (lbSimBtn) {
       lbSimBtn.addEventListener("click", function () {
@@ -3800,9 +3835,326 @@
     });
   }
 
+  /* =========================================================
+     v0.3 工作台布局控制器：侧边栏折叠、护栏默认折叠开关、
+     左右/上下双拉帘子拖动缩放（带边界夹逼、磁吸缩进与 rAF 重绘节流）
+  ========================================================= */
+  const LAYOUT_STORAGE_KEYS = {
+    sidebarWidth: "ue5_wb_sidebar_width_px",
+    sidebarCollapsed: "ue5_wb_sidebar_collapsed",
+    chatHeight: "ue5_wb_collab_chat_height_px",
+    studioLeftOpen: "ue5_wb_studio_left_open",
+    studioRightOpen: "ue5_wb_studio_right_open",
+  };
+  const SIDEBAR_DEFAULT_W = 224;
+  const SIDEBAR_MIN_W = 170;
+  const SIDEBAR_MAX_W = 460;
+  const SIDEBAR_SNAP_COLLAPSE_W = 110;
+  const CHAT_DEFAULT_H = 230;
+  const CHAT_MIN_H = 48;
+  const CHAT_MINIMIZE_THRESHOLD_H = 74;
+
+  function safeStorageGet(key) {
+    try {
+      return window.localStorage ? window.localStorage.getItem(key) : null;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function safeStorageSet(key, val) {
+    try {
+      if (window.localStorage) {
+        window.localStorage.setItem(key, String(val));
+      }
+    } catch (_err) {
+      // 忽略私密模式或沙盒存储不可用
+    }
+  }
+
+  let layoutResizeRaf = 0;
+  /**
+   * 节流通知画板重算尺寸算法：
+   * 拖拽拉帘子或折叠侧边栏时高频触发，利用 requestAnimationFrame 合并同一帧内
+   * 多次尺寸变动，仅在渲染帧前刷新 Canvas 物理 DPR 尺寸与分段滑块，避免布局抖动。
+   */
+  function scheduleLayoutCanvasSync() {
+    if (layoutResizeRaf) return;
+    layoutResizeRaf = window.requestAnimationFrame(function () {
+      layoutResizeRaf = 0;
+      if (window.UE5Studio && typeof window.UE5Studio.handleResize === "function") {
+        window.UE5Studio.handleResize();
+      }
+      const eng = fx();
+      if (eng && typeof eng.syncAllSliders === "function") {
+        eng.syncAllSliders();
+      }
+    });
+  }
+
+  function applySidebarCollapsed(collapsed) {
+    const isCollapsed = Boolean(collapsed);
+    document.documentElement.setAttribute("data-sidebar-collapsed", isCollapsed ? "1" : "0");
+    const btn = $("btn-sidebar-toggle");
+    if (btn) {
+      btn.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
+      btn.title = isCollapsed ? "展开侧边栏" : "缩进侧边栏以扩大工作台";
+      const txt = btn.querySelector(".sidebar-collapse-text");
+      if (txt) txt.textContent = isCollapsed ? "展开" : "收起";
+    }
+    safeStorageSet(LAYOUT_STORAGE_KEYS.sidebarCollapsed, isCollapsed ? "1" : "0");
+    scheduleLayoutCanvasSync();
+  }
+
+  function applySidebarWidth(px) {
+    const clamped = Math.round(Math.max(SIDEBAR_MIN_W, Math.min(SIDEBAR_MAX_W, Number(px) || SIDEBAR_DEFAULT_W)));
+    document.documentElement.style.setProperty("--sidebar-width", clamped + "px");
+    safeStorageSet(LAYOUT_STORAGE_KEYS.sidebarWidth, clamped);
+    scheduleLayoutCanvasSync();
+    return clamped;
+  }
+
+  function applyCollabChatHeight(px) {
+    const ws = $("view-workspace");
+    const wsHeight = ws ? ws.getBoundingClientRect().height : window.innerHeight - 60;
+    const maxH = Math.max(220, Math.round(wsHeight - 190));
+    const clamped = Math.round(Math.max(CHAT_MIN_H, Math.min(maxH, Number(px) || CHAT_DEFAULT_H)));
+    document.documentElement.style.setProperty("--collab-chat-height", clamped + "px");
+    document.documentElement.setAttribute(
+      "data-collab-chat-minimized",
+      clamped <= CHAT_MINIMIZE_THRESHOLD_H ? "1" : "0"
+    );
+    safeStorageSet(LAYOUT_STORAGE_KEYS.chatHeight, clamped);
+    scheduleLayoutCanvasSync();
+    return clamped;
+  }
+
+  function applyStudioSidePanels(leftOpen, rightOpen) {
+    const grid = $("studio-grid");
+    const leftBtn = $("btn-studio-left-toggle");
+    const rightBtn = $("btn-studio-right-toggle");
+    if (grid) {
+      grid.classList.toggle("is-left-collapsed", !leftOpen);
+      grid.classList.toggle("is-right-collapsed", !rightOpen);
+    }
+    if (leftBtn) {
+      leftBtn.setAttribute("aria-expanded", leftOpen ? "true" : "false");
+      leftBtn.textContent = leftOpen ? "积木/参数 ▾" : "积木/参数 ▸";
+      leftBtn.classList.toggle("btn-secondary", leftOpen);
+      leftBtn.classList.toggle("btn-ghost", !leftOpen);
+    }
+    if (rightBtn) {
+      rightBtn.setAttribute("aria-expanded", rightOpen ? "true" : "false");
+      rightBtn.textContent = rightOpen ? "编译/直出 ▾" : "编译/直出 ▸";
+      rightBtn.classList.toggle("btn-secondary", rightOpen);
+      rightBtn.classList.toggle("btn-ghost", !rightOpen);
+    }
+    safeStorageSet(LAYOUT_STORAGE_KEYS.studioLeftOpen, leftOpen ? "1" : "0");
+    safeStorageSet(LAYOUT_STORAGE_KEYS.studioRightOpen, rightOpen ? "1" : "0");
+    scheduleLayoutCanvasSync();
+  }
+
+  function initWorkspaceLayoutControls() {
+    // 1. 恢复持久化尺寸（默认侧栏 224px、画板左辅助栏收起、右辅助栏展开、下方对话 230px）
+    const savedSideW = parseInt(safeStorageGet(LAYOUT_STORAGE_KEYS.sidebarWidth) || "", 10);
+    if (Number.isFinite(savedSideW) && savedSideW >= SIDEBAR_MIN_W) {
+      document.documentElement.style.setProperty("--sidebar-width", Math.min(SIDEBAR_MAX_W, savedSideW) + "px");
+    }
+    applySidebarCollapsed(safeStorageGet(LAYOUT_STORAGE_KEYS.sidebarCollapsed) === "1");
+
+    const savedChatH = parseInt(safeStorageGet(LAYOUT_STORAGE_KEYS.chatHeight) || "", 10);
+    if (Number.isFinite(savedChatH) && savedChatH >= CHAT_MIN_H) {
+      applyCollabChatHeight(savedChatH);
+    } else {
+      applyCollabChatHeight(CHAT_DEFAULT_H);
+    }
+
+    const leftOpen = safeStorageGet(LAYOUT_STORAGE_KEYS.studioLeftOpen) === "1";
+    const rightOpen = safeStorageGet(LAYOUT_STORAGE_KEYS.studioRightOpen) === "1";
+    applyStudioSidePanels(leftOpen, rightOpen);
+
+    // 2. 侧边栏展开/缩进按钮
+    const sideToggle = $("btn-sidebar-toggle");
+    if (sideToggle) {
+      sideToggle.addEventListener("click", function () {
+        const cur = document.documentElement.getAttribute("data-sidebar-collapsed") === "1";
+        applySidebarCollapsed(!cur);
+      });
+    }
+
+    // 3. 实时护栏折叠开关：缩进态点击护栏小圆点时自动展开侧栏便于查看
+    const guardDisclosure = $("guardrail-disclosure");
+    if (guardDisclosure) {
+      guardDisclosure.addEventListener("toggle", function () {
+        if (guardDisclosure.open && document.documentElement.getAttribute("data-sidebar-collapsed") === "1") {
+          applySidebarCollapsed(false);
+        }
+      });
+    }
+
+    // 4. 创作工坊左右辅助面板折叠按钮（释放最大画布宽度）
+    const leftBtn = $("btn-studio-left-toggle");
+    const rightBtn = $("btn-studio-right-toggle");
+    if (leftBtn) {
+      leftBtn.addEventListener("click", function () {
+        const grid = $("studio-grid");
+        const curLeftOpen = grid ? !grid.classList.contains("is-left-collapsed") : false;
+        const curRightOpen = grid ? !grid.classList.contains("is-right-collapsed") : true;
+        applyStudioSidePanels(!curLeftOpen, curRightOpen);
+      });
+    }
+    if (rightBtn) {
+      rightBtn.addEventListener("click", function () {
+        const grid = $("studio-grid");
+        const curLeftOpen = grid ? !grid.classList.contains("is-left-collapsed") : false;
+        const curRightOpen = grid ? !grid.classList.contains("is-right-collapsed") : true;
+        applyStudioSidePanels(curLeftOpen, !curRightOpen);
+      });
+    }
+
+    // 5. 竖向拉帘子算法（Pointer Capture + 磁吸缩进阈值 110px + 键盘左右微调）
+    const sideSplitter = $("sidebar-splitter");
+    if (sideSplitter) {
+      let draggingV = false;
+      sideSplitter.addEventListener("pointerdown", function (ev) {
+        if (ev.button !== 0) return;
+        draggingV = true;
+        sideSplitter.classList.add("is-dragging");
+        document.body.classList.add("is-resizing-x");
+        if (typeof sideSplitter.setPointerCapture === "function") {
+          sideSplitter.setPointerCapture(ev.pointerId);
+        }
+      });
+      sideSplitter.addEventListener("pointermove", function (ev) {
+        if (!draggingV) return;
+        const x = ev.clientX;
+        if (x < SIDEBAR_SNAP_COLLAPSE_W) {
+          applySidebarCollapsed(true);
+        } else {
+          if (document.documentElement.getAttribute("data-sidebar-collapsed") === "1") {
+            applySidebarCollapsed(false);
+          }
+          applySidebarWidth(x);
+        }
+      });
+      const finishV = function (ev) {
+        if (!draggingV) return;
+        draggingV = false;
+        sideSplitter.classList.remove("is-dragging");
+        document.body.classList.remove("is-resizing-x");
+        if (ev && typeof sideSplitter.releasePointerCapture === "function") {
+          try { sideSplitter.releasePointerCapture(ev.pointerId); } catch (_err) {}
+        }
+        scheduleLayoutCanvasSync();
+      };
+      sideSplitter.addEventListener("pointerup", finishV);
+      sideSplitter.addEventListener("pointercancel", finishV);
+      sideSplitter.addEventListener("dblclick", function () {
+        applySidebarCollapsed(false);
+        applySidebarWidth(SIDEBAR_DEFAULT_W);
+      });
+      sideSplitter.addEventListener("keydown", function (ev) {
+        const curW = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--sidebar-width"), 10) || SIDEBAR_DEFAULT_W;
+        if (ev.key === "ArrowLeft") {
+          ev.preventDefault();
+          applySidebarWidth(curW - 18);
+        } else if (ev.key === "ArrowRight") {
+          ev.preventDefault();
+          applySidebarCollapsed(false);
+          applySidebarWidth(curW + 18);
+        }
+      });
+    }
+
+    // 6. 横向拉帘子算法（画板 ↕ 下方 AI 对话区高度缩放 + 极窄自动折叠条 + 三档快捷按钮）
+    const hSplitter = $("collab-v-splitter");
+    if (hSplitter) {
+      let draggingH = false;
+      hSplitter.addEventListener("pointerdown", function (ev) {
+        if (ev.button !== 0 || (ev.target && ev.target.closest && ev.target.closest("button"))) {
+          return;
+        }
+        draggingH = true;
+        hSplitter.classList.add("is-dragging");
+        document.body.classList.add("is-resizing-y");
+        if (typeof hSplitter.setPointerCapture === "function") {
+          hSplitter.setPointerCapture(ev.pointerId);
+        }
+      });
+      hSplitter.addEventListener("pointermove", function (ev) {
+        if (!draggingH) return;
+        const ws = $("view-workspace");
+        if (!ws) return;
+        const rect = ws.getBoundingClientRect();
+        const nextChatH = rect.bottom - ev.clientY - 14;
+        applyCollabChatHeight(nextChatH);
+      });
+      const finishH = function (ev) {
+        if (!draggingH) return;
+        draggingH = false;
+        hSplitter.classList.remove("is-dragging");
+        document.body.classList.remove("is-resizing-y");
+        if (ev && typeof hSplitter.releasePointerCapture === "function") {
+          try { hSplitter.releasePointerCapture(ev.pointerId); } catch (_err) {}
+        }
+        scheduleLayoutCanvasSync();
+      };
+      hSplitter.addEventListener("pointerup", finishH);
+      hSplitter.addEventListener("pointercancel", finishH);
+      hSplitter.addEventListener("dblclick", function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest("button")) return;
+        applyCollabChatHeight(CHAT_DEFAULT_H);
+      });
+      hSplitter.addEventListener("keydown", function (ev) {
+        const curH = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--collab-chat-height"), 10) || CHAT_DEFAULT_H;
+        if (ev.key === "ArrowUp") {
+          ev.preventDefault();
+          applyCollabChatHeight(curH + 24);
+        } else if (ev.key === "ArrowDown") {
+          ev.preventDefault();
+          applyCollabChatHeight(curH - 24);
+        }
+      });
+    }
+
+    const minBtn = $("btn-collab-min-chat");
+    const midBtn = $("btn-collab-mid-chat");
+    const maxBtn = $("btn-collab-max-chat");
+    if (minBtn) {
+      minBtn.addEventListener("click", function () {
+        applyCollabChatHeight(52);
+      });
+    }
+    if (midBtn) {
+      midBtn.addEventListener("click", function () {
+        applyCollabChatHeight(CHAT_DEFAULT_H);
+      });
+    }
+    if (maxBtn) {
+      maxBtn.addEventListener("click", function () {
+        const ws = $("view-workspace");
+        const target = ws ? Math.round(ws.getBoundingClientRect().height * 0.46) : 380;
+        applyCollabChatHeight(Math.max(300, target));
+      });
+    }
+
+    // 7. 用 ResizeObserver 监听画布容器尺寸变化，自动防抖重绘 Canvas，杜绝模糊与拉伸
+    const stageEl = $("studio-canvas-stage");
+    if (stageEl && typeof window.ResizeObserver === "function") {
+      const ro = new window.ResizeObserver(function () {
+        scheduleLayoutCanvasSync();
+      });
+      ro.observe(stageEl);
+    }
+  }
+
   async function init() {
     bindEvents();
+    initWorkspaceLayoutControls();
     renderChatMessages();
+    if (window.UE5Studio && typeof window.UE5Studio.onActivated === "function") {
+      window.UE5Studio.onActivated();
+    }
     await Promise.all([refreshState(), loadChatHistory(), pollEvents()]);
     startEventPolling();
   }

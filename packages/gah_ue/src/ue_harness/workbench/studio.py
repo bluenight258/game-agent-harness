@@ -21,6 +21,10 @@ import uuid
 
 from ue_harness.gateway.schema_validator import SchemaValidator
 from ue_harness.models import SchemaValidationError, ToolCallRequest
+from ue_harness.workbench.semantic_fusion import (
+    build_semantic_entities_prompt_section,
+    cluster_semantic_entities,
+)
 from ue_harness.workbench.studio_geometry import (
     VALID_DOOR_STYLES,
     VALID_OPEN_SIDES,
@@ -114,6 +118,7 @@ _SKETCH_FILENAME_RE = re.compile(r"^sketch_[A-Za-z0-9_-]{8,64}\.png$")
 _ORBIT_GIF_FILENAME_RE = re.compile(r"^orbit_[A-Za-z0-9_-]{8,64}\.gif$")
 _MAX_ORBIT_GIF_BYTES = 8 * 1024 * 1024
 _MAX_ORBIT_GIF_KEEP = 20
+_MAX_CUSTOM_TAGS = 64
 _GAME_DIR_RE = re.compile(r"^/Game/[A-Za-z0-9_/-]+$")
 _ASSET_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,47}$")
 _HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -1437,6 +1442,24 @@ def normalize_sketch_document(
                     "angle_deg": _require_finite_float(item.get("angle_deg", 0.0), f"primitives[{idx}].angle_deg"),
                     "tag": ptag,
                 }
+                if raw_sm == "circle":
+                    cov_rec["shape_mode"] = "circle"
+            if "z_cm" in item and item.get("z_cm") is not None:
+                cov_rec["z_cm"] = _require_finite_float(
+                    item.get("z_cm"), f"primitives[{idx}].z_cm", min_val=-5000.0, max_val=10000.0
+                )
+            if item.get("note"):
+                cov_rec["note"] = _clean_single_line_text(
+                    item.get("note"), field_name=f"primitives[{idx}].note", max_len=240
+                )
+            if "link_vertical" in item:
+                cov_rec["link_vertical"] = _require_bool(
+                    item.get("link_vertical"), f"primitives[{idx}].link_vertical"
+                )
+            if "no_merge" in item:
+                cov_rec["no_merge"] = _require_bool(
+                    item.get("no_merge"), f"primitives[{idx}].no_merge"
+                )
             if cover_name:
                 cov_rec["name"] = cover_name
             if item.get("color_hex") is not None:
@@ -1676,6 +1699,16 @@ def normalize_sketch_document(
                 cust_rec["points"] = custom_pts
                 cust_rec["thickness_cm"] = _require_finite_float(
                     item.get("thickness_cm", 50.0), f"primitives[{idx}].thickness_cm", min_val=10.0, max_val=400.0
+                )
+            elif raw_csm == "circle":
+                cust_rec["shape_mode"] = "circle"
+            if "link_vertical" in item:
+                cust_rec["link_vertical"] = _require_bool(
+                    item.get("link_vertical"), f"primitives[{idx}].link_vertical"
+                )
+            if "no_merge" in item:
+                cust_rec["no_merge"] = _require_bool(
+                    item.get("no_merge"), f"primitives[{idx}].no_merge"
                 )
             norm_primitives.append(cust_rec)
 
@@ -2402,6 +2435,19 @@ def summarize_sketch(sketch: dict[str, Any]) -> dict[str, Any]:
             }
         )
 
+    # 算法融合：对同层同名且空间相连/重叠的语义块执行并查集聚类，并按玩家开关分析跨层连通
+    semantic_entities = cluster_semantic_entities(norm)
+    prim_to_entity: dict[str, dict[str, Any]] = {}
+    for ent in semantic_entities:
+        for mid in ent.get("member_ids") or []:
+            prim_to_entity[str(mid)] = ent
+    for ce in custom_elements_all:
+        ent = prim_to_entity.get(str(ce.get("id") or ""))
+        if ent is not None:
+            ce["entity_id"] = ent["entity_id"]
+            ce["ue_group_tag"] = ent["ue_group_tag"]
+            ce["member_count"] = ent["member_count"]
+
     ascii_map = _render_ascii_map(norm, (min_x, max_x, min_y, max_y))
     mode_label = "俯视 XY 关卡平面" if norm["mode"] == "topdown_xy" else "立面 XZ 造型视图"
     if is_elev:
@@ -2458,7 +2504,7 @@ def summarize_sketch(sketch: dict[str, Any]) -> dict[str, Any]:
                 md_lines.append("**本层自定义语义元素（请 AI 按名称理解并细化）**：")
                 for ce in fs["custom_elements"]:
                     note_txt = f" — 备注：{ce['note']}" if ce["note"] else ""
-                    sm_lbl = {"polygon": "闭合多边形", "polyline": "折线路径"}.get(ce.get("shape_mode", "rect"), "矩形")
+                    sm_lbl = {"polygon": "闭合多边形", "polyline": "折线路径", "circle": "圆形/椭圆"}.get(ce.get("shape_mode", "rect"), "矩形")
                     pts_note = ""
                     if ce.get("points"):
                         pts_str = ", ".join(f"({p[0]}, {p[1]})" for p in ce["points"][:10])
@@ -2473,7 +2519,7 @@ def summarize_sketch(sketch: dict[str, Any]) -> dict[str, Any]:
             for ce in custom_elements_all:
                 note_txt = f" — 备注：{ce['note']}" if ce["note"] else ""
                 fl_prefix = f"[{ce['floor_id']}] " if is_multifloor else ""
-                sm_lbl = {"polygon": "闭合多边形", "polyline": "折线路径"}.get(ce.get("shape_mode", "rect"), "矩形")
+                sm_lbl = {"polygon": "闭合多边形", "polyline": "折线路径", "circle": "圆形/椭圆"}.get(ce.get("shape_mode", "rect"), "矩形")
                 pts_note = ""
                 if ce.get("points"):
                     pts_str = ", ".join(f"({p[0]}, {p[1]})" for p in ce["points"][:10])
@@ -2486,7 +2532,7 @@ def summarize_sketch(sketch: dict[str, Any]) -> dict[str, Any]:
         md_lines.append("### 自由造型与语义标注掩体（名字即语义标签，请按手绘轮廓细化）")
         for fc_item in freeform_covers_all:
             fl_p = f"[{fc_item['floor_id']}] " if is_multifloor else ""
-            sm_txt = {"polygon": "闭合多边形", "polyline": f"折线路径(厚 {fc_item['thickness_cm']} cm)"}.get(
+            sm_txt = {"polygon": "闭合多边形", "polyline": f"折线路径(厚 {fc_item['thickness_cm']} cm)", "circle": "圆形/椭圆"}.get(
                 fc_item["shape_mode"], "矩形"
             )
             pts_txt = ""
@@ -2497,6 +2543,10 @@ def summarize_sketch(sketch: dict[str, Any]) -> dict[str, Any]:
             md_lines.append(
                 f"- {fl_p}**`{fc_item['name']}`** (`{fc_item['id']}` · {sm_txt})：画布中心 `({fc_item['canvas_pos'][0]}, {fc_item['canvas_pos'][1]})` -> UE `({fc_item['ue_pos'][0]}, {fc_item['ue_pos'][1]}, {fc_item['ue_pos'][2]}) cm`，高 `{fc_item['size_cm'][2]} cm`（包围 `{fc_item['size_cm'][0]}×{fc_item['size_cm'][1]} cm`）{pts_txt}"
             )
+
+    sem_section = build_semantic_entities_prompt_section(semantic_entities)
+    if sem_section:
+        md_lines.append(sem_section)
 
     if strokes_summary:
         md_lines.append("### 自由造型笔划要点（供创意细化）")
@@ -2566,6 +2616,7 @@ def summarize_sketch(sketch: dict[str, Any]) -> dict[str, Any]:
         "ascii_map": ascii_map,
         "floors_summary": floors_summary,
         "custom_elements": custom_elements_all,
+        "semantic_entities": semantic_entities,
         "active_floor_id": norm["active_floor_id"],
         "primitives_table": primitives_table,
         "strokes_summary": strokes_summary,
@@ -3431,6 +3482,13 @@ def _compile_sketch_blockout_actors(
     actors: list[dict[str, Any]] = []
     prompt_only_customs = 0
 
+    # 预先执行同层语义聚类：为每个语义实体生成唯一分组标签（UEH_SemEntity_<实体ID>）与微距防闪面偏移
+    semantic_entities = cluster_semantic_entities(sketch)
+    prim_entity_lookup: dict[str, tuple[dict[str, Any], int]] = {}
+    for ent in semantic_entities:
+        for m_idx, mid in enumerate(ent.get("member_ids") or []):
+            prim_entity_lookup[str(mid)] = (ent, m_idx)
+
     def _floor_tags(fid: str) -> list[str]:
         return [f"UEH_Floor_{fid}", f"UEH_Studio_{prefix}_{fid}"]
 
@@ -3665,9 +3723,17 @@ def _compile_sketch_blockout_actors(
                     )
                 elif pk == "cover":
                     h = float(prim["height_cm"])
+                    cov_local_z = float(prim.get("z_cm", 0.0))
                     cov_sm = str(prim.get("shape_mode") or "rect")
                     cov_name = str(prim.get("name") or "")
+                    ent_hit = prim_entity_lookup.get(str(prim["id"]))
+                    anti_zfight = 0.0
                     cov_extra = list(extra) + ([f"UEH_Label_{cov_name}"] if cov_name else [])
+                    if ent_hit is not None:
+                        ent_obj, ent_midx = ent_hit
+                        cov_extra.append(ent_obj["ue_group_tag"])
+                        if ent_obj.get("member_count", 1) > 1:
+                            anti_zfight = round(ent_midx * 0.2, 2)
                     cov_col = str(prim.get("color_hex") or "#10b981")
                     want_gs_freeform = bool(use_bool_walls or extrude_curved)
                     if cov_sm == "polygon" and isinstance(prim.get("points"), list) and len(prim["points"]) >= 3:
@@ -3675,7 +3741,7 @@ def _compile_sketch_blockout_actors(
                             prim["id"],
                             prim["points"],
                             floor_id=fid,
-                            floor_z=fl_z,
+                            floor_z=fl_z + cov_local_z + anti_zfight,
                             ox=ox,
                             oy=oy,
                             height_cm=h,
@@ -3695,7 +3761,7 @@ def _compile_sketch_blockout_actors(
                                 prim["id"],
                                 simp_poly,
                                 floor_id=fid,
-                                floor_z=fl_z,
+                                floor_z=fl_z + cov_local_z + anti_zfight,
                                 ox=ox,
                                 oy=oy,
                                 height_cm=h,
@@ -3712,7 +3778,7 @@ def _compile_sketch_blockout_actors(
                         c_actors, simp_line = build_curved_wall_fallback_actors(
                             prim,
                             floor_id=fid,
-                            floor_z=fl_z,
+                            floor_z=fl_z + cov_local_z + anti_zfight,
                             ox=ox,
                             oy=oy,
                             world_width_cm=float(sketch.get("world_width_cm", 2400.0)),
@@ -3734,7 +3800,7 @@ def _compile_sketch_blockout_actors(
                                 prim["id"],
                                 simp_line,
                                 floor_id=fid,
-                                floor_z=fl_z,
+                                floor_z=fl_z + cov_local_z + anti_zfight,
                                 ox=ox,
                                 oy=oy,
                                 thickness_cm=c_thick,
@@ -3749,13 +3815,14 @@ def _compile_sketch_blockout_actors(
                                 curved_walls_out.append(cw_spec)
                         actors.extend(c_actors)
                     else:
+                        cov_mesh = "/Engine/BasicShapes/Cylinder" if cov_sm == "circle" else "/Engine/BasicShapes/Cube"
                         cov_actor: dict[str, Any] = {
                             "source_id": prim["id"],
                             "floor_id": fid,
                             "kind": "cover",
                             "actor_class": "StaticMeshActor",
-                            "mesh_path": "/Engine/BasicShapes/Cube",
-                            "location": [ux, uy, fl_z + h / 2.0],
+                            "mesh_path": cov_mesh,
+                            "location": [ux, uy, fl_z + cov_local_z + anti_zfight + h / 2.0],
                             "rotation": [0.0, float(prim["angle_deg"]), 0.0],
                             "scale": [float(prim["depth_cm"]) / 100.0, float(prim["width_cm"]) / 100.0, h / 100.0],
                             "label": prim["id"],
@@ -3837,9 +3904,17 @@ def _compile_sketch_blockout_actors(
                     clabel = _custom_label(fid, prim["name"], prim["id"])
                     cust_sm = str(prim.get("shape_mode") or "rect")
                     cust_tags = list(extra) + ["UEH_Custom", f"UEH_Custom_{prim['name']}"]
+                    ent_hit = prim_entity_lookup.get(str(prim["id"]))
+                    anti_zfight = 0.0
+                    if ent_hit is not None:
+                        ent_obj, ent_midx = ent_hit
+                        cust_tags.append(ent_obj["ue_group_tag"])
+                        if ent_obj.get("member_count", 1) > 1:
+                            anti_zfight = round(ent_midx * 0.2, 2)
+                            clabel = f"{clabel}_p{ent_midx + 1}"
                     want_gs_freeform = bool(use_bool_walls or extrude_curved)
                     h = float(prim["height_cm"])
-                    local_z = float(prim.get("z_cm", 0.0))
+                    local_z = float(prim.get("z_cm", 0.0)) + anti_zfight
                     cust_col = str(prim.get("color_hex") or "#f59e0b")
                     if cust_sm == "polygon" and isinstance(prim.get("points"), list) and len(prim["points"]) >= 3:
                         p_actors, simp_poly = build_freeform_polygon_fallback_actors(
@@ -3923,14 +3998,30 @@ def _compile_sketch_blockout_actors(
                             if cw_spec is not None:
                                 curved_walls_out.append(cw_spec)
                         actors.extend(c_actors)
+                    elif cust_sm == "circle":
+                        actors.append(
+                            {
+                                "source_id": prim["id"],
+                                "floor_id": fid,
+                                "kind": "custom",
+                                "actor_class": "StaticMeshActor",
+                                "mesh_path": "/Engine/BasicShapes/Cylinder",
+                                "location": [ux, uy, fl_z + local_z + h / 2.0],
+                                "rotation": [0.0, float(prim.get("angle_deg", 0.0)), 0.0],
+                                "scale": [float(prim["depth_cm"]) / 100.0, float(prim["width_cm"]) / 100.0, h / 100.0],
+                                "label": clabel,
+                                "color_hex": cust_col,
+                                "extra_tags": cust_tags,
+                            }
+                        )
                     elif smart_custom:
                         c_parts, _arch = build_smart_custom_actors(
                             prim,
                             floor_id=fid,
-                            floor_z=fl_z,
+                            floor_z=fl_z + anti_zfight,
                             ox=ox,
                             oy=oy,
-                            extra_tags=extra,
+                            extra_tags=cust_tags,
                             base_label=clabel,
                         )
                         actors.extend(c_parts)
@@ -5323,6 +5414,7 @@ class StudioStore:
         self.sketches_dir: Path = self.root_dir / "sketches"
         self._blocks_path: Path = self.root_dir / "blocks.json"
         self._presets_path: Path = self.root_dir / "presets.json"
+        self._custom_tags_path: Path = self.root_dir / "custom_tags.json"
         self._sketches_meta_path: Path = self.sketches_dir / "sketches_meta.json"
         self._lock = threading.RLock()
 
@@ -5363,6 +5455,7 @@ class StudioStore:
             "recipes": [dict(r) for r in RECIPE_DEFINITIONS],
             "sample_sketches": [dict(s) for s in SAMPLE_SKETCHES],
             "presets": self.list_presets(),
+            "custom_tags": self.list_custom_tags(),
             "limits": dict(STUDIO_LIMITS),
         }
 
@@ -5624,6 +5717,95 @@ class StudioStore:
             if len(kept) == len(presets):
                 raise StudioValidationError(f"未找到预设 '{safe_id}'。", code="NOT_FOUND")
             self._atomic_write_json(self._presets_path, kept)
+            return {"deleted": True, "id": safe_id}
+
+    # -- 用户自定义语义标签库 CRUD（持久化至 custom_tags.json，同名自动更新去重） --
+
+    def _load_custom_tags_raw(self) -> list[dict[str, Any]]:
+        raw = self._read_json_or_default(self._custom_tags_path, [])
+        if not isinstance(raw, list):
+            return []
+        return [dict(item) for item in raw if isinstance(item, dict)]
+
+    def list_custom_tags(self) -> list[dict[str, Any]]:
+        with self._lock:
+            return self._load_custom_tags_raw()
+
+    def save_custom_tag(self, data: Mapping[str, Any]) -> dict[str, Any]:
+        """保存或更新用户自定义的语义标签（含名称、默认色、默认高度、备注与是否默认跨层连通）。"""
+        if not isinstance(data, Mapping):
+            raise StudioValidationError("自定义标签数据必须为字典对象。", code="INVALID_CUSTOM_TAG")
+
+        name = _clean_single_line_text(data.get("name") or "", field_name="name", max_len=64)
+        if not name:
+            raise StudioValidationError("自定义标签名称不能为空。", code="INVALID_CUSTOM_TAG")
+
+        color_hex = _require_hex_color(data.get("color_hex"), "color_hex", default="#f59e0b")
+        default_height_cm = _require_finite_float(
+            data.get("default_height_cm", data.get("height_cm", 120.0)),
+            "default_height_cm",
+            gt_val=0.0,
+            max_val=5000.0,
+        )
+        default_note = _clean_single_line_text(
+            data.get("default_note") if data.get("default_note") is not None else (data.get("note") or ""),
+            field_name="default_note",
+            max_len=240,
+        )
+        default_link_vertical = _require_bool(
+            data.get("default_link_vertical", data.get("link_vertical", False)),
+            "default_link_vertical",
+        )
+        raw_sm = str(data.get("default_shape_mode") or data.get("shape_mode") or "rect").strip().lower()
+        default_shape_mode = raw_sm if raw_sm in VALID_SHAPE_MODES else "rect"
+
+        with self._lock:
+            tags = self._load_custom_tags_raw()
+            raw_id = data.get("id")
+            if raw_id is not None and raw_id != "":
+                tag_id = _validate_safe_id(raw_id, field_name="id")
+            else:
+                # 同名标签直接复用原 ID 实现原地更新，避免列表里出现重复标签
+                existing_same = next(
+                    (t for t in tags if str(t.get("name") or "").strip().lower() == name.lower()),
+                    None,
+                )
+                tag_id = str(existing_same["id"]) if existing_same and existing_same.get("id") else f"tag_{uuid.uuid4().hex[:10]}"
+
+            tag_entry = {
+                "id": tag_id,
+                "name": name,
+                "color_hex": color_hex,
+                "default_height_cm": default_height_cm,
+                "default_note": default_note,
+                "default_link_vertical": default_link_vertical,
+                "default_shape_mode": default_shape_mode,
+                "updated_at_utc": datetime.now(timezone.utc).isoformat(),
+            }
+            kept = [
+                t
+                for t in tags
+                if t.get("id") != tag_id and str(t.get("name") or "").strip().lower() != name.lower()
+            ]
+            is_update = len(kept) < len(tags)
+            if not is_update and len(kept) >= _MAX_CUSTOM_TAGS:
+                raise StudioValidationError(
+                    f"自定义标签数量已达上限 {_MAX_CUSTOM_TAGS}。",
+                    code="CUSTOM_TAG_LIMIT_EXCEEDED",
+                )
+            # 最近保存/使用的标签置顶，方便画图时一键复用
+            kept.insert(0, tag_entry)
+            self._atomic_write_json(self._custom_tags_path, kept)
+            return dict(tag_entry)
+
+    def delete_custom_tag(self, tag_id: str) -> dict[str, Any]:
+        safe_id = _validate_safe_id(tag_id, field_name="tag_id")
+        with self._lock:
+            tags = self._load_custom_tags_raw()
+            kept = [t for t in tags if t.get("id") != safe_id]
+            if len(kept) == len(tags):
+                raise StudioValidationError(f"未找到自定义标签 '{safe_id}'。", code="NOT_FOUND")
+            self._atomic_write_json(self._custom_tags_path, kept)
             return {"deleted": True, "id": safe_id}
 
     # -- PNG 草图与多模态附件 --

@@ -15,8 +15,10 @@ import requests
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = REPO_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
+CORE_SRC_DIR = REPO_ROOT.parent / "gah_core" / "src"
+for _p in (CORE_SRC_DIR, SRC_DIR):
+    if _p.is_dir() and str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 from godot_harness.config import ALLOWED_LOOPBACK_HOST  # noqa: E402
 from godot_harness.workbench import (  # noqa: E402

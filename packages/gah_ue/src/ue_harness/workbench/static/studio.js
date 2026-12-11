@@ -10,23 +10,15 @@
   const FLOOR_ID_RE = /^[A-Za-z0-9_]{1,16}$/;
   const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
   const RECENT_CUSTOM_STORAGE_KEY = "ue5_wb_studio_recent_custom";
+  const SAVED_TAGS_STORAGE_KEY = "ue5_wb_studio_saved_tags";
   const MAX_RECENT_CUSTOM = 8;
-  const DEFAULT_CUSTOM_SUGGESTIONS = [
-    "旋转楼梯",
-    "全息战术台",
-    "接待终端台",
-    "屋顶天窗",
-    "电梯井",
-    "霓虹招牌",
-  ];
-  const DEFAULT_COVER_SUGGESTIONS = [
-    "战术掩体",
-    "L形沙袋",
-    "混凝土矮墙",
-    "半高护栏",
-    "货箱堆",
-    "车辆掩体",
-  ];
+  const MAX_SAVED_CUSTOM_TAGS = 64;
+  // 预置标签默认留空，由用户按需自定义并保存至持久化标签库（保留符号以兼容前端契约）
+  const DEFAULT_COVER_SUGGESTIONS = [];
+  // 同层语义块手画容差（cm），与后端 semantic_fusion.py 严格保持一致
+  const SEMANTIC_TOUCH_TOL_CM = 15.0;
+  // 拖拽智能对齐磁吸屏幕像素阈值
+  const SMART_SNAP_THRESHOLD_PX = 12;
 
   const STROKE_ROLE_LABELS = {
     silhouette: "轮廓",
@@ -120,6 +112,38 @@
     }
   }
 
+  function loadSavedTagsLocal() {
+    try {
+      if (typeof window !== "undefined" && window.localStorage) {
+        const raw = window.localStorage.getItem(SAVED_TAGS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return parsed.filter(function (t) {
+              return t && typeof t === "object" && String(t.name || "").trim();
+            }).slice(0, MAX_SAVED_CUSTOM_TAGS);
+          }
+        }
+      }
+    } catch (_err) {
+      // 忽略本地存储读取异常
+    }
+    return [];
+  }
+
+  function saveSavedTagsLocal(tags) {
+    try {
+      if (typeof window !== "undefined" && window.localStorage) {
+        window.localStorage.setItem(
+          SAVED_TAGS_STORAGE_KEY,
+          JSON.stringify((Array.isArray(tags) ? tags : []).slice(0, MAX_SAVED_CUSTOM_TAGS))
+        );
+      }
+    } catch (_err) {
+      // 忽略本地存储写入异常
+    }
+  }
+
   const studio = {
     initialized: false,
     loadingCatalog: null,
@@ -162,9 +186,16 @@
     onionSkinEnabled: true,
     customName: "",
     customColor: "#f59e0b",
+    customNote: "",
+    customLinkVertical: false,
     recentCustomNames: [],
+    savedCustomTags: [],
+    activeSnapGuides: [],
+    hoverGizmoHandle: null,
     pendingDeleteFloorId: "",
     selectedItem: null,
+    aiHighlightIds: {},
+    aiHighlightTimer: null,
 
     viewport: {
       cx: 0,
@@ -1025,6 +1056,92 @@
     }
   }
 
+  /**
+   * 将当前语义标签（或选中图元的语义属性）持久化保存到后端自定义标签库。
+   * 后端接口不可用时自动降级到本地 localStorage，确保画图体验不断流。
+   */
+  async function saveCurrentCustomTag(overrideSpec) {
+    const isCover = studio.activeTool === "cover";
+    const inp = $("studio-custom-name-input");
+    const rawName = overrideSpec && overrideSpec.name !== undefined
+      ? overrideSpec.name
+      : (inp ? inp.value : (isCover ? studio.coverName : studio.customName));
+    const cleanName = cleanSingleLine(rawName, 64);
+    if (!cleanName) {
+      notify("请先输入语义标签名称再点击保存。", "info");
+      if (inp) inp.focus();
+      return;
+    }
+    const payload = {
+      name: cleanName,
+      color_hex: sanitizeHexColor(
+        overrideSpec && overrideSpec.color_hex ? overrideSpec.color_hex : (isCover ? studio.coverColor : studio.customColor),
+        isCover ? "#10b981" : "#f59e0b"
+      ),
+      default_height_cm: Math.max(
+        10,
+        Math.min(5000, finiteNumberOr(overrideSpec && overrideSpec.default_height_cm, studio.drawHeightCm || (isCover ? 115 : 120)))
+      ),
+      default_note: cleanSingleLine(
+        overrideSpec && overrideSpec.default_note !== undefined ? overrideSpec.default_note : studio.customNote,
+        240
+      ),
+      default_link_vertical: Boolean(
+        overrideSpec && overrideSpec.default_link_vertical !== undefined
+          ? overrideSpec.default_link_vertical
+          : studio.customLinkVertical
+      ),
+      default_shape_mode: (overrideSpec && overrideSpec.default_shape_mode) ||
+        (studio.shapeDrawMode === "circle" ? "circle" : "rect"),
+    };
+    const res = await apiJson("/api/workbench/studio/tags", {
+      method: "POST",
+      body: payload,
+    });
+    if (res.ok && res.data && res.data.ok && Array.isArray(res.data.custom_tags)) {
+      studio.savedCustomTags = res.data.custom_tags;
+      saveSavedTagsLocal(studio.savedCustomTags);
+      renderCustomBar();
+      notify("已保存自定义标签「" + cleanName + "」到标签库，随时一键复用。", "success");
+      return;
+    }
+    // 兜底：接口异常时降级写入本地缓存，避免丢失用户标签
+    const fallbackId = "tag_local_" + Math.random().toString(36).slice(2, 10);
+    const nextList = studio.savedCustomTags.filter(function (t) {
+      return String(t.name || "").trim().toLowerCase() !== cleanName.toLowerCase();
+    });
+    nextList.unshift(Object.assign({ id: fallbackId }, payload));
+    studio.savedCustomTags = nextList.slice(0, MAX_SAVED_CUSTOM_TAGS);
+    saveSavedTagsLocal(studio.savedCustomTags);
+    renderCustomBar();
+    notify("已在本地缓存保存标签「" + cleanName + "」。", "info");
+  }
+
+  /**
+   * 从自定义标签库中删除指定标签（同步通知后端并更新本地缓存）。
+   */
+  async function deleteSavedCustomTag(tagId, tagName) {
+    if (!tagId) return;
+    if (!String(tagId).startsWith("tag_local_")) {
+      const res = await apiJson(`/api/workbench/studio/tags/${encodeURIComponent(tagId)}`, {
+        method: "DELETE",
+      });
+      if (res.ok && res.data && res.data.ok && Array.isArray(res.data.custom_tags)) {
+        studio.savedCustomTags = res.data.custom_tags;
+        saveSavedTagsLocal(studio.savedCustomTags);
+        renderCustomBar();
+        notify("已删除自定义标签「" + (tagName || tagId) + "」。", "info");
+        return;
+      }
+    }
+    studio.savedCustomTags = studio.savedCustomTags.filter(function (t) {
+      return t.id !== tagId;
+    });
+    saveSavedTagsLocal(studio.savedCustomTags);
+    renderCustomBar();
+    notify("已移除标签「" + (tagName || tagId) + "」。", "info");
+  }
+
   function renderCustomBar() {
     const bar = $("studio-custom-bar");
     if (!bar) return;
@@ -1036,7 +1153,7 @@
 
     const badge = $("studio-custom-bar-badge");
     if (badge) {
-      badge.textContent = isCover ? "自由绘制掩体" : "★ 自由自定义元素";
+      badge.textContent = isCover ? "自由绘制掩体" : "★ 语义自由体块";
     }
     document.querySelectorAll("[data-shape-draw]").forEach(function (btn) {
       btn.classList.toggle("active", btn.dataset.shapeDraw === studio.shapeDrawMode);
@@ -1046,8 +1163,8 @@
     const activeName = isCover ? studio.coverName : studio.customName;
     if (inp) {
       inp.placeholder = isCover
-        ? "掩体语义标签（如：战术掩体、L形沙袋、混凝土矮墙）..."
-        : "语义标签（如：旋转楼梯、全息战术台、吧台），自由绘制造型...";
+        ? "输入掩体语义标签（同名相连自动融合）..."
+        : "输入语义标签（如：重型炮台、楼梯），同名相连块自动融合...";
       if (inp.value !== activeName) {
         inp.value = activeName;
       }
@@ -1068,29 +1185,598 @@
     const chips = $("studio-custom-recent-chips");
     if (!chips) return;
     chips.replaceChildren();
-    const combined = isCover ? DEFAULT_COVER_SUGGESTIONS.slice() : studio.recentCustomNames.slice();
-    if (!isCover) {
-      DEFAULT_CUSTOM_SUGGESTIONS.forEach(function (sug) {
-        if (combined.length < MAX_RECENT_CUSTOM && !combined.includes(sug)) {
-          combined.push(sug);
-        }
-      });
+    const savedList = Array.isArray(studio.savedCustomTags) ? studio.savedCustomTags : [];
+    if (savedList.length === 0) {
+      chips.appendChild(el("span", "studio-tag-empty-hint", "自定义标签库为空：输入名称后点「+ 保存标签」即可沉淀复用"));
+      return;
     }
-    combined.forEach(function (nm) {
-      const chip = el("button", "studio-custom-chip" + (activeName === nm ? " active" : ""), nm);
-      chip.type = "button";
-      chip.title = "点击选用语义标签「" + nm + "」";
-      chip.addEventListener("click", function () {
+    savedList.forEach(function (tagObj) {
+      const nm = String(tagObj.name || "").trim();
+      if (!nm) return;
+      const isAct = activeName === nm;
+      const chipWrap = el("span", "studio-saved-tag-chip" + (isAct ? " active" : ""));
+
+      const pickBtn = el("button", "studio-saved-tag-pick");
+      pickBtn.type = "button";
+      pickBtn.title = "点击一键启用标签「" + nm + "」（默认高 " + Math.round(Number(tagObj.default_height_cm || 120)) + " cm）";
+      const dot = el("span", "studio-tag-dot");
+      dot.style.background = sanitizeHexColor(tagObj.color_hex, "#f59e0b");
+      pickBtn.appendChild(dot);
+      pickBtn.appendChild(el("span", "", nm));
+      const metaText = "H" + Math.round(Number(tagObj.default_height_cm || 120)) + (tagObj.default_link_vertical ? " ⇅" : "");
+      pickBtn.appendChild(el("span", "studio-tag-meta", metaText));
+      pickBtn.addEventListener("click", function () {
+        const tagCol = sanitizeHexColor(tagObj.color_hex, isCover ? "#10b981" : "#f59e0b");
         if (isCover) {
           studio.coverName = nm;
+          studio.coverColor = tagCol;
         } else {
           studio.customName = nm;
+          studio.customColor = tagCol;
+        }
+        studio.customNote = String(tagObj.default_note || "");
+        studio.customLinkVertical = Boolean(tagObj.default_link_vertical);
+        if (Number.isFinite(Number(tagObj.default_height_cm)) && Number(tagObj.default_height_cm) >= 10) {
+          studio.drawHeightCm = Number(tagObj.default_height_cm);
+        }
+        if (tagObj.default_shape_mode === "circle") {
+          studio.shapeDrawMode = "circle";
         }
         if (inp) inp.value = nm;
         renderCustomBar();
       });
-      chips.appendChild(chip);
+      chipWrap.appendChild(pickBtn);
+
+      const delBtn = el("button", "studio-tag-del", "×");
+      delBtn.type = "button";
+      delBtn.title = "从标签库删除「" + nm + "」";
+      delBtn.setAttribute("aria-label", "删除自定义标签 " + nm);
+      delBtn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        deleteSavedCustomTag(tagObj.id, nm);
+      });
+      chipWrap.appendChild(delBtn);
+
+      chips.appendChild(chipWrap);
     });
+  }
+
+  /* =========================================================
+     0.8 同层语义自动融合引擎 + 开源 2D 绘图手感算法库
+     （算法口径与后端 semantic_fusion.py 100% 同步）
+  ========================================================= */
+
+  /**
+   * 算法 1：Shift 角度步进约束（参考 Excalidraw / LibreCAD 正交锁）。
+   * 按住 Shift 绘制墙体或折线时，将向量方向自动对齐到最近的 15° / 45° / 90° 倍数。
+   */
+  function constrainAngleShift(x1, y1, x2, y2, stepDeg) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-3) return { x: x2, y: y2, angleDeg: 0 };
+    const step = Number(stepDeg || 15);
+    const rawDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+    const snappedDeg = Math.round(rawDeg / step) * step;
+    const rad = (snappedDeg * Math.PI) / 180;
+    return {
+      x: Math.round((x1 + Math.cos(rad) * len) * 10) / 10,
+      y: Math.round((y1 + Math.sin(rad) * len) * 10) / 10,
+      angleDeg: snappedDeg,
+    };
+  }
+
+  /**
+   * 算法 2：Shift 正方形 / 正圆等比约束。
+   * 拖拽矩形或圆形时按住 Shift，以较大拖动边长同步宽高并保持象限方向不变。
+   */
+  function constrainSquareShift(x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const side = Math.max(Math.abs(dx), Math.abs(dy));
+    return {
+      x: x1 + (dx >= 0 ? side : -side),
+      y: y1 + (dy >= 0 ? side : -side),
+    };
+  }
+
+  /**
+   * 算法 3：二次贝塞尔中点光滑路径渲染（参考 Excalidraw / tldraw 手绘顺滑算法）。
+   * 将相邻采样点的中点作为贝塞尔端点、原始采样点作为控制点，消除折线生硬棱角。
+   */
+  function traceSmoothPath2D(ctx, screenPts, closed) {
+    if (!Array.isArray(screenPts) || screenPts.length === 0) return;
+    ctx.beginPath();
+    if (screenPts.length <= 2) {
+      ctx.moveTo(screenPts[0].sx, screenPts[0].sy);
+      for (let i = 1; i < screenPts.length; i += 1) {
+        ctx.lineTo(screenPts[i].sx, screenPts[i].sy);
+      }
+      if (closed && screenPts.length >= 3) ctx.closePath();
+      return;
+    }
+    if (closed) {
+      const startMx = (screenPts[screenPts.length - 1].sx + screenPts[0].sx) * 0.5;
+      const startMy = (screenPts[screenPts.length - 1].sy + screenPts[0].sy) * 0.5;
+      ctx.moveTo(startMx, startMy);
+      for (let i = 0; i < screenPts.length; i += 1) {
+        const curr = screenPts[i];
+        const next = screenPts[(i + 1) % screenPts.length];
+        const mx = (curr.sx + next.sx) * 0.5;
+        const my = (curr.sy + next.sy) * 0.5;
+        ctx.quadraticCurveTo(curr.sx, curr.sy, mx, my);
+      }
+      ctx.closePath();
+      return;
+    }
+    ctx.moveTo(screenPts[0].sx, screenPts[0].sy);
+    for (let i = 1; i < screenPts.length - 1; i += 1) {
+      const curr = screenPts[i];
+      const next = screenPts[i + 1];
+      const mx = (curr.sx + next.sx) * 0.5;
+      const my = (curr.sy + next.sy) * 0.5;
+      ctx.quadraticCurveTo(curr.sx, curr.sy, mx, my);
+    }
+    const tail = screenPts[screenPts.length - 1];
+    ctx.lineTo(tail.sx, tail.sy);
+  }
+
+  /**
+   * 实时光标尺寸/角度 HUD 胶囊（绘制、缩放、旋转时贴随指针反馈精确数值）。
+   */
+  function drawLiveDimensionHud(ctx, sx, sy, text, pal) {
+    if (!text) return;
+    ctx.save();
+    ctx.font = "bold 10.5px Consolas, 'Microsoft YaHei UI', monospace";
+    const tw = ctx.measureText(text).width;
+    const pw = tw + 14;
+    const ph = 20;
+    const bx = Math.max(8, Math.min((studio.viewport.width || 640) - pw - 8, sx + 14));
+    const by = Math.max(8, sy - ph - 10);
+    ctx.fillStyle = pal.isLight ? "rgba(15, 23, 42, 0.9)" : "rgba(6, 12, 26, 0.92)";
+    ctx.strokeStyle = "#22d3ee";
+    ctx.lineWidth = 1.1;
+    roundRectPath(ctx, bx, by, pw, ph, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#e0f2fe";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, bx + 7, by + ph * 0.5);
+    ctx.restore();
+  }
+
+  /**
+   * 提取单个语义图元的 2D 几何足迹（支持圆/矩形/自由多边形/折线，用于客户端融合计算）。
+   */
+  function getClientSemanticFootprint(prim) {
+    const sm = String(prim.shape_mode || "rect").toLowerCase();
+    if ((sm === "polygon" || sm === "polyline") && Array.isArray(prim.points) && prim.points.length >= 2) {
+      const b = computePointsBounds(prim.points);
+      const pad = sm === "polyline" ? Math.max(15, Number(prim.thickness_cm || 50)) * 0.5 : 0;
+      return {
+        minX: b.minX - pad,
+        maxX: b.maxX + pad,
+        minY: b.minY - pad,
+        maxY: b.maxY + pad,
+        cx: b.cx,
+        cy: b.cy,
+        shapeKind: sm,
+        points: prim.points,
+        halfThick: pad,
+      };
+    }
+    const cx = Number(prim.x || 0);
+    const cy = Number(prim.y || 0);
+    const hw = Math.max(10, Number(prim.width_cm || 120) * 0.5);
+    const hd = Math.max(10, Number(prim.depth_cm || (prim.kind === "cover" ? 50 : 120)) * 0.5);
+    const rad = (Number(prim.angle_deg || 0) * Math.PI) / 180;
+    const c = Math.cos(rad);
+    const s = Math.sin(rad);
+    const corners = [
+      [-hw, -hd],
+      [hw, -hd],
+      [hw, hd],
+      [-hw, hd],
+    ].map(function (pt) {
+      return [cx + pt[0] * c + pt[1] * s, cy - pt[0] * s + pt[1] * c];
+    });
+    const b = computePointsBounds(corners);
+    return {
+      minX: b.minX,
+      maxX: b.maxX,
+      minY: b.minY,
+      maxY: b.maxY,
+      cx: cx,
+      cy: cy,
+      rx: hw,
+      ry: hd,
+      shapeKind: sm === "circle" ? "circle" : "rect",
+      points: corners,
+      halfThick: 0,
+    };
+  }
+
+  /**
+   * 客户端并查集（Union-Find）同层语义融合算法：
+   * - 同楼层 + 同语义名称 + 未勾选 no_merge + Z 区间接触 + 2D 足迹距离 <= 15 cm 自动归为一簇；
+   * - 同步检测玩家主动开启 link_vertical 开关的上下相邻楼层同名重叠实体。
+   */
+  function computeClientSemanticClusters(sk, targetFloorId) {
+    const emptyRes = { clusters: [], primToCluster: {} };
+    if (!sk || !Array.isArray(sk.primitives) || sk.mode === "elevation_xz") {
+      return emptyRes;
+    }
+    const fbFid = getFallbackFloorId(sk);
+    const sortedFloors = getSortedFloors(sk);
+    const floorRank = {};
+    sortedFloors.forEach(function (fl, idx) {
+      floorRank[fl.id] = idx;
+    });
+
+    const buckets = {};
+    sk.primitives.forEach(function (p) {
+      if (!p || (p.kind !== "custom" && p.kind !== "cover")) return;
+      const nm = cleanSingleLine(p.name || "", 64);
+      if (!nm) return;
+      const fid = String(p.floor_id || fbFid);
+      const key = fid + "\u0001" + nm;
+      if (!buckets[key]) buckets[key] = [];
+      buckets[key].push({ prim: p, fp: getClientSemanticFootprint(p), fid: fid, name: nm });
+    });
+
+    const zTouch = function (a, b) {
+      const a0 = Number(a.z_cm || 0);
+      const a1 = a0 + Math.max(10, Number(a.height_cm || 120));
+      const b0 = Number(b.z_cm || 0);
+      const b1 = b0 + Math.max(10, Number(b.height_cm || 120));
+      return !(a1 + 2 < b0 || b1 + 2 < a0);
+    };
+
+    const fpConnected = function (fa, fb) {
+      const tol = SEMANTIC_TOUCH_TOL_CM + (fa.halfThick || 0) + (fb.halfThick || 0);
+      if (
+        fa.maxX + tol < fb.minX ||
+        fb.maxX + tol < fa.minX ||
+        fa.maxY + tol < fb.minY ||
+        fb.maxY + tol < fa.minY
+      ) {
+        return false;
+      }
+      if (fa.shapeKind === "circle" && fb.shapeKind === "circle") {
+        const ra = Math.max(fa.rx, fa.ry);
+        const rb = Math.max(fb.rx, fb.ry);
+        return Math.hypot(fa.cx - fb.cx, fa.cy - fb.cy) <= ra + rb + SEMANTIC_TOUCH_TOL_CM;
+      }
+      // 精确点-边 / 顶点包含检测，防止旋转细长炮管外接盒误判
+      const pa = fa.points || [];
+      const pb = fb.points || [];
+      if (pa.length >= 3 && pb.some(function (pt) { return pointInPolygon2D(pt[0], pt[1], pa); })) {
+        return true;
+      }
+      if (pb.length >= 3 && pa.some(function (pt) { return pointInPolygon2D(pt[0], pt[1], pb); })) {
+        return true;
+      }
+      let bestDist = Infinity;
+      for (let i = 0; i < pa.length; i += 1) {
+        for (let j = 0; j < pb.length; j += 1) {
+          const d = Math.hypot(pa[i][0] - pb[j][0], pa[i][1] - pb[j][1]);
+          if (d < bestDist) bestDist = d;
+        }
+      }
+      if (bestDist <= tol) return true;
+      const nA = fa.shapeKind === "polyline" ? pa.length - 1 : pa.length;
+      const nB = fb.shapeKind === "polyline" ? pb.length - 1 : pb.length;
+      for (let i = 0; i < nA; i += 1) {
+        const a1 = pa[i];
+        const a2 = pa[(i + 1) % pa.length];
+        for (let j = 0; j < pb.length; j += 1) {
+          const d1 = distPointToSegment(pb[j][0], pb[j][1], a1[0], a1[1], a2[0], a2[1]).dist;
+          if (d1 <= tol) return true;
+        }
+      }
+      for (let j = 0; j < nB; j += 1) {
+        const b1 = pb[j];
+        const b2 = pb[(j + 1) % pb.length];
+        for (let i = 0; i < pa.length; i += 1) {
+          const d2 = distPointToSegment(pa[i][0], pa[i][1], b1[0], b1[1], b2[0], b2[1]).dist;
+          if (d2 <= tol) return true;
+        }
+      }
+      // AABB 贴近且心距紧凑兜底
+      return (
+        Math.max(fa.minX, fb.minX) <= Math.min(fa.maxX, fb.maxX) + SEMANTIC_TOUCH_TOL_CM &&
+        Math.max(fa.minY, fb.minY) <= Math.min(fa.maxY, fb.maxY) + SEMANTIC_TOUCH_TOL_CM
+      );
+    };
+
+    const allClusters = [];
+    Object.keys(buckets).forEach(function (bKey) {
+      const items = buckets[bKey];
+      const n = items.length;
+      const parent = [];
+      for (let i = 0; i < n; i += 1) parent.push(i);
+      const find = function (x) {
+        while (parent[x] !== x) {
+          parent[x] = parent[parent[x]];
+          x = parent[x];
+        }
+        return x;
+      };
+      const union = function (a, b) {
+        const ra = find(a);
+        const rb = find(b);
+        if (ra !== rb) parent[rb] = ra;
+      };
+      for (let i = 0; i < n; i += 1) {
+        if (items[i].prim.no_merge) continue;
+        for (let j = i + 1; j < n; j += 1) {
+          if (items[j].prim.no_merge) continue;
+          if (zTouch(items[i].prim, items[j].prim) && fpConnected(items[i].fp, items[j].fp)) {
+            union(i, j);
+          }
+        }
+      }
+      const groups = {};
+      for (let i = 0; i < n; i += 1) {
+        const r = find(i);
+        if (!groups[r]) groups[r] = [];
+        groups[r].push(items[i]);
+      }
+      Object.keys(groups).forEach(function (gk) {
+        const gItems = groups[gk];
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        let maxTop = 0;
+        let linkVertical = false;
+        const memberIds = [];
+        gItems.forEach(function (entry) {
+          memberIds.push(entry.prim.id);
+          minX = Math.min(minX, entry.fp.minX);
+          maxX = Math.max(maxX, entry.fp.maxX);
+          minY = Math.min(minY, entry.fp.minY);
+          maxY = Math.max(maxY, entry.fp.maxY);
+          maxTop = Math.max(maxTop, Number(entry.prim.z_cm || 0) + Number(entry.prim.height_cm || 120));
+          if (entry.prim.link_vertical) linkVertical = true;
+        });
+        allClusters.push({
+          fid: gItems[0].fid,
+          name: gItems[0].name,
+          memberIds: memberIds,
+          count: memberIds.length,
+          minX: minX,
+          maxX: maxX,
+          minY: minY,
+          maxY: maxY,
+          cx: (minX + maxX) * 0.5,
+          cy: (minY + maxY) * 0.5,
+          maxHeightCm: Math.round(maxTop),
+          colorHex: sanitizeHexColor(gItems[0].prim.color_hex, "#f59e0b"),
+          linkVertical: linkVertical,
+          hasVerticalLink: false,
+        });
+      });
+    });
+
+    // 玩家可控跨层连通匹配（仅当一侧勾选 link_vertical 且相邻楼层同名 XY 重叠时亮起跨层标识）
+    for (let i = 0; i < allClusters.length; i += 1) {
+      for (let j = i + 1; j < allClusters.length; j += 1) {
+        const ca = allClusters[i];
+        const cb = allClusters[j];
+        if (ca.name !== cb.name) continue;
+        if (Math.abs((floorRank[ca.fid] || 0) - (floorRank[cb.fid] || 0)) !== 1) continue;
+        if (!ca.linkVertical && !cb.linkVertical) continue;
+        const overlap = !(
+          ca.maxX + SEMANTIC_TOUCH_TOL_CM < cb.minX ||
+          cb.maxX + SEMANTIC_TOUCH_TOL_CM < ca.minX ||
+          ca.maxY + SEMANTIC_TOUCH_TOL_CM < cb.minY ||
+          cb.maxY + SEMANTIC_TOUCH_TOL_CM < ca.minY
+        );
+        if (overlap) {
+          ca.hasVerticalLink = true;
+          cb.hasVerticalLink = true;
+        }
+      }
+    }
+
+    const activeClusters = targetFloorId
+      ? allClusters.filter(function (c) { return c.fid === targetFloorId; })
+      : allClusters;
+    const primToCluster = {};
+    activeClusters.forEach(function (c) {
+      c.memberIds.forEach(function (mid) {
+        primToCluster[mid] = c;
+      });
+    });
+    return { clusters: activeClusters, primToCluster: primToCluster };
+  }
+
+  /**
+   * 判断某图元是否支持 8 控制点缩放 + 顶部旋转 Transform Gizmo（俯视 XY 下的矩形/圆形类图元）。
+   */
+  function supportsTransformGizmo(prim) {
+    if (!prim || studio.sketch.mode === "elevation_xz" || prim.lock === "locked") return false;
+    if (prim.shape_mode === "polygon" || prim.shape_mode === "polyline") return false;
+    return (
+      prim.kind === "custom" ||
+      prim.kind === "cover" ||
+      prim.kind === "door" ||
+      prim.kind === "window" ||
+      prim.kind === "stair" ||
+      prim.kind === "opening"
+    );
+  }
+
+  /**
+   * 计算当前选中图元的 Transform Gizmo 屏幕坐标（8 个缩放控制点 + 1 个顶部旋转柄）。
+   */
+  function getTransformGizmoHandles(prim, vp) {
+    if (!supportsTransformGizmo(prim)) return null;
+    const cPt = worldToScreen(Number(prim.x || 0), Number(prim.y || 0), vp);
+    const pw = Math.max(24, Number(prim.width_cm || 140) * vp.pxPerCm);
+    const pd = Math.max(20, Number(prim.depth_cm || (prim.kind === "cover" ? 50 : 120)) * vp.pxPerCm);
+    const rad = (Number(prim.angle_deg || 0) * Math.PI) / 180;
+    const cosA = Math.cos(rad);
+    const sinA = Math.sin(rad);
+    const toScr = function (lx, ly) {
+      return {
+        sx: cPt.sx + lx * cosA - ly * sinA,
+        sy: cPt.sy + lx * sinA + ly * cosA,
+      };
+    };
+    const hw = pw * 0.5;
+    const hd = pd * 0.5;
+    const rotGap = 24;
+    const defs = [
+      { id: "nw", lx: -hw, ly: -hd, nx: -1, ny: -1, cursor: "nwse-resize" },
+      { id: "n", lx: 0, ly: -hd, nx: 0, ny: -1, cursor: "ns-resize" },
+      { id: "ne", lx: hw, ly: -hd, nx: 1, ny: -1, cursor: "nesw-resize" },
+      { id: "e", lx: hw, ly: 0, nx: 1, ny: 0, cursor: "ew-resize" },
+      { id: "se", lx: hw, ly: hd, nx: 1, ny: 1, cursor: "nwse-resize" },
+      { id: "s", lx: 0, ly: hd, nx: 0, ny: 1, cursor: "ns-resize" },
+      { id: "sw", lx: -hw, ly: hd, nx: -1, ny: 1, cursor: "nesw-resize" },
+      { id: "w", lx: -hw, ly: 0, nx: -1, ny: 0, cursor: "ew-resize" },
+    ].map(function (d) {
+      const p = toScr(d.lx, d.ly);
+      return Object.assign(d, p);
+    });
+    const rotTop = toScr(0, -hd);
+    const rotHandle = Object.assign({ id: "rotate", cursor: "grab" }, toScr(0, -hd - rotGap));
+    return {
+      center: cPt,
+      handles: defs,
+      rotTop: rotTop,
+      rotHandle: rotHandle,
+    };
+  }
+
+  function hitTestGizmoHandle(sx, sy, vp) {
+    if (studio.activeTool !== "select" || !studio.selectedItem || studio.selectedItem.group !== "primitive") {
+      return null;
+    }
+    const rec = findSelectedRecord();
+    const gizmo = getTransformGizmoHandles(rec, vp);
+    if (!gizmo) return null;
+    if (Math.hypot(sx - gizmo.rotHandle.sx, sy - gizmo.rotHandle.sy) <= 10) {
+      return { handle: gizmo.rotHandle, prim: rec };
+    }
+    for (let i = 0; i < gizmo.handles.length; i += 1) {
+      const h = gizmo.handles[i];
+      if (Math.hypot(sx - h.sx, sy - h.sy) <= 9) {
+        return { handle: h, prim: rec };
+      }
+    }
+    return null;
+  }
+
+  function drawTransformGizmo(ctx, vp, pal) {
+    if (studio.activeTool !== "select" || !studio.selectedItem || studio.selectedItem.group !== "primitive") {
+      return;
+    }
+    const rec = findSelectedRecord();
+    const gizmo = getTransformGizmoHandles(rec, vp);
+    if (!gizmo) return;
+    ctx.save();
+    // 连接旋转柄的引导杆
+    ctx.strokeStyle = pal.selection;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(gizmo.rotTop.sx, gizmo.rotTop.sy);
+    ctx.lineTo(gizmo.rotHandle.sx, gizmo.rotHandle.sy);
+    ctx.stroke();
+
+    // 旋转手柄圆球
+    const rotHover = studio.hoverGizmoHandle === "rotate";
+    ctx.fillStyle = rotHover ? pal.selection : "#ffffff";
+    ctx.strokeStyle = pal.selection;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(gizmo.rotHandle.sx, gizmo.rotHandle.sy, rotHover ? 6 : 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 8 个缩放控制点方格
+    gizmo.handles.forEach(function (h) {
+      const isHov = studio.hoverGizmoHandle === h.id;
+      const sz = isHov ? 8.5 : 7;
+      ctx.fillStyle = isHov ? pal.selection : "#ffffff";
+      ctx.strokeStyle = pal.selection;
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(h.sx - sz * 0.5, h.sy - sz * 0.5, sz, sz);
+      ctx.strokeRect(h.sx - sz * 0.5, h.sy - sz * 0.5, sz, sz);
+    });
+    ctx.restore();
+  }
+
+  /**
+   * 算法 4：拖拽智能对齐参考线（Smart Snap Guides，阈值 12px）。
+   * 扫描同层其余图元的中心线与外边界线，将正在拖动的图元/融合簇轻轻磁吸对齐并返回青色辅助线。
+   */
+  function computeSmartSnapGuides(movingIds, targetCx, targetCy, targetHalfW, targetHalfH, vp) {
+    const tolCm = SMART_SNAP_THRESHOLD_PX / Math.max(0.05, vp.pxPerCm);
+    const activeFlId = getActiveFloor(studio.sketch).id;
+    const fbFlId = getFallbackFloorId(studio.sketch);
+    const movingSet = {};
+    movingIds.forEach(function (id) { movingSet[id] = true; });
+
+    let bestDx = null;
+    let bestAbsX = tolCm;
+    let guideX = null;
+    let bestDy = null;
+    let bestAbsY = tolCm;
+    let guideY = null;
+
+    const srcXs = [targetCx, targetCx - targetHalfW, targetCx + targetHalfW];
+    const srcYs = [targetCy, targetCy - targetHalfH, targetCy + targetHalfH];
+
+    (studio.sketch.primitives || []).forEach(function (p) {
+      if (!p || movingSet[p.id] || !belongsToFloor(p, activeFlId, fbFlId)) return;
+      const candXs = [];
+      const candYs = [];
+      if (p.kind === "wall") {
+        candXs.push(Number(p.x1 || 0), Number(p.x2 || 0), (Number(p.x1 || 0) + Number(p.x2 || 0)) * 0.5);
+        candYs.push(Number(p.y1 || 0), Number(p.y2 || 0), (Number(p.y1 || 0) + Number(p.y2 || 0)) * 0.5);
+      } else {
+        const px = Number(p.x || 0);
+        const py = Number(p.y || 0);
+        const hw = Number(p.width_cm || (p.radius_cm ? p.radius_cm * 2 : 0)) * 0.5;
+        const hd = Number(p.depth_cm || (p.radius_cm ? p.radius_cm * 2 : 0)) * 0.5;
+        candXs.push(px);
+        candYs.push(py);
+        if (hw > 1) candXs.push(px - hw, px + hw);
+        if (hd > 1) candYs.push(py - hd, py + hd);
+      }
+      srcXs.forEach(function (sxVal) {
+        candXs.forEach(function (cxVal) {
+          const d = cxVal - sxVal;
+          if (Math.abs(d) < bestAbsX) {
+            bestAbsX = Math.abs(d);
+            bestDx = d;
+            guideX = cxVal;
+          }
+        });
+      });
+      srcYs.forEach(function (syVal) {
+        candYs.forEach(function (cyVal) {
+          const d = cyVal - syVal;
+          if (Math.abs(d) < bestAbsY) {
+            bestAbsY = Math.abs(d);
+            bestDy = d;
+            guideY = cyVal;
+          }
+        });
+      });
+    });
+
+    const guides = [];
+    if (guideX !== null) guides.push({ axis: "x", value: guideX });
+    if (guideY !== null) guides.push({ axis: "y", value: guideY });
+    return {
+      dx: bestDx !== null ? bestDx : 0,
+      dy: bestDy !== null ? bestDy : 0,
+      snappedX: bestDx !== null,
+      snappedY: bestDy !== null,
+      guides: guides,
+    };
   }
 
   function syncScopeControls() {
@@ -1230,6 +1916,10 @@
         studio.recipes = Array.isArray(cat.recipes) ? cat.recipes : [];
         studio.sampleSketches = Array.isArray(cat.sample_sketches) ? cat.sample_sketches : [];
         studio.presets = Array.isArray(cat.presets) ? cat.presets : [];
+        if (Array.isArray(cat.custom_tags)) {
+          studio.savedCustomTags = cat.custom_tags;
+          saveSavedTagsLocal(studio.savedCustomTags);
+        }
         studio.limits = cat.limits || {};
 
         studio.recipes.forEach(function (r) {
@@ -2691,7 +3381,34 @@
     }
 
     // 3-6. 当前楼层（或立面全量）实体绘制
-    drawSketchEntitiesPass(ctx, vp, renderSlice, isElev, pal, showSelection, false);
+    drawSketchEntitiesPass(ctx, vp, renderSlice, isElev, pal, showSelection, false, sk, targetFloorId);
+
+    // 6.5 智能对齐参考线（拖拽对齐时绘制青色虚线辅助）
+    if (!opts.skipInteraction && Array.isArray(studio.activeSnapGuides) && studio.activeSnapGuides.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = "#22d3ee";
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([5, 4]);
+      studio.activeSnapGuides.forEach(function (g) {
+        ctx.beginPath();
+        if (g.axis === "x") {
+          const sx = worldToScreen(g.value, 0, vp).sx;
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(sx, h);
+        } else {
+          const sy = worldToScreen(0, g.value, vp).sy;
+          ctx.moveTo(0, sy);
+          ctx.lineTo(w, sy);
+        }
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // 6.8 选中图元 8 控制点缩放 + 旋转 Transform Gizmo
+    if (showSelection && !opts.skipInteraction) {
+      drawTransformGizmo(ctx, vp, pal);
+    }
 
     // 7. 实时绘图预览 ghost
     if (!opts.skipInteraction && studio.interaction) {
@@ -2779,7 +3496,7 @@
     drawCompassHud(ctx, w, isElev, pal, opts.topHudOffset || 14, Boolean(opts.compactCompass));
   }
 
-  function drawSketchEntitiesPass(ctx, vp, sk, isElev, pal, showSelection, ghostMode) {
+  function drawSketchEntitiesPass(ctx, vp, sk, isElev, pal, showSelection, ghostMode, fullSketch, targetFloorId) {
     // 3. 语义分区 zones（左下角最小点 x, y）
     (sk.zones || []).forEach(function (z) {
       const tl = worldToScreen(z.x, z.y + z.h, vp);
@@ -2814,8 +3531,16 @@
       drawSingleStroke(ctx, vp, st, pal, showSelection && !ghostMode && isSelected("stroke", st.id), ghostMode);
     });
 
+    // 4.8 客户端同层语义聚类：多块同名相连图元自动融合，压制重叠杂乱子标签并在外围渲染唯一聚合标签
+    const semInfo =
+      !isElev && !ghostMode && fullSketch
+        ? computeClientSemanticClusters(fullSketch, targetFloorId)
+        : { clusters: [], primToCluster: {} };
+
     // 5. 结构图元 primitives
     (sk.primitives || []).forEach(function (prim) {
+      const cl = semInfo.primToCluster[prim.id];
+      const suppressLabel = Boolean(cl && cl.count >= 2);
       drawSinglePrimitive(
         ctx,
         vp,
@@ -2823,9 +3548,36 @@
         isElev,
         pal,
         showSelection && !ghostMode && isSelected("primitive", prim.id),
-        ghostMode
+        ghostMode,
+        suppressLabel,
+        cl
       );
     });
+
+    // 5.5 语义融合体整体包络虚线框与唯一聚合标签胶囊
+    if (!ghostMode && semInfo.clusters.length > 0) {
+      semInfo.clusters.forEach(function (cl) {
+        if (cl.count < 2) return;
+        const tl = worldToScreen(cl.minX, cl.maxY, vp);
+        const br = worldToScreen(cl.maxX, cl.minY, vp);
+        const rw = Math.max(20, br.sx - tl.sx);
+        const rh = Math.max(20, br.sy - tl.sy);
+        const cSc = worldToScreen(cl.cx, cl.cy, vp);
+        ctx.save();
+        ctx.strokeStyle = cl.colorHex;
+        ctx.globalAlpha = 0.72;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([7, 4]);
+        roundRectPath(ctx, tl.sx - 5, tl.sy - 5, rw + 10, rh + 10, 8);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+        const vTag = cl.hasVerticalLink ? " ⇅跨层" : cl.linkVertical ? " ⇅" : "";
+        const pillText = cl.name + " · " + cl.count + "块融合 · H" + cl.maxHeightCm + vTag;
+        drawCustomLabelPill(ctx, cSc.sx, tl.sy - 14, pillText, cl.colorHex, pal, false);
+        ctx.restore();
+      });
+    }
 
     // 6. 文字标注 labels（洋葱皮模式省略标注以防视觉干扰）
     if (ghostMode) return;
@@ -2908,15 +3660,11 @@
       ctx.shadowBlur = 8;
     }
 
-    ctx.beginPath();
-    const p0 = worldToScreen(pts[0][0], pts[0][1], vp);
-    ctx.moveTo(p0.sx, p0.sy);
-    for (let i = 1; i < pts.length; i += 1) {
-      const pi = worldToScreen(pts[i][0], pts[i][1], vp);
-      ctx.lineTo(pi.sx, pi.sy);
-    }
+    const scrPts = pts.map(function (pt) {
+      return worldToScreen(pt[0], pt[1], vp);
+    });
+    traceSmoothPath2D(ctx, scrPts, Boolean(st.closed && pts.length >= 3));
     if (st.closed && pts.length >= 3) {
-      ctx.closePath();
       if (!ghostMode) {
         ctx.save();
         ctx.fillStyle = color;
@@ -2950,7 +3698,7 @@
 
   function drawCustomLabelPill(ctx, cx, cy, rawName, borderColor, pal, ghostMode) {
     const fullName = String(rawName || "自定义");
-    const shortName = fullName.length > 14 ? fullName.slice(0, 13) + "…" : fullName;
+    const shortName = fullName.length > 26 ? fullName.slice(0, 25) + "…" : fullName;
     ctx.save();
     ctx.font = ghostMode
       ? "600 9.5px 'Segoe UI', 'Microsoft YaHei UI', sans-serif"
@@ -2974,7 +3722,7 @@
     ctx.restore();
   }
 
-  function drawSinglePrimitive(ctx, vp, prim, isElev, pal, selected, ghostMode) {
+  function drawSinglePrimitive(ctx, vp, prim, isElev, pal, selected, ghostMode, suppressLabel, semCluster) {
     const kind = prim.kind;
     ctx.save();
 
@@ -3047,7 +3795,10 @@
         ctx.setLineDash([]);
         const b = computePointsBounds(pts);
         const cSc = worldToScreen(b.cx, b.cy, vp);
-        drawCustomLabelPill(ctx, cSc.sx, cSc.sy, prim.name, border, pal, ghostMode);
+        if (!suppressLabel) {
+          const lbl = prim.name + (semCluster && semCluster.hasVerticalLink ? " ⇅跨层" : prim.link_vertical ? " ⇅" : "");
+          drawCustomLabelPill(ctx, cSc.sx, cSc.sy, lbl, border, pal, ghostMode);
+        }
         ctx.restore();
         return;
       }
@@ -3056,13 +3807,10 @@
         const thickPx = Math.max(8, Number(prim.thickness_cm || 50) * vp.pxPerCm);
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
-        ctx.beginPath();
-        const s0 = worldToScreen(pts[0][0], pts[0][1], vp);
-        ctx.moveTo(s0.sx, s0.sy);
-        for (let i = 1; i < pts.length; i += 1) {
-          const si = worldToScreen(pts[i][0], pts[i][1], vp);
-          ctx.lineTo(si.sx, si.sy);
-        }
+        const scrPts = pts.map(function (pt) {
+          return worldToScreen(pt[0], pt[1], vp);
+        });
+        traceSmoothPath2D(ctx, scrPts, false);
         ctx.strokeStyle = border;
         ctx.lineWidth = thickPx + (selected ? 4 : 2);
         ctx.stroke();
@@ -3075,7 +3823,10 @@
         }
         const midPt = pts[Math.floor(pts.length / 2)];
         const mSc = worldToScreen(midPt[0], midPt[1], vp);
-        drawCustomLabelPill(ctx, mSc.sx, mSc.sy, prim.name, border, pal, ghostMode);
+        if (!suppressLabel) {
+          const lbl = prim.name + (semCluster && semCluster.hasVerticalLink ? " ⇅跨层" : prim.link_vertical ? " ⇅" : "");
+          drawCustomLabelPill(ctx, mSc.sx, mSc.sy, lbl, border, pal, ghostMode);
+        }
         ctx.restore();
         return;
       }
@@ -3115,21 +3866,34 @@
       const cPt = worldToScreen(prim.x, prim.y, vp);
       const pw = Math.max(26, Number(prim.width_cm || 120) * vp.pxPerCm);
       const pd = Math.max(24, Number(prim.depth_cm || 120) * vp.pxPerCm);
+      const isCircle = prim.shape_mode === "circle";
       ctx.save();
       ctx.translate(cPt.sx, cPt.sy);
       ctx.rotate((Number(prim.angle_deg || 0) * Math.PI) / 180);
       if (!ghostMode) {
         ctx.fillStyle = color;
-        ctx.globalAlpha = pal.isLight ? 0.16 : 0.2;
-        roundRectPath(ctx, -pw / 2, -pd / 2, pw, pd, 6);
-        ctx.fill();
+        ctx.globalAlpha = pal.isLight ? 0.16 : 0.22;
+        if (isCircle) {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, pw / 2, pd / 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          roundRectPath(ctx, -pw / 2, -pd / 2, pw, pd, 6);
+          ctx.fill();
+        }
         ctx.globalAlpha = 1;
       }
       ctx.strokeStyle = border;
       ctx.lineWidth = selected ? 2.6 : 1.8;
-      ctx.setLineDash([5, 3]);
-      roundRectPath(ctx, -pw / 2, -pd / 2, pw, pd, 6);
-      ctx.stroke();
+      if (!isCircle) ctx.setLineDash([5, 3]);
+      if (isCircle) {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, pw / 2, pd / 2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        roundRectPath(ctx, -pw / 2, -pd / 2, pw, pd, 6);
+        ctx.stroke();
+      }
       ctx.setLineDash([]);
       // 菱形语义徽记
       const dr = Math.max(4.5, Math.min(8, Math.min(pw, pd) * 0.18));
@@ -3143,8 +3907,11 @@
       ctx.fill();
       ctx.restore();
 
-      const labelY = pd >= 42 ? cPt.sy + 4 : cPt.sy - pd / 2 - 11;
-      drawCustomLabelPill(ctx, cPt.sx, labelY, prim.name, border, pal, ghostMode);
+      if (!suppressLabel) {
+        const labelY = pd >= 42 ? cPt.sy + 4 : cPt.sy - pd / 2 - 11;
+        const lbl = prim.name + (semCluster && semCluster.hasVerticalLink ? " ⇅跨层" : prim.link_vertical ? " ⇅" : "");
+        drawCustomLabelPill(ctx, cPt.sx, labelY, lbl, border, pal, ghostMode);
+      }
       ctx.restore();
       return;
     }
@@ -3456,7 +4223,7 @@
         ctx.strokeStyle = cBorder;
         ctx.lineWidth = selected ? 2.6 : 1.9;
         ctx.stroke();
-        if (cLabel) {
+        if (cLabel && !suppressLabel) {
           const cb = computePointsBounds(pts);
           const cSc = worldToScreen(cb.cx, cb.cy, vp);
           drawCustomLabelPill(ctx, cSc.sx, cSc.sy, cLabel, cBorder, pal, ghostMode);
@@ -3466,13 +4233,10 @@
         const thickPx = Math.max(8, Number(prim.thickness_cm || 50) * vp.pxPerCm);
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
-        ctx.beginPath();
-        const s0 = worldToScreen(pts[0][0], pts[0][1], vp);
-        ctx.moveTo(s0.sx, s0.sy);
-        for (let i = 1; i < pts.length; i += 1) {
-          const si = worldToScreen(pts[i][0], pts[i][1], vp);
-          ctx.lineTo(si.sx, si.sy);
-        }
+        const scrPts = pts.map(function (pt) {
+          return worldToScreen(pt[0], pt[1], vp);
+        });
+        traceSmoothPath2D(ctx, scrPts, false);
         ctx.strokeStyle = cBorder;
         ctx.lineWidth = thickPx + (selected ? 4 : 2);
         ctx.stroke();
@@ -3483,7 +4247,7 @@
           ctx.stroke();
           ctx.globalAlpha = 1;
         }
-        if (cLabel) {
+        if (cLabel && !suppressLabel) {
           const midPt = pts[Math.floor(pts.length / 2)];
           const mSc = worldToScreen(midPt[0], midPt[1], vp);
           drawCustomLabelPill(ctx, mSc.sx, mSc.sy, cLabel, cBorder, pal, ghostMode);
@@ -3491,19 +4255,33 @@
       } else {
         const pw = Math.max(10, Number(prim.width_cm || 180) * vp.pxPerCm);
         const pd = Math.max(6, Number(prim.depth_cm || 50) * vp.pxPerCm);
+        const isCircle = prim.shape_mode === "circle";
         ctx.save();
         ctx.translate(center.sx, center.sy);
         ctx.rotate((Number(prim.angle_deg || 0) * Math.PI) / 180);
         ctx.fillStyle = cColor;
         ctx.globalAlpha = ghostMode ? 0.25 : 0.5;
-        ctx.fillRect(-pw / 2, -pd / 2, pw, pd);
+        if (isCircle) {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, pw / 2, pd / 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-pw / 2, -pd / 2, pw, pd);
+        }
         ctx.globalAlpha = 1;
         ctx.strokeStyle = cBorder;
         ctx.lineWidth = selected ? 2.4 : 1.6;
-        ctx.strokeRect(-pw / 2, -pd / 2, pw, pd);
+        if (isCircle) {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, pw / 2, pd / 2, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.strokeRect(-pw / 2, -pd / 2, pw, pd);
+        }
         ctx.restore();
-        if (!ghostMode && prim.name) {
-          drawCustomLabelPill(ctx, center.sx, center.sy, prim.name, cBorder, pal, false);
+        if (!ghostMode && prim.name && !suppressLabel) {
+          const lbl = prim.name + (semCluster && semCluster.hasVerticalLink ? " ⇅跨层" : prim.link_vertical ? " ⇅" : "");
+          drawCustomLabelPill(ctx, center.sx, center.sy, lbl, cBorder, pal, false);
         }
       }
     } else {
@@ -3587,10 +4365,9 @@
       ctx.stroke();
 
       const lenCm = Math.round(Math.hypot(it.x2 - it.x1, it.y2 - it.y1));
+      const wallDeg = Math.round(((Math.atan2(it.y2 - it.y1, it.x2 - it.x1) * 180) / Math.PI + 360) % 360);
       ctx.globalAlpha = 1;
-      ctx.fillStyle = pal.hudText;
-      ctx.font = "bold 11px Consolas, monospace";
-      ctx.fillText(lenCm + " cm", (s1.sx + s2.sx) / 2 + 8, (s1.sy + s2.sy) / 2 - 8);
+      drawLiveDimensionHud(ctx, s2.sx, s2.sy, lenCm + " cm · " + wallDeg + "°", pal);
     } else if (it.type === "draw_zone") {
       const minX = Math.min(it.x1, it.x2);
       const maxX = Math.max(it.x1, it.x2);
@@ -3628,14 +4405,11 @@
       const s0 = worldToScreen(pts[0][0], pts[0][1], vp);
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      ctx.beginPath();
-      ctx.moveTo(s0.sx, s0.sy);
-      for (let i = 1; i < pts.length; i += 1) {
-        const si = worldToScreen(pts[i][0], pts[i][1], vp);
-        ctx.lineTo(si.sx, si.sy);
-      }
+      const scrPts = pts.map(function (pt) {
+        return worldToScreen(pt[0], pt[1], vp);
+      });
+      traceSmoothPath2D(ctx, scrPts, Boolean(it.willClose && pts.length >= 4));
       if (it.willClose && pts.length >= 4) {
-        ctx.closePath();
         ctx.fillStyle = col;
         ctx.globalAlpha = 0.28;
         ctx.fill();
@@ -3674,9 +4448,39 @@
       ctx.setLineDash([5, 4]);
       ctx.strokeRect(tl.sx, tl.sy, rw, rh);
       ctx.setLineDash([]);
-      ctx.fillStyle = pal.hudText;
-      ctx.font = "bold 11px Consolas, monospace";
-      ctx.fillText(Math.round(maxX - minX) + "×" + Math.round(maxY - minY) + " cm", tl.sx + 6, tl.sy + 16);
+      const curScr = worldToScreen(it.x2, it.y2, vp);
+      drawLiveDimensionHud(ctx, curScr.sx, curScr.sy, Math.round(maxX - minX) + " × " + Math.round(maxY - minY) + " cm", pal);
+    } else if (it.type === "draw_circle_shape") {
+      const col = it.targetKind === "cover" ? studio.coverColor : studio.customColor;
+      const minX = Math.min(it.x1, it.x2);
+      const maxX = Math.max(it.x1, it.x2);
+      const minY = Math.min(it.y1, it.y2);
+      const maxY = Math.max(it.y1, it.y2);
+      const cx = (minX + maxX) * 0.5;
+      const cy = (minY + maxY) * 0.5;
+      const wCm = Math.max(10, maxX - minX);
+      const dCm = Math.max(10, maxY - minY);
+      const cSc = worldToScreen(cx, cy, vp);
+      const rxPx = Math.max(5, (wCm * vp.pxPerCm) * 0.5);
+      const ryPx = Math.max(5, (dCm * vp.pxPerCm) * 0.5);
+      ctx.fillStyle = col;
+      ctx.globalAlpha = 0.28;
+      ctx.beginPath();
+      ctx.ellipse(cSc.sx, cSc.sy, rxPx, ryPx, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(cSc.sx, cSc.sy, rxPx, ryPx, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      const curScr = worldToScreen(it.x2, it.y2, vp);
+      const dimTxt = Math.abs(wCm - dCm) <= 2 ? "Ø " + Math.round(wCm) + " cm" : Math.round(wCm) + " × " + Math.round(dCm) + " cm";
+      drawLiveDimensionHud(ctx, curScr.sx, curScr.sy, dimTxt, pal);
+    } else if (it.type === "resize_gizmo" && it.hudText) {
+      drawLiveDimensionHud(ctx, it.lastSx || 120, it.lastSy || 120, it.hudText, pal);
+    } else if (it.type === "rotate_gizmo" && it.hudText) {
+      drawLiveDimensionHud(ctx, it.lastSx || 120, it.lastSy || 120, it.hudText, pal);
     } else if (it.type === "draw_poly_click" && it.points && it.points.length > 0) {
       const col = it.targetKind === "cover" ? studio.coverColor : studio.customColor;
       const pts = it.points;
@@ -4099,12 +4903,13 @@
           pushBox(p.x, p.y, flZ + h * 0.5, d, d, h, 0, useSem ? [124, 138, 162] : [164, 174, 190], 0.95);
         } else if (p.kind === "cover") {
           const h = Math.max(15, Number(p.height_cm || 115));
+          const lzCov = Number(p.z_cm || 0);
           const covRgb = useSem ? hexToRgb255(p.color_hex, [34, 160, 134]) : [126, 146, 166];
           const covHex = sanitizeHexColor(p.color_hex, "#10b981");
           if (p.shape_mode === "polygon" && Array.isArray(p.points) && p.points.length >= 3) {
             const simp = simplifyPoints2D(p.points, 12, 24);
             if (simp.length >= 3) {
-              polygons.push({ pts: simp, z0: flZ, z1: flZ + h, rgb: covRgb, alpha: 0.94, stroke: "rgba(15, 23, 42, 0.55)" });
+              polygons.push({ pts: simp, z0: flZ + lzCov, z1: flZ + lzCov + h, rgb: covRgb, alpha: 0.94, stroke: "rgba(15, 23, 42, 0.55)" });
             }
           } else if (p.shape_mode === "polyline" && Array.isArray(p.points) && p.points.length >= 2) {
             const simp = simplifyPoints2D(p.points, 12, 18);
@@ -4114,13 +4919,28 @@
               const segLen = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
               if (segLen < 8) continue;
               const yawDeg = (Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * 180) / Math.PI;
-              pushBox((p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, flZ + h * 0.5, segLen + cThick * 0.25, cThick, h, yawDeg, covRgb, 0.94);
+              pushBox((p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, flZ + lzCov + h * 0.5, segLen + cThick * 0.25, cThick, h, yawDeg, covRgb, 0.94);
             }
+          } else if (p.shape_mode === "circle") {
+            const rx = Math.max(10, Number(p.width_cm || 180) * 0.5);
+            const ry = Math.max(10, Number(p.depth_cm || 180) * 0.5);
+            const rotR = (-Number(p.angle_deg || 0) * Math.PI) / 180;
+            const cPts = [];
+            for (let k = 0; k < 16; k += 1) {
+              const a = (k / 16) * Math.PI * 2;
+              const lx = Math.cos(a) * rx;
+              const ly = Math.sin(a) * ry;
+              cPts.push([
+                p.x + lx * Math.cos(rotR) - ly * Math.sin(rotR),
+                p.y + lx * Math.sin(rotR) + ly * Math.cos(rotR),
+              ]);
+            }
+            polygons.push({ pts: cPts, z0: flZ + lzCov, z1: flZ + lzCov + h, rgb: covRgb, alpha: 0.94, stroke: "rgba(15, 23, 42, 0.55)" });
           } else {
-            pushBox(p.x, p.y, flZ + h * 0.5, Number(p.width_cm || 180), Number(p.depth_cm || 50), h, -Number(p.angle_deg || 0), covRgb, 0.94);
+            pushBox(p.x, p.y, flZ + lzCov + h * 0.5, Number(p.width_cm || 180), Number(p.depth_cm || 50), h, -Number(p.angle_deg || 0), covRgb, 0.94);
           }
           if (p.name) {
-            labels3d.push({ x: p.x, y: p.y, z: flZ + h + 24, text: p.name, color: covHex });
+            labels3d.push({ x: p.x, y: p.y, z: flZ + lzCov + h + 24, text: p.name, color: covHex });
           }
         } else if (p.kind === "stair") {
           const stSteps = Math.max(3, Math.min(14, Math.round(Number(p.steps || 8))));
@@ -4194,6 +5014,21 @@
               const yawDeg = (Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * 180) / Math.PI;
               pushBox((p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, flZ + lz + ch * 0.5, segLen + cThick * 0.25, cThick, ch, yawDeg, cRgb, 0.94, "rgba(255,255,255,0.45)");
             }
+          } else if (p.shape_mode === "circle") {
+            const rx = Math.max(10, Number(p.width_cm || 120) * 0.5);
+            const ry = Math.max(10, Number(p.depth_cm || 120) * 0.5);
+            const rotR = (-Number(p.angle_deg || 0) * Math.PI) / 180;
+            const cPts = [];
+            for (let k = 0; k < 16; k += 1) {
+              const a = (k / 16) * Math.PI * 2;
+              const lx = Math.cos(a) * rx;
+              const ly = Math.sin(a) * ry;
+              cPts.push([
+                p.x + lx * Math.cos(rotR) - ly * Math.sin(rotR),
+                p.y + lx * Math.sin(rotR) + ly * Math.cos(rotR),
+              ]);
+            }
+            polygons.push({ pts: cPts, z0: flZ + lz, z1: flZ + lz + ch, rgb: cRgb, alpha: 0.94, stroke: "rgba(255,255,255,0.45)" });
           } else {
             pushBox(p.x, p.y, flZ + lz + ch * 0.5, Number(p.width_cm || 120), Number(p.depth_cm || 120), ch, -Number(p.angle_deg || 0), cRgb, 0.94, "rgba(255,255,255,0.45)");
           }
@@ -4639,6 +5474,102 @@
       drawPreview3DScene(ctx, rect.width, rect.height, studio.sketch);
     } else {
       drawSketchScene(ctx, studio.viewport, studio.sketch, { forceDarkExport: false });
+      drawCollabOverlays(ctx, studio.viewport, studio.sketch);
+    }
+    updateCollabSummaryPill();
+  }
+
+  /**
+   * 绘制即时协作叠加层（三级结构锁标识 + AI 改动脉冲高亮框）：
+   * 1. 为 `lock === "locked"` 图元绘制金色锁标小胶囊，使画板与精修护栏状态一目了然；
+   * 2. 为 AI 最近 1.8 秒内新增/修改的图元绘制青色虚线外框与 "AI" 角标，
+   *    零 shadowBlur 实现高帧率无卡顿视觉反馈。
+   */
+  function drawCollabOverlays(ctx, vp, sk) {
+    if (!sk || !Array.isArray(sk.primitives)) return;
+    const now = Date.now();
+    const activeFlId = getActiveFloor(sk).id;
+    const fbFlId = getFallbackFloorId(sk);
+    const isElev = sk.mode === "elevation_xz";
+
+    let hasActiveHighlight = false;
+    Object.keys(studio.aiHighlightIds).forEach(function (id) {
+      if (studio.aiHighlightIds[id] <= now) {
+        delete studio.aiHighlightIds[id];
+      } else {
+        hasActiveHighlight = true;
+      }
+    });
+
+    sk.primitives.forEach(function (p) {
+      if (!p || (!isElev && !belongsToFloor(p, activeFlId, fbFlId))) return;
+      const isLocked = p.lock === "locked";
+      const expireAt = studio.aiHighlightIds[p.id] || 0;
+      const isHighlighted = expireAt > now;
+      if (!isLocked && !isHighlighted) return;
+
+      let cx = 0;
+      let cy = 0;
+      let halfW = 36;
+      let halfH = 36;
+      if (p.kind === "wall") {
+        const s1 = worldToScreen(Number(p.x1 || 0), Number(p.y1 || 0), vp);
+        const s2 = worldToScreen(Number(p.x2 || 0), Number(p.y2 || 0), vp);
+        cx = (s1.sx + s2.sx) / 2;
+        cy = (s1.sy + s2.sy) / 2;
+        halfW = Math.max(22, Math.abs(s2.sx - s1.sx) / 2 + 10);
+        halfH = Math.max(16, Math.abs(s2.sy - s1.sy) / 2 + 10);
+      } else {
+        const sc = worldToScreen(Number(p.x || 0), Number(p.y || 0), vp);
+        cx = sc.sx;
+        cy = sc.sy;
+        const rPx = Number(p.radius_cm || 0) * vp.pxPerCm;
+        const wPx = Number(p.width_cm || 0) * vp.pxPerCm;
+        const dPx = Number(p.depth_cm || p.height_cm || 0) * vp.pxPerCm;
+        halfW = Math.max(20, (wPx > 0 ? wPx / 2 : rPx) + 8);
+        halfH = Math.max(20, (dPx > 0 ? dPx / 2 : rPx) + 8);
+      }
+
+      ctx.save();
+      if (isHighlighted) {
+        const ratio = Math.max(0.25, Math.min(1, (expireAt - now) / 1800));
+        ctx.strokeStyle = "#22d3ee";
+        ctx.globalAlpha = ratio;
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(cx - halfW, cy - halfH, halfW * 2, halfH * 2);
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#083344";
+        ctx.fillRect(cx + halfW - 22, cy - halfH - 14, 22, 14);
+        ctx.fillStyle = "#67e8f9";
+        ctx.font = "bold 9px monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("AI", cx + halfW - 11, cy - halfH - 7);
+      }
+      if (isLocked) {
+        ctx.globalAlpha = 0.94;
+        ctx.fillStyle = "#451a03";
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 1.2;
+        const lx = cx - halfW;
+        const ly = cy - halfH - 14;
+        ctx.fillRect(lx, ly, 36, 14);
+        ctx.strokeRect(lx, ly, 36, 14);
+        ctx.fillStyle = "#fcd34d";
+        ctx.font = "bold 9px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("LOCK", lx + 18, ly + 7);
+      }
+      ctx.restore();
+    });
+
+    if (hasActiveHighlight && !studio.aiHighlightTimer) {
+      studio.aiHighlightTimer = window.setTimeout(function () {
+        studio.aiHighlightTimer = null;
+        scheduleRenderCanvas();
+      }, 220);
     }
   }
 
@@ -4722,7 +5653,13 @@
             const sdy = -(wy - py);
             const lx = sdx * Math.cos(rad) + sdy * Math.sin(rad);
             const ly = -sdx * Math.sin(rad) + sdy * Math.cos(rad);
-            if (Math.abs(lx) <= halfW && Math.abs(ly) <= halfH) {
+            if (p.shape_mode === "circle") {
+              const nx = lx / halfW;
+              const ny = ly / halfH;
+              if (nx * nx + ny * ny <= 1.15) {
+                return { group: "primitive", id: p.id, item: p };
+              }
+            } else if (Math.abs(lx) <= halfW && Math.abs(ly) <= halfH) {
               return { group: "primitive", id: p.id, item: p };
             }
           }
@@ -4747,7 +5684,13 @@
             const sdy = -(wy - py);
             const lx = sdx * Math.cos(rad) + sdy * Math.sin(rad);
             const ly = -sdx * Math.sin(rad) + sdy * Math.cos(rad);
-            if (Math.abs(lx) <= halfW && Math.abs(ly) <= halfH) {
+            if (p.shape_mode === "circle") {
+              const nx = lx / halfW;
+              const ny = ly / halfH;
+              if (nx * nx + ny * ny <= 1.15) {
+                return { group: "primitive", id: p.id, item: p };
+              }
+            } else if (Math.abs(lx) <= halfW && Math.abs(ly) <= halfH) {
               return { group: "primitive", id: p.id, item: p };
             }
           }
@@ -4958,7 +5901,72 @@
           });
           bar.appendChild(togglePolyBtn);
         }
+      } else {
+        const shapeBtn = el("button", "btn btn-ghost btn-xs", rec.shape_mode === "circle" ? "圆形 → 矩形" : "矩形 → 圆形");
+        shapeBtn.type = "button";
+        shapeBtn.title = "在矩形白模与圆形/圆柱基座之间切换";
+        shapeBtn.addEventListener("click", function () {
+          pushUndoSnapshot();
+          rec.shape_mode = rec.shape_mode === "circle" ? "rect" : "circle";
+          renderSelectionBar();
+          markSketchChanged(false);
+        });
+        bar.appendChild(shapeBtn);
       }
+
+      // 融合体状态徽章、玩家可控跨层连通开关、独立不合并开关与一键存为标签
+      const semInfoSel = computeClientSemanticClusters(studio.sketch, rec.floor_id || getActiveFloor(studio.sketch).id);
+      const myCluster = semInfoSel.primToCluster[rec.id];
+      if (myCluster && myCluster.count >= 2) {
+        const fb = el("span", "studio-fusion-badge", "融合体 " + myCluster.count + " 块");
+        fb.title = "同名且空间相连块已自动融合为一个语义实体；直接拖拽整组移动，按住 Alt 拖拽可单独微调本块";
+        bar.appendChild(fb);
+      }
+
+      const lvWrap = el("label", "studio-sel-check");
+      lvWrap.title = "勾选后：若上下相邻楼层有同名且投影重叠的语义块，编译上下文将标出垂直跨层连通关系（如楼梯或双层炮塔）";
+      const lvChk = document.createElement("input");
+      lvChk.type = "checkbox";
+      lvChk.checked = Boolean(rec.link_vertical);
+      lvChk.addEventListener("change", function () {
+        pushUndoSnapshot();
+        rec.link_vertical = Boolean(lvChk.checked);
+        renderSelectionBar();
+        markSketchChanged(false);
+      });
+      lvWrap.appendChild(lvChk);
+      lvWrap.appendChild(el("span", "", "跨层连通"));
+      bar.appendChild(lvWrap);
+
+      const nmWrap = el("label", "studio-sel-check");
+      nmWrap.title = "勾选后强制保持独立，不与同层邻近同名语义块自动融合";
+      const nmChk = document.createElement("input");
+      nmChk.type = "checkbox";
+      nmChk.checked = Boolean(rec.no_merge);
+      nmChk.addEventListener("change", function () {
+        pushUndoSnapshot();
+        rec.no_merge = Boolean(nmChk.checked);
+        renderSelectionBar();
+        markSketchChanged(false);
+      });
+      nmWrap.appendChild(nmChk);
+      nmWrap.appendChild(el("span", "", "独立不合并"));
+      bar.appendChild(nmWrap);
+
+      const saveTagQuickBtn = el("button", "btn btn-ghost btn-xs", "+ 存为标签");
+      saveTagQuickBtn.type = "button";
+      saveTagQuickBtn.title = "将本图元的名称、颜色、高度与跨层设定存入自定义标签库";
+      saveTagQuickBtn.addEventListener("click", function () {
+        saveCurrentCustomTag({
+          name: rec.name,
+          color_hex: rec.color_hex,
+          default_height_cm: rec.height_cm,
+          default_note: rec.note || "",
+          default_link_vertical: Boolean(rec.link_vertical),
+          default_shape_mode: rec.shape_mode === "circle" ? "circle" : "rect",
+        });
+      });
+      bar.appendChild(saveTagQuickBtn);
     } else if (group === "primitive" && rec.kind === "cover") {
       bar.appendChild(el("span", "muted-note", "标签:"));
       const cNmInp = document.createElement("input");
@@ -4990,6 +5998,22 @@
         markSketchChanged(false);
       });
       bar.appendChild(chInp);
+
+      bar.appendChild(el("span", "muted-note", "Z:"));
+      const czInp = document.createElement("input");
+      czInp.type = "number";
+      czInp.min = "-5000";
+      czInp.step = "10";
+      czInp.className = "text-input studio-sel-num";
+      czInp.value = String(finiteNumberOr(rec.z_cm, 0));
+      czInp.addEventListener("change", function () {
+        const v = parseFloat(czInp.value);
+        if (!Number.isFinite(v)) return;
+        pushUndoSnapshot();
+        rec.z_cm = v;
+        markSketchChanged(false);
+      });
+      bar.appendChild(czInp);
 
       if (rec.shape_mode === "polyline") {
         bar.appendChild(el("span", "muted-note", "厚:"));
@@ -5032,7 +6056,47 @@
           markSketchChanged(false);
         });
         bar.appendChild(toggleCovBtn);
+      } else if (rec.shape_mode !== "polyline" && rec.shape_mode !== "polygon") {
+        const cShapeBtn = el("button", "btn btn-ghost btn-xs", rec.shape_mode === "circle" ? "圆形 → 矩形" : "矩形 → 圆形");
+        cShapeBtn.type = "button";
+        cShapeBtn.addEventListener("click", function () {
+          pushUndoSnapshot();
+          rec.shape_mode = rec.shape_mode === "circle" ? "rect" : "circle";
+          renderSelectionBar();
+          markSketchChanged(false);
+        });
+        bar.appendChild(cShapeBtn);
       }
+
+      const cLvWrap = el("label", "studio-sel-check");
+      cLvWrap.title = "勾选后与相邻上下楼层同名语义块标记垂直跨层连通";
+      const cLvChk = document.createElement("input");
+      cLvChk.type = "checkbox";
+      cLvChk.checked = Boolean(rec.link_vertical);
+      cLvChk.addEventListener("change", function () {
+        pushUndoSnapshot();
+        rec.link_vertical = Boolean(cLvChk.checked);
+        renderSelectionBar();
+        markSketchChanged(false);
+      });
+      cLvWrap.appendChild(cLvChk);
+      cLvWrap.appendChild(el("span", "", "跨层连通"));
+      bar.appendChild(cLvWrap);
+
+      const cNmWrap = el("label", "studio-sel-check");
+      cNmWrap.title = "勾选后不与同层同名邻近块融合";
+      const cNmChk = document.createElement("input");
+      cNmChk.type = "checkbox";
+      cNmChk.checked = Boolean(rec.no_merge);
+      cNmChk.addEventListener("change", function () {
+        pushUndoSnapshot();
+        rec.no_merge = Boolean(cNmChk.checked);
+        renderSelectionBar();
+        markSketchChanged(false);
+      });
+      cNmWrap.appendChild(cNmChk);
+      cNmWrap.appendChild(el("span", "", "独立不合并"));
+      bar.appendChild(cNmWrap);
     } else if (group === "stroke") {
       bar.appendChild(el("span", "muted-note", "标签:"));
       const sLblInp = document.createElement("input");
@@ -5588,19 +6652,23 @@
       }
     } else {
       const bx = rectBox || { cx: 0, cy: 0, widthCm: isCover ? 180 : 120, depthCm: isCover ? 50 : 120 };
+      const finalSm = shapeMode === "circle" ? "circle" : "rect";
       const recRect = isCover
         ? {
-            id: nid, kind: "cover", floor_id: flId, name: cleanNm, shape_mode: "rect",
+            id: nid, kind: "cover", floor_id: flId, name: cleanNm, shape_mode: finalSm,
             x: bx.cx, y: isElev ? Math.max(0, bx.cy) : bx.cy,
             width_cm: Math.max(20, bx.widthCm), depth_cm: Math.max(20, bx.depthCm),
             height_cm: hCm, angle_deg: 0, color_hex: colHex, tag: "",
           }
         : {
-            id: nid, kind: "custom", floor_id: flId, name: cleanNm, note: "", shape_mode: "rect",
+            id: nid, kind: "custom", floor_id: flId, name: cleanNm, note: String(studio.customNote || ""), shape_mode: finalSm,
             x: bx.cx, y: isElev ? Math.max(0, bx.cy) : bx.cy, z_cm: 0,
             width_cm: Math.max(20, bx.widthCm), depth_cm: Math.max(20, bx.depthCm),
             height_cm: hCm, angle_deg: 0, color_hex: colHex, tag: "",
           };
+      if (studio.customLinkVertical) {
+        recRect.link_vertical = true;
+      }
       studio.sketch.primitives.push(recRect);
     }
     studio.selectedItem = { group: "primitive", id: nid };
@@ -5713,6 +6781,38 @@
       const isElev = studio.sketch.mode === "elevation_xz";
 
       if (tool === "select") {
+        // 1. 优先命中当前选中图元的 8 控制点缩放或顶部旋转 Transform Gizmo 手柄
+        const gizmoHit = hitTestGizmoHandle(sx, sy, studio.viewport);
+        if (gizmoHit && gizmoHit.prim) {
+          const gp = gizmoHit.prim;
+          if (gizmoHit.handle.id === "rotate") {
+            studio.interaction = {
+              type: "rotate_gizmo",
+              primId: gp.id,
+              origItem: deepClone(gp),
+              pushedUndo: false,
+              lastSx: sx,
+              lastSy: sy,
+              hudText: Math.round(Number(gp.angle_deg || 0)) + "°",
+            };
+          } else {
+            studio.interaction = {
+              type: "resize_gizmo",
+              primId: gp.id,
+              handle: gizmoHit.handle,
+              origItem: deepClone(gp),
+              pushedUndo: false,
+              lastSx: sx,
+              lastSy: sy,
+              hudText: Math.round(Number(gp.width_cm || 120)) + " × " + Math.round(Number(gp.depth_cm || 120)) + " cm",
+            };
+          }
+          setFxInteractiveBusy(true);
+          try { canvas.setPointerCapture(ev.pointerId); } catch (_e) { /* 忽略 */ }
+          renderCanvas();
+          return;
+        }
+
         const hit = hitTestSketch(rawW.wx, rawW.wy);
         if (!hit) {
           studio.selectedItem = null;
@@ -5722,12 +6822,30 @@
         }
         studio.selectedItem = { group: hit.group, id: hit.id };
         renderSelectionBar();
+
+        // 2. 语义融合簇整组搬运：未按 Alt 时拖动融合体任意一块将协同移动整簇（按住 Alt 可单移子块）
+        let clusterOrigItems = null;
+        if (!ev.altKey && hit.group === "primitive" && hit.item && (hit.item.kind === "custom" || hit.item.kind === "cover")) {
+          const semNow = computeClientSemanticClusters(studio.sketch, getActiveFloor(studio.sketch).id);
+          const clHit = semNow.primToCluster[hit.id];
+          if (clHit && clHit.count >= 2) {
+            clusterOrigItems = [];
+            clHit.memberIds.forEach(function (mid) {
+              const mp = (studio.sketch.primitives || []).find(function (x) { return x.id === mid; });
+              if (mp && mp.lock !== "locked") {
+                clusterOrigItems.push({ id: mp.id, orig: deepClone(mp) });
+              }
+            });
+          }
+        }
+
         studio.interaction = {
           type: "drag_item",
           hit: hit,
           startRawX: rawW.wx,
           startRawY: rawW.wy,
           origItem: deepClone(hit.item),
+          clusterOrigItems: clusterOrigItems,
           pushedUndo: false,
         };
         try { canvas.setPointerCapture(ev.pointerId); } catch (_e) { /* 忽略 */ }
@@ -5821,6 +6939,22 @@
             hoverWy: wy,
           };
           setFxInteractiveBusy(true);
+          scheduleRenderCanvas();
+          return;
+        }
+        if (drawMode === "circle") {
+          studio.interaction = {
+            type: "draw_circle_shape",
+            targetKind: tool,
+            x1: wx,
+            y1: isElev ? Math.max(0, wy) : wy,
+            x2: wx,
+            y2: isElev ? Math.max(0, wy) : wy,
+            startSx: sx,
+            startSy: sy,
+          };
+          setFxInteractiveBusy(true);
+          try { canvas.setPointerCapture(ev.pointerId); } catch (_e) { /* 忽略 */ }
           scheduleRenderCanvas();
           return;
         }
@@ -6009,7 +7143,108 @@
         updateCursorStatus();
       }
 
-      if (!it) return;
+      if (!it) {
+        if (studio.activeTool === "select") {
+          const hov = hitTestGizmoHandle(sx, sy, studio.viewport);
+          const nextId = hov ? hov.handle.id : null;
+          if (studio.hoverGizmoHandle !== nextId) {
+            studio.hoverGizmoHandle = nextId;
+            canvas.style.cursor = hov ? hov.handle.cursor : "";
+            scheduleRenderCanvas();
+          }
+        } else if (studio.hoverGizmoHandle) {
+          studio.hoverGizmoHandle = null;
+          canvas.style.cursor = "";
+        }
+        return;
+      }
+
+      if (it.type === "rotate_gizmo") {
+        const target = (studio.sketch.primitives || []).find(function (p) { return p.id === it.primId; });
+        if (!target) return;
+        const cSc = worldToScreen(Number(target.x || 0), Number(target.y || 0), studio.viewport);
+        let deg = (Math.atan2(sy - cSc.sy, sx - cSc.sx) * 180) / Math.PI + 90;
+        deg = ((deg % 360) + 360) % 360;
+        if (ev.shiftKey) {
+          deg = Math.round(deg / 15) * 15;
+        } else {
+          deg = Math.round(deg);
+        }
+        if (!it.pushedUndo && Math.abs(deg - Number(it.origItem.angle_deg || 0)) >= 1) {
+          pushUndoSnapshot();
+          it.pushedUndo = true;
+        }
+        if (it.pushedUndo) {
+          target.angle_deg = deg % 360;
+          it.lastSx = sx;
+          it.lastSy = sy;
+          it.hudText = "旋转 " + (deg % 360) + "°" + (ev.shiftKey ? " (15°吸附)" : "");
+          scheduleRenderCanvas();
+        }
+        return;
+      }
+
+      if (it.type === "resize_gizmo") {
+        const target = (studio.sketch.primitives || []).find(function (p) { return p.id === it.primId; });
+        if (!target) return;
+        const orig = it.origItem;
+        const rad = (Number(orig.angle_deg || 0) * Math.PI) / 180;
+        const cosA = Math.cos(rad);
+        const sinA = Math.sin(rad);
+        const wxUse = studio.snapEnabled ? wx : rawW.wx;
+        const wyUse = studio.snapEnabled ? wy : rawW.wy;
+        const sdx = wxUse - Number(orig.x || 0);
+        const sdy = -(wyUse - Number(orig.y || 0));
+        // 投影回原图元旋转局部坐标（屏幕 +X 对应局部宽度，屏幕 +Y 对应局部深度）
+        const localX = sdx * cosA + sdy * sinA;
+        const localY = -sdx * sinA + sdy * cosA;
+        const origW = Math.max(20, Number(orig.width_cm || 120));
+        const origD = Math.max(20, Number(orig.depth_cm || (orig.kind === "cover" ? 50 : 120)));
+        let left = -origW * 0.5;
+        let right = origW * 0.5;
+        let top = -origD * 0.5;
+        let bottom = origD * 0.5;
+        const h = it.handle;
+        if (h.nx < 0) left = Math.min(right - 20, localX);
+        if (h.nx > 0) right = Math.max(left + 20, localX);
+        if (h.ny < 0) top = Math.min(bottom - 20, localY);
+        if (h.ny > 0) bottom = Math.max(top + 20, localY);
+
+        let newW = Math.max(20, Math.round((right - left) * 10) / 10);
+        let newD = Math.max(20, Math.round((bottom - top) * 10) / 10);
+        // 按住 Shift 拖动四角时保持原始宽高比等比缩放
+        if (ev.shiftKey && h.nx !== 0 && h.ny !== 0) {
+          const ratio = origW / origD;
+          if (newW / newD > ratio) {
+            newD = Math.max(20, Math.round((newW / ratio) * 10) / 10);
+            if (h.ny < 0) top = bottom - newD;
+            else bottom = top + newD;
+          } else {
+            newW = Math.max(20, Math.round((newD * ratio) * 10) / 10);
+            if (h.nx < 0) left = right - newW;
+            else right = left + newW;
+          }
+        }
+        const midLx = (left + right) * 0.5;
+        const midLy = (top + bottom) * 0.5;
+        const shiftWx = midLx * cosA - midLy * sinA;
+        const shiftWy = -(midLx * sinA + midLy * cosA);
+        if (!it.pushedUndo && (Math.abs(newW - origW) > 1 || Math.abs(newD - origD) > 1)) {
+          pushUndoSnapshot();
+          it.pushedUndo = true;
+        }
+        if (it.pushedUndo) {
+          target.width_cm = newW;
+          target.depth_cm = newD;
+          target.x = Math.round((Number(orig.x || 0) + shiftWx) * 10) / 10;
+          target.y = Math.round((Number(orig.y || 0) + shiftWy) * 10) / 10;
+          it.lastSx = sx;
+          it.lastSy = sy;
+          it.hudText = Math.round(newW) + " × " + Math.round(newD) + " cm" + (ev.shiftKey ? " (等比)" : "");
+          scheduleRenderCanvas();
+        }
+        return;
+      }
 
       if (it.type === "pan") {
         studio.viewport.cx = it.origCx - (sx - it.startSx) / studio.viewport.pxPerCm;
@@ -6027,8 +7262,14 @@
       }
 
       if (it.type === "draw_wall") {
-        it.x2 = wx;
-        it.y2 = wy;
+        if (ev.shiftKey) {
+          const lockW = constrainAngleShift(it.x1, it.y1, wx, wy, 15);
+          it.x2 = lockW.x;
+          it.y2 = lockW.y;
+        } else {
+          it.x2 = wx;
+          it.y2 = wy;
+        }
         scheduleRenderCanvas();
         return;
       }
@@ -6042,7 +7283,11 @@
 
       if (it.type === "draw_stroke") {
         if (Math.hypot(sx - it.lastSx, sy - it.lastSy) >= 6) {
-          it.points.push([Math.round(rawW.wx * 10) / 10, Math.round(rawW.wy * 10) / 10]);
+          // 轻量 EMA 指数平滑滤波（alpha=0.55），过滤鼠标微抖锯齿
+          const prev = it.points[it.points.length - 1];
+          const smX = prev ? prev[0] * 0.45 + rawW.wx * 0.55 : rawW.wx;
+          const smY = prev ? prev[1] * 0.45 + rawW.wy * 0.55 : rawW.wy;
+          it.points.push([Math.round(smX * 10) / 10, Math.round(smY * 10) / 10]);
           it.lastSx = sx;
           it.lastSy = sy;
           it.willClose = it.points.length >= 4 && Math.hypot(sx - it.startSx, sy - it.startSy) <= 22;
@@ -6053,7 +7298,10 @@
 
       if (it.type === "draw_freeform") {
         if (Math.hypot(sx - it.lastSx, sy - it.lastSy) >= 6) {
-          it.points.push([Math.round(rawW.wx * 10) / 10, Math.round(rawW.wy * 10) / 10]);
+          const prev = it.points[it.points.length - 1];
+          const smX = prev ? prev[0] * 0.45 + rawW.wx * 0.55 : rawW.wx;
+          const smY = prev ? prev[1] * 0.45 + rawW.wy * 0.55 : rawW.wy;
+          it.points.push([Math.round(smX * 10) / 10, Math.round(smY * 10) / 10]);
           it.lastSx = sx;
           it.lastSy = sy;
           it.willClose = it.points.length >= 4 && Math.hypot(sx - it.startSx, sy - it.startSy) <= 22;
@@ -6062,16 +7310,30 @@
         return;
       }
 
-      if (it.type === "draw_rect_shape") {
-        it.x2 = wx;
-        it.y2 = studio.sketch.mode === "elevation_xz" ? Math.max(0, wy) : wy;
+      if (it.type === "draw_rect_shape" || it.type === "draw_circle_shape") {
+        let tx = wx;
+        let ty = studio.sketch.mode === "elevation_xz" ? Math.max(0, wy) : wy;
+        if (ev.shiftKey) {
+          const sq = constrainSquareShift(it.x1, it.y1, tx, ty);
+          tx = sq.x;
+          ty = studio.sketch.mode === "elevation_xz" ? Math.max(0, sq.y) : sq.y;
+        }
+        it.x2 = tx;
+        it.y2 = ty;
         scheduleRenderCanvas();
         return;
       }
 
       if (it.type === "draw_poly_click") {
-        it.hoverWx = wx;
-        it.hoverWy = wy;
+        if (ev.shiftKey && it.points && it.points.length >= 1) {
+          const anchor = it.points[it.points.length - 1];
+          const lockP = constrainAngleShift(anchor[0], anchor[1], wx, wy, 15);
+          it.hoverWx = lockP.x;
+          it.hoverWy = lockP.y;
+        } else {
+          it.hoverWx = wx;
+          it.hoverWy = wy;
+        }
         scheduleRenderCanvas();
         return;
       }
@@ -6087,10 +7349,45 @@
         }
         if (!it.pushedUndo) return;
 
+        // 融合簇整体协同移动
+        if (Array.isArray(it.clusterOrigItems) && it.clusterOrigItems.length >= 2) {
+          let shiftX = studio.snapEnabled ? snapCoord(dxRaw) : Math.round(dxRaw * 10) / 10;
+          let shiftY = studio.snapEnabled ? snapCoord(dyRaw) : Math.round(dyRaw * 10) / 10;
+          const movingIds = it.clusterOrigItems.map(function (c) { return c.id; });
+          const refOrig = it.origItem;
+          const guideRes = computeSmartSnapGuides(
+            movingIds,
+            Number(refOrig.x || 0) + shiftX,
+            Number(refOrig.y || 0) + shiftY,
+            Number(refOrig.width_cm || 120) * 0.5,
+            Number(refOrig.depth_cm || 120) * 0.5,
+            studio.viewport
+          );
+          if (guideRes.snappedX) shiftX = Math.round((shiftX + guideRes.dx) * 10) / 10;
+          if (guideRes.snappedY) shiftY = Math.round((shiftY + guideRes.dy) * 10) / 10;
+          studio.activeSnapGuides = guideRes.guides;
+
+          it.clusterOrigItems.forEach(function (entry) {
+            const pRef = (studio.sketch.primitives || []).find(function (x) { return x.id === entry.id; });
+            if (!pRef) return;
+            const o = entry.orig;
+            pRef.x = Math.round((Number(o.x || 0) + shiftX) * 10) / 10;
+            pRef.y = Math.round((Number(o.y || 0) + shiftY) * 10) / 10;
+            if (Array.isArray(o.points) && o.points.length >= 2) {
+              pRef.points = o.points.map(function (pt) {
+                return [Math.round((pt[0] + shiftX) * 10) / 10, Math.round((pt[1] + shiftY) * 10) / 10];
+              });
+            }
+          });
+          scheduleRenderCanvas();
+          return;
+        }
+
         const target = findSelectedRecord();
         if (!target) return;
         const orig = it.origItem;
         if (it.hit.group === "primitive" && target.kind === "wall") {
+          studio.activeSnapGuides = [];
           if (it.hit.handle === "p1") {
             target.x1 = snapCoord(orig.x1 + dxRaw);
             target.y1 = snapCoord(orig.y1 + dyRaw);
@@ -6104,6 +7401,7 @@
             target.y2 = target.y1 + (orig.y2 - orig.y1);
           }
         } else if (it.hit.group === "stroke") {
+          studio.activeSnapGuides = [];
           target.points = (orig.points || []).map(function (pt) {
             return [Math.round((pt[0] + dxRaw) * 10) / 10, Math.round((pt[1] + dyRaw) * 10) / 10];
           });
@@ -6113,16 +7411,44 @@
           orig.points.length >= 2 &&
           (target.shape_mode === "polygon" || target.shape_mode === "polyline")
         ) {
-          const shiftX = studio.snapEnabled ? snapCoord(dxRaw) : dxRaw;
-          const shiftY = studio.snapEnabled ? snapCoord(dyRaw) : dyRaw;
+          let shiftX = studio.snapEnabled ? snapCoord(dxRaw) : dxRaw;
+          let shiftY = studio.snapEnabled ? snapCoord(dyRaw) : dyRaw;
+          const gRes = computeSmartSnapGuides(
+            [target.id],
+            Number(orig.x || 0) + shiftX,
+            Number(orig.y || 0) + shiftY,
+            Number(orig.width_cm || 120) * 0.5,
+            Number(orig.depth_cm || 120) * 0.5,
+            studio.viewport
+          );
+          if (gRes.snappedX) shiftX += gRes.dx;
+          if (gRes.snappedY) shiftY += gRes.dy;
+          studio.activeSnapGuides = gRes.guides;
           target.x = Math.round((orig.x + shiftX) * 10) / 10;
           target.y = Math.round((orig.y + shiftY) * 10) / 10;
           target.points = orig.points.map(function (pt) {
             return [Math.round((pt[0] + shiftX) * 10) / 10, Math.round((pt[1] + shiftY) * 10) / 10];
           });
         } else {
-          target.x = snapCoord(orig.x + dxRaw);
-          target.y = snapCoord(orig.y + dyRaw);
+          let nx = snapCoord(orig.x + dxRaw);
+          let ny = snapCoord(orig.y + dyRaw);
+          if (it.hit.group === "primitive" && studio.sketch.mode !== "elevation_xz") {
+            const gRes2 = computeSmartSnapGuides(
+              [target.id],
+              nx,
+              ny,
+              Number(orig.width_cm || (orig.radius_cm ? orig.radius_cm * 2 : 0)) * 0.5,
+              Number(orig.depth_cm || (orig.radius_cm ? orig.radius_cm * 2 : 0)) * 0.5,
+              studio.viewport
+            );
+            if (gRes2.snappedX) nx = Math.round((nx + gRes2.dx) * 10) / 10;
+            if (gRes2.snappedY) ny = Math.round((ny + gRes2.dy) * 10) / 10;
+            studio.activeSnapGuides = gRes2.guides;
+          } else {
+            studio.activeSnapGuides = [];
+          }
+          target.x = nx;
+          target.y = ny;
         }
         scheduleRenderCanvas();
       }
@@ -6134,6 +7460,7 @@
         return;
       }
       studio.interaction = null;
+      studio.activeSnapGuides = [];
       setFxInteractiveBusy(false);
       canvas.classList.remove("tool-pan");
       if (!it) return;
@@ -6243,7 +7570,31 @@
           });
         }
         return;
+      } else if (it.type === "draw_circle_shape") {
+        const w = Math.abs(it.x2 - it.x1);
+        const h = Math.abs(it.y2 - it.y1);
+        if (w < 18 && h < 18) {
+          commitFreeformEntity(it.targetKind, "circle", null, {
+            cx: it.x1,
+            cy: it.y1,
+            widthCm: 160,
+            depthCm: 160,
+          });
+        } else {
+          commitFreeformEntity(it.targetKind, "circle", null, {
+            cx: Math.round(((it.x1 + it.x2) * 0.5) * 10) / 10,
+            cy: Math.round(((it.y1 + it.y2) * 0.5) * 10) / 10,
+            widthCm: Math.max(20, Math.round(w * 10) / 10),
+            depthCm: Math.max(20, Math.round(h * 10) / 10),
+          });
+        }
+        return;
+      } else if ((it.type === "resize_gizmo" || it.type === "rotate_gizmo") && it.pushedUndo) {
+        renderSelectionBar();
+        markSketchChanged(false);
+        return;
       } else if (it.type === "drag_item" && it.pushedUndo) {
+        renderSelectionBar();
         markSketchChanged(false);
         return;
       }
@@ -6287,6 +7638,33 @@
         ev.preventDefault();
         performRedo();
         return;
+      }
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "d") {
+        if (studio.selectedItem && studio.selectedItem.group === "primitive") {
+          const src = findSelectedRecord();
+          if (src) {
+            ev.preventDefault();
+            const step = Number(studio.sketch.grid_cm || 100);
+            const dup = deepClone(src);
+            dup.id = makeUid(String(src.kind || "p").slice(0, 2));
+            if (dup.kind === "wall") {
+              dup.x1 = Number(dup.x1 || 0) + step;
+              dup.x2 = Number(dup.x2 || 0) + step;
+            } else {
+              dup.x = Number(dup.x || 0) + step;
+              if (Array.isArray(dup.points)) {
+                dup.points = dup.points.map(function (pt) { return [pt[0] + step, pt[1]]; });
+              }
+            }
+            pushUndoSnapshot();
+            studio.sketch.primitives.push(dup);
+            studio.selectedItem = { group: "primitive", id: dup.id };
+            renderSelectionBar();
+            markSketchChanged(false);
+            notify("已复制选中图元（向右偏移 " + step + " cm）。", "info");
+            return;
+          }
+        }
       }
       if (ev.key === "Delete" || ev.key === "Backspace") {
         if (studio.selectedItem) {
@@ -8076,6 +9454,13 @@
       });
     }
 
+    const saveTagBtn = $("btn-studio-save-tag");
+    if (saveTagBtn) {
+      saveTagBtn.addEventListener("click", function () {
+        saveCurrentCustomTag();
+      });
+    }
+
     const strokeLabelInp = $("studio-stroke-label-input");
     if (strokeLabelInp) {
       strokeLabelInp.addEventListener("input", function () {
@@ -8372,6 +9757,7 @@
       studio.backendMode = br.getBackendMode() || "sim";
     }
     studio.recentCustomNames = loadRecentCustomNames();
+    studio.savedCustomTags = loadSavedTagsLocal();
     normalizeClientSketch(studio.sketch);
     bindStaticControls();
     bindCanvasEvents();
@@ -8381,6 +9767,249 @@
     updateHistoryButtons();
     updateCursorStatus();
     loadCatalog(false);
+  }
+
+  /**
+   * 同步更新横向拉帘子上的实时画板协作徽章（当前楼层、图元数、锁定数与选中对象）。
+   */
+  function updateCollabSummaryPill() {
+    const pill = $("collab-studio-summary");
+    if (!pill) return;
+    const fl = getActiveFloor(studio.sketch);
+    const prims = studio.sketch.primitives || [];
+    const lockedCount = prims.filter(function (p) {
+      return p && p.lock === "locked";
+    }).length;
+    let selText = "";
+    if (studio.selectedItem && studio.selectedItem.group === "primitive") {
+      const sp = prims.find(function (p) {
+        return p && p.id === studio.selectedItem.id;
+      });
+      if (sp) {
+        selText = " · 选中 " + (sp.name || PRIMITIVE_KIND_LABELS[sp.kind] || sp.kind);
+      }
+    }
+    pill.textContent =
+      "已关联画板 · " +
+      fl.id +
+      " · " +
+      prims.length +
+      " 图元" +
+      (lockedCount > 0 ? " (" + lockedCount + " 锁)" : "") +
+      selText;
+  }
+
+  /**
+   * 构造发送给后端 /api/workbench/chat 的画板协同精简上下文快照。
+   * 包含当前楼层、世界尺寸、网格粒度、选中图元 ID 及全量精简图元清单，
+   * 使 AI 对话引擎可精准理解“把选中的墙右移 200”“锁定全部墙体”等即时指令。
+   */
+  function buildCollabContextSnapshot() {
+    ensureInitialized();
+    const sk = studio.sketch;
+    const fl = getActiveFloor(sk);
+    let selId = "";
+    let selKind = "";
+    if (studio.selectedItem && studio.selectedItem.group === "primitive") {
+      selId = String(studio.selectedItem.id || "");
+      const found = (sk.primitives || []).find(function (p) {
+        return p && p.id === selId;
+      });
+      if (found) selKind = String(found.kind || "");
+    }
+    updateCollabSummaryPill();
+    return {
+      allow_edit: true,
+      mode: sk.mode || "topdown_xy",
+      grid_cm: Number(sk.grid_cm || 100),
+      world_width_cm: Number(sk.world_width_cm || 2400),
+      world_depth_cm: Number(sk.world_depth_cm || 1800),
+      active_floor_id: fl.id,
+      floor_height_cm: Number(fl.height_cm || 360),
+      selected_id: selId,
+      selected_kind: selKind,
+      intent: String(studio.intentText || ""),
+      primitives: (sk.primitives || []).slice(0, 200).map(function (p) {
+        return deepClone(p);
+      }),
+      zones: (sk.zones || []).slice(0, 64).map(function (z) {
+        return deepClone(z);
+      }),
+      labels: (sk.labels || []).slice(0, 64).map(function (lb) {
+        return deepClone(lb);
+      }),
+      floors: (sk.floors || []).slice(0, 8).map(function (flItem) {
+        return {
+          id: flItem.id,
+          elevation_cm: Number(flItem.elevation_cm || 0),
+          height_cm: Number(flItem.height_cm || 360),
+        };
+      }),
+    };
+  }
+
+  /**
+   * 即时应用后端返回的 AI 画板协作原子操作列表（studio_ops）。
+   *
+   * 核心算法与安全护栏：
+   * 1. 单事务历史压栈：整轮 AI 修改仅执行一次 pushUndoSnapshot()，保证 Ctrl+Z 一键完整撤回。
+   * 2. 客户端二次结构锁兜底：即使在极端竞态下，仍拒绝移动/修改/删除/清空 lock === "locked" 的图元。
+   * 3. 墙体按中点等比缩放算法：scale_factor 作用于 wall 时围绕线段中点 (mx, my) 向两端对称伸缩，
+   *    避免端点漂移；其余图元按宽/深/半径等比缩放。
+   * 4. 视觉反馈：所有新建或改动图元写入 aiHighlightIds 持续 1.8s 脉冲高亮，
+   *    并自动触发重编译（更新提示词、Actor 估算与 Python 预览）。
+   */
+  function applyAiOpsToStudio(ops, meta) {
+    ensureInitialized();
+    if (!Array.isArray(ops) || ops.length === 0) {
+      return { applied: 0, touchedIds: [] };
+    }
+
+    const wasEmpty = (studio.sketch.primitives || []).length === 0;
+    pushUndoSnapshot();
+
+    const sk = studio.sketch;
+    const activeFlId = getActiveFloor(sk).id;
+    const touchedIds = [];
+    let applied = 0;
+
+    function findPrim(id) {
+      return (sk.primitives || []).find(function (p) {
+        return p && p.id === id;
+      });
+    }
+
+    ops.forEach(function (opObj) {
+      if (!opObj || typeof opObj !== "object") return;
+      const opType = String(opObj.op || "").toLowerCase();
+
+      if (opType === "add_primitive" && opObj.primitive && typeof opObj.primitive === "object") {
+        const prim = deepClone(opObj.primitive);
+        if (!prim.id) prim.id = "ai_" + Math.random().toString(36).slice(2, 8);
+        if (!prim.floor_id) prim.floor_id = activeFlId;
+        sk.primitives.push(prim);
+        touchedIds.push(prim.id);
+        applied += 1;
+      } else if (opType === "move_primitive") {
+        const target = findPrim(opObj.id);
+        if (!target || target.lock === "locked") return;
+        if (target.kind === "wall") {
+          const dx = finiteNumberOr(opObj.dx, 0);
+          const dy = finiteNumberOr(opObj.dy, 0);
+          target.x1 = Math.round((Number(target.x1 || 0) + dx) * 10) / 10;
+          target.y1 = Math.round((Number(target.y1 || 0) + dy) * 10) / 10;
+          target.x2 = Math.round((Number(target.x2 || 0) + dx) * 10) / 10;
+          target.y2 = Math.round((Number(target.y2 || 0) + dy) * 10) / 10;
+        } else {
+          if (opObj.x !== undefined && opObj.x !== null) {
+            target.x = finiteNumberOr(opObj.x, Number(target.x || 0));
+          } else {
+            target.x = Math.round((Number(target.x || 0) + finiteNumberOr(opObj.dx, 0)) * 10) / 10;
+          }
+          if (opObj.y !== undefined && opObj.y !== null) {
+            target.y = finiteNumberOr(opObj.y, Number(target.y || 0));
+          } else {
+            target.y = Math.round((Number(target.y || 0) + finiteNumberOr(opObj.dy, 0)) * 10) / 10;
+          }
+        }
+        touchedIds.push(target.id);
+        applied += 1;
+      } else if (opType === "update_primitive" && opObj.fields && typeof opObj.fields === "object") {
+        const target = findPrim(opObj.id);
+        if (!target || target.lock === "locked") return;
+        const fields = opObj.fields;
+        if (fields.scale_factor !== undefined) {
+          const sf = Math.max(0.2, Math.min(5.0, finiteNumberOr(fields.scale_factor, 1.0)));
+          if (target.kind === "wall") {
+            const mx = (Number(target.x1 || 0) + Number(target.x2 || 0)) / 2;
+            const my = (Number(target.y1 || 0) + Number(target.y2 || 0)) / 2;
+            target.x1 = Math.round((mx + (Number(target.x1 || 0) - mx) * sf) * 10) / 10;
+            target.y1 = Math.round((my + (Number(target.y1 || 0) - my) * sf) * 10) / 10;
+            target.x2 = Math.round((mx + (Number(target.x2 || 0) - mx) * sf) * 10) / 10;
+            target.y2 = Math.round((my + (Number(target.y2 || 0) - my) * sf) * 10) / 10;
+          } else {
+            if (target.width_cm) target.width_cm = Math.round(Number(target.width_cm) * sf);
+            if (target.depth_cm) target.depth_cm = Math.round(Number(target.depth_cm) * sf);
+            if (target.radius_cm) target.radius_cm = Math.round(Number(target.radius_cm) * sf);
+          }
+        }
+        ["width_cm", "depth_cm", "height_cm", "thickness_cm", "radius_cm", "angle_deg", "z_cm", "name", "note", "color_hex"].forEach(function (k) {
+          if (fields[k] !== undefined && fields[k] !== null) {
+            target[k] = fields[k];
+          }
+        });
+        touchedIds.push(target.id);
+        applied += 1;
+      } else if (opType === "delete_primitive") {
+        const idx = (sk.primitives || []).findIndex(function (p) {
+          return p && p.id === opObj.id;
+        });
+        if (idx >= 0 && sk.primitives[idx].lock !== "locked") {
+          sk.primitives.splice(idx, 1);
+          if (studio.selectedItem && studio.selectedItem.id === opObj.id) {
+            studio.selectedItem = null;
+          }
+          applied += 1;
+        }
+      } else if (opType === "set_lock") {
+        const target = findPrim(opObj.id);
+        if (!target) return;
+        const lv = String(opObj.lock || "locked");
+        if (lv === "locked" || lv === "protected" || lv === "editable") {
+          target.lock = lv;
+          touchedIds.push(target.id);
+          applied += 1;
+        }
+      } else if (opType === "add_zone" && opObj.zone && typeof opObj.zone === "object") {
+        const z = deepClone(opObj.zone);
+        if (!z.floor_id) z.floor_id = activeFlId;
+        sk.zones.push(z);
+        applied += 1;
+      } else if (opType === "add_label" && opObj.label && typeof opObj.label === "object") {
+        const lb = deepClone(opObj.label);
+        if (!lb.floor_id) lb.floor_id = activeFlId;
+        sk.labels.push(lb);
+        applied += 1;
+      } else if (opType === "set_intent" && typeof opObj.intent === "string") {
+        studio.intentText = opObj.intent;
+        const intentInput = $("studio-intent-input");
+        if (intentInput) intentInput.value = opObj.intent;
+        applied += 1;
+      } else if (opType === "clear_primitives") {
+        const targetFl = String(opObj.floor_id || activeFlId);
+        const fbFl = getFallbackFloorId(sk);
+        sk.primitives = (sk.primitives || []).filter(function (p) {
+          if (!p) return false;
+          if (!belongsToFloor(p, targetFl, fbFl)) return true;
+          return p.lock === "locked";
+        });
+        studio.selectedItem = null;
+        applied += 1;
+      }
+    });
+
+    normalizeClientSketch(sk);
+    const expireTs = Date.now() + 1800;
+    touchedIds.forEach(function (id) {
+      studio.aiHighlightIds[id] = expireTs;
+    });
+    if (wasEmpty && (sk.primitives || []).length > 0 && !studio.view3dActive) {
+      studio.viewport.needsFit = true;
+    }
+
+    renderFloorBar();
+    renderSelectionBar();
+    updateExecuteMeta();
+    updateHistoryButtons();
+    updateCursorStatus();
+    updateCollabSummaryPill();
+    markSketchChanged(false);
+
+    if (applied > 0) {
+      const tip = (meta && meta.summary) || "AI 已同步修改画板（按 Ctrl+Z 可撤销）。";
+      notify(tip, "success");
+    }
+    return { applied: applied, touchedIds: touchedIds };
   }
 
   window.UE5Studio = {
@@ -8397,6 +10026,11 @@
         }
       });
     },
+    handleResize: function () {
+      if (!studio.initialized) return;
+      invalidateCanvasRectCache();
+      scheduleRenderCanvas();
+    },
     syncBackendMode: function (mode) {
       studio.backendMode = mode === "ue5_live" ? "ue5_live" : "sim";
       updateExecuteMeta();
@@ -8405,5 +10039,25 @@
       ensureInitialized();
       selectRecipe(recipeId);
     },
+    getCollabContext: buildCollabContextSnapshot,
+    applyAiOps: applyAiOpsToStudio,
+    undoLastAiPatch: function () {
+      performUndo();
+      updateCollabSummaryPill();
+      notify("已撤销上一轮 AI 画板改动。", "info");
+    },
   };
+
+  // 首屏即默认停留在「创作与 AI 协作」视图时，自动完成画板初始化与首次渲染
+  function autoActivateStudioIfVisible() {
+    const ws = $("view-workspace");
+    if (ws && ws.classList.contains("active") && !studio.initialized) {
+      window.UE5Studio.onActivated();
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", autoActivateStudioIfVisible, { once: true });
+  } else {
+    window.requestAnimationFrame(autoActivateStudioIfVisible);
+  }
 })();

@@ -14,7 +14,7 @@ from typing import Any, Mapping, Sequence
 VALID_STAIR_STYLES: tuple[str, ...] = ("straight", "spiral")
 VALID_OPEN_SIDES: tuple[str, ...] = ("none", "south", "north", "east", "west")
 VALID_DOOR_STYLES: tuple[str, ...] = ("rect", "arch")
-VALID_SHAPE_MODES: tuple[str, ...] = ("rect", "polyline", "polygon")
+VALID_SHAPE_MODES: tuple[str, ...] = ("rect", "circle", "polyline", "polygon")
 
 # 建筑白盒低饱和度语义调色板（线性 0..1 RGB，用于 UE 5.8 内存级 MaterialInstanceDynamic，零磁盘写入）
 SEMANTIC_BLOCKOUT_PALETTE: dict[str, tuple[float, float, float]] = {

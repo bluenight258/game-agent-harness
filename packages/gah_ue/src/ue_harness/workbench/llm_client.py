@@ -21,6 +21,12 @@ import requests
 
 from gah_core.vision.encode import encode_capture_for_llm
 from ue_harness.workbench.runtime import VALID_PROVIDERS, compute_tool_token_stats
+from ue_harness.workbench.studio_collab import (
+    build_studio_collab_system_appendix,
+    extract_studio_ops_from_reply,
+    plan_mock_studio_ops,
+    sanitize_studio_context,
+)
 
 if TYPE_CHECKING:
     from ue_harness.workbench.runtime import WorkbenchRuntime
@@ -104,10 +110,14 @@ class ChatTurnResult:
     pending_approval: dict[str, Any] | None
     token_stats: dict[str, Any]
     error: str | None = None
+    studio_patch: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        """转换为可 JSON 序列化的字典副本。"""
-        return copy.deepcopy(dataclasses.asdict(self))
+        """转换为可 JSON 序列化的字典副本（未产生画板补丁时省略 studio_patch 以保持旧契约兼容）。"""
+        data = copy.deepcopy(dataclasses.asdict(self))
+        if data.get("studio_patch") is None:
+            data.pop("studio_patch", None)
+        return data
 
 
 def _scrub_secret(text: str, secret: str = "") -> str:
@@ -1767,7 +1777,11 @@ class WorkbenchChatEngine:
         return self._providers[provider_name]
 
     @staticmethod
-    def _build_outbound_messages(session_msgs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    def _build_outbound_messages(
+        session_msgs: list[dict[str, Any]],
+        *,
+        system_appendix: str = "",
+    ) -> list[dict[str, Any]]:
         """构造发往大模型的消息列表：注入系统提示词、过滤瞬态暂停提示、补齐历史悬空 tool_call_id。"""
         filtered: list[dict[str, Any]] = [
             copy.deepcopy(m) for m in session_msgs if not m.get("is_pause_note")
@@ -1820,7 +1834,8 @@ class WorkbenchChatEngine:
                 repaired.append(msg)
 
         _flush_unanswered()
-        return [{"role": "system", "content": WORKBENCH_SYSTEM_PROMPT}, *repaired]
+        sys_prompt = WORKBENCH_SYSTEM_PROMPT + (system_appendix or "")
+        return [{"role": "system", "content": sys_prompt}, *repaired]
 
     @staticmethod
     def _is_stale_approval_turn(
@@ -2100,6 +2115,7 @@ class WorkbenchChatEngine:
         tool_trace: list[dict[str, Any]],
         cumulative_usage: dict[str, Any],
         tool_round_cap: int | None = None,
+        studio_context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         api_key = str(settings.get("api_key") or "")
         meta_tools = self.runtime.tool_host.list_tools()
@@ -2108,9 +2124,14 @@ class WorkbenchChatEngine:
             getattr(self.runtime, "studio_store", None), "sketches_dir", None
         )
         supports_sketches_root = _provider_supports_sketches_root(provider_obj)
+        system_appendix = (
+            build_studio_collab_system_appendix(studio_context)
+            if studio_context and studio_context.get("allow_edit", True) and provider_name != "mock_demo"
+            else ""
+        )
 
         for round_idx in range(start_round, max_rounds):
-            outbound = self._build_outbound_messages(session_msgs)
+            outbound = self._build_outbound_messages(session_msgs, system_appendix=system_appendix)
             round_tools = meta_tools if round_idx < effective_tool_cap else []
             try:
                 if supports_sketches_root:
@@ -2151,7 +2172,28 @@ class WorkbenchChatEngine:
 
             if not turn.tool_calls:
                 reply = (turn.assistant_text or "").strip() or "已完成。"
-                session_msgs.append({"role": "assistant", "content": reply})
+                studio_patch: dict[str, Any] | None = None
+                if studio_context and studio_context.get("allow_edit", True):
+                    reply, studio_patch = extract_studio_ops_from_reply(reply, studio_context)
+                session_msgs.append(
+                    {
+                        "role": "assistant",
+                        "content": reply,
+                        **({"studio_patch": copy.deepcopy(studio_patch)} if studio_patch else {}),
+                    }
+                )
+                if studio_patch:
+                    self.runtime.events.emit(
+                        "studio_ai_patch",
+                        "workbench_chat",
+                        {
+                            "session_id": session_id,
+                            "provider": provider_name,
+                            "applied_count": studio_patch.get("applied_count", 0),
+                            "blocked_count": studio_patch.get("blocked_count", 0),
+                            "summary": studio_patch.get("summary", ""),
+                        },
+                    )
                 self.runtime.events.emit(
                     "chat_turn_completed",
                     "workbench_chat",
@@ -2168,6 +2210,7 @@ class WorkbenchChatEngine:
                     pending_approval=None,
                     token_stats=self._token_stats_with_usage(cumulative_usage),
                     error=None,
+                    studio_patch=studio_patch,
                 ).to_dict()
 
             if round_idx >= effective_tool_cap:
@@ -2220,8 +2263,9 @@ class WorkbenchChatEngine:
         *,
         session_id: str = "default",
         attachments: list[dict[str, Any]] | None = None,
+        studio_context: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """处理用户输入并驱动多轮串行工具循环（支持仅限元数据存储的多模态草图附件）。"""
+        """处理用户输入并驱动多轮串行工具循环（支持草图附件与画板即时协作修改）。"""
         if not isinstance(user_text, str) or not user_text.strip():
             return ChatTurnResult(
                 status="error",
@@ -2259,6 +2303,46 @@ class WorkbenchChatEngine:
                 user_msg["attachments"] = sanitized_attachments
             session_msgs.append(user_msg)
 
+            clean_studio_ctx = sanitize_studio_context(studio_context)
+            # Mock 免 Key 模式优先检查画板即时协作指令（旧 6 项护栏演练仍走原工具链）
+            if (
+                provider_name == "mock_demo"
+                and clean_studio_ctx is not None
+                and clean_studio_ctx.get("allow_edit", True)
+                and not sanitized_attachments
+            ):
+                mock_collab = plan_mock_studio_ops(user_text, clean_studio_ctx)
+                if mock_collab is not None:
+                    patch = mock_collab["studio_patch"]
+                    reply = mock_collab["reply"]
+                    session_msgs.append(
+                        {
+                            "role": "assistant",
+                            "content": reply,
+                            "studio_patch": copy.deepcopy(patch),
+                        }
+                    )
+                    self.runtime.events.emit(
+                        "studio_ai_patch",
+                        "workbench_chat",
+                        {
+                            "session_id": clean_session,
+                            "provider": provider_name,
+                            "applied_count": patch.get("applied_count", 0),
+                            "blocked_count": patch.get("blocked_count", 0),
+                            "summary": patch.get("summary", ""),
+                        },
+                    )
+                    return ChatTurnResult(
+                        status="completed",
+                        reply=reply,
+                        tool_trace=[],
+                        pending_approval=None,
+                        token_stats=compute_tool_token_stats(),
+                        error=None,
+                        studio_patch=patch,
+                    ).to_dict()
+
             mock_intent = (
                 MockDemoProvider._classify_intent(
                     user_text, attachments=sanitized_attachments
@@ -2277,6 +2361,7 @@ class WorkbenchChatEngine:
                 mock_intent=mock_intent,
                 tool_trace=[],
                 cumulative_usage={},
+                studio_context=clean_studio_ctx,
             )
 
     def resolve_approval(

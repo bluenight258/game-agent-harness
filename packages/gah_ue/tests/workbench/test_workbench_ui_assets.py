@@ -123,7 +123,7 @@ def test_ui_assets_served_with_zero_external_cdn_links(tmp_path: Path) -> None:
     parser.close()
     assert parser.external_refs == []
 
-    # 校验顶部栏、4 大视图、实时五层护栏、快捷演练、审批控件与模型设置弹窗关键 ID 与中文标签
+    # 校验顶部栏、合并后的 3 大核心视图、默认折叠五层护栏、双拉帘子、审批控件与模型设置弹窗关键 ID
     required_ids = {
         "btn-backend-sim",
         "btn-backend-live",
@@ -135,21 +135,31 @@ def test_ui_assets_served_with_zero_external_cdn_links(tmp_path: Path) -> None:
         "badge-token-savings",
         "btn-open-settings",
         "btn-refresh-state",
-        "tab-chat",
+        "app-sidebar",
+        "btn-sidebar-toggle",
+        "sidebar-splitter",
+        "tab-workspace",
         "tab-tools",
         "tab-monitor",
-        "tab-ablation",
         "nav-approval-badge",
         "guardrail-pipeline-card",
+        "guardrail-disclosure",
+        "guardrail-toggle-summary",
         "layer-card-L1",
         "layer-card-L2A",
         "layer-card-L2B",
         "layer-card-L3",
         "layer-card-L4",
+        "view-workspace",
+        "collab-studio-pane",
+        "collab-v-splitter",
+        "collab-chat-pane",
+        "collab-studio-summary",
+        "chat-collab-toggle",
         "view-chat",
+        "view-studio",
         "view-tools",
         "view-monitor",
-        "view-ablation",
         "chat-messages",
         "chat-approval-card",
         "btn-approve-action",
@@ -162,10 +172,6 @@ def test_ui_assets_served_with_zero_external_cdn_links(tmp_path: Path) -> None:
         "btn-copy-mcp-config",
         "event-source-filter",
         "btn-refresh-system-logs",
-        "chart-success-rate",
-        "chart-schema-tokens",
-        "btn-run-ablation",
-        "btn-run-self-check",
         "settings-modal",
         "setting-provider",
         "setting-base-url",
@@ -179,7 +185,11 @@ def test_ui_assets_served_with_zero_external_cdn_links(tmp_path: Path) -> None:
     missing_ids = sorted(required_ids - parser.ids)
     assert not missing_ids, f"index.html 缺少必要元素 ID: {missing_ids}"
     assert parser.input_types.get("setting-api-key") == "password"
-    assert {"chart-success-rate", "chart-schema-tokens"}.issubset(parser.svg_ids)
+    # 消融与论文视图已按用户要求从前端界面移除
+    assert "tab-ablation" not in parser.ids
+    assert "view-ablation" not in parser.ids
+    # 实时五层护栏默认处于折叠关闭态（<details> 初始不带 open 属性）
+    assert '<details id="guardrail-disclosure" class="guardrail-disclosure">' in html_text
 
     required_labels = (
         "UE5 Agent Harness 桌面 AI 工作台",
@@ -190,16 +200,16 @@ def test_ui_assets_served_with_zero_external_cdn_links(tmp_path: Path) -> None:
         "30010 UE Remote",
         "8000 UE MCP",
         "Token 节省 91.9%",
-        "AI 对话工作台",
+        "创作与 AI 协作",
         "工具演练台",
-        "agy & 日志监控",
-        "消融与论文",
+        "agy &amp; 日志监控",
         "实时五层护栏流水线",
         "L1 Schema 校验",
         "L2A RiskGate 风险",
         "L2B Budget 预算",
         "L3 Serial 串行",
         "L4 Tx + 回读Diff",
+        "AI 直接改画板",
         "查询当前关卡与工具集",
         "沿 X 轴摆放 6 根 SM_Pillar 柱子",
         "删除 12 个旧资产（触发 ASK 审批）",
@@ -326,7 +336,6 @@ def test_fx_engine_and_app_icon_are_offline_and_xss_safe(tmp_path: Path) -> None
         "ambient-canvas",
         "telemetry-sparkline",
         "monitor-oscilloscope",
-        "chart-capability-radar",
         "command-palette",
         "appearance-popover",
     ):
@@ -400,8 +409,11 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
     assert '<script src="/static/studio.js" defer></script>' in html_text
 
     required_studio_ids = {
-        "tab-studio",
+        "tab-workspace",
+        "view-workspace",
         "view-studio",
+        "btn-studio-left-toggle",
+        "btn-studio-right-toggle",
         "studio-canvas",
         "studio-canvas-toolbar",
         "studio-recipe-select",
@@ -476,9 +488,6 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
         "btn-studio-orbit-review",
         "btn-studio-view-orbit-quad",
         "btn-studio-download-orbit-gif",
-        "live-benchmark-panel",
-        "btn-run-live-bench-sim",
-        "btn-run-live-bench-ue",
         "chat-attachment-strip",
         "btn-chat-open-studio",
         "sketch-lightbox",
@@ -487,11 +496,12 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
     missing_ids = sorted(required_studio_ids - parser.ids)
     assert not missing_ids, f"index.html 缺少创作工坊与接线必需元素 ID: {missing_ids}"
 
-    # 默认激活视图必须保持 view-chat，view-studio 初始不可激活
-    assert "active" in parser.classes_by_id.get("view-chat", set())
-    assert "active" in parser.classes_by_id.get("tab-chat", set())
-    assert "active" not in parser.classes_by_id.get("view-studio", set())
-    assert "active" not in parser.classes_by_id.get("tab-studio", set())
+    # 默认激活视图必须为合并后的创作与 AI 协作主工作台（view-workspace），内含画板与对话区
+    assert "active" in parser.classes_by_id.get("view-workspace", set())
+    assert "active" in parser.classes_by_id.get("tab-workspace", set())
+    assert "studio-embedded" in parser.classes_by_id.get("view-studio", set())
+    assert "chat-embedded" in parser.classes_by_id.get("view-chat", set())
+    assert "is-left-collapsed" in parser.classes_by_id.get("studio-grid", set())
 
 
 def test_qtwebengine_anti_flicker_flags_and_compositor_guards() -> None:

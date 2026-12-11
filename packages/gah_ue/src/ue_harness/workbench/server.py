@@ -560,10 +560,26 @@ def create_workbench_app(
                     400,
                 )
 
+        raw_studio_ctx = body.get("studio_context")
+        if raw_studio_ctx is not None and not isinstance(raw_studio_ctx, dict):
+            return (
+                jsonify(
+                    {
+                        "ok": False,
+                        "status": "error",
+                        "code": "INVALID_STUDIO_CONTEXT",
+                        "error": "'studio_context' must be a JSON object.",
+                    }
+                ),
+                400,
+            )
+
+        send_kwargs: dict[str, Any] = {"session_id": sid}
         if attachments:
-            res = engine.send_message(message, session_id=sid, attachments=attachments)  # type: ignore[call-arg]
-        else:
-            res = engine.send_message(message, session_id=sid)
+            send_kwargs["attachments"] = attachments
+        if raw_studio_ctx is not None:
+            send_kwargs["studio_context"] = raw_studio_ctx
+        res = engine.send_message(message, **send_kwargs)  # type: ignore[call-arg]
         return jsonify({"ok": res.get("status") != "error", "session_id": sid, **res}), 200
 
     @app.post("/api/workbench/chat/clear")
@@ -1163,6 +1179,48 @@ def create_workbench_app(
                     "ok": True,
                     "deleted": deleted,
                     "presets": runtime.studio_store.list_presets(),
+                }
+            ),
+            200,
+        )
+
+    @app.get("/api/workbench/studio/tags")
+    def api_studio_tags_list() -> tuple[Response, int]:
+        return jsonify({"ok": True, "custom_tags": runtime.studio_store.list_custom_tags()}), 200
+
+    @app.post("/api/workbench/studio/tags")
+    def api_studio_tags_save() -> tuple[Response, int]:
+        body, err_resp = _read_json_dict()
+        if err_resp is not None or body is None:
+            assert err_resp is not None
+            return err_resp
+        try:
+            tag = runtime.studio_store.save_custom_tag(body)
+        except StudioValidationError as exc:
+            return _studio_error_response(exc)
+        return (
+            jsonify(
+                {
+                    "ok": True,
+                    "tag": tag,
+                    "custom_tags": runtime.studio_store.list_custom_tags(),
+                }
+            ),
+            200,
+        )
+
+    @app.delete("/api/workbench/studio/tags/<path:tag_id>")
+    def api_studio_tags_delete(tag_id: str) -> tuple[Response, int]:
+        try:
+            deleted = runtime.studio_store.delete_custom_tag(tag_id)
+        except StudioValidationError as exc:
+            return _studio_error_response(exc)
+        return (
+            jsonify(
+                {
+                    "ok": True,
+                    "deleted": deleted,
+                    "custom_tags": runtime.studio_store.list_custom_tags(),
                 }
             ),
             200,
