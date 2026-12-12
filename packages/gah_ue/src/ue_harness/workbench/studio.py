@@ -1719,6 +1719,12 @@ def normalize_sketch_document(
                 )
             norm_primitives.append(cust_rec)
 
+        if "kit_blueprint" in item:
+            if kind not in ("custom", "cover"):
+                from .ueh_kit.spec import OWNERSHIP, fail
+                fail(OWNERSHIP, f"primitives[{idx}].kit_blueprint", item.get("id"), kind,
+                     ["custom", "cover"], "Attach kits only to semantic blocks")
+            norm_primitives[-1]["kit_blueprint"] = item["kit_blueprint"]
         uid = valid_entity_uid(item.get("entity_uid"))
         if uid:
             norm_primitives[-1]["entity_uid"] = uid
@@ -1861,7 +1867,51 @@ def normalize_sketch_document(
     if raw.get("canvas_id"):
         normalized["canvas_id"] = _validate_safe_id(raw["canvas_id"], field_name="canvas_id")
     ensure_entity_identities(normalized)
+    _compile_sketch_kits(normalized)
     return normalized, warnings
+
+
+def _compile_sketch_kits(sketch, *, scope_hash=None, prefix="UEH", floor=None, batch_parts=0):
+    """Resolve ownership after fusion. Canvas X/Y map to world Y/X in plan view."""
+    hosts = [p for p in sketch["primitives"] if "kit_blueprint" in p]
+    if not hosts:
+        return []
+    from .ueh_kit import compile_kit_blueprint
+    from .ueh_kit.spec import OWNERSHIP, fail
+
+    entities = {e["entity_uid"]: e for e in cluster_semantic_entities(sketch)}
+    ox, oy, oz = sketch["origin_cm"]
+    actors = []
+    seen = set()
+    for host in hosts:
+        fid, uid = host["floor_id"], host["entity_uid"]
+        if floor and fid != floor:
+            continue
+        if uid in seen:
+            fail(OWNERSHIP, "kit_blueprint", host["id"], uid, "one kit per entity",
+                 "Keep the blueprint on one member of the fused entity")
+        seen.add(uid)
+        ent = entities[uid]
+        w, d, h = ent["bbox_width_cm"], ent["bbox_depth_cm"], ent["height_cm"]
+        if sketch["mode"] == "topdown_xy":
+            anchor = (ox + ent["cy"], oy + ent["cx"],
+                      oz + ent["floor_elevation_cm"] + ent["base_z_cm"])
+            size = (d, w, h)
+        else:
+            bottom = max(0., ent["cy"]) - (h / 2 if host["kind"] == "cover" else 0.)
+            anchor, size = (ox + ent["cx"], oy, oz + bottom), (w, d, h)
+        kit = compile_kit_blueprint(host["kit_blueprint"], target_entity_uid=uid,
+                                    envelope=size, anchor=anchor, scope=scope_hash, prefix=prefix,
+                                    floor_id=fid, batch_parts=batch_parts + len(actors))
+        host["kit_hash"] = kit["kit_hash"]
+        host["kit_blueprint"] = dict(version=1, entity_uid=uid, parts=list(kit["blueprint"]["parts"]))
+        for actor in kit["actors"]:
+            actor["source_id"] = host["id"]
+            tags = actor["tags"] + [f"UEH_Pid_{host['id']}", f"UEH_Kind_{host['kind']}",
+                                    ent["ue_group_tag"], f"UEH_Studio_{prefix}_{fid}"]
+            actor["tags"] = actor["extra_tags"] = tags
+            actors.append(actor)
+    return actors
 
 
 def _make_wall_segment(
@@ -3117,6 +3167,18 @@ def _finalize_dyn_mesh(dmc, tm, sem_rgb):
                         _apply_semantic_color(spawned.static_mesh_component, spec.get("semantic_color_rgb"))
 '''
 
+    kit_material_block = ""
+    if any(a.get("part_id") and a.get("material") for a in cfg.get("actors", [])):
+        from .ueh_kit.compiler import KIT_MATERIAL_SCRIPT
+        kit_material_block = KIT_MATERIAL_SCRIPT
+        apply_static_color_block += """                    if spec.get("part_id") and spec.get("material"):
+                        comp = spawned.static_mesh_component
+                        comp.modify()
+                        comp.set_material(0, _kit_material(spec))
+                        if spec["material"]["dynamic"]:
+                            comp.create_dynamic_material_instance(0)
+"""
+
     cleanup_block = """    if _CFG.get("clean_previous", True):
         for existing in list(_actor_sub.get_all_level_actors() or []):
             if existing is None:
@@ -3196,7 +3258,7 @@ def _apply_tags(actor, extra_tags):
         if text and text not in tags:
             tags.append(text)
     actor.tags = tags
-{sem_mat_block}{gs_top_block}
+{sem_mat_block}{gs_top_block}{kit_material_block}
 with unreal.ScopedEditorTransaction("UEH Studio: " + _RECIPE_ID):
 {cleanup_block}{gs_section}
     _mesh_cache = {{}}
@@ -3219,7 +3281,9 @@ with unreal.ScopedEditorTransaction("UEH Studio: " + _RECIPE_ID):
                     comp.set_intensity(float(spec.get("intensity_cd", 320.0)))
                     rgb = spec.get("color_rgb", [1.0, 1.0, 1.0])
                     comp.set_light_color(unreal.LinearColor(float(rgb[0]), float(rgb[1]), float(rgb[2]), 1.0))
-                    if "color_temp_k" in spec:
+                    if "attenuation_radius" in spec:
+                        comp.set_attenuation_radius(float(spec["attenuation_radius"]))
+                    if spec.get("use_temperature", True) and "color_temp_k" in spec:
                         comp.set_editor_property("use_temperature", True)
                         comp.set_editor_property("temperature", float(spec["color_temp_k"]))
         elif actor_cls_name == "PlayerStart":
@@ -3546,6 +3610,7 @@ def _compile_sketch_blockout_actors(
 
     # 预先执行同层语义聚类：为每个语义实体生成唯一分组标签（UEH_SemEntity_<实体ID>）与微距防闪面偏移
     semantic_entities = cluster_semantic_entities(sketch)
+    kit_uids = {p["entity_uid"] for p in sketch["primitives"] if "kit_blueprint" in p}
     prim_entity_lookup: dict[str, tuple[dict[str, Any], int]] = {}
     for ent in semantic_entities:
         for m_idx, mid in enumerate(ent.get("member_ids") or []):
@@ -3769,6 +3834,8 @@ def _compile_sketch_blockout_actors(
                     )
 
             for prim in fl_prims:
+                if prim.get("entity_uid") in kit_uids:
+                    continue
                 pk = prim["kind"]
                 if pk in ("wall", "door", "window"):
                     continue
@@ -4331,6 +4398,8 @@ def _compile_sketch_blockout_actors(
         # elevation_xz 模式：UE_X = ox + x, UE_Y = oy, UE_Z = oz + max(0, y)
         target_fid_set = {fl["id"] for fl in target_floors}
         for prim in sketch["primitives"]:
+            if prim.get("entity_uid") in kit_uids:
+                continue
             pfid = prim.get("floor_id", floors[0]["id"])
             if floor_scope == "active" and pfid not in target_fid_set:
                 continue
@@ -5212,6 +5281,13 @@ def _sketch_spawn_config(
             actor["extra_tags"] = tags + [
                 f"UEH_EntityUid_{uid}", f"UEH_Scope_{scope_hash}", f"UEH_Role_{role}",
             ]
+    kits = _compile_sketch_kits(
+        norm_sketch, scope_hash=scope_hash, prefix=params["prefix"], batch_parts=len(actors),
+        floor=norm_sketch["active_floor_id"] if params.get("floor_scope") == "active" else None,
+    )
+    if kits:
+        actors.extend(kits)
+        spawn_cfg["bounds_cm"] = _compute_actors_bounds(actors)
     return spawn_cfg
 
 

@@ -1401,6 +1401,11 @@ class WorkbenchRuntime:
             if (len(ids) != 1 or len(roles) != 1 or len(scopes) != 1
                     or roles[0] == "UEH_Role_" or (ids[0], roles[0]) in seen):
                 raise StudioValidationError("Sim Actor 身份不明确。", code="INCOMPLETE_PROBE")
+            if roles[0].startswith("UEH_Role_kit_"):
+                parts = [t for t in tags if t.startswith("UEH_Part_")]
+                pid = roles[0].removeprefix("UEH_Role_kit_")
+                if not pid or parts != ["UEH_Part_" + pid] or actor.get("part_id") != pid:
+                    raise StudioValidationError("Sim Kit 零件身份不匹配。", code="INCOMPLETE_PROBE")
             seen.add((ids[0], roles[0]))
             return True
 

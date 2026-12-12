@@ -70,6 +70,10 @@ def _sample(probe: Mapping[str, Any], scope: Mapping[str, str]) -> dict:
         uid = valid_entity_uid(_tag(tags, "UEH_EntityUid_"))
         role = _tag(tags, "UEH_Role_")
         fid = _tag(tags, "UEH_Floor_")
+        if role.startswith("kit_") or any(t.startswith("UEH_Part_") for t in tags):
+            part_id = _tag(tags, "UEH_Part_")
+            if role != "kit_" + part_id or a.get("part_id", part_id) != part_id:
+                _fail("Mismatched kit part identity")
         if (not uid or (uid, role) in seen or floors.setdefault(uid, fid) != fid
                 or "UEH_Recipe_sketch_blockout" not in tags or a.get("floor_id", fid) != fid
                 or not isinstance(a.get("actor_class"), str) or not a["actor_class"].strip()
@@ -120,6 +124,10 @@ def _canvas(specs: Mapping[str, Any], floor: str) -> tuple[dict, dict]:
         records = sorted(compiled[uid], key=lambda r: r["role"])
         primary = prims[0] if prims else next((r for r in records if "kind" in r), records[0])
         spec = {"members": prims, "actors": records, "vertical_links": links.get(uid, [])}
+        kits = [p for p in prims if "kit_blueprint" in p]
+        if kits:
+            # A fused entity can have several members but only one parametric design.
+            spec.update(kit_blueprint=kits[0]["kit_blueprint"], kit_hash=kits[0]["kit_hash"])
         canvas[uid] = {"kind": primary.get("kind", "floor" if "cutouts" in primary else "stroke"),
                        "floor_id": primary["floor_id"],
                        "member_ids": [p["id"] for p in prims], "spec": spec, "hash": _hash(spec)}

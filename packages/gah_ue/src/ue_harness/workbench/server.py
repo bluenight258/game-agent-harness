@@ -221,8 +221,8 @@ def _incremental_probe(runtime: WorkbenchRuntime, prefix: str) -> dict[str, Any]
         if runtime.backend_mode == "sim":
             actors = runtime.get_sim_studio_actors(prefix)
             return {"ok": True, "world": "sim", "backend_mode": "sim", "prefix": prefix,
-                    "truncated": len(actors) > 500, "matched_actor_count": len(actors), "actors": actors}
-        script = build_ue_level_sync_probe_script(prefix, max_actors=500, require_world=True)
+                    "truncated": len(actors) > 512, "matched_actor_count": len(actors), "actors": actors}
+        script = build_ue_level_sync_probe_script(prefix, max_actors=512, require_world=True)
         result = runtime.execute_internal_viewport_python(script, timeout_s=20.0)
         snap = _extract_sync_snapshot(result) if result.get("success") is True else None
         if snap and isinstance(snap.get("world"), str) and snap["world"].strip():
@@ -1080,6 +1080,30 @@ def create_workbench_app(
     @app.get("/api/workbench/studio/catalog")
     def api_studio_catalog() -> tuple[Response, int]:
         return jsonify({"ok": True, **runtime.studio_store.get_catalog()}), 200
+
+    @app.post("/api/workbench/studio/kit/validate")
+    def api_studio_kit_validate() -> tuple[Response, int]:
+        """Preview a proposed envelope only. Execute and plan derive their own from the canvas."""
+        from ue_harness.workbench.ueh_kit import compile_kit_blueprint
+
+        body, error = _read_json_dict()
+        if error:
+            return error
+        assert body is not None
+        try:
+            kit = compile_kit_blueprint(
+                body.get("kit_blueprint"), target_entity_uid=body.get("target_entity_uid"),
+                envelope=body.get("envelope"), budget=body.get("budget"),
+                batch_parts=body.get("batch_parts", 0),
+            )
+        except StudioValidationError as exc:
+            return _studio_error_response(exc)
+        actors = kit["actors"]
+        lights = sum(a["actor_class"] == "PointLight" for a in actors)
+        stats = {"actor_count": len(actors), "mesh_count": len(actors) - lights,
+                 "light_count": lights, "source_parts": len(kit["blueprint"]["parts"])}
+        return jsonify(ok=True, entity_uid=kit["entity_uid"], kit_hash=kit["kit_hash"],
+                       compiler_version=kit["compiler_version"], stats=stats), 200
 
     @app.post("/api/workbench/studio/compile")
     def api_studio_compile() -> tuple[Response, int]:

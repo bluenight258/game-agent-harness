@@ -661,6 +661,33 @@ def build_studio_proposal(studio_context: Mapping[str, Any], ops: Sequence[Mappi
     return dict(proposal_id=proposal_id, counts=counts, groups=groups, blocked=blocked)
 
 
+def _kit_target(ctx, target_id):
+    return next((e for e in cluster_semantic_entities(ctx) if target_id in e["member_ids"]), None)
+
+
+def _kit_size(entity):
+    # Canvas Y maps to UE X. Both the mock and the validator use the fused envelope.
+    return (entity["max_y"] - entity["min_y"], entity["max_x"] - entity["min_x"], entity["height_cm"])
+
+
+def _power_station(entity):
+    x, y, h = _kit_size(entity)
+    d = min(x, y)
+    return dict(version=1, entity_uid=entity["entity_uid"], parts=[
+        dict(part_id="base", shape="box", role="废弃科幻能源站基座",
+             size=[.94*x, .94*y, .2*h], location=[0, 0, .1*h],
+             material=dict(color="#484039", metallic=.8, roughness=.85)),
+        dict(part_id="core", shape="cylinder", parent="base", role="发光核心",
+             size=[.32*d, .32*d, .75*h], location=[0, 0, .475*h],
+             material=dict(color="#176c87", emissive="#17ceff", emissive_strength=4),
+             light=dict(intensity=240, radius=1.5*d)),
+        dict(part_id="fin", shape="box", parent="base", role="散热鳍片",
+             size=[.16*d, .035*d, .55*h], location=[.33*d, 0, .375*h],
+             material=dict(color="#904e30", metallic=.85, roughness=.68),
+             array=dict(type="radial", count=8)),
+    ])
+
+
 def validate_and_filter_studio_ops(
     raw_ops: Sequence[Mapping[str, Any]],
     studio_context: Mapping[str, Any],
@@ -683,6 +710,28 @@ def validate_and_filter_studio_ops(
     blocked_ops: list[dict[str, Any]] = []
     desc_parts: list[str] = []
 
+    def accept_kit(action, candidate, blueprint):
+        from .ueh_kit import StudioValidationError, compile_kit_blueprint
+        from .ueh_kit.spec import OWNERSHIP, fail
+
+        tid = candidate["id"]
+        scene = dict(studio_context, primitives=list({**prim_by_id, tid: candidate}.values()))
+        entity = _kit_target(scene, tid)
+        try:
+            if not entity or (action == "add_primitive" and (
+                tid in prim_by_id or len(entity["member_ids"]) != 1 or
+                any(p.get("entity_uid") == candidate.get("entity_uid") for p in prim_by_id.values()
+                    if p.get("entity_uid"))
+            )):
+                fail(OWNERSHIP, "primitive.id", None, tid, "custom or cover",
+                     "Update an existing semantic block or add a distinct one")
+            compile_kit_blueprint(blueprint, target_entity_uid=entity["entity_uid"],
+                                  envelope=_kit_size(entity))
+        except StudioValidationError as exc:
+            blocked_ops.append(dict(op=action, id=tid, reason=str(exc), code=exc.code, details=exc.details))
+            return False
+        return True
+
     for raw_op in list(raw_ops)[:MAX_OPS_PER_TURN]:
         if not isinstance(raw_op, Mapping):
             continue
@@ -698,6 +747,12 @@ def validate_and_filter_studio_ops(
             if studio_context.get("proposal_mode") and prim_by_id.get(norm["id"], {}).get("lock") == "locked":
                 blocked_ops.append(dict(op=op_type, id=norm["id"], reason="禁止覆盖锁定图元"))
                 continue
+            if "kit_blueprint" in prim_src:
+                if uid := valid_entity_uid(prim_src.get("entity_uid")):
+                    norm["entity_uid"] = uid
+                if not accept_kit(op_type, norm, prim_src["kit_blueprint"]):
+                    continue
+                norm["kit_blueprint"] = copy.deepcopy(prim_src["kit_blueprint"])
             prim_by_id[norm["id"]] = copy.deepcopy(norm)
             applied_ops.append({"op": "add_primitive", "primitive": norm})
             desc_parts.append(f"新增 {norm.get('name') or norm['kind']}({norm['id']})")
@@ -758,6 +813,8 @@ def validate_and_filter_studio_ops(
             raw_sm_u = str(raw_fields.get("shape_mode") or "").strip().lower()
             if raw_sm_u in ("rect", "circle"):
                 safe_fields["shape_mode"] = raw_sm_u
+            if "kit_blueprint" in raw_fields:
+                safe_fields["kit_blueprint"] = raw_fields["kit_blueprint"]
             if not safe_fields:
                 continue
             for tid in target_ids:
@@ -767,6 +824,11 @@ def validate_and_filter_studio_ops(
                         {"op": "update_primitive", "id": tid, "reason": "目标图元已设为 locked 锁定保护，禁止修改属性"}
                     )
                     continue
+                if "kit_blueprint" in safe_fields and not accept_kit(
+                    op_type, {**prim, **safe_fields}, safe_fields["kit_blueprint"]
+                ):
+                    continue
+                prim.update(safe_fields)
                 applied_ops.append({"op": "update_primitive", "id": tid, "fields": copy.deepcopy(safe_fields)})
                 desc_parts.append(f"调整 {tid}")
 
@@ -855,7 +917,9 @@ def validate_and_filter_studio_ops(
             desc_parts.append("清空当前层未锁定图元")
 
     summary_head = f"已生成 {len(applied_ops)} 项画板改动"
-    if blocked_ops:
+    if any(item.get("code") for item in blocked_ops):
+        summary_head += "（校验拦截 " + "、".join(item.get("code", "locked") for item in blocked_ops) + "）"
+    elif blocked_ops:
         summary_head += f"（{len(blocked_ops)} 项受 locked 结构锁保护已拦截）"
     if desc_parts:
         preview = "、".join(desc_parts[:6])
@@ -1093,6 +1157,7 @@ def build_studio_collab_system_appendix(studio_context: Mapping[str, Any]) -> st
             '- {"op":"add_primitive","primitive":{"kind":"pillar|cover|door|window|stair|opening|light|spawn|target|custom","x":0,"y":0,"width_cm":180,"depth_cm":60,"height_cm":120,"radius_cm":40,"name":"语义名","note":"结构细化要求"}}\n'
             '- {"op":"move_primitive","id":"...","target":"selected","kind":"cover","dx":200,"dy":0}\n'
             '- {"op":"update_primitive","id":"...","target":"selected","fields":{"width_cm":240,"height_cm":150,"scale_factor":1.2,"intensity_cd":800,"name":"新名称","note":"更新备注"}}\n'
+            '- custom/cover 精雕可在 fields.kit_blueprint 提交 {"version":1,"entity_uid":"目标实体 UUID","parts":[{"part_id":"base","shape":"box","size":[20,20,10],"location":[0,0,5]}]}。单位 cm，原点为包络底面中心，子件相对父件中心，禁止代码、路径和标签。\n'
             '- {"op":"delete_primitive","id":"...","target":"selected","kind":"pillar"}\n'
             '- {"op":"set_lock","id":"...","target":"selected","kind":"wall","lock":"locked|protected|editable"}\n'
             '- {"op":"add_zone","zone":{"x":-400,"y":-300,"w":800,"h":600,"label":"核心交火区","color_hex":"#38bdf8"}}\n'
@@ -1316,8 +1381,15 @@ def plan_mock_studio_ops(
     selected_id = str(studio_context.get("selected_id") or "")
     raw_ops: list[dict[str, Any]] = []
 
+    if "能源站" in text and selected_id and any(k in text for k in ("精雕", "改成", "改为")):
+        entity = _kit_target(studio_context, selected_id)
+        if not entity:
+            return None
+        raw_ops.append(dict(op="update_primitive", id=selected_id,
+                            fields=dict(kit_blueprint=_power_station(entity))))
+
     # 1. 清空画板 / 清空当前层
-    if any(k in text for k in ("清空画板", "清空画布", "清空白模", "清空当前层", "全部清除")):
+    elif any(k in text for k in ("清空画板", "清空画布", "清空白模", "清空当前层", "全部清除")):
         raw_ops.append({"op": "clear_primitives", "floor_id": floor_id, "preserve_locked": True})
 
     # 2. 三级结构锁切换（锁定 / 保护 / 解锁）

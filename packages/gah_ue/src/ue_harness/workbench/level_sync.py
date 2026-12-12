@@ -154,6 +154,10 @@ def actor_visual_record(actor):
         rec[field] = _visual_value(actor.get(field), digits)
     rec["tags"] = sorted(str(t) for t in actor.get("tags", []) if str(t).startswith("UEH_")
                          and not str(t).startswith("UEH_Timestamp_"))
+    if any(t.startswith("UEH_Part_") for t in rec["tags"]):
+        # Keep existing non-kit snapshots byte-compatible with v0.6b.
+        for field in ("material", "attenuation_radius"):
+            rec[field] = _visual_value(actor.get(field))
     return rec
 
 
@@ -321,6 +325,7 @@ for _a, _tags, _is_studio, _cls_name in (_studio_candidates + _ext_candidates):
                     round(max(0, min(1, v)) * 255) for v in (_color.r, _color.g, _color.b)
                 ),
                 "light_color": [_color.r, _color.g, _color.b],
+                "attenuation_radius": _prop(_lc, "attenuation_radius", "unknown"),
                 "use_temperature": _prop(_lc, "use_temperature", "unknown"),
                 "color_temp_k": _prop(_lc, "temperature", "unknown"),
             }
@@ -379,7 +384,7 @@ def build_ue_level_sync_probe_script(
 ) -> str:
     """生成纯只读、通过 L1 AST 校验的 UE 5.8 实机场景快照探针 Python 脚本。"""
     safe_prefix = _validate_sync_prefix(prefix)
-    clamped_max = max(10, min(500, int(max_actors)))
+    clamped_max = max(10, min(512 if require_world else 500, int(max_actors)))
     cfg = {
         "prefix": safe_prefix,
         "include_untagged": bool(include_untagged),
@@ -894,6 +899,17 @@ def reconstruct_sketch_from_actors(
                 seen_pids.add(pid)
                 if base["kind"] == "wall":
                     reconstructed_walls[pid] = base
+
+    # A kit's first mesh describes neither its envelope nor the other fused
+    # members. Keep the authored design; individual UE edits live in base.ue.
+    kit_uids = {
+        _extract_prefixed_tag(a["tags"], "UEH_EntityUid_") for a in scene_actors
+        if _extract_prefixed_tag(a.get("tags") or [], "UEH_Part_")
+    }
+    for pid, base in base_prim_by_id.items():
+        if pid not in seen_pids and base.get("entity_uid") and base["entity_uid"] in kit_uids:
+            primitives.append(base)
+            seen_pids.add(pid)
 
     # 3. 还原同源聚合图元
     for pid, group in pid_groups.items():
@@ -1719,6 +1735,21 @@ def build_sim_scene_actors_from_compiled(
         )
 
     for spec in cfg.get("actors") or []:
+        if "part_id" in spec and str(spec.get("role", "")).startswith("kit_"):
+            # Kit specs already have rotated bounds, complete ownership tags and
+            # authored point-light fields. Generic defaults would overwrite them.
+            rec = copy.deepcopy(spec)
+            rec.update(path=f"/Sim/Studio/{prefix}/{spec['label']}", is_studio=True)
+            if "material" in spec:
+                material = rec["material"]
+                rec["effective_color"] = material["color"]
+                rec["material_parameters"] = copy.deepcopy(material)
+                rec["material_slots"] = [{
+                    "component": "Mesh", "slot": 0, "asset_path": spec["material_slots"][0],
+                    "parameters": copy.deepcopy(material), "effective_color": material["color"],
+                }]
+            out.append(rec)
+            continue
         if spec.get("bool_poly_id") and str(spec["bool_poly_id"]) in poly_ids:
             continue
         if spec.get("bool_wall_id") and str(spec["bool_wall_id"]) in bool_wall_ids:
