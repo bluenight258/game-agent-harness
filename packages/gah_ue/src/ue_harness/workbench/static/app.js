@@ -1475,7 +1475,7 @@
     }
     const patch = body.studio_patch;
     if (!patch || typeof patch !== "object") return null;
-    if (!Array.isArray(patch.ops) || !patch.ops.length) return patch;
+    if (!Array.isArray(patch.ops) || (!patch.ops.length && !patch.proposal_mode)) return patch;
     const port = window.UE5Studio;
     const toggle = $("chat-collab-toggle");
     if (!scope || !port || (toggle && !toggle.checked) || scope !== port.getCollabScope()) {
@@ -1488,6 +1488,18 @@
     const skipAutoExec = trace.some(function (t) {
       return t && t.success && t.tool_name === "execute_python";
     });
+    if (patch.proposal_mode === true) {
+      const card = { ...patch, applied_count: 0, summary: "提案待确认，请在画板选择要接受的改动。" };
+      port.presentAiProposal(patch, {
+        skipAutoExec,
+        onFinish(result, summary) {
+          Object.assign(card, { summary, applied_count: result.applied,
+            undoToken: result.undoToken, autoExec: result.autoExec });
+          renderChatMessages();
+        },
+      });
+      return card;
+    }
     const result = port.applyAiOps(patch.ops, patch, { skipAutoExec: skipAutoExec });
     return Object.assign({}, patch, {
       applied_count: result.applied,
@@ -1539,6 +1551,10 @@
         const studioCtx = window.UE5Studio.getCollabContext();
         if (studioCtx && typeof studioCtx === "object") {
           studioCtx.allow_edit = allowStudioEdit;
+          if (allowStudioEdit && $("chat-proposal-mode-toggle")?.checked) {
+            reqBody.proposal_mode = true;
+            studioCtx.proposal_mode = true;
+          }
           reqBody.studio_context = studioCtx;
         }
       }
@@ -3773,6 +3789,7 @@
         return;
       }
       if (ev.key === "Escape") {
+        if (ev.defaultPrevented) return;
         const lb = $("sketch-lightbox");
         if (lb && !lb.classList.contains("hidden")) {
           closeLightbox();

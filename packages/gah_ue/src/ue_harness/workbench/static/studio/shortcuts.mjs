@@ -1,6 +1,7 @@
 import { deepClone, makeUid } from "./state.mjs";
 
 export function createShortcuts({
+  proposal,
   studio, $, notify, getDraftSession, setFxInteractiveBusy, scheduleRenderCanvas,
   cancelPendingPolyClick, commitFreeformEntity, markSketchChanged, deleteSketchEntity,
   findSelectedRecord, renderSelectionBar, closeInlineLabelEditor, setActiveTool, closeFloorPopover,
@@ -17,8 +18,15 @@ export function createShortcuts({
   function bindCanvasShortcuts(canvas) {
     canvas.addEventListener("keydown", function (ev) {
       if (shortcutsBlocked(ev, "canvas")) return;
+      if (ev.key === "Escape" && proposal.hasActiveProposal()) {
+        ev.preventDefault();
+        ev.stopPropagation?.();
+        handleEscape();
+        return;
+      }
       if (ev.key === "Escape" && studio.interaction && studio.interaction.type === "draw_poly_click") {
         ev.preventDefault();
+        ev.stopPropagation?.();
         cancelPendingPolyClick();
         return;
       }
@@ -160,6 +168,7 @@ export function createShortcuts({
   }
 
   function handleEscape() {
+    if (proposal.hasActiveProposal()) return proposal.discardProposal();
     if (studio.pendingLabelWorld !== null) {
       closeInlineLabelEditor();
       return true;

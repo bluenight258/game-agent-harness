@@ -4,7 +4,7 @@ export function createViewport3D({
   studio, $, apiJson, invalidateCanvasRectCache, scheduleRenderCanvas, getActiveParams,
   sanitizeHexColor, getSortedFloors, getFallbackFloorId, getActiveFloor, belongsToFloor,
   simplifyPoints2D, computePointsBounds, getCanvasPalette, roundRectPath, renderCanvas,
-  executeRecipeToUe,
+  executeRecipeToUe, proposal, drawProposalDiff,
 }) {
   function invalidate3dCache() {
     studio.cache3dKey = "";
@@ -896,6 +896,19 @@ export function createViewport3D({
     }
     ctx.globalAlpha = 1;
 
+    if (proposal.hasActiveProposal()) {
+      const elevation = sk.mode === "elevation_xz";
+      const floors = getSortedFloors(sk), active = getActiveFloor(sk);
+      const filter = studio.view3d.floorFilter;
+      drawProposalDiff(ctx, proposal.getOverlayData(), (p, x, y, z) => {
+        if (elevation) return projectPt(x, 0, y);
+        const floor = floors.find(fl => fl.id === (p.floor_id || getFallbackFloorId(sk)));
+        if (!floor || (filter === "active" ? floor.id !== active.id :
+          filter === "cutaway" ? floor.elevation_cm > active.elevation_cm : floor.visible === false)) return null;
+        return projectPt(x, y, Number(floor.elevation_cm || 0) + Number(p.z_cm || 0) + z);
+      }, elevation, true);
+    }
+
     // 灯光球体标记
     data.lights3d.forEach(function (lt) {
       const pt = projectPt(lt.x, lt.y, lt.z);
@@ -973,7 +986,7 @@ export function createViewport3D({
     if (!ctx) return;
     const orbit = vp.orbit;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawPreview3DScene(ctx, rect.width, rect.height, studio.sketch, {
+    drawPreview3DScene(ctx, rect.width, rect.height, proposal.getPreviewSketch() || studio.sketch, {
       hideBottomHint: true,
       docked3d: true,
       view: {
@@ -990,7 +1003,7 @@ export function createViewport3D({
   function beginOrbit() {
     const vp = studio.liveVp;
     if (vp.mode !== "orbit") {
-      const center = getCached3dPreviewData(studio.sketch);
+      const center = getCached3dPreviewData(proposal.getPreviewSketch() || studio.sketch);
       const origin = studio.sketch.origin_cm || [0, 0, 0];
       vp.orbit.target = [center.bcy + origin[0], center.bcx + origin[1], center.bcz + origin[2]];
     }
@@ -1021,13 +1034,14 @@ export function createViewport3D({
     }
     if (badgeEl) {
       badgeEl.textContent =
-        studio.backendMode === "ue5_live" && studio.rcOnline && studio.liveVp.ueFrameFresh
+        studio.backendMode === "ue5_live" && studio.rcOnline && studio.liveVp.ueFrameFresh && !proposal.hasActiveProposal()
           ? (studio.ueDirty ? "UE5 局部实景" : "UE5 实景")
           : "本地 3D";
     }
   }
 
   async function requestLiveViewportFrame(quality, overrideOpts) {
+    if (proposal.hasActiveProposal()) return;
     const vp = studio.liveVp;
     if (!vp.open) return;
     const opts = overrideOpts || {};
@@ -1294,7 +1308,7 @@ export function createViewport3D({
       });
       dirtySyncBtn.addEventListener("click", function (ev) {
         ev.stopPropagation();
-        executeRecipeToUe();
+        if (!proposal.hasActiveProposal()) executeRecipeToUe();
       });
     }
     if (refreshBtn) {

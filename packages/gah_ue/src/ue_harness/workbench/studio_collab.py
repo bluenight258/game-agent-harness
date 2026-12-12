@@ -316,6 +316,7 @@ def sanitize_studio_context(raw: Mapping[str, Any] | None) -> dict[str, Any] | N
 
     return {
         "allow_edit": allow_edit,
+        **({"proposal_mode": True} if raw.get("proposal_mode") is True else {}),
         "mode": mode,
         "grid_cm": grid_cm,
         "world_width_cm": world_w,
@@ -364,6 +365,8 @@ def _normalize_primitive_payload(raw_prim: Mapping[str, Any], ctx: Mapping[str, 
         "floor_id": floor_id,
         "lock": lock_val,
     }
+    if ctx.get("proposal_mode") and (uid := valid_entity_uid(raw_prim.get("entity_uid"))):
+        out["entity_uid"] = uid
     if raw_prim.get("tag"):
         out["tag"] = _clean_text(raw_prim.get("tag"), 48)
     if raw_prim.get("name"):
@@ -552,6 +555,112 @@ def _resolve_target_ids(
     return ids
 
 
+def _host_distance(wall, opening):
+    if wall.get("floor_id") != opening.get("floor_id"):
+        return math.inf
+    dx, dy = wall["x2"] - wall["x1"], wall["y2"] - wall["y1"]
+    x, y = opening["x"] - wall["x1"], opening["y"] - wall["y1"]
+    length = math.hypot(dx, dy)
+    if not length or not 0 <= x * dx + y * dy <= dx * dx + dy * dy:
+        return math.inf
+    distance = abs(x * dy - y * dx) / length
+    return distance if distance <= max(65, wall.get("thickness_cm", 30)) else math.inf
+
+
+def build_studio_proposal(studio_context: Mapping[str, Any], ops: Sequence[Mapping[str, Any]],
+                          blocked_ops: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """按操作计数，按图元身份和变动前后的墙洞关系合并可接受单元。"""
+    proposal_id = "prop_" + uuid.uuid4().hex[:8]
+    before = {p["id"]: p for p in studio_context.get("primitives", [])}
+    after = {key: dict(p) for key, p in before.items()}
+    parents = list(range(len(ops)))
+    by_id, by_uid = {}, {}
+    details = []
+    counts = dict(added=0, modified=0, removed=0, blocked=len(blocked_ops))
+    kinds = {"wall": "墙体", "door": "门洞", "window": "窗洞", "cover": "掩体",
+             "pillar": "柱子", "light": "灯光", "stair": "楼梯", "opening": "开洞",
+             "spawn": "出生点", "target": "目标", "custom": "自定义块"}
+    verbs = {"added": "新增", "modified": "修改", "removed": "删除"}
+
+    def root(i):
+        while parents[i] != i:
+            parents[i] = parents[parents[i]]
+            i = parents[i]
+        return i
+
+    def join(i, j):
+        parents[root(i)] = root(j)
+
+    for i, op in enumerate(ops):
+        action = op["op"]
+        category = ("added" if action.startswith("add_") else "removed"
+                    if action in ("delete_primitive", "clear_primitives") else "modified")
+        counts[category] += 1
+        obj = op.get("primitive") or op.get("zone") or op.get("label") or {}
+        tid = obj.get("id") or op.get("id")
+        if action in ("add_zone", "add_label", "set_intent", "clear_primitives"):
+            title = {"add_zone": "新增分区", "add_label": "新增标注",
+                     "set_intent": "更新创作意图", "clear_primitives": "清空未锁定图元"}[action]
+            name = obj.get("label") or obj.get("text") or op.get("intent") or op.get("floor_id")
+            kind = ""
+        else:
+            p = after.setdefault(tid, {})
+            p.update(obj)
+            if tid:
+                join(i, by_id.setdefault(tid, i))
+            uid = op.get("entity_uid") or p.get("entity_uid")
+            if uid:
+                join(i, by_uid.setdefault(uid, i))
+            kind = p.get("kind")
+            if action == "update_primitive":
+                p.update(op.get("fields", {}))
+            if action == "move_primitive":
+                for axis in "xy":
+                    keys = [axis+"1", axis+"2"] if kind == "wall" else [axis]
+                    center = sum(p.get(k, 0) for k in keys) / len(keys)
+                    delta = op[axis] - center if axis in op else op.get("d"+axis, 0)
+                    for key in keys:
+                        p[key] = p.get(key, 0) + delta
+            title = verbs[category] + kinds.get(kind, "图元")
+            name = p.get("name") or tid
+        details.append((category, tid, kind, title + (f" · {name[:40]}" if name else "")))
+
+    for scene in (before, after):
+        walls = [p for p in scene.values() if p.get("kind") == "wall"]
+        for tid, opening in scene.items():
+            if tid not in by_id or opening.get("kind") not in ("door", "window"):
+                continue
+            distance, host = min(((_host_distance(w, opening), w["id"]) for w in walls),
+                                 default=(math.inf, None))
+            if math.isfinite(distance) and host in by_id:
+                join(by_id[tid], by_id[host])
+
+    components = {}
+    for i in range(len(ops)):
+        components.setdefault(root(i), []).append(i)
+    groups = []
+    for indices in components.values():
+        main = next((i for i in indices if details[i][2] == "wall"), indices[0])
+        category, _, kind, label = details[main]
+        if len(indices) > 1:
+            if kind == "wall" and any(details[i][2] in ("door", "window") for i in indices):
+                label = "墙体与关联门窗"
+            label += f" ({len(indices)}项)"
+        groups.append({
+            "group_id": f"{proposal_id}_g{indices[0]}", "category": category,
+            "label": label, "summary": "、".join(details[i][3] for i in indices[:3]),
+            "op_indices": indices, "locked_guard": False,
+            "target_ids": list(dict.fromkeys(details[i][1] for i in indices if details[i][1])),
+        })
+    blocked = []
+    for item in blocked_ops:
+        tid = item.get("id") or item.get("target_id") or ""
+        blocked.append({"op": item["op"], "target_id": tid,
+                        "label": before.get(tid, {}).get("name") or tid,
+                        "reason": item.get("reason") or "图元已锁定"})
+    return dict(proposal_id=proposal_id, counts=counts, groups=groups, blocked=blocked)
+
+
 def validate_and_filter_studio_ops(
     raw_ops: Sequence[Mapping[str, Any]],
     studio_context: Mapping[str, Any],
@@ -585,6 +694,9 @@ def validate_and_filter_studio_ops(
             prim_src = raw_op.get("primitive") if isinstance(raw_op.get("primitive"), Mapping) else raw_op
             norm = _normalize_primitive_payload(prim_src, studio_context)
             if norm is None:
+                continue
+            if studio_context.get("proposal_mode") and prim_by_id.get(norm["id"], {}).get("lock") == "locked":
+                blocked_ops.append(dict(op=op_type, id=norm["id"], reason="禁止覆盖锁定图元"))
                 continue
             prim_by_id[norm["id"]] = copy.deepcopy(norm)
             applied_ops.append({"op": "add_primitive", "primitive": norm})
@@ -677,6 +789,9 @@ def validate_and_filter_studio_ops(
                 continue
             target_ids = _resolve_target_ids(raw_op, prim_by_id, studio_context)
             for tid in target_ids:
+                if studio_context.get("proposal_mode") and prim_by_id[tid].get("lock") == "locked":
+                    blocked_ops.append(dict(op=op_type, id=tid, reason="禁止更改锁定图元"))
+                    continue
                 prim_by_id[tid]["lock"] = lock_level
                 applied_ops.append({"op": "set_lock", "id": tid, "lock": lock_level})
                 desc_parts.append(f"锁定状态 {tid} -> {lock_level}")
@@ -718,14 +833,14 @@ def validate_and_filter_studio_ops(
                 desc_parts.append("更新创作意图")
 
         elif op_type == "clear_primitives":
-            preserve_locked = bool(raw_op.get("preserve_locked", True))
+            preserve_locked = bool(studio_context.get("proposal_mode") or raw_op.get("preserve_locked", True))
             target_fl = _clean_text(raw_op.get("floor_id") or studio_context.get("active_floor_id") or "F1", 16)
             locked_ids = [
                 sid
                 for sid, p in prim_by_id.items()
                 if p.get("lock") == "locked" and str(p.get("floor_id") or target_fl) == target_fl
             ]
-            if preserve_locked and locked_ids:
+            if (preserve_locked or studio_context.get("proposal_mode")) and locked_ids:
                 for sid in locked_ids:
                     blocked_ops.append(
                         {"op": "clear_primitives", "id": sid, "reason": "受 locked 锁定保护，清空时自动保留"}
@@ -750,13 +865,17 @@ def validate_and_filter_studio_ops(
     else:
         summary = summary_head
 
-    return {
+    patch = {
         "ops": applied_ops,
         "blocked_ops": blocked_ops,
         "applied_count": len(applied_ops),
         "blocked_count": len(blocked_ops),
         "summary": summary,
     }
+    if studio_context.get("proposal_mode"):
+        patch["proposal_mode"] = True
+        patch["proposal"] = build_studio_proposal(studio_context, applied_ops, blocked_ops)
+    return patch
 
 
 def build_studio_collab_system_appendix(studio_context: Mapping[str, Any]) -> str:
@@ -986,6 +1105,12 @@ def build_studio_collab_system_appendix(studio_context: Mapping[str, Any]) -> st
         collab_ops_rules = "\n\n[Studio Read-Only Notice]\n2D canvas direct editing is disabled in this turn. Do NOT output any 2D canvas ops patch block; answer or build directly in UE5 using tools."
         mode_header = "\n\n[Studio Read-Only Context Mode]\n"
 
+    if studio_context.get("proposal_mode"):
+        mode_header = "\n\n[AI 提案预览模式]\n"
+        ue_refinement_rules = "\n禁止调用 execute_python 或写入 UE5。仅通过 ```studio_ops``` JSON 数组提交画板提案，等待用户接受。"
+        if not studio_context.get("allow_edit", True):
+            ue_refinement_rules = "\n禁止调用 execute_python 或写入 UE5。画板只读，仅回答问题。"
+            collab_ops_rules = ""
     return (
         mode_header
         + f"Current 2.5D Studio Canvas Snapshot (cm, centered around 0,0): {ctx_json}"
@@ -1029,6 +1154,8 @@ def extract_studio_ops_from_reply(
 
     patch = validate_and_filter_studio_ops(raw_ops, studio_context)
     cleaned_reply = (reply_text[: chosen_match.start()] + reply_text[chosen_match.end() :]).strip()
+    if not cleaned_reply and patch.get("proposal_mode"):
+        cleaned_reply = f"画板提案待确认：{patch['summary']}"
     if not cleaned_reply:
         cleaned_reply = f"已根据指令同步修改画板：{patch['summary']}（可按 Ctrl+Z 一键撤销）。"
     if patch["applied_count"] == 0 and patch["blocked_count"] == 0:
@@ -1637,6 +1764,8 @@ def plan_mock_studio_ops(
     if patch["applied_count"] == 0 and patch["blocked_count"] == 0:
         return None
 
+    if patch.get("proposal_mode"):
+        return {"reply": f"画板提案待确认：{patch['summary']}", "studio_patch": patch}
     reply_lines = [
         f"已完成**画板即时协作修改**（Mock 免 Key 演练模式，楼层 `{floor_id}`）：",
         f"- 执行摘要：{patch['summary']}",

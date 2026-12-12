@@ -27,6 +27,12 @@ const context = vm.createContext({
 function load(name, marker, code) {
   const source = fs.readFileSync(path.join(staticDir, name), "utf8");
   assert.ok(source.includes(marker));
+  if (name === "app.js") {
+    // Capture the real document listener without initializing unrelated UI controls.
+    const listener = source.match(/document\.addEventListener\("keydown", (function \(ev\) \{[\s\S]*?\n    })\);/);
+    assert.ok(listener);
+    code += "\nwindow.testChat.documentKeydown = " + listener[1] + ";";
+  }
   vm.runInContext(source.replace(marker, code + "\n" + marker), context, { filename: name });
 }
 
@@ -36,7 +42,7 @@ const studioHooks = `
   scheduleCompile = function () { draftSession?.changed(); };
   window.testStudio = {
     bindCanvasEvents, bindViewportEvents, bindGlobalShortcuts, copyLowerFloorStructure, snapshotWorkspace, restoreWorkspace,
-    studio, markSketchChanged, performUndo, performRedo, pushUndoSnapshot,
+    drawProposalDiff, proposal, studio, markSketchChanged, performUndo, performRedo, pushUndoSnapshot,
     loadSampleSketch, updateCursorStatus, updateCollabSummaryPill,
     setDraftSession(session) { draftSession = session; },
     pollUeLiveSyncOnce, stopUeLiveSyncLoop, requestLiveViewportFrame,
@@ -483,6 +489,82 @@ async function checkInteractions() {
   const uid = studio.sketch.primitives[0].entity_uid;
   assert.match(uid, /^[a-f0-9-]{36}$/);
   studio.selectedItem = { group:"primitive", id:"box" };
+  // A positive plan angle turns the first edge toward negative world Y.
+  for (const threeD of [false, true]) {
+    const points = [];
+    const ctx = { save() {}, restore() {}, setLineDash() {}, beginPath() {}, closePath() {},
+      stroke() {}, moveTo() {}, lineTo() {} };
+    hooks.drawProposalDiff(ctx, { lines: [[{...box, angle_deg:30}, "green", false]] },
+      (_, sx, sy) => { points.push({sx, sy}); return {sx, sy}; }, false, threeD);
+    assert.ok(Math.abs(points[1].sy - points[0].sy + box.width_cm / 2) < 1e-8);
+  }
+
+  // v0.6a: exercise the actual group checkbox, chat card and Ctrl+Z paths.
+  {
+    const patch = {
+      proposal_mode: true,
+      ops: [{op:"move_primitive", id:"box", dx:50}, {op:"update_primitive", id:"box", fields:{height_cm:200}},
+        {op:"add_primitive", primitive:{...box, id:"extra"}}],
+      proposal: { counts:{added:1, modified:2, removed:0, blocked:0}, blocked:[], groups:[
+        {group_id:"move", label:"调整", summary:"位置和高度", op_indices:[1,0,0]},
+        {group_id:"add", label:"新增", summary:"掩体", op_indices:[2]},
+      ] },
+    };
+    const node = () => ({ children:[], append(...items) { this.children.push(...items); },
+      replaceChildren() { this.children = []; } });
+    const ids = ["studio-proposal","proposal-counts","proposal-groups","btn-proposal-accept-all",
+      "btn-proposal-accept-selected","btn-proposal-discard"];
+    for (const id of ids) elements[id] = node();
+    doc.createElement = node;
+    elements["chat-collab-toggle"].checked = true;
+    const base = JSON.stringify(studio.sketch), depth = studio.undoStack.length;
+    const timer = context.window.setTimeout;
+    context.window.setTimeout = (fn, delay) => { assert.notEqual(delay, 450); return 1; };
+    const present = () => chat.applyChatStudioPatch({studio_patch:patch}, [], port.getCollabScope());
+    present();
+    assert.equal(hooks.proposal.getPreviewSketch().primitives.length, 2);
+    assert.equal(hooks.proposal.getOverlayData().modifiedItems[0].after.x, 80);
+    assert.equal(JSON.stringify(studio.sketch), base);
+    assert.equal(studio.undoStack.length, depth);
+    const escape = canvasKey("Escape", { stopPropagation() { this.stopped = true; } });
+    assert.ok(escape.defaultPrevented && escape.stopped);
+    // Force delivery despite stopPropagation to verify the app's second guard.
+    chat.documentKeydown(escape);
+    assert.equal(port.hasActiveProposal(), false);
+    assert.equal(studio.selectedItem.id, "box");
+    assert.equal(hooks.proposal.getPreviewSketch(), null);
+    assert.equal(JSON.stringify(studio.sketch), base);
+    present();
+    studio.sketch.primitives[0].x++;
+    hooks.markSketchChanged(false);
+    assert.ok(!port.hasActiveProposal());
+    assert.equal(studio.undoStack.length, depth);
+    studio.sketch.primitives[0].x--;
+    hooks.markSketchChanged(false);
+    const card = present();
+    const toggle = elements["proposal-groups"].children[1].children[0];
+    toggle.checked = false;
+    toggle.onchange();
+    assert.equal(hooks.proposal.getPreviewSketch().primitives.length, 1);
+    assert.equal(studio.undoStack.length, depth);
+    context.window.setTimeout = timer;
+    elements["btn-proposal-accept-selected"].onclick();
+    assert.equal(card.applied_count, 2);
+    assert.ok(card.undoToken);
+    assert.equal(studio.undoStack.length, depth + 1);
+    assert.equal(studio.sketch.primitives.length, 1);
+    assert.equal(studio.sketch.primitives[0].entity_uid, uid);
+    assert.equal(studio.sketch.primitives[0].height_cm, 200);
+    assert.equal(studio.sketch.primitives[0].x, 80);
+    key("z");
+    assert.equal(studio.sketch.primitives[0].height_cm, box.height_cm);
+    assert.equal(studio.sketch.primitives[0].x, box.x);
+    assert.equal(studio.undoStack.length, depth);
+    for (const id of ids) delete elements[id];
+    delete doc.createElement;
+    elements["chat-collab-toggle"].checked = false;
+    studio.selectedItem = { group:"primitive", id:"box" };
+  }
   const line = studio.interaction = pendingLine();
   for (const k of ["Delete", "Backspace"]) {
     assert.ok(canvasKey(k).defaultPrevented);

@@ -4,6 +4,7 @@ import { createStudioState, createDefaultFloor, createEmptySketch, deepClone, fi
 import { createHistory } from "./studio/history.mjs";
 import { createSync } from "./studio/sync.mjs";
 import { createViewport3D } from "./studio/viewport3d.mjs";
+import { createProposal, drawProposalDiff } from "./studio/proposal.mjs";
 import { createShortcuts } from "./studio/shortcuts.mjs";
 
 function startStudio() {
@@ -21,6 +22,21 @@ function startStudio() {
     updateExecuteMeta, updateCollabSummaryPill,
   });
 
+  const proposal = createProposal({
+    $, notify, currentScope: () => window.UE5Studio.getCollabScope(),
+    getSketch: () => studio.sketch, simulate: runStudioOps,
+    commit: (ops, meta) => applyAiOpsToStudio(ops, meta, meta),
+    refresh() {
+      invalidate3dCache();
+      const image = $("ue-live-vp-img");
+      if (image?.style) image.style.display = proposal.hasActiveProposal() ? "none" : "";
+      updateLiveViewportStatusBar();
+      scheduleRenderCanvas();
+      renderDocked3dPreviewCanvas();
+    },
+  });
+  const invalidateProposal = proposal.invalidateIfStale;
+
   const {
     invalidate3dCache, invalidateViewportRequests, renderSceneStatus, drawPreview3DScene,
     renderDocked3dPreviewCanvas, updateLiveViewportPresetButtons, updateLiveViewportStatusBar,
@@ -30,7 +46,7 @@ function startStudio() {
     studio, $, apiJson, invalidateCanvasRectCache, scheduleRenderCanvas, getActiveParams,
     sanitizeHexColor, getSortedFloors, getFallbackFloorId, getActiveFloor, belongsToFloor,
     simplifyPoints2D, computePointsBounds, getCanvasPalette, roundRectPath, renderCanvas,
-    executeRecipeToUe,
+    executeRecipeToUe, proposal, drawProposalDiff,
   });
 
   const {
@@ -44,6 +60,7 @@ function startStudio() {
   });
 
   const { bindCanvasShortcuts, bindGlobalShortcuts, handleEscape } = createShortcuts({
+    proposal,
     studio, $, notify, getDraftSession: () => draftSession, setFxInteractiveBusy, scheduleRenderCanvas,
     cancelPendingPolyClick, commitFreeformEntity, markSketchChanged, deleteSketchEntity,
     findSelectedRecord, renderSelectionBar, closeInlineLabelEditor, setActiveTool, closeFloorPopover,
@@ -1791,6 +1808,7 @@ function startStudio() {
     reconcileEntityUids(studio.sketch);
     studio.sketchDirtySinceSave = true;
     studio.sketchRevision = (studio.sketchRevision || 0) + 1;
+    invalidateProposal();
     cancelPendingAutoExec();
     invalidateViewportRequests();
     studio.lastSavedSketchPath = "";
@@ -1988,6 +2006,7 @@ function startStudio() {
     }
     // 切换配方时严格保留当前画板草图，不清空用户几何与笔划
     studio.recipeId = recipeId;
+    invalidateProposal();
     const recipeSel = $("studio-recipe-select");
     if (recipeSel) {
       recipeSel.value = recipeId;
@@ -2044,6 +2063,7 @@ function startStudio() {
     }
     pushUndoSnapshot();
     studio.sketch.mode = target;
+    invalidateProposal();
     if (target === "elevation_xz") {
       studio.sketch.world_width_cm = studio.sketch.world_width_cm || 2000;
       studio.sketch.world_depth_cm = Math.min(studio.sketch.world_depth_cm || 1000, 1200);
@@ -2085,6 +2105,7 @@ function startStudio() {
       zones: deepClone(sample.zones || []),
       labels: deepClone(sample.labels || []),
     };
+    proposal.discardProposal("已切换示例，提案失效");
     studio.sketch = normalizeClientSketch(nextSketch);
     if (opts.silent) reconcileEntityUids(studio.sketch);
     studio.selectedItem = null;
@@ -2249,6 +2270,7 @@ function startStudio() {
     }
     if (draftSession && !draftSession.beforeReplace()) return false;
     pushUndoSnapshot(workspaceUndoEntry());
+    proposal.discardProposal("已恢复工作区，提案失效");
     loadWorkspaceEntry(p, named ? p.id : "");
     notify(named ? "已载入预设「" + p.name + "」。" : "已恢复草稿，按 Ctrl+Z 可撤销。", "info");
     return true;
@@ -4553,12 +4575,18 @@ function startStudio() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const sk = proposal.getPreviewSketch() || studio.sketch;
     if (studio.view3dActive) {
-      drawPreview3DScene(ctx, rect.width, rect.height, studio.sketch);
+      drawPreview3DScene(ctx, rect.width, rect.height, sk);
     } else {
-      drawSketchScene(ctx, studio.viewport, studio.sketch, { forceDarkExport: false });
-      drawCollabOverlays(ctx, studio.viewport, studio.sketch);
-      drawUeLiveLinkOverlay(ctx, studio.viewport, studio.sketch);
+      drawSketchScene(ctx, studio.viewport, sk, { forceDarkExport: false });
+      drawCollabOverlays(ctx, studio.viewport, sk);
+      if (proposal.hasActiveProposal()) {
+        const elevation = sk.mode === "elevation_xz";
+        const floor = getActiveFloor(sk).id, fallback = getFallbackFloorId(sk);
+        drawProposalDiff(ctx, proposal.getOverlayData(), (p, x, y) =>
+          elevation || belongsToFloor(p, floor, fallback) ? worldToScreen(x, y, studio.viewport) : null, elevation);
+      } else drawUeLiveLinkOverlay(ctx, studio.viewport, sk);
     }
     updateCollabSummaryPill();
     // 同步以 60fps 刷新右侧原生停靠的底层 3D 预览画布（左画右看，毫秒级跟手）
@@ -8439,6 +8467,7 @@ function startStudio() {
     if (intentInp) {
       intentInp.addEventListener("input", function () {
         studio.intentText = intentInp.value || "";
+        invalidateProposal();
         scheduleCompile();
       });
     }
@@ -9236,17 +9265,8 @@ function startStudio() {
    * 4. 视觉反馈：所有新建或改动图元写入 aiHighlightIds 持续 1.8s 脉冲高亮，
    *    并自动触发重编译（更新提示词、Actor 估算与 Python 预览）。
    */
-  function applyAiOpsToStudio(ops, meta, opts) {
-    ensureInitialized();
-    if (!Array.isArray(ops) || ops.length === 0) {
-      return { applied: 0, touchedIds: [] };
-    }
-    const skipAutoExec = Boolean(opts && opts.skipAutoExec);
-
-    const wasEmpty = (studio.sketch.primitives || []).length === 0;
-    const before = { sketch: deepClone(studio.sketch) };
-    const beforeIntent = studio.intentText;
-    const sk = studio.sketch;
+  function runStudioOps(sk, ops) {
+    let intent, selectionChanged = false;
     const activeFlId = getActiveFloor(sk).id;
     const touchedIds = [];
     let applied = 0;
@@ -9341,9 +9361,7 @@ function startStudio() {
         });
         if (idx >= 0 && sk.primitives[idx].lock !== "locked") {
           sk.primitives.splice(idx, 1);
-          if (studio.selectedItem && studio.selectedItem.id === opObj.id) {
-            studio.selectedItem = null;
-          }
+          selectionChanged = true;
           applied += 1;
         }
       } else if (opType === "set_lock") {
@@ -9366,9 +9384,7 @@ function startStudio() {
         sk.labels.push(lb);
         applied += 1;
       } else if (opType === "set_intent" && typeof opObj.intent === "string") {
-        studio.intentText = opObj.intent;
-        const intentInput = $("studio-intent-input");
-        if (intentInput) intentInput.value = opObj.intent;
+        intent = opObj.intent;
         applied += 1;
       } else if (opType === "clear_primitives") {
         const targetFl = String(opObj.floor_id || activeFlId);
@@ -9380,11 +9396,32 @@ function startStudio() {
           return p.lock === "locked";
         });
         if (sk.primitives.length === oldLength) return;
-        studio.selectedItem = preserveSelectionIfExists(studio.selectedItem);
+        selectionChanged = true;
         applied += 1;
       }
     });
 
+    return { applied, touchedIds, intent, selectionChanged };
+  }
+
+  function applyAiOpsToStudio(ops, meta, opts) {
+    ensureInitialized();
+    if (!Array.isArray(ops) || ops.length === 0) {
+      return { applied: 0, touchedIds: [] };
+    }
+    const skipAutoExec = Boolean(opts && opts.skipAutoExec);
+
+    const wasEmpty = (studio.sketch.primitives || []).length === 0;
+    const before = { sketch: deepClone(studio.sketch) };
+    const beforeIntent = studio.intentText;
+    const sk = studio.sketch;
+    const { applied, touchedIds, intent, selectionChanged } = runStudioOps(sk, ops);
+    if (selectionChanged) studio.selectedItem = preserveSelectionIfExists(studio.selectedItem);
+    if (intent !== undefined) {
+      studio.intentText = intent;
+      const input = $("studio-intent-input");
+      if (input) input.value = intent;
+    }
     if (!applied) return { applied: 0, touchedIds: [] };
     if (beforeIntent !== studio.intentText) {
       before.intent = { from: studio.intentText, to: beforeIntent };
@@ -9455,6 +9492,7 @@ function startStudio() {
       const rcBecameOnline = !studio.rcOnline && nextRc;
       const rcLost = studio.rcOnline && !nextRc;
       studio.backendMode = nextMode;
+      invalidateProposal();
       studio.rcOnline = nextRc;
       if (nextMode === "sim" || rcLost) {
         cancelPendingAutoExec();
@@ -9502,6 +9540,10 @@ function startStudio() {
     },
     getCollabContext: buildCollabContextSnapshot,
     applyAiOps: applyAiOpsToStudio,
+    presentAiProposal: proposal.presentProposal,
+    acceptProposal: proposal.acceptProposal,
+    discardProposal: proposal.discardProposal,
+    hasActiveProposal: proposal.hasActiveProposal,
     getCollabScope: function () {
       if (!studio.initialized || studio.interaction) return null;
       return JSON.stringify([canvasExecutionScope(), studio.sketch.mode, studio.intentText]);

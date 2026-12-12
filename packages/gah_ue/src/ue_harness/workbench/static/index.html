@@ -797,6 +797,15 @@
                     </section>
                   </div>
 
+                  <section id="studio-proposal" aria-label="AI 画板提案" hidden>
+                    <div id="proposal-counts"></div>
+                    <div id="proposal-groups"></div>
+                    <div class="proposal-actions">
+                      <button type="button" class="btn btn-primary btn-xs" id="btn-proposal-accept-all">全部接受</button>
+                      <button type="button" class="btn btn-secondary btn-xs" id="btn-proposal-accept-selected">接受选中项</button>
+                      <button type="button" class="btn btn-secondary btn-xs" id="btn-proposal-discard">放弃修改</button>
+                    </div>
+                  </section>
                   <div class="studio-canvas-footer">
                     <span id="studio-cursor-coords" class="studio-cursor-coords mono-num">X: 0 cm · Y: 0 cm | 图元 0 · 笔划 0</span>
                     <div class="studio-png-actions">
@@ -968,6 +977,10 @@
                   <label class="studio-floor-check collab-edit-switch" title="开启后发送自然语言指令可直接新增、移动、缩放、锁定或清理上方画板白模，支持 Ctrl+Z 撤销">
                     <input id="chat-collab-toggle" type="checkbox" checked />
                     <span>AI 直接改画板</span>
+                  </label>
+                  <label class="studio-floor-check collab-edit-switch">
+                    <input id="chat-proposal-mode-toggle" type="checkbox" checked />
+                    <span>先预览再应用</span>
                   </label>
                   <span id="chat-token-summary" class="muted-note">4 元工具 289 tokens (节省 91.9%)</span>
                 </div>

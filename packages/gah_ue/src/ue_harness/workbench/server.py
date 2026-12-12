@@ -577,6 +577,12 @@ def create_workbench_app(
             )
 
         send_kwargs: dict[str, Any] = {"session_id": sid}
+        for source in (body, raw_studio_ctx or {}):
+            if "proposal_mode" in source and not isinstance(source["proposal_mode"], bool):
+                return jsonify(ok=False, code="INVALID_PROPOSAL_MODE",
+                               error="'proposal_mode' must be a boolean."), 400
+        if "proposal_mode" in body:
+            send_kwargs["proposal_mode"] = body["proposal_mode"]
         if attachments:
             send_kwargs["attachments"] = attachments
         if raw_studio_ctx is not None:

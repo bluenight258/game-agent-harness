@@ -7560,3 +7560,26 @@ body:not(.dev-mode) .studio-selection-actions {
   box-shadow: -8px 0 8px var(--bg-surface-solid);
   border-radius: var(--radius-sm);
 }
+
+#studio-proposal {
+  flex: 0 0 auto;
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--accent-cyan-soft);
+  color: var(--text-primary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+#proposal-counts, .proposal-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+#proposal-counts span { padding: 2px 6px; border: 1px solid var(--border-strong); border-radius: 12px; }
+#proposal-groups { max-height: min(15vh, 140px); overflow: auto; margin: 6px 0; }
+#proposal-groups label { display: block; cursor: pointer; padding: 3px; }
+#proposal-groups input { margin-right: 6px; accent-color: var(--accent-primary); }
+#proposal-groups strong { display: block; border-top: 1px solid var(--border-strong); padding-top: 4px; }
+#proposal-groups div { color: var(--text-secondary); padding-left: 1em; }
+.proposal-actions { justify-content: flex-end; }
+@media (max-width: 640px) {
+  .proposal-actions button { flex: 1 1 auto; }
+  #proposal-counts span { flex: 1 1 40%; }
+}

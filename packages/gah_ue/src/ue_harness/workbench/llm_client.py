@@ -23,6 +23,7 @@ import requests
 
 from gah_core.vision.encode import encode_capture_for_llm
 from ue_harness.workbench.runtime import VALID_PROVIDERS, compute_tool_token_stats
+from ue_harness.gateway.risk_gate import READ_PREFIXES, READ_TOOLS
 from ue_harness.workbench.studio_collab import (
     build_studio_collab_system_appendix,
     extract_studio_ops_from_reply,
@@ -1951,8 +1952,25 @@ class WorkbenchChatEngine:
         provider_name: str,
         mock_intent: str | None,
         override_args: dict[str, Any] | None = None,
+        studio_context: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         call_args = copy.deepcopy(override_args if override_args is not None else tc.arguments)
+        if (studio_context or {}).get("proposal_mode"):
+            name = call_args.get("name") if tc.name == "call_tool" else tc.name
+            discovery = tc.name in {"list_toolsets", "describe_toolsets", "describe_tools"}
+            read = tc.name == "call_tool" and isinstance(name, str) and (
+                name in READ_TOOLS or name.startswith(READ_PREFIXES)
+            )
+            # 通用表达式和自动化测试可间接修改场景，即使网关按 READ 计费也不放行。
+            if not (discovery or read) or name in ("eval_python_expr", "run_automation_tests"):
+                return {
+                    "success": False,
+                    "tool_name": name,
+                    "error": {
+                        "code": "PROPOSAL_WRITE_BLOCKED",
+                        "message": "当前为「AI 提案预览模式」，禁止直接写入 UE5，请改用 ```studio_ops``` 画板补丁提交提案。",
+                    },
+                }
         should_inject_noop = (
             provider_name == "mock_demo"
             and mock_intent == "silent_noop"
@@ -2083,6 +2101,7 @@ class WorkbenchChatEngine:
         for idx, tc in enumerate(tool_calls):
             result = self._invoke_runtime_tool(
                 tc,
+                studio_context=studio_context,
                 provider_name=provider_name,
                 mock_intent=mock_intent,
             )
@@ -2340,6 +2359,7 @@ class WorkbenchChatEngine:
         session_id: str = "default",
         attachments: list[dict[str, Any]] | None = None,
         studio_context: Mapping[str, Any] | None = None,
+        proposal_mode: bool = False,
     ) -> dict[str, Any]:
         """处理用户输入并驱动多轮串行工具循环（支持草图附件与画板即时协作修改）。"""
         if not isinstance(user_text, str) or not user_text.strip():
@@ -2379,6 +2399,8 @@ class WorkbenchChatEngine:
                 user_msg["attachments"] = sanitized_attachments
             session_msgs.append(user_msg)
 
+            if proposal_mode:
+                studio_context = {**(studio_context or {}), "proposal_mode": True}
             clean_studio_ctx = sanitize_studio_context(studio_context)
             # Mock 免 Key 模式优先检查画板即时协作指令（旧 6 项护栏演练仍走原工具链）
             if (
@@ -2570,6 +2592,8 @@ class WorkbenchChatEngine:
             configured_rounds = _clamp_max_rounds(settings.get("max_tool_rounds", 0))
             max_rounds = 0 if configured_rounds == 0 else max(configured_rounds, round_idx + 2)
 
+            saved_studio_ctx = chat_ctx.get("studio_context")
+            saved_studio_ctx = copy.deepcopy(dict(saved_studio_ctx)) if isinstance(saved_studio_ctx, Mapping) else None
             if self._is_stale_approval_turn(session_msgs, pending_tc.id):
                 # 原暂停轮次之后会话已推进（或已清空），禁止向尾部追加孤立 role="tool" 并续跑旧循环
                 if approve:
@@ -2580,6 +2604,7 @@ class WorkbenchChatEngine:
                         provider_name=provider_name,
                         mock_intent=None,
                         override_args=replay_args,
+                        studio_context=saved_studio_ctx,
                     )
                     tool_trace.append(
                         self._build_trace_entry(round_idx + 1, pending_tc, replay_res)
@@ -2643,11 +2668,6 @@ class WorkbenchChatEngine:
                 else None
             )
 
-            saved_studio_ctx = chat_ctx.get("studio_context")
-            if isinstance(saved_studio_ctx, Mapping):
-                saved_studio_ctx = copy.deepcopy(dict(saved_studio_ctx))
-            else:
-                saved_studio_ctx = None
 
             if approve:
                 replay_args = copy.deepcopy(pending_tc.arguments)
@@ -2657,6 +2677,7 @@ class WorkbenchChatEngine:
                     provider_name=provider_name,
                     mock_intent=mock_intent,
                     override_args=replay_args,
+                    studio_context=saved_studio_ctx,
                 )
                 tool_trace.append(
                     self._build_trace_entry(round_idx + 1, pending_tc, replay_res)
