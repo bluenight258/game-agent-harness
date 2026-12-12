@@ -19,9 +19,11 @@ import math
 import re
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
+from ue_harness.workbench.semantic_fusion import valid_entity_uid
 from ue_harness.workbench.studio import (
     STUDIO_LIMITS,
     StudioValidationError,
+    _require_finite_float,
     normalize_sketch_document,
 )
 from ue_harness.workbench.studio_geometry import project_opening_onto_wall
@@ -92,6 +94,12 @@ def _extract_prefixed_tag(tags: Sequence[str], prefix: str) -> str:
     return ""
 
 
+def _require_xyz(value: Any, field: str) -> list[float]:
+    if not isinstance(value, (list, tuple)) or len(value) != 3:
+        raise StudioValidationError(f"{field} 必须为 3 元有限数值坐标 [x, y, z]。", code="INVALID_PARAMS")
+    return [_require_finite_float(v, f"{field}[{i}]") for i, v in enumerate(value)]
+
+
 def _validate_sync_prefix(raw: Any) -> str:
     if raw is None:
         return "Arena"
@@ -157,10 +165,14 @@ def _color_to_hex(col):
         return "#38bdf8"
 
 
+_studio_candidates = []
+_ext_candidates = []
 for _a in _all_actors:
     if _a is None:
         continue
     _tags = [str(t) for t in (getattr(_a, "tags", None) or [])]
+    if "UEH_TransientCaptureActor" in _tags:
+        continue
     _is_studio = ("UEH_Studio" in _tags) and (_STUDIO_TAG in _tags)
     _cls_name = ""
     try:
@@ -168,7 +180,9 @@ for _a in _all_actors:
     except Exception:
         _cls_name = type(_a).__name__
 
-    if not _is_studio:
+    if _is_studio:
+        _studio_candidates.append((_a, _tags, True, _cls_name))
+    else:
         if not _INCLUDE_EXT:
             continue
         if "UEH_Studio" in _tags:
@@ -177,7 +191,10 @@ for _a in _all_actors:
             continue
         if not any(sub in _cls_name for sub in _ALLOWED_SUB):
             continue
+        _ext_candidates.append((_a, _tags, False, _cls_name))
 
+# 统一与实时轮询探针一致的 Actor 优先级：优先采集带 Studio 标签对象，再补外部对象，截断上限与语义保持不变
+for _a, _tags, _is_studio, _cls_name in (_studio_candidates + _ext_candidates):
     if len(_matched) >= _MAX_ACTORS:
         _truncated = True
         break
@@ -190,7 +207,8 @@ for _a in _all_actors:
         _rot_v = [round(float(_rot.pitch), 2), round(float(_rot.yaw), 2), round(float(_rot.roll), 2)]
         _scl_v = [round(float(_scl.x), 4), round(float(_scl.y), 4), round(float(_scl.z), 4)]
     except Exception:
-        continue
+        _truncated = True
+        break
 
     _b_orig = list(_loc_v)
     _b_ext = [abs(_scl_v[0]) * 50.0, abs(_scl_v[1]) * 50.0, abs(_scl_v[2]) * 50.0]
@@ -622,6 +640,8 @@ def reconstruct_sketch_from_actors(
     base_sketch: Mapping[str, Any] | None = None,
     origin_cm: Sequence[float] | None = None,
     prefix: str = "Arena",
+    require_complete: bool = False,
+    preserve_locked: bool = False,
 ) -> tuple[dict[str, Any], list[str]]:
     """根据 UE5/Sim 场景 Actor 快照重建标准化多层画板草图，返回 `(normalized_sketch, warnings)`。"""
     warnings: list[str] = []
@@ -719,9 +739,31 @@ def reconstruct_sketch_from_actors(
     reconstructed_walls: dict[str, dict[str, Any]] = {}
     seen_pids: set[str] = set()
 
+    def at_capacity() -> bool:
+        if len(primitives) < STUDIO_LIMITS["max_primitives"]:
+            return False
+        # 缺失图元会被差异算法视为删除。用于合并的快照必须完整。
+        if require_complete:
+            raise StudioValidationError(
+                f"同步图元超过画板上限 {STUDIO_LIMITS['max_primitives']}，请缩小回读范围。",
+                code="SYNC_TRUNCATED",
+            )
+        return True
+
+    # 自动合并时先保留锁定图元（包括场景已删除的图元），让附属门窗也参照原墙体。
+    if preserve_locked:
+        for pid, base in base_prim_by_id.items():
+            if base.get("lock") == "locked":
+                primitives.append(base)
+                seen_pids.add(pid)
+                if base["kind"] == "wall":
+                    reconstructed_walls[pid] = base
+
     # 3. 还原同源聚合图元
     for pid, group in pid_groups.items():
-        if len(primitives) >= STUDIO_LIMITS["max_primitives"]:
+        if pid in seen_pids:
+            continue
+        if at_capacity():
             warnings.append(f"同步图元数达到上限 {STUDIO_LIMITS['max_primitives']}，其余对象已安全截断。")
             break
         first = group[0]
@@ -1024,6 +1066,18 @@ def reconstruct_sketch_from_actors(
                 prim_out["y"] = _r(sum(ys) / float(len(ys)))
 
         if prim_out is not None:
+            if prim_out.get("kind") in ("cover", "custom") and first.get("is_studio"):
+                uid = valid_entity_uid(_extract_prefixed_tag(tags, "UEH_EntityUid_"))
+                if uid:
+                    prim_out["entity_uid"] = uid
+                    if base_prim is None:
+                        prim_out["entity_primary"] = "UEH_EntityPrimary" in tags
+                        if "UEH_NoMerge" in tags:
+                            prim_out["no_merge"] = True
+            if base_prim is None and prim_out.get("kind") in ("pillar", "wall") and first.get("is_studio"):
+                origin = _extract_prefixed_tag(tags, "UEH_CopiedFrom_")
+                if origin:
+                    prim_out["copied_from"] = origin
             primitives.append(prim_out)
             seen_pids.add(pid)
 
@@ -1036,7 +1090,7 @@ def reconstruct_sketch_from_actors(
 
         for bp in norm_base.get("primitives", []):
             bpid = str(bp["id"])
-            if bpid in seen_pids or len(primitives) >= STUDIO_LIMITS["max_primitives"]:
+            if bpid in seen_pids:
                 continue
             if bp["kind"] in ("door", "window"):
                 # 查找原挂靠宿主墙
@@ -1047,7 +1101,7 @@ def reconstruct_sketch_from_actors(
                     if matched and perp < best_dist:
                         best_dist = perp
                         host_wall_old = bw
-                if host_wall_old is not None and str(host_wall_old["id"]) in reconstructed_walls:
+                if host_wall_old is not None and str(host_wall_old["id"]) in reconstructed_walls and not at_capacity():
                     host_wall_new = reconstructed_walls[str(host_wall_old["id"])]
                     old_mx = (float(host_wall_old["x1"]) + float(host_wall_old["x2"])) * 0.5
                     old_my = (float(host_wall_old["y1"]) + float(host_wall_old["y2"])) * 0.5
@@ -1081,15 +1135,12 @@ def reconstruct_sketch_from_actors(
                     primitives.append(carried)
                     seen_pids.add(bpid)
             elif bp["kind"] == "opening" and not bool(bp.get("has_railing", True)):
-                if str(bp["floor_id"]) in present_floor_slabs:
+                if str(bp["floor_id"]) in present_floor_slabs and not at_capacity():
                     primitives.append(copy.deepcopy(bp))
                     seen_pids.add(bpid)
 
     # 5. 无标签外部手动 Actor 启发式分类导入
     for ext_act in untagged_actors:
-        if len(primitives) >= STUDIO_LIMITS["max_primitives"]:
-            warnings.append(f"外部 Actor 超出单画板上限 {STUDIO_LIMITS['max_primitives']}，已安全截断。")
-            break
         loc = ext_act.get("location") or [ox, oy, oz]
         ext = ext_act.get("bounds_extent") or [0.0, 0.0, 0.0]
         fid_ext = _resolve_nearest_floor_id(float(loc[2]) - float(ext[2]) - oz, floors)
@@ -1097,8 +1148,13 @@ def reconstruct_sketch_from_actors(
         classified = _classify_untagged_actor(
             ext_act, floor_id=fid_ext, floor_z=fl_z_ext, ox=ox, oy=oy
         )
-        # 避免 ID 碰撞
+        # 无标签对象的 ID 从路径生成。重复扫描锁定对象时不要产生重名副本。
         cand_id = classified["id"]
+        if preserve_locked and base_prim_by_id.get(cand_id, {}).get("lock") == "locked":
+            continue
+        if at_capacity():
+            warnings.append(f"外部 Actor 超出单画板上限 {STUDIO_LIMITS['max_primitives']}，已安全截断。")
+            break
         suffix = 1
         while cand_id in seen_pids:
             cand_id = f"{classified['id']}_{suffix}"
@@ -1114,6 +1170,15 @@ def reconstruct_sketch_from_actors(
             warnings.append(
                 f"场景中检测到 {len(unmatched_curved)} 处自由曲线挤压弧形墙（{', '.join(unmatched_curved[:3])}），当前画板无对应笔划故保留在 UE 端未反推为折线。"
             )
+
+    # 锁是画板元数据，UE Actor 只提供几何与场景信息。
+    for prim in primitives:
+        base = base_prim_by_id.get(str(prim["id"]))
+        if base:
+            # 回传更新几何，不以同名或旧场景标签重写当前画板的身份、复制来源和结构锁。
+            for field in ("lock", "copied_from", "entity_uid", "entity_primary", "no_merge", "link_vertical"):
+                if field in base:
+                    prim[field] = base[field]
 
     raw_sketch: dict[str, Any] = {
         "version": 1,
@@ -1374,17 +1439,7 @@ def merge_synced_sketch(
         prims_by_id[pid] = copy.deepcopy(item["after"])
         applied_modified += 1
 
-    for item in diff["added"]:
-        pid = str(item["id"])
-        if sel_set is not None and pid not in sel_set:
-            continue
-        if len(prims_by_id) >= STUDIO_LIMITS["max_primitives"]:
-            break
-        prims_by_id[pid] = copy.deepcopy(item["after"])
-        if pid not in order_ids:
-            order_ids.append(pid)
-        applied_added += 1
-
+    # 先释放待删除图元的容量，满画板也能完成等量替换。
     removed_ids: set[str] = set()
     for item in diff["removed"]:
         pid = str(item["id"])
@@ -1393,6 +1448,17 @@ def merge_synced_sketch(
         removed_ids.add(pid)
         prims_by_id.pop(pid, None)
         applied_removed += 1
+
+    for item in diff["added"]:
+        pid = str(item["id"])
+        if sel_set is not None and pid not in sel_set:
+            continue
+        if len(prims_by_id) >= STUDIO_LIMITS["max_primitives"]:
+            raise StudioValidationError("选中变更超出画板容量，请减少新增图元。", code="SYNC_TRUNCATED")
+        prims_by_id[pid] = copy.deepcopy(item["after"])
+        if pid not in order_ids:
+            order_ids.append(pid)
+        applied_added += 1
 
     merged["primitives"] = [prims_by_id[pid] for pid in order_ids if pid in prims_by_id and pid not in removed_ids]
     norm_merged, _ = normalize_sketch_document(merged)
@@ -1553,12 +1619,7 @@ def sync_studio_from_runtime(
 
     origin_cm = payload.get("origin_cm")
     if origin_cm is not None:
-        if (
-            not isinstance(origin_cm, (list, tuple))
-            or len(origin_cm) != 3
-            or any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)) for v in origin_cm)
-        ):
-            raise StudioValidationError("origin_cm 必须为 3 元有限数值坐标 [x, y, z]。", code="INVALID_PARAMS")
+        origin_cm = _require_xyz(origin_cm, "origin_cm")
 
     notes: list[str] = []
     truncated = False
@@ -1580,7 +1641,7 @@ def sync_studio_from_runtime(
             raise StudioValidationError("未能解析 UE5 实机场景快照输出。", code="UE_SYNC_PARSE_FAILED")
         scene_actors = list(snap.get("actors") or [])
         total_level_actors = int(snap.get("total_level_actors", len(scene_actors)))
-        truncated = bool(snap.get("truncated", False))
+        truncated = bool(snap.get("truncated")) or snap.get("matched_actor_count", len(scene_actors)) != len(scene_actors)
     else:
         sim_actors = runtime.get_sim_studio_actors(prefix, include_untagged=include_untagged)
         scene_actors = list(sim_actors[:raw_max])
@@ -1590,13 +1651,17 @@ def sync_studio_from_runtime(
             notes.append("当前 Sim 仿真场景尚未直出同前缀白盒；请先点击「执行到场景」，或在实机模式连接 UE 5.8.4 后同步。")
 
     if truncated:
-        notes.append(f"场景匹配 Actor 超过单次上限 {raw_max}，已安全截断。")
+        raise StudioValidationError(
+            f"回读不完整，未生成可应用的快照。请重试或缩小范围（当前上限 {raw_max} 个 Actor）。",
+            code="SYNC_TRUNCATED",
+        )
 
     synced_sketch, recon_warnings = reconstruct_sketch_from_actors(
         scene_actors,
         base_sketch=current_sketch,
         origin_cm=origin_cm,
         prefix=prefix,
+        require_complete=True,
     )
     diff = compute_sketch_diff(current_sketch, synced_sketch)
 

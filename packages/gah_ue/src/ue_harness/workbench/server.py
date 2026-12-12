@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import copy
 from datetime import datetime, timezone
+import errno
 import json
 import mimetypes
 from pathlib import Path
+import socket
 import threading
 from typing import Any
 import uuid
@@ -1142,6 +1144,37 @@ def create_workbench_app(
         blocks = runtime.studio_store.reset_blocks(keep_custom=keep_custom)
         return jsonify({"ok": True, "blocks": blocks}), 200
 
+    @app.get("/api/workbench/studio/drafts")
+    def api_studio_drafts_list() -> tuple[Response, int]:
+        try:
+            drafts = runtime.studio_store.list_drafts()
+        except OSError:
+            return jsonify(ok=False, code="DRAFT_IO", error="无法读取草稿目录，请检查文件权限。"), 500
+        return jsonify(ok=True, drafts=drafts), 200
+
+    @app.post("/api/workbench/studio/drafts")
+    def api_studio_drafts_save() -> tuple[Response, int]:
+        return _save_studio_draft(as_copy=False)
+
+    @app.post("/api/workbench/studio/drafts/copy")
+    def api_studio_drafts_copy() -> tuple[Response, int]:
+        return _save_studio_draft(as_copy=True)
+
+    def _save_studio_draft(*, as_copy: bool) -> tuple[Response, int]:
+        body, err_resp = _read_json_dict()
+        if err_resp is not None or body is None:
+            assert err_resp is not None
+            return err_resp
+        try:
+            draft = runtime.studio_store.save_draft(body, as_copy=as_copy)
+        except StudioValidationError as exc:
+            if exc.code in ("DRAFT_CONFLICT", "DRAFT_WORKSPACE_CHANGED"):
+                return jsonify(ok=False, code=exc.code, error=str(exc)), 409
+            return _studio_error_response(exc)
+        except OSError:
+            return jsonify(ok=False, code="DRAFT_IO", error="草稿写入失败，请检查磁盘空间和文件权限。"), 500
+        return jsonify(ok=True, draft=draft), 200
+
     @app.get("/api/workbench/studio/presets")
     def api_studio_presets_list() -> tuple[Response, int]:
         return jsonify({"ok": True, "presets": runtime.studio_store.list_presets()}), 200
@@ -1655,6 +1688,19 @@ class WorkbenchServer:
         _validate_loopback_host(self.host, "WorkbenchServer")
         if self._server is not None:
             return
+        # Windows 上 Werkzeug 默认 SO_REUSEADDR 会允许第二个进程静默影子绑定同一端口导致旧进程继续劫持流量；
+        # 显式指定非 0 端口时，先做轻量 TCP 连通探针拦截已被活跃进程占用的端口（TIME_WAIT 不会误报）。
+        if self.port != 0:
+            try:
+                with socket.create_connection((self.host, self.port), timeout=0.25):
+                    occupied = True
+            except OSError:
+                occupied = False
+            if occupied:
+                raise OSError(
+                    errno.EADDRINUSE,
+                    f"端口 {self.host}:{self.port} 已被其他活跃进程占用，请先关闭旧工作台进程或改用 --port 指定空闲端口。",
+                )
         self._server = make_server(self.host, self.port, self.app, threaded=True)
         self.port = int(self._server.server_port)
         self.server_address = (self.host, self.port)

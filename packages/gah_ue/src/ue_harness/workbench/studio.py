@@ -6,6 +6,7 @@ import ast
 import base64
 import binascii
 from datetime import datetime, timezone
+import hashlib
 import json
 import math
 import os
@@ -24,6 +25,8 @@ from ue_harness.models import SchemaValidationError, ToolCallRequest
 from ue_harness.workbench.semantic_fusion import (
     build_semantic_entities_prompt_section,
     cluster_semantic_entities,
+    ensure_entity_identities,
+    valid_entity_uid,
 )
 from ue_harness.workbench.studio_geometry import (
     VALID_DOOR_STYLES,
@@ -1207,7 +1210,7 @@ def normalize_sketch_document(
                 code="INVALID_PRIMITIVE",
             )
         kind = item.get("kind")
-        if kind not in _VALID_PRIMITIVE_KINDS:
+        if not isinstance(kind, str) or kind not in _VALID_PRIMITIVE_KINDS:
             raise StudioValidationError(
                 f"primitives[{idx}] 的 kind '{kind}' 不在支持集合 {_VALID_PRIMITIVE_KINDS} 中。",
                 code="INVALID_PRIMITIVE_KIND",
@@ -1712,6 +1715,23 @@ def normalize_sketch_document(
                 )
             norm_primitives.append(cust_rec)
 
+        if kind in ("custom", "cover"):
+            uid = valid_entity_uid(item.get("entity_uid"))
+            if uid:
+                norm_primitives[-1]["entity_uid"] = uid
+                norm_primitives[-1]["entity_primary"] = item.get("entity_primary") is True
+        if kind in ("wall", "pillar") and item.get("copied_from"):
+            norm_primitives[-1]["copied_from"] = _clean_single_line_text(
+                item["copied_from"], field_name="copied_from", max_len=64
+            )
+        if "lock" in item:
+            if item["lock"] not in ("locked", "protected", "editable"):
+                raise StudioValidationError(
+                    f"primitives[{idx}].lock 仅支持 locked、protected 或 editable。",
+                    code="INVALID_PRIMITIVE_LOCK",
+                )
+            norm_primitives[-1]["lock"] = item["lock"]
+
     norm_strokes: list[dict[str, Any]] = []
     for idx, stroke in enumerate(raw_strokes):
         if not isinstance(stroke, Mapping):
@@ -1833,6 +1853,7 @@ def normalize_sketch_document(
         "zones": norm_zones,
         "labels": norm_labels,
     }
+    ensure_entity_identities(normalized)
     return normalized, warnings
 
 
@@ -2445,6 +2466,7 @@ def summarize_sketch(sketch: dict[str, Any]) -> dict[str, Any]:
         ent = prim_to_entity.get(str(ce.get("id") or ""))
         if ent is not None:
             ce["entity_id"] = ent["entity_id"]
+            ce["entity_uid"] = ent["entity_uid"]
             ce["ue_group_tag"] = ent["ue_group_tag"]
             ce["member_count"] = ent["member_count"]
 
@@ -3489,6 +3511,14 @@ def _compile_sketch_blockout_actors(
         for m_idx, mid in enumerate(ent.get("member_ids") or []):
             prim_entity_lookup[str(mid)] = (ent, m_idx)
 
+    def _entity_tags(prim: Mapping[str, Any], entity: Mapping[str, Any]) -> list[str]:
+        tags = [entity["ue_group_tag"], entity["ue_uid_tag"]]
+        if entity["primary_id"] == prim["id"]:
+            tags.append("UEH_EntityPrimary")
+        if prim.get("no_merge"):
+            tags.append("UEH_NoMerge")
+        return tags
+
     def _floor_tags(fid: str) -> list[str]:
         return [f"UEH_Floor_{fid}", f"UEH_Studio_{prefix}_{fid}"]
 
@@ -3548,6 +3578,8 @@ def _compile_sketch_blockout_actors(
                     wall, wall_door_map[w_idx], wall_win_map[w_idx]
                 )
                 w_extra = ([wall["tag"]] if wall.get("tag") else []) + fl_tags
+                if wall.get("copied_from"):
+                    w_extra.append("UEH_CopiedFrom_" + str(wall["copied_from"]))
                 has_bool_wall = False
                 if (
                     use_bool_walls
@@ -3704,6 +3736,8 @@ def _compile_sketch_blockout_actors(
                 uy = oy + float(prim["x"])
                 extra = ([prim["tag"]] if prim.get("tag") else []) + fl_tags
                 if pk == "pillar":
+                    if prim.get("copied_from"):
+                        extra.append("UEH_CopiedFrom_" + str(prim["copied_from"]))
                     diam = 2.0 * float(prim["radius_cm"])
                     h = float(prim["height_cm"])
                     mesh = "/Engine/BasicShapes/Cylinder" if prim["shape"] == "cylinder" else "/Engine/BasicShapes/Cube"
@@ -3731,7 +3765,7 @@ def _compile_sketch_blockout_actors(
                     cov_extra = list(extra) + ([f"UEH_Label_{cov_name}"] if cov_name else [])
                     if ent_hit is not None:
                         ent_obj, ent_midx = ent_hit
-                        cov_extra.append(ent_obj["ue_group_tag"])
+                        cov_extra.extend(_entity_tags(prim, ent_obj))
                         if ent_obj.get("member_count", 1) > 1:
                             anti_zfight = round(ent_midx * 0.2, 2)
                     cov_col = str(prim.get("color_hex") or "#10b981")
@@ -3908,7 +3942,7 @@ def _compile_sketch_blockout_actors(
                     anti_zfight = 0.0
                     if ent_hit is not None:
                         ent_obj, ent_midx = ent_hit
-                        cust_tags.append(ent_obj["ue_group_tag"])
+                        cust_tags.extend(_entity_tags(prim, ent_obj))
                         if ent_obj.get("member_count", 1) > 1:
                             anti_zfight = round(ent_midx * 0.2, 2)
                             clabel = f"{clabel}_p{ent_midx + 1}"
@@ -4543,6 +4577,10 @@ def _compile_sketch_blockout_actors(
             pid_tag = f"UEH_Pid_{sid}"
             if pid_tag not in tags_list:
                 tags_list.append(pid_tag)
+        if sid in prim_entity_lookup:
+            uid_tag = prim_entity_lookup[sid][0]["ue_uid_tag"]
+            if uid_tag not in tags_list:
+                tags_list.append(uid_tag)
         kind_tag = f"UEH_Kind_{ckind}"
         if kind_tag not in tags_list:
             tags_list.append(kind_tag)
@@ -5414,6 +5452,7 @@ class StudioStore:
         self.sketches_dir: Path = self.root_dir / "sketches"
         self._blocks_path: Path = self.root_dir / "blocks.json"
         self._presets_path: Path = self.root_dir / "presets.json"
+        self._draft_workspace = hashlib.sha256(os.fsencode(self.root_dir.resolve())).hexdigest()[:20]
         self._custom_tags_path: Path = self.root_dir / "custom_tags.json"
         self._sketches_meta_path: Path = self.sketches_dir / "sketches_meta.json"
         self._lock = threading.RLock()
@@ -5455,6 +5494,7 @@ class StudioStore:
             "recipes": [dict(r) for r in RECIPE_DEFINITIONS],
             "sample_sketches": [dict(s) for s in SAMPLE_SKETCHES],
             "presets": self.list_presets(),
+            "draft_workspace": self._draft_workspace,
             "custom_tags": self.list_custom_tags(),
             "limits": dict(STUDIO_LIMITS),
         }
@@ -5630,9 +5670,20 @@ class StudioStore:
 
     def list_presets(self) -> list[dict[str, Any]]:
         with self._lock:
-            return self._load_presets_raw()
+            presets = self._load_presets_raw()
+            # 旧预设按预设 ID 惰性迁移，读取时不覆盖磁盘原件。下一次显式保存即持久化。
+            for preset in presets:
+                sketch = preset.get("sketch")
+                if not isinstance(sketch, dict) or not isinstance(sketch.get("primitives"), list):
+                    continue
+                prims = sketch["primitives"]
+                if not all(isinstance(p, dict) and p.get("id") for p in prims):
+                    continue
+                if any(p.get("kind") in ("custom", "cover") and not valid_entity_uid(p.get("entity_uid")) for p in prims):
+                    ensure_entity_identities(sketch, namespace=str(preset.get("id") or ""))
+            return presets
 
-    def save_preset(self, data: Mapping[str, Any]) -> dict[str, Any]:
+    def _prepare_preset(self, data: Mapping[str, Any]) -> dict[str, Any]:
         if not isinstance(data, Mapping):
             raise StudioValidationError("预设数据必须为字典对象。", code="INVALID_PRESET")
 
@@ -5697,6 +5748,12 @@ class StudioStore:
                     code="PRESET_TOO_LARGE",
                 )
 
+            return preset_entry
+
+    def save_preset(self, data: Mapping[str, Any]) -> dict[str, Any]:
+        with self._lock:
+            preset_entry = self._prepare_preset(data)
+            preset_id = preset_entry["id"]
             presets = self._load_presets_raw()
             kept = [p for p in presets if p.get("id") != preset_id]
             is_update = len(kept) < len(presets)
@@ -5708,6 +5765,67 @@ class StudioStore:
             kept.append(preset_entry)
             self._atomic_write_json(self._presets_path, kept)
             return dict(preset_entry)
+
+    # 每个槽独立原子替换。意外关机、手改或损坏一个槽时，其余快照仍可读。
+    _DRAFT_COUNT = 5
+    _DRAFT_FIELDS = ("recipe_id", "params", "sketch", "enabled_block_ids", "block_order", "intent_text")
+
+    @staticmethod
+    def _draft_digest(entry: dict[str, Any]) -> str:
+        encoded = json.dumps(entry, sort_keys=True, ensure_ascii=False, allow_nan=False)
+        return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+    def _draft_slot(self, index: int) -> Path:
+        return self.root_dir / "drafts" / f"slot_{index}.json"
+
+    def list_drafts(self) -> list[dict[str, Any]]:
+        entries: list[dict[str, Any]] = []
+        with self._lock:
+            for index in range(self._DRAFT_COUNT):
+                path = self._draft_slot(index)
+                try:
+                    raw = json.loads(path.read_text(encoding="utf-8"))
+                    if not isinstance(raw, dict) or raw.get("version") != 1:
+                        continue
+                    entry = raw.get("entry")
+                    if not isinstance(entry, dict) or not isinstance(entry.get("sketch"), dict):
+                        continue
+                    rev = entry.get("revision")
+                    if not isinstance(rev, int) or rev < 1 or (rev - 1) % self._DRAFT_COUNT != index:
+                        continue
+                    if not entry.get("id") or self._draft_digest(entry) != raw.get("digest"):
+                        continue
+                    entries.append(entry)
+                except (FileNotFoundError, ValueError, RecursionError):
+                    continue
+        return sorted(entries, key=lambda item: item["revision"], reverse=True)
+
+    def save_draft(self, data: Mapping[str, Any], *, as_copy: bool = False) -> dict[str, Any]:
+        """普通写入校验所依据的版本。仅显式另存可在锁内直接追加到当前版本之后。"""
+        if data.get("workspace") != self._draft_workspace:
+            raise StudioValidationError("工作区已切换，请重新打开工坊。", code="DRAFT_WORKSPACE_CHANGED")
+        if not isinstance(data.get("sketch"), Mapping):
+            raise StudioValidationError("缺少画板数据。", code="INVALID_DRAFT")
+        intent = data.get("intent_text", "")
+        if not isinstance(intent, str) or len(intent) > 1200:
+            raise StudioValidationError("画板意图需为 1200 字以内的文本。", code="INVALID_DRAFT")
+        payload = {key: data[key] for key in self._DRAFT_FIELDS if key in data}
+        entry = self._prepare_preset(dict(payload, name="本地草稿"))
+        entry["intent_text"] = intent  # 草稿保留作者的换行和标点
+        with self._lock:
+            previous = self.list_drafts()
+            head = previous[0] if previous else None
+            if head and all(head[key] == entry[key] for key in self._DRAFT_FIELDS):
+                return head  # 包括写入成功但响应丢失后的重试
+            if not as_copy and data.get("head_id") != (head["id"] if head else ""):
+                raise StudioValidationError("另一个窗口已保存新版本，请查看草稿后再决定是否另存。", code="DRAFT_CONFLICT")
+            rev = head["revision"] + 1 if head else 1
+            entry["revision"] = rev
+            self._atomic_write_json(
+                self._draft_slot((rev - 1) % self._DRAFT_COUNT),
+                {"version": 1, "entry": entry, "digest": self._draft_digest(entry)},
+            )
+            return entry
 
     def delete_preset(self, preset_id: str) -> dict[str, Any]:
         safe_id = _validate_safe_id(preset_id, field_name="preset_id")

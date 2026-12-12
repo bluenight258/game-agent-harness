@@ -1377,18 +1377,21 @@ class WorkbenchRuntime:
         """按与 UE5 实机探针一致的标签规则过滤返回 Sim 场景快照副本。"""
         studio_tag = f"UEH_Studio_{prefix}"
         with self._lock:
-            matched: list[dict[str, Any]] = []
+            studio_matched: list[dict[str, Any]] = []
+            ext_matched: list[dict[str, Any]] = []
             for item in self._sim_studio_actors:
                 tags = set(str(t) for t in (item.get("tags") or []))
+                if "UEH_TransientCaptureActor" in tags:
+                    continue
                 if "UEH_Studio" in tags and studio_tag in tags:
                     rec = copy.deepcopy(item)
                     rec["is_studio"] = True
-                    matched.append(rec)
+                    studio_matched.append(rec)
                 elif include_untagged and "UEH_Studio" not in tags:
                     rec = copy.deepcopy(item)
                     rec["is_studio"] = False
-                    matched.append(rec)
-            return matched
+                    ext_matched.append(rec)
+            return studio_matched + ext_matched
 
     def mutate_sim_studio_actors(self, fn: Any) -> list[dict[str, Any]]:
         """在锁保护下对 Sim 场景快照执行原地变更（用于单测或仿真演练）。"""

@@ -33,12 +33,17 @@ from ue_harness.workbench.level_sync import (
     _ALLOWED_UNTAGGED_SUBSTRINGS,
     _EXCLUDED_UNTAGGED_CLASSES,
     _extract_prefixed_tag,
+    _require_xyz,
     _validate_sync_prefix,
     compute_sketch_diff,
     merge_synced_sketch,
     reconstruct_sketch_from_actors,
 )
-from ue_harness.workbench.studio import StudioValidationError, normalize_sketch_document
+from ue_harness.workbench.studio import (
+    StudioValidationError,
+    _require_finite_float,
+    normalize_sketch_document,
+)
 from ue_harness.workbench.viewport_capture import (
     VALID_CAPTURE_ANGLES,
     _is_dark_or_blank_frame,
@@ -58,6 +63,18 @@ _CAMERA_FOCUS_MARKER: str = "UEH_CAM_FOCUS:"
 
 def _r(val: float, digits: int = 2) -> float:
     return round(float(val), digits)
+
+
+def _validated_bounds(raw: Any) -> dict[str, list[float]] | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, Mapping):
+        raise StudioValidationError("bounds_cm 必须包含 min 和 max 坐标。", code="INVALID_PARAMS")
+    lo = _require_xyz(raw.get("min"), "bounds_cm.min")
+    hi = _require_xyz(raw.get("max"), "bounds_cm.max")
+    if any(a > b for a, b in zip(lo, hi)):
+        raise StudioValidationError("bounds_cm 各轴的 min 不得大于 max。", code="INVALID_PARAMS")
+    return {"min": lo, "max": hi}
 
 
 def _compute_target_bounds_from_primitive(
@@ -477,7 +494,8 @@ else:
             _rot_v = [round(float(_rot.pitch), 2), round(float(_rot.yaw), 2), round(float(_rot.roll), 2)]
             _scl_v = [round(float(_scl.x), 4), round(float(_scl.y), 4), round(float(_scl.z), 4)]
         except Exception:
-            continue
+            _truncated = True
+            break
 
         _label = ""
         _path = ""
@@ -614,24 +632,27 @@ def focus_ue_camera_from_runtime(
     select_pid = str(payload.get("selected_id") or "").strip()[:64]
     tight = False
 
-    origin_cm: list[float] = [0.0, 0.0, 0.0]
-    raw_origin = payload.get("origin_cm")
-    if isinstance(raw_origin, (list, tuple)) and len(raw_origin) == 3:
-        origin_cm = [float(v) for v in raw_origin]
-
-    bounds_cm: dict[str, list[float]] | None = None
-    raw_bounds = payload.get("bounds_cm")
-    if isinstance(raw_bounds, Mapping) and isinstance(raw_bounds.get("min"), list) and isinstance(raw_bounds.get("max"), list):
-        bounds_cm = {
-            "min": [float(v) for v in raw_bounds["min"][:3]],
-            "max": [float(v) for v in raw_bounds["max"][:3]],
-        }
+    origin_cm = _require_xyz(payload.get("origin_cm", [0, 0, 0]), "origin_cm")
+    bounds_cm = _validated_bounds(payload.get("bounds_cm"))
+    if bounds_cm is not None:
         tight = bool(payload.get("tight", False))
     elif isinstance(payload.get("primitive"), Mapping):
         prim = payload["primitive"]
+        for key in ("x", "y", "x1", "x2", "y1", "y2", "z_cm", "thickness_cm",
+                    "width_cm", "depth_cm", "height_cm", "radius_cm"):
+            if key in prim:
+                _require_finite_float(prim[key], f"primitive.{key}")
+        if "points" in prim:
+            if not isinstance(prim["points"], list):
+                raise StudioValidationError("primitive.points 必须为坐标数组。", code="INVALID_PARAMS")
+            for i, pt in enumerate(prim["points"]):
+                if not isinstance(pt, (list, tuple)) or len(pt) != 2:
+                    raise StudioValidationError("每个图元顶点需要两个坐标。", code="INVALID_PARAMS")
+                for j, value in enumerate(pt):
+                    _require_finite_float(value, f"primitive.points[{i}][{j}]")
         select_pid = select_pid or str(prim.get("id") or "")
-        fl_elev = float(payload.get("floor_elevation_cm", 0.0))
-        fl_h = float(payload.get("floor_height_cm", 360.0))
+        fl_elev = _require_finite_float(payload.get("floor_elevation_cm", 0.0), "floor_elevation_cm")
+        fl_h = _require_finite_float(payload.get("floor_height_cm", 360.0), "floor_height_cm")
         bounds_cm = _compute_target_bounds_from_primitive(
             prim,
             origin_cm=origin_cm,
@@ -725,8 +746,10 @@ def poll_ue_live_link(
 
     prefix = _validate_sync_prefix(payload.get("prefix") if "prefix" in payload else None)
     last_fp = str(payload.get("last_fingerprint") or "").strip()[:32]
-    include_untagged = bool(payload.get("include_untagged", False))
-    auto_merge = bool(payload.get("auto_merge", True))
+    include_untagged = payload.get("include_untagged", False)
+    auto_merge = payload.get("auto_merge", True)
+    if not isinstance(include_untagged, bool) or not isinstance(auto_merge, bool):
+        raise StudioValidationError("include_untagged 和 auto_merge 必须为布尔值。", code="INVALID_PARAMS")
     raw_max = payload.get("max_actors", 240)
     if isinstance(raw_max, bool) or not isinstance(raw_max, int) or raw_max < 10 or raw_max > 500:
         raise StudioValidationError("max_actors 必须为 10 到 500 的整数。", code="INVALID_PARAMS")
@@ -751,14 +774,8 @@ def poll_ue_live_link(
             "changed_ids": [],
         }
 
-    origin_cm: list[float] = [0.0, 0.0, 0.0]
-    raw_origin = payload.get("origin_cm")
-    if isinstance(raw_origin, (list, tuple)) and len(raw_origin) == 3:
-        origin_cm = [float(v) for v in raw_origin]
-    elif isinstance(current_sketch, Mapping) and isinstance(current_sketch.get("origin_cm"), (list, tuple)):
-        co = current_sketch["origin_cm"]
-        if len(co) == 3:
-            origin_cm = [float(v) for v in co]
+    default_origin = (current_sketch or {}).get("origin_cm", [0, 0, 0])
+    origin_cm = _require_xyz(payload.get("origin_cm", default_origin), "origin_cm")
 
     is_pie = False
     paused_reason = ""
@@ -800,7 +817,12 @@ def poll_ue_live_link(
         matched_count = int(snap.get("matched_actor_count", 0))
         total_count = int(snap.get("total_level_actors", matched_count))
         truncated = bool(snap.get("truncated", False))
-        scene_actors = list(snap.get("actors") or []) if changed else []
+        if changed:
+            actors = snap.get("actors")
+            if not isinstance(actors, list) or len(actors) != matched_count:
+                truncated = True
+            else:
+                scene_actors = actors
     else:
         sim_actors = runtime.get_sim_studio_actors(prefix, include_untagged=include_untagged)
         total_count = len(sim_actors)
@@ -821,13 +843,26 @@ def poll_ue_live_link(
     changed_ids: list[str] = []
     warnings: list[str] = []
 
-    if changed and not is_pie and (scene_actors or current_sketch is not None):
-        synced_sketch, warnings = reconstruct_sketch_from_actors(
-            scene_actors,
-            base_sketch=current_sketch,
-            origin_cm=origin_cm,
-            prefix=prefix,
-        )
+    # 只允许完整快照参与合并，避免截断的复合对象变形或尾部图元被误删。
+    synced_sketch = None
+    if truncated:
+        warnings.append(f"场景回传不完整，已暂停合并。请重试或缩小范围（当前上限 {raw_max} 个 Actor）。")
+    elif changed and not is_pie and (scene_actors or current_sketch is not None):
+        try:
+            synced_sketch, warnings = reconstruct_sketch_from_actors(
+                scene_actors, base_sketch=current_sketch, origin_cm=origin_cm,
+                prefix=prefix, require_complete=True, preserve_locked=auto_merge,
+            )
+        except StudioValidationError as exc:
+            if exc.code != "SYNC_TRUNCATED":
+                raise
+            truncated = True
+            warnings.append(str(exc))
+
+    if truncated:
+        fingerprint = last_fp
+        paused_reason = "truncated"
+    elif synced_sketch is not None:
         diff = compute_sketch_diff(current_sketch, synced_sketch)
         if diff.get("has_changes"):
             for bucket in ("added", "modified"):
@@ -987,24 +1022,9 @@ def render_live_viewport_frame(
     if angle not in VALID_CAPTURE_ANGLES:
         angle = "iso_overview"
 
-    origin_cm: list[float] = [0.0, 0.0, 0.0]
-    raw_origin = payload.get("origin_cm")
-    if isinstance(raw_origin, (list, tuple)) and len(raw_origin) == 3:
-        origin_cm = [float(v) for v in raw_origin]
-
-    # 计算场景参考包围盒（供预设机位与复位居中使用）
-    bounds_cm: dict[str, list[float]] | None = None
-    raw_bounds = payload.get("bounds_cm")
-    if (
-        isinstance(raw_bounds, Mapping)
-        and isinstance(raw_bounds.get("min"), list)
-        and isinstance(raw_bounds.get("max"), list)
-    ):
-        bounds_cm = {
-            "min": [float(v) for v in raw_bounds["min"][:3]],
-            "max": [float(v) for v in raw_bounds["max"][:3]],
-        }
-    elif isinstance(payload.get("sketch"), Mapping):
+    origin_cm = _require_xyz(payload.get("origin_cm", [0, 0, 0]), "origin_cm")
+    bounds_cm = _validated_bounds(payload.get("bounds_cm"))
+    if bounds_cm is None and isinstance(payload.get("sketch"), Mapping):
         norm_sk, _ = normalize_sketch_document(payload["sketch"])
         origin_cm = [float(v) for v in norm_sk.get("origin_cm", [0.0, 0.0, 0.0])]
         fl_map = {str(fl["id"]): fl for fl in norm_sk.get("floors", [])}
@@ -1031,18 +1051,19 @@ def render_live_viewport_frame(
 
     camera_pose: dict[str, list[float]] | None = None
     orbit_state: dict[str, Any]
+    if mode == "orbit" and "orbit" in payload and not isinstance(payload["orbit"], Mapping):
+        raise StudioValidationError("orbit 必须为对象。", code="INVALID_PARAMS")
     if mode == "orbit" and isinstance(payload.get("orbit"), Mapping):
         orb = payload["orbit"]
-        raw_t = orb.get("target")
-        if isinstance(raw_t, (list, tuple)) and len(raw_t) == 3:
-            target = [float(v) for v in raw_t]
+        if "target" in orb:
+            target = _require_xyz(orb["target"], "orbit.target")
         elif bounds_cm is not None:
             target = [(bounds_cm["min"][i] + bounds_cm["max"][i]) * 0.5 for i in range(3)]
         else:
             target = [0.0, 0.0, 140.0]
-        yaw_deg = float(orb.get("yaw_deg", 45.0))
-        pitch_deg = float(orb.get("pitch_deg", -28.0))
-        distance_cm = float(orb.get("distance_cm", 1100.0))
+        yaw_deg = _require_finite_float(orb.get("yaw_deg", 45.0), "orbit.yaw_deg")
+        pitch_deg = _require_finite_float(orb.get("pitch_deg", -28.0), "orbit.pitch_deg")
+        distance_cm = _require_finite_float(orb.get("distance_cm", 1100.0), "orbit.distance_cm")
         camera_pose = compute_orbit_camera_pose(
             target,
             yaw_deg=yaw_deg,

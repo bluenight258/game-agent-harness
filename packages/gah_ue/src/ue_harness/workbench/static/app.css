@@ -6801,7 +6801,7 @@ body.dev-mode #studio-floor-bar {
   flex-shrink: 0;
 }
 
-/* 顶部单颗 UE5 连接胶囊 + 端口/模式弹层（右对齐防窄屏溢出） */
+/* 顶栏弹层打开或重新排版时按实际尺寸限制在窗口内。 */
 .ue-conn-wrap {
   position: relative;
   display: inline-flex;
@@ -6844,6 +6844,7 @@ body.dev-mode #studio-floor-bar {
   right: 0;
   left: auto;
   width: min(350px, calc(100vw - 24px));
+  overflow: auto;
   z-index: 95;
   padding: 12px;
   border-radius: 12px;
@@ -7509,5 +7510,53 @@ body:not(.dev-mode) .studio-sel-num {
   user-select: none;
 }
 
-
-
+/* 普通模式同样提供本地保存入口，不依赖高级面板。 */
+.studio-draft-tools { position: relative; display: flex; align-items: center; gap: 2px; }
+.studio-draft-tools > .btn { padding-inline: 7px; }
+.studio-draft-menu {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 9px);
+  right: 0;
+  display: grid;
+  gap: 9px;
+  width: min(344px, 90vw);
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 13px;
+  background: var(--bg-surface-solid);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 30%);
+  color: var(--text-primary);
+  font-size: 13px;
+  white-space: normal;
+}
+.studio-draft-menu.hidden { display: none; }
+#draft-list { display: grid; min-width: 0; gap: 3px; }
+#draft-list .draft-entry { justify-content: flex-start; font-variant-numeric: tabular-nums; white-space: normal; }
+#draft-hint, .draft-note { color: var(--text-secondary); line-height: 1.5; font-size: 12px; }
+.draft-naming { display: flex; gap: 6px; border-top: 1px solid var(--border-subtle); padding-top: 10px; }
+#draft-name, #draft-named { min-width: 0; width: 100%; }
+@media (max-width: 1250px) {
+  .topbar-primary-ops { gap: 4px; }
+  .top-sample-quick { min-width: 96px; max-width: 116px; }
+}
+.studio-selection-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+body:not(.dev-mode) #studio-selection-bar {
+  scroll-padding-inline-end: 128px;
+}
+body:not(.dev-mode) .studio-selection-actions {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  margin-left: auto;
+  padding-left: 6px;
+  background: var(--bg-surface-solid);
+  box-shadow: -8px 0 8px var(--bg-surface-solid);
+  border-radius: var(--radius-sm);
+}

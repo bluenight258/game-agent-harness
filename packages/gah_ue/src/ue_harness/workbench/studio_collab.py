@@ -29,6 +29,7 @@ import uuid
 from ue_harness.workbench.semantic_fusion import (
     build_semantic_entities_prompt_section,
     cluster_semantic_entities,
+    valid_entity_uid,
 )
 
 # 允许 AI 发起的画板原子操作白名单
@@ -239,6 +240,10 @@ def sanitize_studio_context(raw: Mapping[str, Any] | None) -> dict[str, Any] | N
                 entry["link_vertical"] = bool(item.get("link_vertical"))
             if "no_merge" in item:
                 entry["no_merge"] = bool(item.get("no_merge"))
+            uid = valid_entity_uid(item.get("entity_uid"))
+            if uid and kind in ("custom", "cover"):
+                entry["entity_uid"] = uid
+                entry["entity_primary"] = item.get("entity_primary") is True
             clean_prims.append(entry)
 
     clean_zones: list[dict[str, Any]] = []
@@ -771,7 +776,9 @@ def build_studio_collab_system_appendix(studio_context: Mapping[str, Any]) -> st
     oz = float(origin_cm[2]) if len(origin_cm) > 2 else 0.0
 
     compact_prims = []
-    for p in prims[:60]:
+    selected = studio_context.get("selected_id")
+    preview = sorted(prims, key=lambda p: p.get("id") != selected) if selected else prims
+    for p in preview[:60]:
         if p.get("kind") == "wall":
             compact_prims.append(
                 {
@@ -797,6 +804,7 @@ def build_studio_collab_system_appendix(studio_context: Mapping[str, Any]) -> st
                 "lock": p.get("lock", "editable"),
             }
             for opt_k in (
+                "entity_uid",
                 "name",
                 "note",
                 "tag",
@@ -831,7 +839,8 @@ def build_studio_collab_system_appendix(studio_context: Mapping[str, Any]) -> st
 
     sem_entities = cluster_semantic_entities(studio_context)
     compact_entities = []
-    for e in sem_entities[:24]:
+    ordered_entities = sorted(sem_entities, key=lambda e: selected not in e["member_ids"]) if selected else sem_entities
+    for e in ordered_entities[:24]:
         fl_elev = float(e.get("floor_elevation_cm", 0.0))
         # cluster_semantic_entities 返回的是 base_z_cm 与 height_cm，精确换算 UE5 垂直 Z 区间
         base_z = float(e.get("base_z_cm", 0.0))
@@ -846,6 +855,8 @@ def build_studio_collab_system_appendix(studio_context: Mapping[str, Any]) -> st
         compact_entities.append(
             {
                 "entity_id": e["entity_id"],
+                "entity_uid": e["entity_uid"],
+                "ue_uid_tag": e["ue_uid_tag"],
                 "semantic_name": e.get("semantic_name", ""),
                 "floor_id": e["floor_id"],
                 "ue_group_tag": e.get("ue_group_tag", ""),

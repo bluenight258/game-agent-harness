@@ -691,14 +691,64 @@
     renderPendingApprovalCard();
   }
 
+  // 按实际换行后的位置计算边界，兼容窄窗口及系统缩放。
+  function fitTopbarPopover(panel) {
+    if (!panel || panel.classList.contains("hidden")) return;
+    panel.style.right = "0px";
+    const rect = panel.getBoundingClientRect();
+    const edge = 12;
+    const right = Math.max(edge, document.documentElement.clientWidth - rect.width - edge);
+    const left = Math.max(edge, Math.min(rect.left, right));
+    panel.style.right = (rect.left - left) + "px";
+    panel.style.maxHeight = Math.max(0, window.innerHeight - rect.top - edge) + "px";
+  }
+
+  function bindTopbarPopovers() {
+    const fit = () => {
+      fitTopbarPopover($("ue-conn-popover"));
+      fitTopbarPopover($("studio-draft-menu"));
+    };
+    window.addEventListener("resize", fit);
+    if (window.ResizeObserver) {
+      const observer = new window.ResizeObserver(fit);
+      for (const selector of [".topbar", ".topbar-controls", ".studio-draft-tools", ".ue-conn-wrap"]) {
+        const target = document.querySelector(selector);
+        if (target) observer.observe(target);
+      }
+    }
+    $("btn-appearance-menu")?.addEventListener("click", function () {
+      if ($("appearance-popover")?.classList.contains("hidden")) {
+        window.UE5Studio?.closeStudioPopovers?.();
+        window.UE5WorkbenchBridge.closeGlobalPopovers();
+      }
+    }, true);
+  }
+
+  let workbenchDisconnected = false;
+  function markWorkbenchDisconnected() {
+    workbenchDisconnected = true;
+    const pill = $("btn-ue-conn-pill");
+    if (pill) pill.classList.remove("is-live");
+    const dot = $("ue-conn-pill-dot");
+    if (dot) dot.className = "port-dot offline";
+    const label = $("ue-conn-pill-text");
+    if (label) label.textContent = "工作台断连";
+    updatePortChip("port-8766", { reachable: false, port: state.workbenchPort, protocol: "http+mcp" }, "工作台断连");
+  }
+
   async function refreshState() {
     try {
       const res = await apiRequest("/api/workbench/state");
       if (res.ok && res.data && res.data.ok) {
+        const reconnected = workbenchDisconnected;
+        workbenchDisconnected = false;
         applyStateSnapshot(res.data);
+        if (reconnected) window.UE5Studio?.onWorkbenchReconnect?.();
+      } else {
+        markWorkbenchDisconnected();
       }
-    } catch (err) {
-      showToast("状态刷新失败：" + err.message, "error");
+    } catch (_err) {
+      markWorkbenchDisconnected();
     }
   }
 
@@ -1001,13 +1051,13 @@
     }
     const card = el("div", "ai-patch-card");
     const info = el("div", "ai-patch-info");
-    const applied = Number(patch.applied_count || (Array.isArray(patch.ops) ? patch.ops.length : 0));
+    const applied = Number(patch.applied_count ?? (Array.isArray(patch.ops) ? patch.ops.length : 0));
     const blocked = Number(patch.blocked_count || (Array.isArray(patch.blocked_ops) ? patch.blocked_ops.length : 0));
     info.appendChild(
       el(
         "div",
         "ai-patch-title",
-        "画板实时协作已同步（生效 " + applied + " 项" + (blocked > 0 ? " · 锁拦截 " + blocked + " 项" : "") + "）"
+        (applied ? "画板实时协作已同步" : "画板未改动") + "（生效 " + applied + " 项" + (blocked > 0 ? " · 锁拦截 " + blocked + " 项" : "") + "）"
       )
     );
     if (patch.summary) {
@@ -1024,14 +1074,15 @@
     }
     card.appendChild(info);
 
-    if (applied > 0) {
+    if (applied > 0 && patch.undoToken) {
       const undoBtn = el("button", "btn btn-secondary btn-xs", "撤销本次画板改动");
       undoBtn.type = "button";
       undoBtn.addEventListener("click", function () {
         if (window.UE5Studio && typeof window.UE5Studio.undoLastAiPatch === "function") {
-          window.UE5Studio.undoLastAiPatch();
+          const undone = window.UE5Studio.undoLastAiPatch(patch.undoToken);
+          patch.undoToken = null;
           undoBtn.disabled = true;
-          undoBtn.textContent = "已撤销 ✓";
+          undoBtn.textContent = undone ? "已撤销 ✓" : "撤销已失效";
         }
       });
       card.appendChild(undoBtn);
@@ -1243,7 +1294,7 @@
         bubble.appendChild(renderChatTracePanel(rec.tool_trace));
       }
 
-      if (rec.status === "error" && !isUser) {
+      if (rec.status === "error" && !isUser && rec.authFailure) {
         const errActRow = el("div", "pop-inline-actions");
         const openSetBtn = el("button", "btn btn-secondary btn-xs", "打开模型设置检查 API Key");
         openSetBtn.type = "button";
@@ -1362,6 +1413,11 @@
   function updateCharCounter() {
     const input = $("chat-input");
     const counter = $("chat-char-count");
+    if (state.retryText && input && input.value !== state.retryText) {
+      state.retryText = "";
+      const btn = $("btn-chat-send");
+      if (btn && !state.chatBusy) btn.textContent = "发送";
+    }
     if (input && counter) {
       counter.textContent = (input.value || "").length + " 字符";
     }
@@ -1378,7 +1434,7 @@
 
     if (sendBtn) {
       sendBtn.disabled = busy;
-      sendBtn.textContent = busy ? "执行中..." : "发送";
+      sendBtn.textContent = busy ? "执行中..." : (state.retryText && input && input.value === state.retryText ? "重试" : "发送");
     }
     if (input) {
       input.disabled = busy;
@@ -1408,12 +1464,47 @@
     }
   }
 
+  // 审批续跑会返回包含暂停记录的完整工具轨迹。保存原请求的画板版本和重放位置。
+  const pendingChatTurns = new Map();
+
+  function applyChatStudioPatch(body, trace, scope) {
+    const pending = body.pending_approval;
+    if (pending && pending.approval_id) {
+      pendingChatTurns.set(pending.approval_id, { scope: scope, replayIndex: trace.length });
+      return null;
+    }
+    const patch = body.studio_patch;
+    if (!patch || typeof patch !== "object") return null;
+    if (!Array.isArray(patch.ops) || !patch.ops.length) return patch;
+    const port = window.UE5Studio;
+    const toggle = $("chat-collab-toggle");
+    if (!scope || !port || (toggle && !toggle.checked) || scope !== port.getCollabScope()) {
+      return Object.assign({}, patch, {
+        applied_count: 0,
+        summary: "画板上下文已变化或未开启协作，未应用这次改动。请基于当前画板重新发送。",
+      });
+    }
+    // 已直写 UE 时，不能再用自动生成的白模覆盖引擎场景。
+    const skipAutoExec = trace.some(function (t) {
+      return t && t.success && t.tool_name === "execute_python";
+    });
+    const result = port.applyAiOps(patch.ops, patch, { skipAutoExec: skipAutoExec });
+    return Object.assign({}, patch, {
+      applied_count: result.applied,
+      undoToken: result.undoToken,
+      autoExec: result.autoExec,
+    });
+  }
+
   async function submitChatMessage(rawText) {
     const text = (rawText || "").trim();
     if (!text || state.chatBusy) {
       return;
     }
     const pendingAtts = state.pendingChatAttachments.slice(0, 2);
+    const provider = (state.settings || {}).provider;
+    let received = false;
+    state.retryText = "";
     const userRec = {
       role: "user",
       content: text,
@@ -1451,15 +1542,17 @@
           reqBody.studio_context = studioCtx;
         }
       }
+      const scope = reqBody.studio_context && allowStudioEdit && window.UE5Studio.getCollabScope
+        ? window.UE5Studio.getCollabScope() : null;
       const res = await apiRequest("/api/workbench/chat", {
         method: "POST",
         body: reqBody,
       });
+      received = true;
       const body = res.data || {};
       const isErr = !res.ok || body.ok === false || body.status === "error";
       const trace = Array.isArray(body.tool_trace) ? body.tool_trace : [];
-      const studioPatch =
-        body.studio_patch && typeof body.studio_patch === "object" ? body.studio_patch : null;
+      const studioPatch = isErr ? null : applyChatStudioPatch(body, trace, scope);
 
       if (isErr) {
         if (pendingAtts.length > 0) {
@@ -1471,30 +1564,12 @@
         renderChatAttachmentStrip();
       }
 
-      // 检查本轮 AI 工具轨迹是否已直接调用 execute_python 在 UE5 精雕场景（若已直写 UE5 则不自动用白盒覆写）
-      const hasEnginePythonExec = trace.some(function (t) {
-        return t && t.success && String(t.tool_name || "") === "execute_python";
-      });
-      const hasStudioOps = Boolean(
-        !isErr &&
-          studioPatch &&
-          Array.isArray(studioPatch.ops) &&
-          studioPatch.ops.length > 0 &&
-          window.UE5Studio &&
-          typeof window.UE5Studio.applyAiOps === "function"
-      );
-
-      // 若后端返回画板补丁，立即在上方画板实时应用（单次压入 Undo 栈并触发青色高亮）
-      if (hasStudioOps) {
-        window.UE5Studio.applyAiOps(studioPatch.ops, studioPatch, {
-          skipAutoExec: hasEnginePythonExec,
-        });
-      }
-
       state.chatRecords.push({
         role: "assistant",
         content: body.reply || body.error || "请求执行完成。",
         status: body.status || (isErr ? "error" : "completed"),
+        authFailure: Boolean(isErr && provider && provider !== "mock_demo" &&
+          (res.status === 401 || /\b401\b|invalid[_ ]api[_ ]key|密钥无效|鉴权失败/i.test(body.reply || body.error || ""))),
         tool_trace: trace,
         token_stats: body.token_stats || null,
         studio_patch: studioPatch,
@@ -1510,7 +1585,7 @@
         );
         // 若已安排 studio_ops 自动热推 UE5，则由热推完成后统一刷帧，避免重复争抢 UE5 渲染
         if (
-          !(hasStudioOps && state.backendMode === "ue5_live" && !hasEnginePythonExec) &&
+          !(studioPatch && studioPatch.autoExec) &&
           window.UE5Studio &&
           typeof window.UE5Studio.notifySceneMutated === "function"
         ) {
@@ -1520,10 +1595,17 @@
 
       await Promise.all([refreshState(), pollEvents()]);
     } catch (err) {
+      if (!received) {
+        markWorkbenchDisconnected();
+        if (input && !input.value) input.value = text;
+        state.retryText = text;
+        updateCharCounter();
+      }
       renderChatAttachmentStrip();
       state.chatRecords.push({
         role: "assistant",
-        content: "发送对话失败：" + err.message,
+        content: received ? "已收到回复，显示时出错：" + err.message
+          : "工作台连接中断，未确认执行结果。原文已保留，请核对画板后再重试。",
         status: "error",
       });
       renderChatMessages();
@@ -1597,7 +1679,8 @@
       });
       const body = res.data || {};
       const trace = Array.isArray(body.tool_trace) ? body.tool_trace : [];
-      const firstTrace = trace.length > 0 ? trace[0] : null;
+      const turn = !fromManual && pendingChatTurns.get(approvalId);
+      const replay = turn ? trace[turn.replayIndex] : trace[trace.length - 1];
       const requestFailed = !res.ok || body.ok === false || body.status === "error";
       const errText =
         (typeof body.error === "string" && body.error) ||
@@ -1606,6 +1689,7 @@
         "审批请求处理失败 (HTTP " + res.status + ")";
 
       if (fromManual) {
+        const firstTrace = trace[0];
         const prevPending = state.manualPendingApproval;
         state.manualPendingApproval = null;
         const box = $("manual-approval-box");
@@ -1673,8 +1757,12 @@
           );
         }
       } else {
+        if (!requestFailed) pendingChatTurns.delete(approvalId);
+        const studioPatch = approve && !requestFailed
+          ? applyChatStudioPatch(body, trace, turn && turn.scope) : null;
         state.chatRecords.push({
           role: "assistant",
+          studio_patch: studioPatch,
           content: requestFailed
             ? errText
             : body.reply || (approve ? "已批准并完成重放。" : "已拒绝该高危操作。"),
@@ -1689,10 +1777,10 @@
         showToast("审批失败：" + errText, "error");
       } else if (!approve) {
         showToast("已拒绝该高危操作。", "info");
-      } else if (firstTrace && firstTrace.success === false) {
+      } else if (replay && replay.success === false) {
         const replayErr =
-          (firstTrace.error && firstTrace.error.message) ||
-          (typeof firstTrace.error === "string" ? firstTrace.error : "") ||
+          (replay.error && replay.error.message) ||
+          (typeof replay.error === "string" ? replay.error : "") ||
           body.reply ||
           "重放执行被护栏拦截或失败";
         showToast("审批已放行，但工具重放未通过：" + replayErr, "error");
@@ -2433,7 +2521,7 @@
         pollEvents({ fromTimer: true });
         stateTick += 1;
         // 若 UE5 30010 尚未就绪（刚启动编辑器），每 4 秒自动刷新状态，UE5 一启动完成立刻自动转绿连接
-        if (!state.rcOnline && stateTick % 2 === 0) {
+        if ((workbenchDisconnected || !state.rcOnline) && stateTick % 2 === 0) {
           refreshState();
         }
       }
@@ -3817,6 +3905,7 @@
         }
         connPopover.classList.toggle("hidden", !opening);
         connPillBtn.setAttribute("aria-expanded", opening ? "true" : "false");
+        if (opening) fitTopbarPopover(connPopover);
         if (opening && fx()) {
           fx().syncSegmentedSlider($("backend-switch"));
         }
@@ -4379,6 +4468,7 @@
 
   async function init() {
     bindEvents();
+    bindTopbarPopovers();
     initWorkspaceLayoutControls();
     renderChatMessages();
     if (window.UE5Studio && typeof window.UE5Studio.onActivated === "function") {
@@ -4396,6 +4486,8 @@
     isRcOnline: function () {
       return Boolean(state.rcOnline);
     },
+    markDisconnected: markWorkbenchDisconnected,
+    fitTopbarPopover: fitTopbarPopover,
     closeGlobalPopovers: function () {
       const cp = $("ue-conn-popover");
       const cpBtn = $("btn-ue-conn-pill");

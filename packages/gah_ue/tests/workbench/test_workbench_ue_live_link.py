@@ -9,6 +9,8 @@ from typing import Any
 from ue_harness.gateway.schema_validator import SchemaValidator
 from ue_harness.models import AdapterResult, ToolCallRequest
 from ue_harness.workbench import WorkbenchRuntime, create_workbench_app
+from ue_harness.workbench.level_sync import merge_synced_sketch
+from ue_harness.workbench.studio import STUDIO_LIMITS
 from ue_harness.workbench.ue_live_link import (
     build_ue_camera_focus_script,
     build_ue_live_link_probe_script,
@@ -446,3 +448,184 @@ def test_live_viewport_dark_frame_auto_retries_with_studio_light_and_cleans_cach
         assert res["luma_stats"]["luma_mean"] > 150.0
         assert all(not f.exists() for f in written_files), "临时缓存帧读取后必须立即清理，避免磁盘垃圾残留"
         assert list(cache_dir.glob("live_vp_*.png")) == [], "缓存目录不应遗留任何并发帧文件"
+
+
+def _sync_fixture(count: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    sketch = _sample_sketch()
+    template = sketch["primitives"][0]
+    sketch["primitives"] = []
+    actors = []
+    for i in range(count):
+        pid = f"box_{i}"
+        x, y = (i % 12) * 80, (i // 12) * 50
+        loc = [y, x, 80]
+        sketch["primitives"].append({**template, "id": pid, "x": x, "y": y})
+        actors.append({
+            "label": f"Arena_{pid}", "path": f"/Sim/Studio/Arena/{pid}",
+            "actor_class": "StaticMeshActor", "location": loc, "rotation": [0, 0, 0],
+            "scale": [1.8, 2.4, 1.6], "bounds_origin": loc, "bounds_extent": [90, 120, 80],
+            "mesh_path": "/Engine/BasicShapes/Cube.Cube", "is_studio": True,
+            "tags": ["UEH_Studio", "UEH_Studio_Arena", f"UEH_Pid_{pid}", "UEH_Kind_cover", "UEH_Floor_F1"],
+        })
+    return sketch, actors
+
+
+def test_partial_snapshots_never_become_deletions(tmp_path: Path) -> None:
+    with WorkbenchRuntime(tmp_path) as runtime:
+        client = create_workbench_app(runtime).test_client()
+        for count, cap in [(11, 10), (STUDIO_LIMITS["max_primitives"] + 1, 240)]:
+            sketch, actors = _sync_fixture(count)
+            sketch["primitives"] = sketch["primitives"][-10:]
+            runtime.record_sim_studio_execution("Arena", actors)
+            args = dict(prefix="Arena", current_sketch=sketch, max_actors=cap, last_fingerprint="previous")
+            out = poll_ue_live_link(runtime, args)
+            assert out["truncated"] and out["paused_reason"] == "truncated"
+            assert not out["changed"] and out["merged_sketch"] is None and out["diff"] is None
+            assert out["fingerprint"] == "previous" and out["warnings"]
+            manual = client.post("/api/workbench/studio/sync-from-ue", json=args)
+            assert manual.status_code == 400 and manual.get_json()["code"] == "SYNC_TRUNCATED"
+
+
+def test_live_probe_rejects_mismatched_actor_count(tmp_path: Path) -> None:
+    with WorkbenchRuntime(tmp_path) as runtime:
+        sketch, actors = _sync_fixture(2)
+        runtime.backend_mode = "ue5_live"
+        snap = {"ok": True, "fingerprint": "new", "changed": True, "actors": actors[:1],
+                "matched_actor_count": 2, "truncated": False}
+
+        def fake_probe(*args: Any, **kwargs: Any) -> dict[str, Any]:
+            return {"success": True, "data": {"result": snap}}
+
+        runtime.execute_internal_viewport_python = fake_probe  # type: ignore[method-assign]
+        payload = {"prefix": "Arena", "current_sketch": sketch, "last_fingerprint": "old"}
+        result = poll_ue_live_link(runtime, payload)
+        assert result["truncated"] and result["fingerprint"] == "old" and result["merged_sketch"] is None
+        client = create_workbench_app(runtime).test_client()
+        res = client.post("/api/workbench/studio/sync-from-ue", json=payload)
+        assert res.status_code == 400 and res.get_json()["code"] == "SYNC_TRUNCATED"
+
+
+def test_auto_sync_respects_locked_changes_and_real_deletions(tmp_path: Path) -> None:
+    with WorkbenchRuntime(tmp_path) as runtime:
+        sketch, actors = _sync_fixture(5)
+        for i in (0, 3):
+            sketch["primitives"][i]["lock"] = "locked"
+        sketch["primitives"][1]["lock"] = "protected"
+        for actor in actors[:2]:
+            actor["location"] = actor["bounds_origin"] = [0, 540, 80]
+        runtime.record_sim_studio_execution("Arena", actors[:3])
+        args = dict(prefix="Arena", current_sketch=sketch)
+        res = poll_ue_live_link(runtime, args)
+        merged = {p["id"]: p for p in res["merged_sketch"]["primitives"]}
+        assert merged["box_0"]["x"] == 0 and merged["box_3"]["lock"] == "locked"
+        assert merged["box_1"]["x"] == 540 and "box_4" not in merged
+        assert merged["box_1"]["lock"] == "protected"
+        assert res["changed_ids"] == ["box_1"] and res["diff"]["counts"]["removed"] == 1
+        preview = poll_ue_live_link(runtime, {**args, "auto_merge": False})
+        assert preview["diff"]["counts"]["removed"] == 2 and preview["merged_sketch"] is None
+
+
+def test_locked_wall_keeps_attached_door_when_other_geometry_moves(tmp_path: Path) -> None:
+    with WorkbenchRuntime(tmp_path) as runtime:
+        sketch, actors = _sync_fixture(1)
+        sketch["primitives"].extend([
+            {"id": "wall", "kind": "wall", "floor_id": "F1", "lock": "locked",
+             "x1": -400, "y1": 300, "x2": 400, "y2": 300, "thickness_cm": 30, "height_cm": 360},
+            {"id": "door", "kind": "door", "floor_id": "F1", "style": "arch",
+             "x": 0, "y": 300, "width_cm": 200, "height_cm": 250},
+        ])
+        actors[0]["location"] = actors[0]["bounds_origin"] = [0, 450, 80]
+        runtime.record_sim_studio_execution("Arena", actors)
+        result = poll_ue_live_link(runtime, {"prefix": "Arena", "current_sketch": sketch})
+        prims = {p["id"]: p for p in result["merged_sketch"]["primitives"]}
+        assert prims["door"]["y"] == 300 and prims["wall"]["lock"] == "locked"
+        assert prims["box_0"]["x"] == 450 and result["diff"]["counts"]["removed"] == 0
+
+
+def test_sync_at_capacity_replaces_one_primitive_without_losing_the_new_one() -> None:
+    base, _ = _sync_fixture(STUDIO_LIMITS["max_primitives"])
+    incoming = json.loads(json.dumps(base))
+    incoming["primitives"][0]["id"] = "replacement"
+    merged, summary = merge_synced_sketch(base, incoming)
+    assert summary["applied_added"] == summary["applied_removed"] == 1
+    assert {p["id"] for p in merged["primitives"]} == {p["id"] for p in incoming["primitives"]}
+
+
+def test_bad_camera_and_poll_numbers_are_json_400_before_engine_calls(tmp_path: Path) -> None:
+    with WorkbenchRuntime(tmp_path) as runtime:
+        client = create_workbench_app(runtime).test_client()
+        for route, data in [
+            ("focus-ue", {"bounds_cm": {"min": [0, 0], "max": [1, 1]}}),
+            ("focus-ue", {"bounds_cm": {"min": [0, 1, 2], "max": [1, 1, 0]}}),
+            ("focus-ue", {"primitive": {"x": False}}),
+            ("focus-ue", {"primitive": {"points": [[0, "x"], [1, 1]]}}),
+            ("focus-ue", {"primitive": {"width_cm": 10**400}}),
+            ("live-sync/poll", {"origin_cm": ["abc", 0, 0]}),
+            ("live-sync/poll", {"auto_merge": "false"}),
+            ("live-viewport/frame", {"orbit": {"distance_cm": "abc"}}),
+            ("live-viewport/frame", {"orbit": {"target": [0, None, 1]}}),
+            ("live-viewport/frame", {"orbit": {"yaw_deg": float("inf")}}),
+            ("live-viewport/frame", {"bounds_cm": {"min": [], "max": []}}),
+        ]:
+            res = client.post("/api/workbench/studio/" + route, json=data)
+            assert res.status_code == 400 and res.is_json, (route, data, res.status_code)
+            assert res.get_json()["ok"] is False
+        assert runtime.get_sim_camera_pose() is None
+        assert runtime.orchestrator.budget_guard.steps_used == 0
+
+
+def test_studio_sync_undo_and_approval_in_node() -> None:
+    import subprocess
+
+    subprocess.run(
+        ["node", str(Path(__file__).with_name("studio_regressions.js"))],
+        stdin=subprocess.DEVNULL,
+        check=True,
+        timeout=30,
+    )
+
+
+def test_manual_and_live_probes_unify_studio_priority_and_keep_truncation_cap(tmp_path: Path) -> None:
+    """验证手动回读与实时轮询探针均按 Studio 优先排序，且保持完全一致的截断阈值。"""
+    from ue_harness.workbench.level_sync import build_ue_level_sync_probe_script
+
+    manual_script = build_ue_level_sync_probe_script("Arena", include_untagged=True, max_actors=10)
+    live_script = build_ue_live_link_probe_script("Arena", include_untagged=True, max_actors=10)
+    for script in (manual_script, live_script):
+        assert "_studio_candidates = []" in script
+        assert "_ext_candidates = []" in script
+        assert "(_studio_candidates + _ext_candidates)" in script
+        assert "if len(_matched) >= _MAX_ACTORS:" in script
+
+    with WorkbenchRuntime(tmp_path) as runtime:
+        # 外部 Actor 排在前面，Studio Actor 排在后面：两者合并后 Studio 必须排前，但总超限时仍按同阈值截断
+        ext_actors = [
+            {
+                "label": f"Ext_{i}",
+                "path": f"/Sim/Ext/{i}",
+                "actor_class": "StaticMeshActor",
+                "location": [i * 100.0, 0.0, 50.0],
+                "rotation": [0.0, 0.0, 0.0],
+                "scale": [1.0, 1.0, 1.0],
+                "bounds_origin": [i * 100.0, 0.0, 50.0],
+                "bounds_extent": [50.0, 50.0, 50.0],
+                "mesh_path": "/Engine/BasicShapes/Cube.Cube",
+                "tags": [],
+            }
+            for i in range(9)
+        ]
+        sketch, studio_actors = _sync_fixture(2)
+        runtime.record_sim_studio_execution("Arena", ext_actors + studio_actors)
+
+        ordered = runtime.get_sim_studio_actors("Arena", include_untagged=True)
+        assert len(ordered) == 11
+        assert [a["is_studio"] for a in ordered[:2]] == [True, True], "Studio Actor 必须优先排在外部 Actor 之前"
+        assert all(not a["is_studio"] for a in ordered[2:])
+
+        # 截断阈值不放宽：共 11 个匹配对象在 max_actors=10 下，手动与轮询仍一致判截断
+        client = create_workbench_app(runtime).test_client()
+        args = dict(prefix="Arena", current_sketch=sketch, include_untagged=True, max_actors=10, last_fingerprint="prev")
+        polled = poll_ue_live_link(runtime, args)
+        assert polled["truncated"] is True and polled["paused_reason"] == "truncated"
+        manual = client.post("/api/workbench/studio/sync-from-ue", json=args)
+        assert manual.status_code == 400 and manual.get_json()["code"] == "SYNC_TRUNCATED"

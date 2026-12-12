@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/static/app.css" />
   <script src="/static/fx.js" defer></script>
   <script src="/static/app.js" defer></script>
+  <script src="/static/studio_drafts.js" defer></script>
   <script src="/static/studio.js" defer></script>
 </head>
 <body>
@@ -117,6 +118,22 @@
         <!-- 极简主操作组：示例切换 · 一键生成到 UE5 · 3D分屏开关 -->
         <div class="topbar-primary-ops">
           <select id="top-sample-quick" class="select-input compact top-sample-quick" aria-label="快捷载入示例场景" title="快速载入内置关卡示例或切换项目"></select>
+          <div class="studio-draft-tools" id="studio-draft-tools">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-draft-save" title="立即保存当前草稿">保存</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-draft-history" aria-expanded="false" aria-controls="studio-draft-menu">草稿 ▾</button>
+            <section class="studio-draft-menu hidden" id="studio-draft-menu" aria-label="本地草稿与预设">
+              <strong>本地草稿</strong>
+              <div role="status" id="draft-hint">编辑后自动保存到本机。</div>
+              <button type="button" class="btn btn-secondary btn-sm hidden" id="draft-save-copy">将当前画板另存为新版本</button>
+              <div id="draft-list"></div>
+              <div class="draft-note">点击恢复，按 Ctrl+Z 可撤销。恢复不会写入 UE5。</div>
+              <div class="draft-naming">
+                <input type="text" class="text-input" id="draft-name" maxlength="120" placeholder="预设名称" aria-label="新预设名称" />
+                <button type="button" class="btn btn-secondary btn-sm" id="draft-save-as">另存预设</button>
+              </div>
+              <select class="select-input" id="draft-named" aria-label="载入已命名的预设"></select>
+            </section>
+          </div>
           <button
             id="btn-top-sync-ue"
             type="button"

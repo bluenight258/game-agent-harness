@@ -260,6 +260,7 @@
     liveSyncTimer: null,
     liveSyncInFlight: false,
     liveSyncFingerprint: "",
+    syncEpoch: 0,
     liveSyncStatus: "idle",
     liveSyncLastErrorAt: 0,
     cameraFollowEnabled: false,
@@ -303,8 +304,9 @@
     },
     dockOpenGroup: "",
     ueDirty: false,
+    vpFrameStale: false,
     rcOnline: true,
-    pendingAutoExec: false,
+    pendingAutoExec: null,
     clearArmedTimer: null,
     autoExecAfterAiTimer: null,
     renderRafId: 0,
@@ -417,22 +419,69 @@
       window.clearTimeout(studio.autoExecAfterAiTimer);
       studio.autoExecAfterAiTimer = null;
     }
-    studio.pendingAutoExec = false;
+    studio.pendingAutoExec = null;
+  }
+
+  function canvasExecutionScope() {
+    return JSON.stringify([studio.backendMode, studio.recipeId, studio.sketchRevision,
+      studio.sketch.active_floor_id, getActiveParams()]);
+  }
+
+  function scheduleAiExec(scope, delay) {
+    studio.autoExecAfterAiTimer = window.setTimeout(function () {
+      studio.autoExecAfterAiTimer = null;
+      if (studio.backendMode !== "ue5_live" || !studio.rcOnline || studio.interaction ||
+          scope !== canvasExecutionScope()) return;
+      if (studio.executing) studio.pendingAutoExec = scope;
+      else executeRecipeToUe();
+    }, delay);
+  }
+
+  function invalidateViewportRequests() {
+    const vp = studio.liveVp;
+    vp.frameSeq += 1;
+    if (vp.ueFrameFresh) {
+      vp.ueFrameFresh = false;
+      const previous = $("ue-live-vp-img");
+      if (previous) previous.classList.add("hidden");
+      const empty = $("ue-live-vp-empty-level-banner");
+      if (empty) empty.classList.add("hidden");
+      updateLiveViewportStatusBar("本地 3D 预览", "connected");
+    }
+    vp.pendingQuality = null;
+    vp.pendingOpts = null;
+    if (vp.hdRefineTimer) window.clearTimeout(vp.hdRefineTimer);
+    vp.hdRefineTimer = null;
+  }
+
+  function isViewportFrameStale() {
+    // 仅当画板处于未同步状态且 3D 实景帧落后于最近一次本地编辑时，才屏蔽 UE5 实景帧并切回本地 3D 预览
+    return Boolean(studio.ueDirty && studio.vpFrameStale);
   }
 
   function setUeDirty(dirty) {
     studio.ueDirty = Boolean(dirty);
+    if (!studio.ueDirty) {
+      studio.vpFrameStale = false;
+    }
+    const frameStale = isViewportFrameStale();
     const dirtyBanner = $("ue-live-vp-dirty-banner");
     const dirtyDot = $("top-sync-dirty-dot");
     const imgEl = $("ue-live-vp-img");
     if (dirtyBanner) {
       dirtyBanner.classList.toggle("hidden", !(studio.ueDirty && studio.backendMode === "ue5_live"));
+      const bannerTxt = typeof dirtyBanner.querySelector === "function" ? dirtyBanner.querySelector("span") : null;
+      if (bannerTxt) {
+        bannerTxt.textContent = frameStale
+          ? "草图已修改（60fps 本地实时预览）"
+          : "UE5 已局部生成（未全量同步，自动回传已暂停）";
+      }
     }
     if (dirtyDot) {
       dirtyDot.classList.toggle("hidden", !(studio.ueDirty && studio.backendMode === "ue5_live"));
     }
-    if (studio.ueDirty && imgEl) {
-      // 草图发生本地修改时立即隐藏旧 UE5 静态实景图，无延迟切回 60fps 本地实时 3D 预览，彻底杜绝松手“诈尸回滚”
+    if (frameStale && imgEl) {
+      // 草图发生本地修改且尚未直出时立即隐藏旧 UE5 静态实景图，无延迟切回 60fps 本地实时 3D 预览，彻底杜绝松手“诈尸回滚”
       imgEl.classList.add("hidden");
     }
   }
@@ -1024,11 +1073,35 @@
       return;
     }
     const fb = getFallbackFloorId(sk);
-    const sourceItems = (sk.primitives || []).filter(function (p) {
+    const candidates = (sk.primitives || []).filter(function (p) {
       return belongsToFloor(p, lower.id, fb) && (p.kind === "wall" || p.kind === "pillar");
     });
-    if (sourceItems.length === 0) {
+    if (candidates.length === 0) {
       notify("相邻下层「" + lower.name + "」暂无墙体或柱子可复制。", "info");
+      return;
+    }
+    // 已复制的来源即使在目标层移动过也保留手改。旧草稿按几何位置防重。
+    const near = (x, y, u, v) => Math.hypot(x - u, y - v) <= 0.1; // 单位 cm
+    function sameFootprint(a, b) {
+      if (a.kind !== b.kind) return false;
+      if (a.kind === "pillar") return near(a.x, a.y, b.x, b.y);
+      return (near(a.x1, a.y1, b.x1, b.y1) && near(a.x2, a.y2, b.x2, b.y2)) ||
+        (near(a.x1, a.y1, b.x2, b.y2) && near(a.x2, a.y2, b.x1, b.y1));
+    }
+    const known = new Set();
+    const occupied = sk.primitives.filter(function (p) {
+      if (!belongsToFloor(p, active.id, fb) || !["wall", "pillar"].includes(p.kind)) return false;
+      if (p.copied_from) known.add(p.copied_from);
+      return true;
+    });
+    const sourceItems = candidates.filter(function (p) {
+      if (known.has(p.id) || occupied.some(other => sameFootprint(p, other))) return false;
+      occupied.push(p);
+      return true;
+    });
+    const skipped = candidates.length - sourceItems.length;
+    if (!sourceItems.length) {
+      notify("本层已有这些墙柱，已跳过 " + skipped + " 项。", "info");
       return;
     }
     const maxPrims = Number(studio.limits.max_primitives || 160);
@@ -1044,13 +1117,14 @@
       const copy = deepClone(src);
       copy.id = makeUid(src.kind === "wall" ? "w" : "pi");
       copy.floor_id = active.id;
+      copy.copied_from = src.id;
       copy.height_cm = Number(active.height_cm || copy.height_cm || 360);
       sk.primitives.push(copy);
     });
     renderFloorBar();
     markSketchChanged(false);
     notify(
-      "已从 " + lower.id + " 复制 " + sourceItems.length + " 个墙体/柱子到 " + active.id + "（层高已适配为 " + active.height_cm + " cm）。",
+      "已从 " + lower.id + " 复制 " + sourceItems.length + " 个墙体/柱子到 " + active.id + "，跳过重复 " + skipped + " 项。",
       "success"
     );
   }
@@ -1446,9 +1520,38 @@
     ctx.restore();
   }
 
-  /**
-   * 提取单个语义图元的 2D 几何足迹（支持圆/矩形/自由多边形/折线，用于客户端融合计算）。
-   */
+  function newEntityUid() {
+    if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+    const bytes = new Uint8Array(16);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+    else for (let i = 0; i < 16; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+    bytes[6] = (bytes[6] & 15) | 64;
+    bytes[8] = (bytes[8] & 63) | 128;
+    return Array.from(bytes, (b, i) =>
+      ([4, 6, 8, 10].includes(i) ? "-" : "") + b.toString(16).padStart(2, "0")).join("");
+  }
+
+  // 仅提交编辑时变更身份。展示名可重排，拆分时主块保留原 UID。
+  function reconcileEntityUids(sk) {
+    const byId = new Map(sk.primitives.map(p => [p.id, p]));
+    const reserved = new Set(sk.primitives.filter(p => p.entity_primary).map(p => p.entity_uid));
+    const used = new Set();
+    const valid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+    computeClientSemanticClusters(sk, null, true).clusters.forEach(function (group) {
+      const members = group.memberIds.map(id => byId.get(id));
+      const eligible = p => valid.test(p.entity_uid) && !used.has(p.entity_uid) &&
+        (p.entity_primary || !reserved.has(p.entity_uid));
+      const prior = members.find(p => p.entity_primary && eligible(p)) || members.find(eligible);
+      const uid = prior ? prior.entity_uid : newEntityUid();
+      used.add(uid);
+      members.forEach(function (p) {
+        p.entity_uid = uid;
+        p.entity_primary = p === (prior || members[0]);
+      });
+    });
+  }
+
+  // 语义融合使用与后端一致的圆、旋转矩形、多边形与折线足迹。
   function getClientSemanticFootprint(prim) {
     const sm = String(prim.shape_mode || "rect").toLowerCase();
     if ((sm === "polygon" || sm === "polyline") && Array.isArray(prim.points) && prim.points.length >= 2) {
@@ -1468,19 +1571,18 @@
     }
     const cx = Number(prim.x || 0);
     const cy = Number(prim.y || 0);
-    const hw = Math.max(10, Number(prim.width_cm || 120) * 0.5);
-    const hd = Math.max(10, Number(prim.depth_cm || (prim.kind === "cover" ? 50 : 120)) * 0.5);
+    const circle = sm === "circle";
+    const hw = circle ? Math.max(15, Number(prim.width_cm || (prim.radius_cm || 90) * 2) / 2)
+      : Math.max(10, Number(prim.width_cm || 160) / 2);
+    const hd = circle ? Math.max(15, Number(prim.depth_cm || hw * 2) / 2)
+      : Math.max(10, Number(prim.depth_cm || 100) / 2);
     const rad = (Number(prim.angle_deg || 0) * Math.PI) / 180;
     const c = Math.cos(rad);
     const s = Math.sin(rad);
-    const corners = [
-      [-hw, -hd],
-      [hw, -hd],
-      [hw, hd],
-      [-hw, hd],
-    ].map(function (pt) {
-      return [cx + pt[0] * c + pt[1] * s, cy - pt[0] * s + pt[1] * c];
-    });
+    const local = circle ? Array.from({length: 16}, (_, i) =>
+      [hw * Math.cos(i * Math.PI / 8), hd * Math.sin(i * Math.PI / 8)])
+      : [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]];
+    const corners = local.map(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c]);
     const b = computePointsBounds(corners);
     return {
       minX: b.minX,
@@ -1502,9 +1604,9 @@
    * - 同楼层 + 同语义名称 + 未勾选 no_merge + Z 区间接触 + 2D 足迹距离 <= 15 cm 自动归为一簇；
    * - 同步检测玩家主动开启 link_vertical 开关的上下相邻楼层同名重叠实体。
    */
-  function computeClientSemanticClusters(sk, targetFloorId) {
+  function computeClientSemanticClusters(sk, targetFloorId, forIdentity) {
     const emptyRes = { clusters: [], primToCluster: {} };
-    if (!sk || !Array.isArray(sk.primitives) || sk.mode === "elevation_xz") {
+    if (!sk || !Array.isArray(sk.primitives) || (!forIdentity && sk.mode === "elevation_xz")) {
       return emptyRes;
     }
     const fbFid = getFallbackFloorId(sk);
@@ -1517,7 +1619,8 @@
     const buckets = {};
     sk.primitives.forEach(function (p) {
       if (!p || (p.kind !== "custom" && p.kind !== "cover")) return;
-      const nm = cleanSingleLine(p.name || "", 64);
+      const nm = cleanSingleLine(p.name || p.label || "", 64).replace(/\s+/g, " ") ||
+        (forIdentity ? (p.kind === "cover" ? "战术掩体" : "自定义白模") : "");
       if (!nm) return;
       const fid = String(p.floor_id || fbFid);
       const key = fid + "\u0001" + nm;
@@ -1536,25 +1639,20 @@
     const fpConnected = function (fa, fb) {
       const tol = SEMANTIC_TOUCH_TOL_CM + (fa.halfThick || 0) + (fb.halfThick || 0);
       if (
-        fa.maxX + tol < fb.minX ||
-        fb.maxX + tol < fa.minX ||
-        fa.maxY + tol < fb.minY ||
-        fb.maxY + tol < fa.minY
+        fa.maxX + SEMANTIC_TOUCH_TOL_CM < fb.minX ||
+        fb.maxX + SEMANTIC_TOUCH_TOL_CM < fa.minX ||
+        fa.maxY + SEMANTIC_TOUCH_TOL_CM < fb.minY ||
+        fb.maxY + SEMANTIC_TOUCH_TOL_CM < fa.minY
       ) {
         return false;
-      }
-      if (fa.shapeKind === "circle" && fb.shapeKind === "circle") {
-        const ra = Math.max(fa.rx, fa.ry);
-        const rb = Math.max(fb.rx, fb.ry);
-        return Math.hypot(fa.cx - fb.cx, fa.cy - fb.cy) <= ra + rb + SEMANTIC_TOUCH_TOL_CM;
       }
       // 精确点-边 / 顶点包含检测，防止旋转细长炮管外接盒误判
       const pa = fa.points || [];
       const pb = fb.points || [];
-      if (pa.length >= 3 && pb.some(function (pt) { return pointInPolygon2D(pt[0], pt[1], pa); })) {
+      if (fa.shapeKind !== "polyline" && pa.length >= 3 && pb.some(function (pt) { return pointInPolygon2D(pt[0], pt[1], pa); })) {
         return true;
       }
-      if (pb.length >= 3 && pa.some(function (pt) { return pointInPolygon2D(pt[0], pt[1], pb); })) {
+      if (fb.shapeKind !== "polyline" && pb.length >= 3 && pa.some(function (pt) { return pointInPolygon2D(pt[0], pt[1], pb); })) {
         return true;
       }
       let bestDist = Infinity;
@@ -1565,12 +1663,17 @@
         }
       }
       if (bestDist <= tol) return true;
+      const cross = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
       const nA = fa.shapeKind === "polyline" ? pa.length - 1 : pa.length;
       const nB = fb.shapeKind === "polyline" ? pb.length - 1 : pb.length;
       for (let i = 0; i < nA; i += 1) {
         const a1 = pa[i];
         const a2 = pa[(i + 1) % pa.length];
         for (let j = 0; j < pb.length; j += 1) {
+          if (j < nB) {
+            const b1 = pb[j], b2 = pb[(j + 1) % pb.length];
+            if (cross(a1, a2, b1) * cross(a1, a2, b2) < 0 && cross(b1, b2, a1) * cross(b1, b2, a2) < 0) return true;
+          }
           const d1 = distPointToSegment(pb[j][0], pb[j][1], a1[0], a1[1], a2[0], a2[1]).dist;
           if (d1 <= tol) return true;
         }
@@ -1583,11 +1686,7 @@
           if (d2 <= tol) return true;
         }
       }
-      // AABB 贴近且心距紧凑兜底
-      return (
-        Math.max(fa.minX, fb.minX) <= Math.min(fa.maxX, fb.maxX) + SEMANTIC_TOUCH_TOL_CM &&
-        Math.max(fa.minY, fb.minY) <= Math.min(fa.maxY, fb.maxY) + SEMANTIC_TOUCH_TOL_CM
-      );
+      return false;
     };
 
     const allClusters = [];
@@ -1919,11 +2018,17 @@
 
   function markSketchChanged(skipHistory, opts) {
     const options = opts || {};
+    reconcileEntityUids(studio.sketch);
     studio.sketchDirtySinceSave = true;
     studio.sketchRevision = (studio.sketchRevision || 0) + 1;
+    cancelPendingAutoExec();
+    invalidateViewportRequests();
     studio.lastSavedSketchPath = "";
     if (!options.keepUeFresh) {
+      studio.vpFrameStale = true;
       setUeDirty(true);
+    } else {
+      studio.vpFrameStale = false;
     }
     renderFloorBar();
     updateCursorStatus();
@@ -1933,8 +2038,8 @@
     scheduleCompile();
   }
 
-  function pushUndoSnapshot() {
-    studio.undoStack.push(deepClone(studio.sketch));
+  function pushUndoSnapshot(snapshot) {
+    studio.undoStack.push(snapshot || { sketch: deepClone(studio.sketch) });
     if (studio.undoStack.length > MAX_HISTORY) {
       studio.undoStack.shift();
     }
@@ -1988,15 +2093,28 @@
     return stillThere ? prevSel : null;
   }
 
-  function performUndo() {
-    if (studio.undoStack.length === 0) {
-      return;
-    }
+  function restoreHistory(source, destination) {
+    if (!source.length) return;
     cancelPendingAutoExec();
     closeInlineLabelEditor();
     const prevSel = studio.selectedItem ? deepClone(studio.selectedItem) : null;
-    studio.redoStack.push(deepClone(studio.sketch));
-    studio.sketch = normalizeClientSketch(studio.undoStack.pop());
+    const entry = source.pop();
+    if (entry.workspace) {
+      destination.push(workspaceUndoEntry());
+      loadWorkspaceEntry(entry.workspace, entry.presetId);
+      updateHistoryButtons();
+      return;
+    }
+    const inverse = { sketch: deepClone(studio.sketch) };
+    // 意图文本可独立编辑。只撤销这笔事务写入的值，保留之后手动输入的文字。
+    if (entry.intent && studio.intentText === entry.intent.from) {
+      inverse.intent = { from: entry.intent.to, to: entry.intent.from };
+      studio.intentText = entry.intent.to;
+      const input = $("studio-intent-input");
+      if (input) input.value = studio.intentText;
+    }
+    destination.push(inverse);
+    studio.sketch = normalizeClientSketch(entry.sketch);
     studio.selectedItem = preserveSelectionIfExists(prevSel);
     hideFloorDeleteConfirm();
     syncModeControls();
@@ -2005,27 +2123,34 @@
     renderSelectionBar();
     updateExecuteMeta();
     updateHistoryButtons();
+    updateCollabSummaryPill();
     markSketchChanged(false);
   }
 
+  function performUndo() {
+    restoreHistory(studio.undoStack, studio.redoStack);
+  }
+
   function performRedo() {
-    if (studio.redoStack.length === 0) {
-      return;
+    restoreHistory(studio.redoStack, studio.undoStack);
+  }
+
+  // 聊天卡片与短时通知只能撤回它们自己的事务，不可跨编辑或重载撤销。
+  function bindUndoToken() {
+    const entry = studio.undoStack[studio.undoStack.length - 1];
+    if (!entry) return null;
+    entry.token = { revision: studio.sketchRevision };
+    return entry.token;
+  }
+
+  function undoIfCurrent(token) {
+    const entry = studio.undoStack[studio.undoStack.length - 1];
+    if (!entry || !token || token !== entry.token || token.revision !== studio.sketchRevision || studio.interaction) {
+      notify("画板已变化或正在编辑，未撤销。可用 Ctrl+Z 按顺序撤销。", "info");
+      return false;
     }
-    cancelPendingAutoExec();
-    closeInlineLabelEditor();
-    const prevSel = studio.selectedItem ? deepClone(studio.selectedItem) : null;
-    studio.undoStack.push(deepClone(studio.sketch));
-    studio.sketch = normalizeClientSketch(studio.redoStack.pop());
-    studio.selectedItem = preserveSelectionIfExists(prevSel);
-    hideFloorDeleteConfirm();
-    syncModeControls();
-    syncSingleFloorHeightSlider();
-    renderFloorBar();
-    renderSelectionBar();
-    updateExecuteMeta();
-    updateHistoryButtons();
-    markSketchChanged(false);
+    performUndo();
+    return true;
   }
 
   /* =========================================================
@@ -2117,6 +2242,20 @@
         fitViewportToSketch();
         renderCanvas();
         updateCursorStatus();
+        if (!draftSession && window.UE5Drafts && cat.draft_workspace) {
+          draftSession = window.UE5Drafts.create({
+            workspace: cat.draft_workspace, api: apiJson, snapshot: snapshotWorkspace,
+            restore: restoreWorkspace, notify: notify, presets: () => studio.presets,
+            onOffline: () => bridge()?.markDisconnected?.(),
+            onOpen: () => {
+              closeDockSubpop();
+              closeFloorPopover();
+              bridge()?.closeGlobalPopovers?.();
+            },
+            position: menu => bridge()?.fitTopbarPopover?.(menu),
+            saveAs: name => persistPreset(name, ""),
+          });
+        }
         await compileNow();
       } catch (err) {
         notify("初始化创作工坊异常：" + err.message, "error");
@@ -2276,6 +2415,7 @@
       return false;
     }
     if (!opts.silent) {
+      if (draftSession && !draftSession.beforeReplace()) return false;
       pushUndoSnapshot();
     }
     const nextSketch = {
@@ -2294,6 +2434,7 @@
       labels: deepClone(sample.labels || []),
     };
     studio.sketch = normalizeClientSketch(nextSketch);
+    if (opts.silent) reconcileEntityUids(studio.sketch);
     studio.selectedItem = null;
     studio.sketchDirtySinceSave = true;
     studio.lastSavedSketchPath = "";
@@ -2306,10 +2447,11 @@
     if (!opts.silent) {
       cancelPendingAutoExec();
       markSketchChanged(false);
+      const token = bindUndoToken();
       notify("已载入示例草图：" + sample.title, "info", {
         label: "立即撤销 Ctrl+Z",
         onClick: function () {
-          performUndo();
+          undoIfCurrent(token);
         },
       });
     }
@@ -2409,9 +2551,10 @@
     bar.appendChild(noBtn);
   }
 
-  async function persistPreset(name, existingId) {
-    const payload = {
-      name: name,
+  let draftSession = null;
+
+  function snapshotWorkspace() {
+    return {
       recipe_id: studio.recipeId,
       params: deepClone(getActiveParams()),
       sketch: deepClone(studio.sketch),
@@ -2419,6 +2562,14 @@
       block_order: studio.blockOrder.slice(),
       intent_text: studio.intentText,
     };
+  }
+
+  function workspaceUndoEntry() {
+    return { workspace: snapshotWorkspace(), presetId: studio.activePresetId };
+  }
+
+  async function persistPreset(name, existingId) {
+    const payload = Object.assign({ name: name }, snapshotWorkspace());
     if (existingId) {
       payload.id = existingId;
     }
@@ -2434,6 +2585,7 @@
     studio.activePresetId = res.data.preset ? res.data.preset.id : "";
     renderTopSelectors();
     notify("预设「" + name + "」已保存。", "success");
+    return true;
   }
 
   function applyPresetById(presetId) {
@@ -2448,7 +2600,31 @@
     if (!p) {
       return;
     }
-    studio.activePresetId = p.id;
+    restoreWorkspace(p, true);
+  }
+
+  function restoreWorkspace(p, named) {
+    if (studio.interaction || studio.executing || studio.syncApplying) {
+      notify("请完成当前操作后再载入。", "info");
+      return false;
+    }
+    if (!p || (!named && (!p.sketch || !Array.isArray(p.sketch.primitives))) || !getRecipeDef(p.recipe_id)) {
+      notify("该版本的数据或配方不可用，已保留当前画板。", "error");
+      return false;
+    }
+    if (draftSession && !draftSession.beforeReplace()) return false;
+    pushUndoSnapshot(workspaceUndoEntry());
+    loadWorkspaceEntry(p, named ? p.id : "");
+    notify(named ? "已载入预设「" + p.name + "」。" : "已恢复草稿，按 Ctrl+Z 可撤销。", "info");
+    return true;
+  }
+
+  function loadWorkspaceEntry(p, presetId) {
+    cancelPendingPolyClick();
+    cancelPendingAutoExec();
+    resetSyncScope();
+    closeInlineLabelEditor();
+    studio.activePresetId = presetId || "";
     if (p.recipe_id && getRecipeDef(p.recipe_id)) {
       studio.recipeId = p.recipe_id;
     }
@@ -2456,7 +2632,6 @@
       studio.paramsByRecipe[studio.recipeId] = deepClone(p.params);
     }
     if (p.sketch && typeof p.sketch === "object") {
-      pushUndoSnapshot();
       studio.sketch = normalizeClientSketch(deepClone(p.sketch));
       studio.selectedItem = null;
       hideFloorDeleteConfirm();
@@ -2483,7 +2658,8 @@
     updateExecuteMeta();
     fitViewportToSketch();
     markSketchChanged(false);
-    notify("已载入预设「" + p.name + "」。", "info");
+    updateCollabSummaryPill();
+    syncSingleFloorHeightSlider();
   }
 
   /* =========================================================
@@ -5416,21 +5592,25 @@
     ctx.fillRect(0, 0, width, height);
 
     const data = getCached3dPreviewData(sk);
-    const bcx = data.bcx;
-    const bcy = data.bcy;
-    const bcz = data.bcz;
+    // 停靠视口的观察中心是 UE 世界坐标，画板使用相对原点的 (Y, X, Z)。
+    const view = (opts && opts.view) || studio.view3d;
+    const target = view.target;
+    const origin = sk.origin_cm || [0, 0, 0];
+    const bcx = target ? target[1] - origin[1] : data.bcx;
+    const bcy = target ? target[0] - origin[0] : data.bcy;
+    const bcz = target ? target[2] - origin[2] : data.bcz;
     const minZ = data.minZ;
     const span = data.span;
 
-    const yawRad = (studio.view3d.yawDeg * Math.PI) / 180;
-    const pitchRad = (studio.view3d.pitchDeg * Math.PI) / 180;
+    const yawRad = (view.yawDeg * Math.PI) / 180;
+    const pitchRad = (view.pitchDeg * Math.PI) / 180;
     const cy = Math.cos(yawRad), sy = Math.sin(yawRad);
     const cp = Math.cos(pitchRad), sp = Math.sin(pitchRad);
     const camDist = span * 2.4;
     const scaleFactor = opts && opts.docked3d ? 1.28 : 0.96;
-    const baseScale = ((Math.min(width, height) * scaleFactor) / span) * studio.view3d.zoom;
-    const screenCx = width * 0.5 + studio.view3d.panX;
-    const screenCy = height * 0.56 + studio.view3d.panY;
+    const baseScale = ((Math.min(width, height) * scaleFactor) / span) * view.zoom;
+    const screenCx = width * 0.5 + view.panX;
+    const screenCy = height * 0.56 + view.panY;
 
     // 严格右手正交投影基（行列式 +1，彻底杜绝镜像）：
     // X=东, Y=北, Z=上；yaw=0, pitch=90° 正顶视时 +X 朝右、+Y 朝上，与 2D 画板完全同手性
@@ -6138,6 +6318,7 @@
     }
     const group = studio.selectedItem.group;
     const kind = group === "primitive" ? rec.kind : group;
+    const actions = el("div", "studio-selection-actions");
     bar.replaceChildren();
     bar.classList.remove("hidden");
     bar.appendChild(el("span", "mono-badge", (PRIMITIVE_KIND_LABELS[kind] || kind) + " · " + rec.id));
@@ -6529,7 +6710,7 @@
           angInp.value = String(rec[angKey]);
           markSketchChanged(false);
         });
-        bar.appendChild(rotBtn);
+        actions.appendChild(rotBtn);
       }
 
       if (
@@ -6790,7 +6971,8 @@
     delBtn.addEventListener("click", function () {
       deleteSketchEntity(group, rec.id);
     });
-    bar.appendChild(delBtn);
+    actions.appendChild(delBtn);
+    bar.appendChild(actions);
   }
 
   function closeInlineLabelEditor() {
@@ -6868,6 +7050,13 @@
     }, 15);
   }
 
+  function floorCountText(sk, floor, localCount) {
+    const total = sk.primitives.length;
+    if (sk.mode !== "topdown_xy" || sk.floors.length < 2) return floor.id + " · " + total + " 图元";
+    const count = localCount ?? getFloorEntityCounts(sk, floor.id).primitives;
+    return floor.id + " 本层 " + count + " · 全图 " + total;
+  }
+
   function updateCursorStatus() {
     const node = $("studio-cursor-coords");
     if (!node) return;
@@ -6878,9 +7067,10 @@
     const zCnt = (sk.zones || []).length;
     const floors = getSortedFloors(sk);
     const activeFl = getActiveFloor(sk);
-    let prefix = "";
+    let prefix = "", localCount;
     if (floors.length >= 2 && sk.mode === "topdown_xy") {
       const flCnt = getFloorEntityCounts(sk, activeFl.id);
+      localCount = flCnt.primitives;
       prefix =
         "[" +
         activeFl.id +
@@ -6910,7 +7100,8 @@
     }
     const miniCoords = $("studio-mini-coords");
     if (miniCoords) {
-      miniCoords.textContent = Math.round(studio.cursorWorld.x) + ", " + Math.round(studio.cursorWorld.y) + " cm · " + primCnt + "项";
+      const summary = localCount === undefined ? primCnt + "项" : floorCountText(sk, activeFl, localCount);
+      miniCoords.textContent = Math.round(studio.cursorWorld.x) + ", " + Math.round(studio.cursorWorld.y) + " cm · " + summary;
     }
     const floorFabText = $("studio-floor-fab-text");
     if (floorFabText && activeFl) {
@@ -7999,17 +8190,7 @@
         ev.preventDefault();
         return;
       }
-      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") {
-        ev.preventDefault();
-        if (ev.shiftKey) performRedo();
-        else performUndo();
-        return;
-      }
-      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "y") {
-        ev.preventDefault();
-        performRedo();
-        return;
-      }
+      // 撤销与重做只交给 document 处理，避免画布事件冒泡后执行两次。
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "d") {
         if (studio.selectedItem && studio.selectedItem.group === "primitive") {
           const src = findSelectedRecord();
@@ -8018,6 +8199,12 @@
             const step = Number(studio.sketch.grid_cm || 100);
             const dup = deepClone(src);
             dup.id = makeUid(String(src.kind || "p").slice(0, 2));
+            delete dup.copied_from;
+            if (dup.kind === "custom" || dup.kind === "cover") {
+              delete dup.entity_uid;
+              delete dup.entity_primary;
+              dup.no_merge = true;
+            }
             if (dup.kind === "wall") {
               dup.x1 = Number(dup.x1 || 0) + step;
               dup.x2 = Number(dup.x2 || 0) + step;
@@ -8501,6 +8688,7 @@
   }
 
   function scheduleCompile() {
+    if (draftSession) draftSession.changed();
     invalidate3dCache();
     if (studio.compileTimer) {
       clearTimeout(studio.compileTimer);
@@ -8786,13 +8974,13 @@
 
   async function executeRecipeToUe() {
     if (studio.executing) return;
+    cancelPendingAutoExec();
     const btn = $("btn-studio-execute");
     const topBtn = $("btn-top-sync-ue");
     const topLbl = $("btn-top-sync-ue-label");
     const statusBox = $("studio-exec-status");
-    const startRev = studio.sketchRevision;
+    const startScope = canvasExecutionScope();
     studio.executing = true;
-    studio.pendingAutoExec = false;
     if (btn) btn.disabled = true;
     if (topBtn) topBtn.disabled = true;
     if (topLbl) topLbl.textContent = "⏳ 生成中...";
@@ -8838,12 +9026,28 @@
         }
         notify(msg, "success");
         studio.execSeq = (studio.execSeq || 0) + 1;
-        studio.liveSyncFingerprint = "";
-        if (studio.sketchRevision === startRev) {
-          setUeDirty(false);
+        resetSyncScope();
+        // 解耦「画板同步状态(ueDirty)」与「实景帧显示状态(vpFrameStale)」：
+        // 若执行期间画板与后端未再变化，则 UE5 实景已更新，允许刷新 3D 实景帧；
+        // 但局部直出（单层/关占位块）或非白盒配方仍保留 ueDirty=true，防止自动回读误删未直出内容。
+        const sameScope = startScope === canvasExecutionScope() &&
+          (!body.backend_mode || body.backend_mode === studio.backendMode);
+        if (sameScope) {
+          if (studio.recipeId !== "collision_lod_audit") {
+            invalidateViewportRequests();
+            studio.vpFrameStale = false;
+          }
+          if (studio.recipeId === "sketch_blockout") {
+            const params = getActiveParams();
+            const partial = (params.floor_scope === "active" && studio.sketch.floors.length > 1) ||
+              (params.spawn_custom_placeholders === false && studio.sketch.primitives.some(p => p.kind === "custom"));
+            setUeDirty(partial);
+          } else {
+            setUeDirty(studio.ueDirty);
+          }
         }
         await compileNow();
-        triggerLiveViewportAutoRefresh(true);
+        triggerLiveViewportAutoRefresh();
         if (
           studio.cameraFollowEnabled &&
           studio.recipeId !== "collision_lod_audit" &&
@@ -8887,13 +9091,10 @@
       if (btn) btn.disabled = false;
       if (topBtn) topBtn.disabled = false;
       if (topLbl) topLbl.textContent = "⚡ 生成到 UE5";
-      if (studio.pendingAutoExec && studio.backendMode === "ue5_live") {
-        studio.pendingAutoExec = false;
-        window.setTimeout(function () {
-          if (!studio.executing && studio.backendMode === "ue5_live") {
-            executeRecipeToUe();
-          }
-        }, 120);
+      if (studio.pendingAutoExec) {
+        const scope = studio.pendingAutoExec;
+        studio.pendingAutoExec = null;
+        scheduleAiExec(scope, 120);
       }
     }
   }
@@ -9363,6 +9564,15 @@
     if (studio.syncApplying) return;
     const payload = studio.lastSyncPayload;
     if (!payload || !payload.synced_sketch) return;
+    const stale = function () {
+      if (payload === studio.lastSyncPayload && payload.scope === syncScope() &&
+          !studio.interaction && !studio.executing && !payload.truncated) return false;
+      studio.lastSyncPayload = null;
+      renderSyncDiffPanel();
+      notify("回读结果已失效，请重新从 UE 读取。", "info");
+      return true;
+    };
+    if (stale()) return;
     studio.syncApplying = true;
     const mergeBtn = $("btn-studio-sync-merge");
     const replaceBtn = $("btn-studio-sync-replace");
@@ -9392,6 +9602,7 @@
           selected_ids: mergeMode === "replace" ? undefined : selectedIds,
         },
       });
+      if (stale()) return;
       if (!res.ok || !res.data || !res.data.ok || !res.data.merged_sketch) {
         notify("应用同步失败：" + ((res.data && res.data.error) || "服务端校验失败"), "error");
         return;
@@ -9404,8 +9615,17 @@
       renderSelectionBar();
       renderFloorBar();
       syncModeControls();
-      markSketchChanged(false);
       const sum = res.data.applied_summary || {};
+      const counts = diff.counts || {};
+      const complete = mergeMode === "replace" || ["added", "modified", "removed"].every(function (kind) {
+        return (sum["applied_" + kind] || 0) === (counts[kind] || 0);
+      });
+      resetSyncScope();
+      markSketchChanged(false, { keepUeFresh: complete });
+      if (!complete) {
+        studio.vpFrameStale = true;
+      }
+      setUeDirty(!complete);
       notify(
         mergeMode === "replace"
           ? "已全量同步 UE 场景至画板（共 " + (sum.total_primitives || 0) + " 图元，可 Ctrl+Z 撤销）。"
@@ -9543,7 +9763,24 @@
     }
   }
 
+  // 画板修订号只记录编辑。切换后端、过滤范围或快速关闭再开启同步也须让旧响应失效。
+  function resetSyncScope() {
+    studio.syncEpoch += 1;
+    studio.liveSyncFingerprint = "";
+    if (studio.lastSyncPayload) {
+      studio.lastSyncPayload = null;
+      renderSyncDiffPanel();
+    }
+  }
+
+  function syncScope() {
+    return JSON.stringify([
+      studio.syncEpoch, canvasExecutionScope(), studio.syncIncludeUntagged, studio.execSeq,
+    ]);
+  }
+
   function stopUeLiveSyncLoop() {
+    resetSyncScope();
     if (studio.liveSyncTimer) {
       window.clearTimeout(studio.liveSyncTimer);
       studio.liveSyncTimer = null;
@@ -9570,7 +9807,7 @@
       (typeof document !== "undefined" && document.hidden) ||
       studio.interaction ||
       studio.executing ||
-      studio.syncApplying ||
+      studio.syncApplying || studio.syncLoading || studio.lastSyncPayload ||
       studio.liveSyncInFlight
     ) {
       scheduleNextUeLiveSync(1200);
@@ -9583,8 +9820,7 @@
     }
 
     studio.liveSyncInFlight = true;
-    const reqSketchRev = studio.sketchRevision;
-    const reqExecSeq = studio.execSeq;
+    const scope = syncScope();
     try {
       const params = getActiveParams();
       const prefix = String(params.prefix || "Arena");
@@ -9594,12 +9830,15 @@
           prefix: prefix,
           last_fingerprint: studio.liveSyncFingerprint || "",
           include_untagged: Boolean(studio.syncIncludeUntagged),
-          auto_merge: true,
+          auto_merge: !studio.ueDirty,
           current_sketch: studio.sketch,
           origin_cm: (studio.sketch && studio.sketch.origin_cm) || [0, 0, 0],
         },
       });
+      if (!studio.liveSyncEnabled || scope !== syncScope() || studio.interaction ||
+          studio.executing || studio.syncApplying || studio.syncLoading || studio.lastSyncPayload) return;
       const data = (res && res.data) || {};
+      if (data.backend_mode && data.backend_mode !== studio.backendMode) return;
       if (!res || !res.ok || !data.ok) {
         updateLiveSyncIndicator("error", data.error || "UE5 实时回传连接断开");
         const nowTs = Date.now();
@@ -9634,19 +9873,17 @@
         studio.ueSelectedPids = nextSel;
         needRedraw = true;
       }
-      if (typeof data.fingerprint === "string" && data.fingerprint) {
-        studio.liveSyncFingerprint = data.fingerprint;
+      // 可继续显示镜头和选中态。仅在当前快照被接受后推进几何指纹。
+      if (data.truncated || studio.ueDirty) {
+        const reason = data.truncated
+          ? (data.warnings || [])[0] || "场景回传不完整，暂停自动合并"
+          : "画板有未同步修改，生成到 UE5 或手动回读后继续合并";
+        updateLiveSyncIndicator("idle", reason);
+        if (needRedraw) scheduleRenderCanvas();
+        return;
       }
-
-      // 再次检查交互态与草图版本号（防止异步请求返回瞬间覆盖用户或 AI 刚刚完成的新改动）
-      if (
-        data.changed &&
-        data.merged_sketch &&
-        !studio.interaction &&
-        !studio.executing &&
-        studio.sketchRevision === reqSketchRev &&
-        studio.execSeq === reqExecSeq
-      ) {
+      if (data.changed && !data.merged_sketch) return;
+      if (data.changed) {
         pushUndoSnapshot();
         const preservedStrokes = Array.isArray(studio.sketch.strokes) ? deepClone(studio.sketch.strokes) : [];
         const preservedZones = Array.isArray(studio.sketch.zones) ? deepClone(studio.sketch.zones) : [];
@@ -9661,8 +9898,8 @@
         if (!Array.isArray(nextSketch.labels) || nextSketch.labels.length === 0) {
           nextSketch.labels = preservedLabels;
         }
-        studio.sketch = nextSketch;
-        normalizeClientSketch(studio.sketch);
+        studio.sketch = normalizeClientSketch(nextSketch);
+        studio.selectedItem = preserveSelectionIfExists(studio.selectedItem);
 
         const expireTs = Date.now() + 2000;
         const cids = Array.isArray(data.changed_ids) ? data.changed_ids : [];
@@ -9686,18 +9923,20 @@
             "UE5 已自动回传 " + totalDelta + " 项变动（" + ((data.diff && data.diff.summary) || "已同步") + "，Ctrl+Z 可撤回）",
             "success"
           );
-          triggerLiveViewportAutoRefresh(true);
+          triggerLiveViewportAutoRefresh();
         }
-      } else if (data.changed && (studio.sketchRevision !== reqSketchRev || studio.execSeq !== reqExecSeq)) {
-        // 期间本地画板已变，丢弃过期合并并清空指纹待下一拍重比对
-        studio.liveSyncFingerprint = "";
+      }
+      if (typeof data.fingerprint === "string" && data.fingerprint) {
+        studio.liveSyncFingerprint = data.fingerprint;
       }
 
       if (needRedraw) {
         scheduleRenderCanvas();
       }
     } catch (_err) {
-      updateLiveSyncIndicator("error", "实时回传网络异常");
+      if (studio.liveSyncEnabled && scope === syncScope()) {
+        updateLiveSyncIndicator("error", "实时回传网络异常");
+      }
     } finally {
       studio.liveSyncInFlight = false;
       if (studio.liveSyncEnabled) {
@@ -9707,8 +9946,8 @@
   }
 
   function startUeLiveSyncLoop() {
+    resetSyncScope();
     studio.liveSyncEnabled = true;
-    studio.liveSyncFingerprint = "";
     studio.liveSyncLastErrorAt = 0;
     pollUeLiveSyncOnce();
   }
@@ -9795,6 +10034,7 @@
   }
 
   function closeStudioPopovers() {
+    draftSession?.close();
     closeDockSubpop();
     closeFloorPopover();
   }
@@ -9807,6 +10047,7 @@
       return;
     }
     closeFloorPopover();
+    draftSession?.close();
     const br = bridge();
     if (br && typeof br.closeGlobalPopovers === "function") {
       br.closeGlobalPopovers();
@@ -9847,18 +10088,30 @@
     }
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    // 将 liveVp 轨道角度映射到 drawPreview3DScene 的 view3d 视角参数，保证拖拽与 UE5 高清帧角度及画幅一致
-    const prevYaw = studio.view3d.yawDeg;
-    const prevPitch = studio.view3d.pitchDeg;
-    const prevZoom = studio.view3d.zoom;
-    studio.view3d.yawDeg = ((Number(vp.orbit.yaw_deg || 43) % 360) + 360) % 360;
-    studio.view3d.pitchDeg = Math.max(6, Math.min(86, Math.abs(Number(vp.orbit.pitch_deg || -24))));
-    studio.view3d.zoom = Math.max(0.42, Math.min(2.6, 1300 / Math.max(240, Number(vp.orbit.distance_cm || 1300))));
+    const orbit = vp.orbit;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawPreview3DScene(ctx, rect.width, rect.height, studio.sketch, { hideBottomHint: true, docked3d: true });
-    studio.view3d.yawDeg = prevYaw;
-    studio.view3d.pitchDeg = prevPitch;
-    studio.view3d.zoom = prevZoom;
+    drawPreview3DScene(ctx, rect.width, rect.height, studio.sketch, {
+      hideBottomHint: true,
+      docked3d: true,
+      view: {
+        yawDeg: finiteNumberOr(orbit.yaw_deg, 43),
+        pitchDeg: -finiteNumberOr(orbit.pitch_deg, -24),
+        zoom: Math.max(0.42, Math.min(2.6, 1300 / Math.max(240, finiteNumberOr(orbit.distance_cm, 1300)))),
+        target: vp.mode === "orbit" ? orbit.target : null,
+        panX: 0,
+        panY: 0,
+      },
+    });
+  }
+
+  function beginOrbit() {
+    const vp = studio.liveVp;
+    if (vp.mode !== "orbit") {
+      const center = getCached3dPreviewData(studio.sketch);
+      const origin = studio.sketch.origin_cm || [0, 0, 0];
+      vp.orbit.target = [center.bcy + origin[0], center.bcx + origin[1], center.bcz + origin[2]];
+    }
+    vp.mode = "orbit";
   }
 
   function updateLiveViewportPresetButtons() {
@@ -9885,8 +10138,8 @@
     }
     if (badgeEl) {
       badgeEl.textContent =
-        studio.backendMode === "ue5_live" && studio.rcOnline && !studio.ueDirty
-          ? "UE5 实景"
+        studio.backendMode === "ue5_live" && studio.rcOnline && studio.liveVp.ueFrameFresh
+          ? (studio.ueDirty ? "UE5 局部实景" : "UE5 实景")
           : "本地 3D";
     }
   }
@@ -9895,8 +10148,9 @@
     const vp = studio.liveVp;
     if (!vp.open) return;
     const opts = overrideOpts || {};
-    // Sim 离线、UE5 尚未就绪、或草图已变动且非强制刷新时，均保持 60fps 本地实时 3D 预览，绝不拿旧 UE5 画面“诈尸覆盖”
-    if (studio.backendMode !== "ue5_live" || !studio.rcOnline || (studio.ueDirty && !opts.forceFetch)) {
+    // Sim 离线、UE5 尚未就绪、或实景帧落后于草图且非强制刷新时，均保持 60fps 本地实时 3D 预览，绝不拿旧 UE5 画面“诈尸覆盖”
+    if (studio.backendMode !== "ue5_live" || !studio.rcOnline || (isViewportFrameStale() && !opts.forceFetch)) {
+      vp.ueFrameFresh = false;
       const imgEl = $("ue-live-vp-img");
       if (imgEl) imgEl.classList.add("hidden");
       const emptyBanner = $("ue-live-vp-empty-level-banner");
@@ -9904,7 +10158,7 @@
       renderDocked3dPreviewCanvas();
       const tailHint = !studio.rcOnline && studio.backendMode === "ue5_live"
         ? "等待 UE5 启动中 · 当前为 60fps 本地实时 3D"
-        : studio.ueDirty
+        : isViewportFrameStale()
           ? "草图已改动 · 60fps 本地实时 3D（点「⚡ 生成到 UE5」出真光影）"
           : "60fps 本地实时 3D · Yaw " + Math.round(vp.orbit.yaw_deg) + "° · Pitch " + Math.round(vp.orbit.pitch_deg) + "°";
       updateLiveViewportStatusBar(tailHint, "connected");
@@ -9954,7 +10208,8 @@
         body: payload,
       });
       // 若请求在途期间用户发起了新拖拽/滚轮/预设切换或修改了画布，直接丢弃过期帧，绝不弹回旧视角
-      if (mySeq !== vp.frameSeq || vp.orbitDrag || (studio.ueDirty && !opts.forceFetch)) {
+      if (mySeq !== vp.frameSeq || !vp.open || vp.orbitDrag || studio.backendMode !== "ue5_live" ||
+          !studio.rcOnline || (isViewportFrameStale() && !opts.forceFetch)) {
         return;
       }
       const data = (res && res.data) || {};
@@ -9969,6 +10224,7 @@
       const imgEl = $("ue-live-vp-img");
       if (imgEl && !vp.orbitDrag) {
         imgEl.src = data.data_url;
+        vp.ueFrameFresh = true;
         imgEl.classList.remove("hidden");
       }
 
@@ -9977,7 +10233,7 @@
           vp.orbit.target = [
             Number(data.orbit.target[0]) || 0,
             Number(data.orbit.target[1]) || 0,
-            Number(data.orbit.target[2]) || 140,
+            finiteNumberOr(data.orbit.target[2], 140),
           ];
         }
         if (Number.isFinite(Number(data.orbit.yaw_deg))) {
@@ -10062,17 +10318,18 @@
     }, delayMs || 200);
   }
 
-  function triggerLiveViewportAutoRefresh(forceFetch) {
+  function triggerLiveViewportAutoRefresh() {
     renderDocked3dPreviewCanvas();
     const vp = studio.liveVp;
     if (!vp.open || !vp.autoRefresh) return;
-    scheduleLiveViewportHdRefine(260, forceFetch ? { forceFetch: true } : {});
+    scheduleLiveViewportHdRefine(260);
   }
 
   function setDocked3dVisible(visible) {
     const split = $("studio-stage-split");
     const toggleBtn = $("btn-toggle-3d-pane");
     studio.liveVp.open = Boolean(visible);
+    if (!studio.liveVp.open) invalidateViewportRequests();
     if (split) {
       split.classList.toggle("is-3d-hidden", !studio.liveVp.open);
       if (!studio.liveVp.open) {
@@ -10102,11 +10359,6 @@
 
   function closeLiveViewportWindow() {
     setDocked3dVisible(false);
-    studio.liveVp.pendingQuality = null;
-    if (studio.liveVp.hdRefineTimer) {
-      window.clearTimeout(studio.liveVp.hdRefineTimer);
-      studio.liveVp.hdRefineTimer = null;
-    }
   }
 
   function bindLiveViewportWindowEvents() {
@@ -10184,7 +10436,7 @@
         window.requestAnimationFrame(function () {
           invalidateCanvasRectCache();
           renderDocked3dPreviewCanvas();
-          if (!studio.ueDirty) {
+          if (!isViewportFrameStale()) {
             requestLiveViewportFrame("hd");
           }
         });
@@ -10207,7 +10459,7 @@
     }
     if (resetBtn) {
       resetBtn.addEventListener("click", function () {
-        studio.liveVp.frameSeq = (studio.liveVp.frameSeq || 0) + 1;
+        invalidateViewportRequests();
         studio.liveVp.mode = "preset";
         studio.liveVp.preset = "iso_overview";
         studio.liveVp.orbit = { target: [0, 0, 140], yaw_deg: 43, pitch_deg: -24, distance_cm: 1450 };
@@ -10233,11 +10485,7 @@
     document.querySelectorAll("[data-ue-vp-preset]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         const preset = btn.getAttribute("data-ue-vp-preset") || "iso_overview";
-        if (studio.liveVp.hdRefineTimer) {
-          window.clearTimeout(studio.liveVp.hdRefineTimer);
-          studio.liveVp.hdRefineTimer = null;
-        }
-        studio.liveVp.frameSeq = (studio.liveVp.frameSeq || 0) + 1;
+        invalidateViewportRequests();
         studio.liveVp.mode = "preset";
         studio.liveVp.preset = preset;
         if (preset === "topdown_check") {
@@ -10376,6 +10624,7 @@
         const flBar = $("studio-floor-bar");
         if (flBar) {
           const opening = !flBar.classList.contains("is-popover-open");
+          if (opening) draftSession?.close();
           closeDockSubpop();
           const br = bridge();
           if (opening && br && typeof br.closeGlobalPopovers === "function") {
@@ -10390,7 +10639,7 @@
     // 全局键盘守卫（支持无焦点依赖的 Ctrl+Z/Ctrl+Y/Delete 以及 Figma 单键 V/W/R/P/M/T/E/F，严格排除弹窗/输入法/折线中）
     if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
       document.addEventListener("keydown", function (ev) {
-        if (ev.isComposing || ev.keyCode === 229) return;
+        if (ev.defaultPrevented || ev.isComposing || ev.keyCode === 229) return;
         const ws = $("view-workspace");
         if (!ws || !ws.classList.contains("active")) return;
         if (typeof document.querySelector === "function" && document.querySelector(".modal:not(.hidden)")) return;
@@ -10403,6 +10652,11 @@
 
         const lowKey = String(ev.key || "").toLowerCase();
         if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+          if (lowKey === "s" && !ev.shiftKey && draftSession) {
+            ev.preventDefault();
+            if (!studio.interaction && !ev.repeat) $("btn-draft-save").click();
+            return;
+          }
           if (lowKey === "z") {
             ev.preventDefault();
             if (ev.shiftKey) performRedo();
@@ -10456,7 +10710,7 @@
       });
     }
 
-    // 3D 视口舞台交互：按住即 60fps 丝滑旋转底层 Canvas，松手 180ms 后在非 dirty 状态自动叠 UE5 真光影帧
+    // 镜头移动时用本地预览，松手后按帧状态刷新，局部直出仍禁止自动合并。
     if (stage) {
       stage.addEventListener("contextmenu", function (ev) {
         ev.preventDefault();
@@ -10468,13 +10722,9 @@
           return;
         }
         ev.preventDefault();
-        if (studio.liveVp.hdRefineTimer) {
-          window.clearTimeout(studio.liveVp.hdRefineTimer);
-          studio.liveVp.hdRefineTimer = null;
-        }
-        studio.liveVp.frameSeq = (studio.liveVp.frameSeq || 0) + 1;
+        invalidateViewportRequests();
         const isPan = ev.button === 2 || ev.shiftKey;
-        studio.liveVp.mode = "orbit";
+        beginOrbit();
         updateLiveViewportPresetButtons();
         // 拖动瞬间隐去静态图片，立即展现 60fps 丝滑本地 3D 预览
         const imgEl = $("ue-live-vp-img");
@@ -10504,9 +10754,12 @@
           const panScale = Math.max(0.8, studio.liveVp.orbit.distance_cm * 0.0018);
           const rightX = -Math.sin(yawRad);
           const rightY = Math.cos(yawRad);
-          studio.liveVp.orbit.target[0] = od.origTarget[0] - dx * panScale * rightX;
-          studio.liveVp.orbit.target[1] = od.origTarget[1] - dx * panScale * rightY;
-          studio.liveVp.orbit.target[2] = od.origTarget[2] + dy * panScale;
+          // 沿相机的屏幕上方向平移，顶视时纵向拖拽也能在地面移动。
+          const pitchRad = (studio.liveVp.orbit.pitch_deg * Math.PI) / 180;
+          const ground = -dy * Math.sin(pitchRad);
+          studio.liveVp.orbit.target[0] = od.origTarget[0] + panScale * (ground * Math.cos(yawRad) - dx * rightX);
+          studio.liveVp.orbit.target[1] = od.origTarget[1] + panScale * (ground * Math.sin(yawRad) - dx * rightY);
+          studio.liveVp.orbit.target[2] = od.origTarget[2] + dy * panScale * Math.cos(pitchRad);
         }
         renderDocked3dPreviewCanvas();
         const modeTxt = od.mode === "pan" ? "60fps 平移中" : "60fps 旋转中";
@@ -10516,17 +10769,21 @@
             Math.round(studio.liveVp.orbit.yaw_deg) +
             "° · Pitch " +
             Math.round(studio.liveVp.orbit.pitch_deg) +
-            (studio.ueDirty ? "°（本地实时预览）" : "°（松手自动叠 UE5 真光影）"),
+            (isViewportFrameStale() || !studio.rcOnline || studio.backendMode !== "ue5_live"
+              ? "°（本地实时预览）" : "°（松手刷新 UE5 实景）"),
           "connected"
         );
       });
+      const settleOrbit = function (delay) {
+        const live = !isViewportFrameStale() && studio.backendMode === "ue5_live" && studio.rcOnline;
+        updateLiveViewportStatusBar(live ? "正在刷新 UE5 实景…" : "本地 3D 预览", "connected");
+        if (live) scheduleLiveViewportHdRefine(delay);
+      };
       const finishOrbitDrag = function () {
         if (!studio.liveVp.orbitDrag) return;
         studio.liveVp.orbitDrag = null;
         stage.classList.remove("is-dragging");
-        if (!studio.ueDirty) {
-          scheduleLiveViewportHdRefine(180);
-        }
+        settleOrbit(180);
       };
       stage.addEventListener("pointerup", finishOrbitDrag);
       stage.addEventListener("pointercancel", finishOrbitDrag);
@@ -10535,12 +10792,8 @@
         "wheel",
         function (ev) {
           ev.preventDefault();
-          if (studio.liveVp.hdRefineTimer) {
-            window.clearTimeout(studio.liveVp.hdRefineTimer);
-            studio.liveVp.hdRefineTimer = null;
-          }
-          studio.liveVp.frameSeq = (studio.liveVp.frameSeq || 0) + 1;
-          studio.liveVp.mode = "orbit";
+          invalidateViewportRequests();
+          beginOrbit();
           updateLiveViewportPresetButtons();
           const imgEl = $("ue-live-vp-img");
           if (imgEl) imgEl.classList.add("hidden");
@@ -10550,9 +10803,7 @@
             Math.min(12000, studio.liveVp.orbit.distance_cm * factor)
           );
           renderDocked3dPreviewCanvas();
-          if (!studio.ueDirty) {
-            scheduleLiveViewportHdRefine(220);
-          }
+          settleOrbit(220);
         },
         { passive: false }
       );
@@ -10567,7 +10818,10 @@
       notify("UE5 双向同步仅支持俯视 XY 关卡平面模式，请先切换至「俯视 XY · 关卡白盒」后再同步。", "info");
       return;
     }
+    const scope = syncScope();
     studio.syncLoading = true;
+    studio.lastSyncPayload = null;
+    renderSyncDiffPanel();
     const btn = $("btn-studio-sync-ue");
     const origText = btn ? btn.textContent : "从 UE 同步";
     if (btn) {
@@ -10590,7 +10844,11 @@
         notify("UE 场景同步失败：" + ((res.data && res.data.error) || "无法连接或读取场景"), "error");
         return;
       }
-      studio.lastSyncPayload = res.data;
+      if (scope !== syncScope() || studio.interaction || studio.executing || res.data.truncated) {
+        notify("场景回读不完整或画板已变化，请重新回读。", "info");
+        return;
+      }
+      studio.lastSyncPayload = Object.assign({}, res.data, { scope: scope });
       studio.syncSelectedIds = {};
       const diff = res.data.diff || {};
       []
@@ -10827,6 +11085,7 @@
         studio.selectedItem = null;
         renderSelectionBar();
         markSketchChanged(false);
+        const token = bindUndoToken();
         notify(
           isMultiXy
             ? "已清空当前层 (" + activeFl.id + ") 内容，其他楼层已保留。"
@@ -10835,7 +11094,7 @@
           {
             label: "立即撤销 Ctrl+Z",
             onClick: function () {
-              performUndo();
+              undoIfCurrent(token);
             },
           }
         );
@@ -11170,7 +11429,7 @@
     if (syncUntaggedChk) {
       syncUntaggedChk.addEventListener("change", function () {
         studio.syncIncludeUntagged = Boolean(syncUntaggedChk.checked);
-        studio.liveSyncFingerprint = "";
+        resetSyncScope();
       });
     }
     const syncUeBtn = $("btn-studio-sync-ue");
@@ -11383,10 +11642,7 @@
     }
     pill.textContent =
       "已关联画板 · " +
-      fl.id +
-      " · " +
-      prims.length +
-      " 图元" +
+      floorCountText(studio.sketch, fl) +
       (lockedCount > 0 ? " (" + lockedCount + " 锁)" : "") +
       selText;
   }
@@ -11493,8 +11749,8 @@
     const skipAutoExec = Boolean(opts && opts.skipAutoExec);
 
     const wasEmpty = (studio.sketch.primitives || []).length === 0;
-    pushUndoSnapshot();
-
+    const before = { sketch: deepClone(studio.sketch) };
+    const beforeIntent = studio.intentText;
     const sk = studio.sketch;
     const activeFlId = getActiveFloor(sk).id;
     const touchedIds = [];
@@ -11512,6 +11768,8 @@
 
       if (opType === "add_primitive" && opObj.primitive && typeof opObj.primitive === "object") {
         const prim = deepClone(opObj.primitive);
+        delete prim.entity_uid;
+        delete prim.entity_primary;
         if (!prim.id) prim.id = "ai_" + Math.random().toString(36).slice(2, 8);
         if (!prim.floor_id) prim.floor_id = activeFlId;
         sk.primitives.push(prim);
@@ -11620,16 +11878,23 @@
       } else if (opType === "clear_primitives") {
         const targetFl = String(opObj.floor_id || activeFlId);
         const fbFl = getFallbackFloorId(sk);
+        const oldLength = sk.primitives.length;
         sk.primitives = (sk.primitives || []).filter(function (p) {
           if (!p) return false;
           if (!belongsToFloor(p, targetFl, fbFl)) return true;
           return p.lock === "locked";
         });
-        studio.selectedItem = null;
+        if (sk.primitives.length === oldLength) return;
+        studio.selectedItem = preserveSelectionIfExists(studio.selectedItem);
         applied += 1;
       }
     });
 
+    if (!applied) return { applied: 0, touchedIds: [] };
+    if (beforeIntent !== studio.intentText) {
+      before.intent = { from: studio.intentText, to: beforeIntent };
+    }
+    pushUndoSnapshot(before);
     normalizeClientSketch(sk);
     const expireTs = Date.now() + 1800;
     touchedIds.forEach(function (id) {
@@ -11647,32 +11912,18 @@
     updateCollabSummaryPill();
     markSketchChanged(false);
 
-    if (applied > 0) {
-      const tip = (meta && meta.summary) || "AI 已同步修改画板（按 Ctrl+Z 可撤销）。";
-      notify(tip, "success");
-      renderDocked3dPreviewCanvas();
-      // UE5 实机在线且本轮 AI 未直接用 execute_python 精雕引擎时，450ms 后自动热推同步到 UE5
-      if (studio.backendMode === "ue5_live" && studio.rcOnline && !skipAutoExec) {
-        if (studio.executing) {
-          studio.pendingAutoExec = true;
-        } else {
-          if (studio.autoExecAfterAiTimer) {
-            window.clearTimeout(studio.autoExecAfterAiTimer);
-          }
-          studio.autoExecAfterAiTimer = window.setTimeout(function () {
-            studio.autoExecAfterAiTimer = null;
-            if (studio.backendMode === "ue5_live" && studio.rcOnline) {
-              if (studio.executing) {
-                studio.pendingAutoExec = true;
-              } else {
-                executeRecipeToUe();
-              }
-            }
-          }, 450);
-        }
-      }
+    const tip = (meta && meta.summary) || "AI 已同步修改画板（按 Ctrl+Z 可撤销）。";
+    notify(tip, "success");
+    renderDocked3dPreviewCanvas();
+    // UE5 实机在线且本轮 AI 未直接用 execute_python 精雕引擎时，450ms 后自动热推同步到 UE5
+    const autoExec = studio.recipeId === "sketch_blockout" && studio.backendMode === "ue5_live" &&
+      studio.rcOnline && !skipAutoExec;
+    if (autoExec) {
+      const scope = canvasExecutionScope();
+      if (studio.executing) studio.pendingAutoExec = scope;
+      else scheduleAiExec(scope, 450);
     }
-    return { applied: applied, touchedIds: touchedIds };
+    return { applied: applied, touchedIds: touchedIds, undoToken: bindUndoToken(), autoExec: autoExec };
   }
 
   window.UE5Studio = {
@@ -11707,13 +11958,15 @@
       const nextRc = rcOnline === undefined ? studio.rcOnline : Boolean(rcOnline);
       const changed = studio.backendMode !== nextMode;
       const rcBecameOnline = !studio.rcOnline && nextRc;
+      const rcLost = studio.rcOnline && !nextRc;
       studio.backendMode = nextMode;
       studio.rcOnline = nextRc;
-      if (nextMode === "sim") {
+      if (nextMode === "sim" || rcLost) {
         cancelPendingAutoExec();
       }
-      if (changed) {
-        studio.liveSyncFingerprint = "";
+      if (changed || rcBecameOnline || rcLost) {
+        resetSyncScope();
+        invalidateViewportRequests();
       }
       updateExecuteMeta();
       setUeDirty(studio.ueDirty);
@@ -11723,7 +11976,7 @@
       if (
         studio.liveVp &&
         studio.liveVp.open &&
-        (changed || rcBecameOnline || !studio.liveVp.initialFrameRequested)
+        (changed || rcBecameOnline || rcLost || !studio.liveVp.initialFrameRequested)
       ) {
         studio.liveVp.initialFrameRequested = true;
         const fetchFirst = function () {
@@ -11743,6 +11996,7 @@
     },
     set3dVisible: setDocked3dVisible,
     closeStudioPopovers: closeStudioPopovers,
+    onWorkbenchReconnect: () => draftSession?.onReconnect(),
     handleEscape: function () {
       if (studio.pendingLabelWorld !== null) {
         closeInlineLabelEditor();
@@ -11780,11 +12034,11 @@
     },
     getCollabContext: buildCollabContextSnapshot,
     applyAiOps: applyAiOpsToStudio,
-    undoLastAiPatch: function () {
-      performUndo();
-      updateCollabSummaryPill();
-      notify("已撤销上一轮 AI 画板改动。", "info");
+    getCollabScope: function () {
+      if (!studio.initialized || studio.interaction) return null;
+      return JSON.stringify([canvasExecutionScope(), studio.sketch.mode, studio.intentText]);
     },
+    undoLastAiPatch: undoIfCurrent,
   };
 
   // 首屏即默认停留在「创作与 AI 协作」视图时，自动完成画板初始化与首次渲染
