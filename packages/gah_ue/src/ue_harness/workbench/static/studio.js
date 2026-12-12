@@ -256,6 +256,57 @@
     syncApplying: false,
     lastSyncPayload: null,
     syncSelectedIds: {},
+    liveSyncEnabled: false,
+    liveSyncTimer: null,
+    liveSyncInFlight: false,
+    liveSyncFingerprint: "",
+    liveSyncStatus: "idle",
+    liveSyncLastErrorAt: 0,
+    cameraFollowEnabled: false,
+    cameraFocusTimer: null,
+    ueWindowBusy: false,
+    ueFocusBusy: false,
+    ueLiveCamera: null,
+    ueSelectedPids: [],
+    ueHighlightIds: {},
+    ueHighlightTimer: null,
+    liveVp: {
+      open: true,
+      expanded: false,
+      mode: "preset",
+      preset: "iso_overview",
+      orbit: { target: [0, 0, 140], yaw_deg: 43, pitch_deg: -24, distance_cm: 1450 },
+      forceLight: true,
+      autoRefresh: true,
+      inFlight: false,
+      pendingQuality: null,
+      pendingOpts: null,
+      frameSeq: 0,
+      initialFrameRequested: false,
+      hdRefineTimer: null,
+      dragThrottleAt: 0,
+      lastElapsedMs: 0,
+      lastSizeText: "",
+      winDrag: null,
+      winResize: null,
+      orbitDrag: null,
+      posLeft: null,
+      posTop: null,
+      ueFrameFresh: false,
+      splitRatio: 56,
+    },
+    dockGroupSelection: {
+      arch: "wall",
+      object: "custom",
+      marker: "light",
+      annotate: "zone",
+    },
+    dockOpenGroup: "",
+    ueDirty: false,
+    rcOnline: true,
+    pendingAutoExec: false,
+    clearArmedTimer: null,
+    autoExecAfterAiTimer: null,
     renderRafId: 0,
     cachedCanvasRect: null,
     cache3dKey: "",
@@ -354,10 +405,35 @@
     return window.UE5WorkbenchFX || null;
   }
 
-  function notify(message, kind) {
+  function notify(message, kind, action) {
     const br = bridge();
     if (br && typeof br.showToast === "function") {
-      br.showToast(message, kind || "info");
+      br.showToast(message, kind || "info", action || null);
+    }
+  }
+
+  function cancelPendingAutoExec() {
+    if (studio.autoExecAfterAiTimer) {
+      window.clearTimeout(studio.autoExecAfterAiTimer);
+      studio.autoExecAfterAiTimer = null;
+    }
+    studio.pendingAutoExec = false;
+  }
+
+  function setUeDirty(dirty) {
+    studio.ueDirty = Boolean(dirty);
+    const dirtyBanner = $("ue-live-vp-dirty-banner");
+    const dirtyDot = $("top-sync-dirty-dot");
+    const imgEl = $("ue-live-vp-img");
+    if (dirtyBanner) {
+      dirtyBanner.classList.toggle("hidden", !(studio.ueDirty && studio.backendMode === "ue5_live"));
+    }
+    if (dirtyDot) {
+      dirtyDot.classList.toggle("hidden", !(studio.ueDirty && studio.backendMode === "ue5_live"));
+    }
+    if (studio.ueDirty && imgEl) {
+      // 草图发生本地修改时立即隐藏旧 UE5 静态实景图，无延迟切回 60fps 本地实时 3D 预览，彻底杜绝松手“诈尸回滚”
+      imgEl.classList.add("hidden");
     }
   }
 
@@ -421,7 +497,14 @@
   function getActiveParams() {
     if (!studio.paramsByRecipe[studio.recipeId]) {
       const def = getRecipeDef(studio.recipeId);
-      studio.paramsByRecipe[studio.recipeId] = def && def.defaults ? deepClone(def.defaults) : {};
+      const defs = def && def.defaults ? deepClone(def.defaults) : {};
+      if (studio.recipeId === "sketch_blockout" && Object.keys(defs).length > 0) {
+        defs.smart_custom_geometry = true;
+        defs.use_geometry_script_walls = true;
+        defs.use_geometry_script_slabs = true;
+        defs.semantic_blockout_colors = true;
+      }
+      studio.paramsByRecipe[studio.recipeId] = defs;
     }
     return studio.paramsByRecipe[studio.recipeId];
   }
@@ -646,6 +729,22 @@
       return fl.id === anchorFloorId;
     });
     const startIdx = idx >= 0 ? idx : 0;
+    const anchor = sk.floors[startIdx];
+    const isBasement = anchor && (String(anchor.id || "").toUpperCase().indexOf("B") === 0 || Number(anchor.elevation_cm || 0) < 0);
+    if (isBasement) {
+      // 修改地下室层高时严格以首层地面 Z=0 为锚点向下顺延负标高，绝不把 F1 推出 Z=0 地面基准
+      const groundIdx = sk.floors.findIndex(function (fl) {
+        return String(fl.id || "").toUpperCase().indexOf("B") !== 0 && Number(fl.elevation_cm || 0) >= 0;
+      });
+      const baseRefIdx = groundIdx >= 0 ? groundIdx : sk.floors.length;
+      let ceilingZ = groundIdx >= 0 ? Number(sk.floors[groundIdx].elevation_cm || 0) : 0;
+      for (let i = baseRefIdx - 1; i >= 0; i -= 1) {
+        const nextElev = Math.max(-20000, Math.min(20000, ceilingZ - Number(sk.floors[i].height_cm || 320)));
+        sk.floors[i].elevation_cm = Math.round(nextElev * 10) / 10;
+        ceilingZ = sk.floors[i].elevation_cm;
+      }
+      return;
+    }
     for (let i = startIdx + 1; i < sk.floors.length; i += 1) {
       const prev = sk.floors[i - 1];
       const nextElev = Math.max(-20000, Math.min(20000, Number(prev.elevation_cm) + Number(prev.height_cm)));
@@ -702,7 +801,8 @@
           dot.title = "含 " + cnt.custom + " 个自定义语义元素";
           btn.appendChild(dot);
         }
-        btn.addEventListener("click", function () {
+        btn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
           switchActiveFloor(fl.id);
         });
         tabs.appendChild(btn);
@@ -1817,10 +1917,14 @@
     );
   }
 
-  function markSketchChanged(skipHistory) {
+  function markSketchChanged(skipHistory, opts) {
+    const options = opts || {};
     studio.sketchDirtySinceSave = true;
     studio.sketchRevision = (studio.sketchRevision || 0) + 1;
     studio.lastSavedSketchPath = "";
+    if (!options.keepUeFresh) {
+      setUeDirty(true);
+    }
     renderFloorBar();
     updateCursorStatus();
     if (!skipHistory) {
@@ -1840,9 +1944,13 @@
 
   function updateHistoryButtons() {
     const undoBtn = $("btn-studio-undo");
+    const dockUndoBtn = $("btn-dock-undo");
     const redoBtn = $("btn-studio-redo");
     if (undoBtn) {
       undoBtn.disabled = studio.undoStack.length === 0;
+    }
+    if (dockUndoBtn) {
+      dockUndoBtn.disabled = studio.undoStack.length === 0;
     }
     if (redoBtn) {
       redoBtn.disabled = studio.redoStack.length === 0;
@@ -1861,13 +1969,35 @@
     }
   }
 
+  function preserveSelectionIfExists(prevSel) {
+    if (!prevSel || !prevSel.id) return null;
+    const sk = studio.sketch;
+    const pool =
+      prevSel.group === "primitive"
+        ? sk.primitives || []
+        : prevSel.group === "stroke"
+          ? sk.strokes || []
+          : prevSel.group === "zone"
+            ? sk.zones || []
+            : prevSel.group === "label"
+              ? sk.labels || []
+              : [];
+    const stillThere = pool.some(function (it) {
+      return it && it.id === prevSel.id;
+    });
+    return stillThere ? prevSel : null;
+  }
+
   function performUndo() {
     if (studio.undoStack.length === 0) {
       return;
     }
+    cancelPendingAutoExec();
+    closeInlineLabelEditor();
+    const prevSel = studio.selectedItem ? deepClone(studio.selectedItem) : null;
     studio.redoStack.push(deepClone(studio.sketch));
     studio.sketch = normalizeClientSketch(studio.undoStack.pop());
-    studio.selectedItem = null;
+    studio.selectedItem = preserveSelectionIfExists(prevSel);
     hideFloorDeleteConfirm();
     syncModeControls();
     syncSingleFloorHeightSlider();
@@ -1882,9 +2012,12 @@
     if (studio.redoStack.length === 0) {
       return;
     }
+    cancelPendingAutoExec();
+    closeInlineLabelEditor();
+    const prevSel = studio.selectedItem ? deepClone(studio.selectedItem) : null;
     studio.undoStack.push(deepClone(studio.sketch));
     studio.sketch = normalizeClientSketch(studio.redoStack.pop());
-    studio.selectedItem = null;
+    studio.selectedItem = preserveSelectionIfExists(prevSel);
     hideFloorDeleteConfirm();
     syncModeControls();
     syncSingleFloorHeightSlider();
@@ -1923,8 +2056,17 @@
         studio.limits = cat.limits || {};
 
         studio.recipes.forEach(function (r) {
-          if (!studio.paramsByRecipe[r.id]) {
-            studio.paramsByRecipe[r.id] = deepClone(r.defaults || {});
+          const existing = studio.paramsByRecipe[r.id];
+          if (!existing || Object.keys(existing).length === 0) {
+            const defs = deepClone(r.defaults || {});
+            // 前端交互模式默认打开最佳直出观感（智能几何 + 布尔门窗/楼板 + 低饱和语义着色）
+            if (r.id === "sketch_blockout") {
+              defs.smart_custom_geometry = true;
+              defs.use_geometry_script_walls = true;
+              defs.use_geometry_script_slabs = true;
+              defs.semantic_blockout_colors = true;
+            }
+            studio.paramsByRecipe[r.id] = defs;
           }
         });
 
@@ -2012,18 +2154,20 @@
     }
 
     const sampleSel = $("studio-sample-select");
-    if (sampleSel) {
-      sampleSel.replaceChildren();
-      const ph = el("option", "", "载入示例草图...");
+    const topSampleSel = $("top-sample-quick");
+    [sampleSel, topSampleSel].forEach(function (sel) {
+      if (!sel) return;
+      sel.replaceChildren();
+      const ph = el("option", "", sel === topSampleSel ? "切换示例场景..." : "载入示例草图...");
       ph.value = "";
-      sampleSel.appendChild(ph);
+      sel.appendChild(ph);
       studio.sampleSketches.forEach(function (s) {
         const opt = el("option", "", s.title);
         opt.value = s.id;
-        sampleSel.appendChild(opt);
+        sel.appendChild(opt);
       });
-      sampleSel.value = "";
-    }
+      sel.value = "";
+    });
   }
 
   function updateRecipeHint() {
@@ -2160,8 +2304,14 @@
     updateExecuteMeta();
     fitViewportToSketch();
     if (!opts.silent) {
+      cancelPendingAutoExec();
       markSketchChanged(false);
-      notify("已载入示例草图：" + sample.title, "info");
+      notify("已载入示例草图：" + sample.title, "info", {
+        label: "立即撤销 Ctrl+Z",
+        onClick: function () {
+          performUndo();
+        },
+      });
     }
     return true;
   }
@@ -3080,14 +3230,23 @@
     studio.viewport.width = w;
     studio.viewport.height = h;
 
+    // 扣减左上角楼层胶囊/指南针安全区 (48px) 与底部悬浮胶囊工具栏安全区 (60px)，防止居中后南墙被底栏遮挡
+    const padX = Math.min(40, w * 0.08);
+    const padTop = Math.min(52, h * 0.14);
+    const padBottom = Math.min(64, h * 0.18);
+    const availW = Math.max(80, w - padX * 2);
+    const availH = Math.max(80, h - padTop - padBottom);
+
     const bounds = computeSketchBounds2D(studio.sketch);
     const spanX = Math.max(400, bounds.maxX - bounds.minX);
     const spanY = Math.max(400, bounds.maxY - bounds.minY);
-    const scaleX = (w * 0.86) / spanX;
-    const scaleY = (h * 0.82) / spanY;
+    const scaleX = (availW * 0.92) / spanX;
+    const scaleY = (availH * 0.90) / spanY;
     studio.viewport.pxPerCm = Math.max(0.06, Math.min(2.2, Math.min(scaleX, scaleY)));
     studio.viewport.cx = (bounds.minX + bounds.maxX) / 2;
-    studio.viewport.cy = (bounds.minY + bounds.maxY) / 2;
+    // 将画布中心略微向上偏移 (padBottom - padTop)/2 像素，让实体视觉重心正好落在安全可视区内
+    const verticalOffsetCm = ((padBottom - padTop) * 0.5) / studio.viewport.pxPerCm;
+    studio.viewport.cy = (bounds.minY + bounds.maxY) / 2 - verticalOffsetCm;
     studio.viewport.needsFit = false;
   }
 
@@ -3415,7 +3574,11 @@
       drawInteractionPreview(ctx, vp, pal);
     }
 
-    // 8. 空画板 / 空楼层引导提示
+    // 8. 空画板 / 空楼层引导提示（上移避开原点 UE5 镜头图标，极简模式文案匹配底部悬浮工具栏）
+    const isMinimalUi =
+      typeof document !== "undefined" &&
+      Boolean(document.body && document.body.classList) &&
+      !document.body.classList.contains("dev-mode");
     if (
       !opts.skipEmptyHint &&
       (renderSlice.primitives || []).length === 0 &&
@@ -3427,67 +3590,73 @@
       ctx.fillStyle = pal.hudMuted;
       ctx.font = "600 13px 'Segoe UI', 'Microsoft YaHei UI', sans-serif";
       ctx.textAlign = "center";
+      const hintY = Math.max(96, h / 2 - 44);
       if (!isElev && sortedFloors.length >= 2) {
         const hasLower = Boolean(getLowerAdjacentFloor(sk, activeFl.id));
         ctx.fillText(
           hasLower
-            ? "当前楼层 " + activeFl.name + " 为空白：可直接绘制，或点击上方「复制下层墙/柱」快速继承结构"
-            : "当前楼层 " + activeFl.name + " 为空白：点击上方「墙/梁 · 门洞 · 柱子 · ★自定义 · 画笔」开始绘制",
+            ? "当前楼层 " + activeFl.id + " 为空白：可直接绘制，或点左上角楼层胶囊「复制下层墙/柱」"
+            : "当前楼层 " + activeFl.id + " 为空白：点击底部「墙/门 W · 语义块 R · 画笔 P」开始绘制",
           w / 2,
-          h / 2 - 8
+          hintY
         );
       } else {
         ctx.fillText(
-          "点击上方「墙/梁 · 门洞 · 柱子 · 掩体 · ★自定义 · 画笔」绘制，或右上角载入示例草图",
+          isMinimalUi
+            ? "点击底部「墙/门 W · 语义块 R · 画笔 P」自由绘制，或顶栏切换示例场景"
+            : "点击上方「墙/梁 · 门洞 · 柱子 · 掩体 · ★自定义 · 画笔」绘制，或右上角载入示例草图",
           w / 2,
-          h / 2 - 8
+          hintY
         );
       }
       ctx.font = "11px Consolas, monospace";
-      ctx.fillText("滚轮缩放 · 右键或空格拖拽平移 · Ctrl+Z 撤销 · 坐标数学向上为正 (cm)", w / 2, h / 2 + 14);
+      ctx.fillText("滚轮缩放 · 右键或空格拖拽平移 · Ctrl+Z 撤销 · 坐标数学向上为正 (cm)", w / 2, hintY + 22);
       ctx.restore();
     }
 
-    // 8.5 左上角当前楼层与洋葱皮状态角标
+    // 8.5 左上角当前楼层与洋葱皮状态角标（极简模式左上角已有 DOM 楼层胶囊，避免双重文字重叠；洋葱皮角标上移至底栏上方）
     if (!isElev && sortedFloors.length >= 2 && !opts.hideFloorBadge) {
       const curFlObj =
         sortedFloors.find(function (fl) {
           return fl.id === targetFloorId;
         }) || activeFl;
-      const topY = opts.topHudOffset || 14;
-      const flLabel =
-        curFlObj.name +
-        "  |  UE_Z " +
-        Math.round(curFlObj.elevation_cm) +
-        "–" +
-        Math.round(curFlObj.elevation_cm + curFlObj.height_cm) +
-        " cm  (H=" +
-        Math.round(curFlObj.height_cm) +
-        ")";
       ctx.save();
-      ctx.font = "bold 11px Consolas, 'Microsoft YaHei UI', sans-serif";
-      const tw = ctx.measureText(flLabel).width;
-      const bw = tw + 18;
-      ctx.fillStyle = pal.hudBg;
-      ctx.strokeStyle = pal.wallStroke;
-      ctx.lineWidth = 1.1;
-      roundRectPath(ctx, 14, topY, bw, 25, 6);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = pal.hudText;
-      ctx.fillText(flLabel, 23, topY + 16.5);
+      if (!isMinimalUi) {
+        const topY = opts.topHudOffset || 14;
+        const flLabel =
+          curFlObj.id +
+          "  |  UE_Z " +
+          Math.round(curFlObj.elevation_cm) +
+          "–" +
+          Math.round(curFlObj.elevation_cm + curFlObj.height_cm) +
+          " cm  (H=" +
+          Math.round(curFlObj.height_cm) +
+          ")";
+        ctx.font = "bold 11px Consolas, 'Microsoft YaHei UI', sans-serif";
+        const tw = ctx.measureText(flLabel).width;
+        const bw = tw + 18;
+        ctx.fillStyle = pal.hudBg;
+        ctx.strokeStyle = pal.wallStroke;
+        ctx.lineWidth = 1.1;
+        roundRectPath(ctx, 14, topY, bw, 25, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = pal.hudText;
+        ctx.fillText(flLabel, 23, topY + 16.5);
+      }
       if (drewOnion && lowerFloor) {
-        const onionTxt = "洋葱皮参考：" + lowerFloor.name + "（虚影不可选中）";
+        const onionTxt = "洋葱皮参考：" + lowerFloor.id + "（虚影不可选中）";
+        const onionY = isMinimalUi ? Math.max(48, h - 76) : h - 30;
         ctx.font = "10px 'Microsoft YaHei UI', sans-serif";
         const ow = ctx.measureText(onionTxt).width + 14;
         ctx.fillStyle = pal.hudBg;
         ctx.strokeStyle = pal.gridMajor;
         ctx.lineWidth = 1;
-        roundRectPath(ctx, 14, h - 30, ow, 20, 5);
+        roundRectPath(ctx, 14, onionY, ow, 20, 5);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = pal.hudMuted;
-        ctx.fillText(onionTxt, 21, h - 16.5);
+        ctx.fillText(onionTxt, 21, onionY + 13.5);
       }
       ctx.restore();
     }
@@ -5240,7 +5409,7 @@
     return cached;
   }
 
-  function drawPreview3DScene(ctx, width, height, sk) {
+  function drawPreview3DScene(ctx, width, height, sk, opts) {
     const pal = getCanvasPalette(false);
     ctx.save();
     ctx.fillStyle = pal.bg;
@@ -5258,7 +5427,8 @@
     const cy = Math.cos(yawRad), sy = Math.sin(yawRad);
     const cp = Math.cos(pitchRad), sp = Math.sin(pitchRad);
     const camDist = span * 2.4;
-    const baseScale = ((Math.min(width, height) * 0.96) / span) * studio.view3d.zoom;
+    const scaleFactor = opts && opts.docked3d ? 1.28 : 0.96;
+    const baseScale = ((Math.min(width, height) * scaleFactor) / span) * studio.view3d.zoom;
     const screenCx = width * 0.5 + studio.view3d.panX;
     const screenCy = height * 0.56 + studio.view3d.panY;
 
@@ -5434,15 +5604,17 @@
     });
     ctx.textAlign = "left";
 
-    // 右下角操作提示
-    const hint = "左键拖拽 360° 旋转 · 右键平移 · 滚轮缩放 · 双击重置视角";
-    ctx.font = "11px 'Microsoft YaHei UI', sans-serif";
-    const hw = ctx.measureText(hint).width + 16;
-    ctx.fillStyle = pal.hudBg;
-    roundRectPath(ctx, width - hw - 12, height - 30, hw, 22, 6);
-    ctx.fill();
-    ctx.fillStyle = pal.axisText;
-    ctx.fillText(hint, width - hw - 4, height - 15);
+    // 右下角操作提示（停靠 3D 视口自带精简底部胶囊提示时跳过，彻底杜绝双层文字重叠）
+    if (!opts || !opts.hideBottomHint) {
+      const hint = "左键拖拽 360° 旋转 · 右键平移 · 滚轮缩放 · 双击重置视角";
+      ctx.font = "11px 'Microsoft YaHei UI', sans-serif";
+      const hw = ctx.measureText(hint).width + 16;
+      ctx.fillStyle = pal.hudBg;
+      roundRectPath(ctx, width - hw - 12, height - 30, hw, 22, 6);
+      ctx.fill();
+      ctx.fillStyle = pal.axisText;
+      ctx.fillText(hint, width - hw - 4, height - 15);
+    }
 
     update3dHudBadge();
     ctx.restore();
@@ -5475,8 +5647,11 @@
     } else {
       drawSketchScene(ctx, studio.viewport, studio.sketch, { forceDarkExport: false });
       drawCollabOverlays(ctx, studio.viewport, studio.sketch);
+      drawUeLiveLinkOverlay(ctx, studio.viewport, studio.sketch);
     }
     updateCollabSummaryPill();
+    // 同步以 60fps 刷新右侧原生停靠的底层 3D 预览画布（左画右看，毫秒级跟手）
+    renderDocked3dPreviewCanvas();
   }
 
   /**
@@ -5568,6 +5743,167 @@
     if (hasActiveHighlight && !studio.aiHighlightTimer) {
       studio.aiHighlightTimer = window.setTimeout(function () {
         studio.aiHighlightTimer = null;
+        scheduleRenderCanvas();
+      }, 220);
+    }
+  }
+
+  /**
+   * 绘制 UE5 实机双向联动 2D 实时叠加层（零 shadowBlur 高性能绘制）：
+   * 1. UE5 自动回传变更脉冲框：最近 2 秒内从 UE5 同步移动/缩放/新增的图元呈翡翠绿虚线高亮 + "UE5" 角标；
+   * 2. UE5 编辑器当前选中光环：与 UE5 Outliner / Viewport 选中态实时呼应，绘制琥珀实线框 + "UE5 选中" 胶囊；
+   * 3. UE5 编辑器视口相机雷达视锥：按俯视 XY ↔ UE5 左手坐标映射（canvas_x = ue_y - oy,
+   *    canvas_y = ue_x - ox；屏幕角度 atan2(-cos(yaw), sin(yaw))）实时绘制青色 FOV 扇形与朝向箭头。
+   */
+  function drawUeLiveLinkOverlay(ctx, vp, sk) {
+    if (!sk || sk.mode === "elevation_xz") return;
+    const now = Date.now();
+    const activeFlId = getActiveFloor(sk).id;
+    const fbFlId = getFallbackFloorId(sk);
+
+    let hasUePulse = false;
+    Object.keys(studio.ueHighlightIds || {}).forEach(function (id) {
+      if (studio.ueHighlightIds[id] <= now) {
+        delete studio.ueHighlightIds[id];
+      } else {
+        hasUePulse = true;
+      }
+    });
+
+    const ueSelSet = {};
+    (studio.ueSelectedPids || []).forEach(function (pid) {
+      if (pid) ueSelSet[String(pid)] = true;
+    });
+
+    (sk.primitives || []).forEach(function (p) {
+      if (!p || !belongsToFloor(p, activeFlId, fbFlId)) return;
+      const expireAt = (studio.ueHighlightIds && studio.ueHighlightIds[p.id]) || 0;
+      const isUeUpdated = expireAt > now;
+      const isUeSelected = Boolean(ueSelSet[String(p.id)]);
+      if (!isUeUpdated && !isUeSelected) return;
+
+      let cx = 0;
+      let cy = 0;
+      let halfW = 34;
+      let halfH = 34;
+      if (p.kind === "wall") {
+        const s1 = worldToScreen(Number(p.x1 || 0), Number(p.y1 || 0), vp);
+        const s2 = worldToScreen(Number(p.x2 || 0), Number(p.y2 || 0), vp);
+        cx = (s1.sx + s2.sx) / 2;
+        cy = (s1.sy + s2.sy) / 2;
+        halfW = Math.max(22, Math.abs(s2.sx - s1.sx) / 2 + 12);
+        halfH = Math.max(16, Math.abs(s2.sy - s1.sy) / 2 + 12);
+      } else {
+        const sc = worldToScreen(Number(p.x || 0), Number(p.y || 0), vp);
+        cx = sc.sx;
+        cy = sc.sy;
+        const rPx = Number(p.radius_cm || 0) * vp.pxPerCm;
+        const wPx = Number(p.width_cm || 0) * vp.pxPerCm;
+        const dPx = Number(p.depth_cm || p.height_cm || 0) * vp.pxPerCm;
+        halfW = Math.max(20, (wPx > 0 ? wPx / 2 : rPx) + 10);
+        halfH = Math.max(20, (dPx > 0 ? dPx / 2 : rPx) + 10);
+      }
+
+      ctx.save();
+      if (isUeUpdated) {
+        const ratio = Math.max(0.28, Math.min(1, (expireAt - now) / 2000));
+        ctx.globalAlpha = ratio;
+        ctx.strokeStyle = "#10b981";
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash([7, 4]);
+        ctx.strokeRect(cx - halfW, cy - halfH, halfW * 2, halfH * 2);
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#064e3b";
+        ctx.fillRect(cx - halfW, cy + halfH + 2, 32, 14);
+        ctx.fillStyle = "#6ee7b7";
+        ctx.font = "bold 9px monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("UE5", cx - halfW + 16, cy + halfH + 9);
+      }
+      if (isUeSelected) {
+        ctx.globalAlpha = 0.96;
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2.0;
+        ctx.strokeRect(cx - halfW - 3, cy - halfH - 3, (halfW + 3) * 2, (halfH + 3) * 2);
+        ctx.fillStyle = "#451a03";
+        ctx.fillRect(cx + halfW - 46, cy + halfH + 2, 46, 14);
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(cx + halfW - 46, cy + halfH + 2, 46, 14);
+        ctx.fillStyle = "#fde68a";
+        ctx.font = "bold 9px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("UE5 选中", cx + halfW - 23, cy + halfH + 9);
+      }
+      ctx.restore();
+    });
+
+    // 绘制 UE5 编辑器主视口相机雷达视锥
+    const cam = studio.ueLiveCamera;
+    if (cam && Number.isFinite(Number(cam.canvas_x)) && Number.isFinite(Number(cam.canvas_y))) {
+      const sc = worldToScreen(Number(cam.canvas_x), Number(cam.canvas_y), vp);
+      // 仅在屏幕可见区附近绘制，避免坐标极端偏离时溢出
+      if (sc.sx >= -120 && sc.sx <= vp.width + 120 && sc.sy >= -120 && sc.sy <= vp.height + 120) {
+        const yawRad = (Number(cam.yaw_deg || 0) * Math.PI) / 180;
+        // UE yaw=0 -> +UE_X -> +canvas_y -> 屏幕上方 (-sy); yaw=90 -> +UE_Y -> +canvas_x -> 屏幕右方 (+sx)
+        const dirAngle = Math.atan2(-Math.cos(yawRad), Math.sin(yawRad));
+        const halfFov = (29 * Math.PI) / 180;
+        const coneLen = 68;
+
+        ctx.save();
+        ctx.translate(sc.sx, sc.sy);
+
+        // 半透明扇形视野
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, coneLen, dirAngle - halfFov, dirAngle + halfFov);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.65)";
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+
+        // 中心视线方向箭头
+        const ax = Math.cos(dirAngle) * 30;
+        const ay = Math.sin(dirAngle) * 30;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(ax, ay);
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+
+        // 相机机身圆点
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#0ea5e9";
+        ctx.fill();
+        ctx.strokeStyle = "#f0f9ff";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // 迷你中文徽标
+        ctx.fillStyle = "rgba(8, 25, 44, 0.9)";
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 1;
+        ctx.fillRect(9, -9, 52, 16);
+        ctx.strokeRect(9, -9, 52, 16);
+        ctx.fillStyle = "#bae6fd";
+        ctx.font = "bold 9.5px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("UE5 镜头", 35, -1);
+
+        ctx.restore();
+      }
+    }
+
+    if (hasUePulse && !studio.ueHighlightTimer) {
+      studio.ueHighlightTimer = window.setTimeout(function () {
+        studio.ueHighlightTimer = null;
         scheduleRenderCanvas();
       }, 220);
     }
@@ -6457,6 +6793,15 @@
     bar.appendChild(delBtn);
   }
 
+  function closeInlineLabelEditor() {
+    studio.pendingLabelWorld = null;
+    const box = $("studio-inline-label-box");
+    if (box) {
+      box.replaceChildren();
+      box.classList.add("hidden");
+    }
+  }
+
   function openInlineLabelEditor(sx, sy, wx, wy) {
     const box = $("studio-inline-label-box");
     const stage = $("studio-canvas-stage");
@@ -6563,20 +6908,34 @@
       studio.lastCursorText = nextText;
       node.textContent = nextText;
     }
+    const miniCoords = $("studio-mini-coords");
+    if (miniCoords) {
+      miniCoords.textContent = Math.round(studio.cursorWorld.x) + ", " + Math.round(studio.cursorWorld.y) + " cm · " + primCnt + "项";
+    }
+    const floorFabText = $("studio-floor-fab-text");
+    if (floorFabText && activeFl) {
+      floorFabText.textContent = activeFl.id + " · " + Math.round(activeFl.height_cm || 360) + "cm";
+    }
   }
 
   function setActiveTool(toolName) {
     cancelPendingPolyClick();
+    closeInlineLabelEditor();
     studio.activeTool = toolName || "select";
     document.querySelectorAll("[data-studio-tool]").forEach(function (btn) {
       btn.classList.toggle("active", btn.dataset.studioTool === studio.activeTool);
     });
+    syncDockToolbarState();
     const canvas = $("studio-canvas");
     if (canvas) {
       canvas.classList.toggle("tool-select", studio.activeTool === "select");
     }
     if (studio.activeTool === "cover" && studio.drawHeightCm === 120) {
       studio.drawHeightCm = 115;
+    }
+    const strokeBar = $("studio-stroke-options");
+    if (strokeBar) {
+      strokeBar.classList.toggle("hidden", studio.activeTool !== "stroke");
     }
     renderCustomBar();
     if (studio.activeTool === "custom") {
@@ -6597,17 +6956,23 @@
     const nameInp = $("studio-custom-name-input");
     const rawNm = nameInp ? nameInp.value : (isCover ? studio.coverName : studio.customName);
     let cleanNm = cleanSingleLine(rawNm, 64);
+    let autoNamed = false;
     if (!isCover && !cleanNm) {
-      notify("请先填写语义标签名称，再自由绘制自定义造型。", "info");
-      if (nameInp) nameInp.focus();
-      return;
+      // 先落块后改名：绝不丢弃用户刚画好的手绘轮廓，自动赋予默认语义名并引导命名
+      const existingCustomCount = (studio.sketch.primitives || []).filter(function (p) {
+        return p && p.kind === "custom";
+      }).length;
+      cleanNm = "未命名实体 #" + (existingCustomCount + 1);
+      autoNamed = true;
     }
     if (isCover && !cleanNm) {
       cleanNm = "战术掩体";
     }
     if (!isCover) {
-      studio.customName = cleanNm;
-      rememberCustomName(cleanNm);
+      if (!autoNamed) {
+        studio.customName = cleanNm;
+        rememberCustomName(cleanNm);
+      }
     } else {
       studio.coverName = cleanNm;
     }
@@ -6822,6 +7187,9 @@
         }
         studio.selectedItem = { group: hit.group, id: hit.id };
         renderSelectionBar();
+        if (studio.cameraFollowEnabled && hit.group === "primitive") {
+          scheduleAutoFocusUeCamera(hit.id);
+        }
 
         // 2. 语义融合簇整组搬运：未按 Alt 时拖动融合体任意一块将协同移动整簇（按住 Alt 可单移子块）
         let clusterOrigItems = null;
@@ -6903,11 +7271,14 @@
         if (tool === "custom") {
           const nameInp = $("studio-custom-name-input");
           const rawName = nameInp ? nameInp.value : studio.customName;
-          const cleanName = cleanSingleLine(rawName, 64);
+          let cleanName = cleanSingleLine(rawName, 64);
           if (!cleanName) {
-            notify("请先输入或点选一个语义标签名称，再自由绘制自定义造型。", "info");
-            if (nameInp) nameInp.focus();
-            return;
+            const existingCustomCount = (studio.sketch.primitives || []).filter(function (p) {
+              return p && p.kind === "custom";
+            }).length;
+            cleanName = "未命名实体 #" + (existingCustomCount + 1);
+            if (nameInp) nameInp.value = cleanName;
+            notify("未填写语义名称，已自动命名为「" + cleanName + "」（可随时在选中条重命名）。", "info");
           }
           studio.customName = cleanName;
         }
@@ -8416,9 +8787,15 @@
   async function executeRecipeToUe() {
     if (studio.executing) return;
     const btn = $("btn-studio-execute");
+    const topBtn = $("btn-top-sync-ue");
+    const topLbl = $("btn-top-sync-ue-label");
     const statusBox = $("studio-exec-status");
+    const startRev = studio.sketchRevision;
     studio.executing = true;
+    studio.pendingAutoExec = false;
     if (btn) btn.disabled = true;
+    if (topBtn) topBtn.disabled = true;
+    if (topLbl) topLbl.textContent = "⏳ 生成中...";
 
     try {
       const res = await apiJson("/api/workbench/studio/execute", {
@@ -8461,7 +8838,19 @@
         }
         notify(msg, "success");
         studio.execSeq = (studio.execSeq || 0) + 1;
+        studio.liveSyncFingerprint = "";
+        if (studio.sketchRevision === startRev) {
+          setUeDirty(false);
+        }
         await compileNow();
+        triggerLiveViewportAutoRefresh(true);
+        if (
+          studio.cameraFollowEnabled &&
+          studio.recipeId !== "collision_lod_audit" &&
+          studio.recipeId !== "neon_material_pack"
+        ) {
+          focusUeCameraNow({ silent: true, focusWhole: true });
+        }
         if (
           studio.autoCaptureAfterExec &&
           studio.recipeId !== "collision_lod_audit" &&
@@ -8496,6 +8885,16 @@
     } finally {
       studio.executing = false;
       if (btn) btn.disabled = false;
+      if (topBtn) topBtn.disabled = false;
+      if (topLbl) topLbl.textContent = "⚡ 生成到 UE5";
+      if (studio.pendingAutoExec && studio.backendMode === "ue5_live") {
+        studio.pendingAutoExec = false;
+        window.setTimeout(function () {
+          if (!studio.executing && studio.backendMode === "ue5_live") {
+            executeRecipeToUe();
+          }
+        }, 120);
+      }
     }
   }
 
@@ -9027,6 +9426,1141 @@
     }
   }
 
+  function updateLiveSyncIndicator(status, titleText) {
+    studio.liveSyncStatus = status || "idle";
+    const dot = $("studio-live-sync-dot");
+    if (!dot) return;
+    dot.classList.remove("is-connected", "is-pie", "is-error");
+    if (status === "connected") {
+      dot.classList.add("is-connected");
+    } else if (status === "pie") {
+      dot.classList.add("is-pie");
+    } else if (status === "error") {
+      dot.classList.add("is-error");
+    }
+    if (titleText) {
+      dot.title = titleText;
+    }
+  }
+
+  async function controlUeWindow(action) {
+    if (studio.ueWindowBusy) return;
+    studio.ueWindowBusy = true;
+    const openBtn = $("btn-studio-open-ue");
+    const splitBtn = $("btn-studio-split-ue");
+    if (openBtn) openBtn.disabled = true;
+    if (splitBtn) splitBtn.disabled = true;
+    try {
+      const res = await apiJson("/api/workbench/ue/window", {
+        method: "POST",
+        body: {
+          action: action,
+          launch_if_missing: true,
+          left_ratio: 0.48,
+        },
+      });
+      const data = (res && res.data) || {};
+      if (res && res.ok && data.ok) {
+        let msg = data.message || "UE5 窗口控制已执行。";
+        if (data.rc_online && studio.backendMode !== "ue5_live") {
+          msg += "（检测到 UE5 30010 在线，可点顶栏「UE 5.8.4 实机」开始联动）";
+        }
+        notify(msg, "success");
+      } else {
+        notify("UE5 窗口操作未完成：" + (data.error || "未检测到可操控的本地 UE5 窗口"), "error");
+      }
+    } catch (err) {
+      notify("UE5 窗口控制请求异常：" + (err && err.message ? err.message : String(err)), "error");
+    } finally {
+      studio.ueWindowBusy = false;
+      if (openBtn) openBtn.disabled = false;
+      if (splitBtn) splitBtn.disabled = false;
+    }
+  }
+
+  function scheduleAutoFocusUeCamera(selectedId) {
+    if (studio.cameraFocusTimer) {
+      window.clearTimeout(studio.cameraFocusTimer);
+      studio.cameraFocusTimer = null;
+    }
+    studio.cameraFocusTimer = window.setTimeout(function () {
+      studio.cameraFocusTimer = null;
+      focusUeCameraNow({ silent: true, selectedId: selectedId });
+    }, 220);
+  }
+
+  async function focusUeCameraNow(opts) {
+    const options = opts || {};
+    const silent = Boolean(options.silent);
+    if (studio.ueFocusBusy && silent) return;
+    studio.ueFocusBusy = true;
+    const focusBtn = $("btn-studio-focus-ue");
+    if (focusBtn && !silent) focusBtn.disabled = true;
+    try {
+      const params = getActiveParams();
+      const prefix = String(params.prefix || "Arena");
+      const angle = studio.captureAngle && studio.captureAngle !== "current" ? studio.captureAngle : "iso_overview";
+      let selId = options.selectedId ? String(options.selectedId) : "";
+      if (!options.focusWhole && !selId && studio.selectedItem && studio.selectedItem.group === "primitive") {
+        selId = String(studio.selectedItem.id || "");
+      }
+      const payload = {
+        prefix: prefix,
+        angle: angle,
+        select_in_ue: true,
+        origin_cm: (studio.sketch && studio.sketch.origin_cm) || [0, 0, 0],
+        sketch: studio.sketch,
+      };
+      if (selId) {
+        payload.selected_id = selId;
+      } else if (studio.lastCompiled && studio.lastCompiled.bounds_cm) {
+        payload.bounds_cm = studio.lastCompiled.bounds_cm;
+      }
+
+      const res = await apiJson("/api/workbench/studio/focus-ue", {
+        method: "POST",
+        body: payload,
+      });
+      const data = (res && res.data) || {};
+      if (res && res.ok && data.ok) {
+        if (data.camera) {
+          studio.ueLiveCamera = data.camera;
+          scheduleRenderCanvas();
+        }
+        if (!silent) {
+          notify(data.message || "UE5 视口镜头已聚焦。", "success");
+        }
+      } else if (!silent) {
+        notify("UE5 镜头聚焦失败：" + (data.error || "请先切换至 UE 5.8.4 实机模式并确认编辑器在线"), "error");
+      }
+    } catch (err) {
+      if (!silent) {
+        notify("UE5 镜头聚焦异常：" + (err && err.message ? err.message : String(err)), "error");
+      }
+    } finally {
+      studio.ueFocusBusy = false;
+      if (focusBtn && !silent) focusBtn.disabled = false;
+    }
+  }
+
+  function stopUeLiveSyncLoop() {
+    if (studio.liveSyncTimer) {
+      window.clearTimeout(studio.liveSyncTimer);
+      studio.liveSyncTimer = null;
+    }
+    studio.liveSyncEnabled = false;
+    updateLiveSyncIndicator("idle", "实时回传已关闭");
+  }
+
+  function scheduleNextUeLiveSync(delayMs) {
+    if (!studio.liveSyncEnabled) return;
+    if (studio.liveSyncTimer) {
+      window.clearTimeout(studio.liveSyncTimer);
+    }
+    studio.liveSyncTimer = window.setTimeout(function () {
+      studio.liveSyncTimer = null;
+      pollUeLiveSyncOnce();
+    }, delayMs || 1800);
+  }
+
+  async function pollUeLiveSyncOnce() {
+    if (!studio.liveSyncEnabled) return;
+    // 标签页不可见、用户正在拖拽交互或执行直出期间自动避让，防止冲突与浪费资源
+    if (
+      (typeof document !== "undefined" && document.hidden) ||
+      studio.interaction ||
+      studio.executing ||
+      studio.syncApplying ||
+      studio.liveSyncInFlight
+    ) {
+      scheduleNextUeLiveSync(1200);
+      return;
+    }
+    if (studio.sketch && studio.sketch.mode === "elevation_xz") {
+      updateLiveSyncIndicator("idle", "立面模式暂不轮询俯视回传");
+      scheduleNextUeLiveSync(2200);
+      return;
+    }
+
+    studio.liveSyncInFlight = true;
+    const reqSketchRev = studio.sketchRevision;
+    const reqExecSeq = studio.execSeq;
+    try {
+      const params = getActiveParams();
+      const prefix = String(params.prefix || "Arena");
+      const res = await apiJson("/api/workbench/studio/live-sync/poll", {
+        method: "POST",
+        body: {
+          prefix: prefix,
+          last_fingerprint: studio.liveSyncFingerprint || "",
+          include_untagged: Boolean(studio.syncIncludeUntagged),
+          auto_merge: true,
+          current_sketch: studio.sketch,
+          origin_cm: (studio.sketch && studio.sketch.origin_cm) || [0, 0, 0],
+        },
+      });
+      const data = (res && res.data) || {};
+      if (!res || !res.ok || !data.ok) {
+        updateLiveSyncIndicator("error", data.error || "UE5 实时回传连接断开");
+        const nowTs = Date.now();
+        if (nowTs - (studio.liveSyncLastErrorAt || 0) > 15000) {
+          studio.liveSyncLastErrorAt = nowTs;
+          notify("UE5 实时回传暂时未连通，将自动重试：" + (data.error || "通道离线"), "info");
+        }
+        return;
+      }
+
+      if (data.is_pie) {
+        updateLiveSyncIndicator("pie", "UE5 正在 PIE 试玩，已自动暂停回传");
+        if (data.camera) {
+          studio.ueLiveCamera = data.camera;
+          scheduleRenderCanvas();
+        }
+        return;
+      }
+
+      updateLiveSyncIndicator(
+        "connected",
+        "已连通 [" + (data.backend_mode || studio.backendMode) + "] · 跟踪 " + (data.matched_actor_count || 0) + " 个 Actor"
+      );
+
+      let needRedraw = false;
+      if (data.camera) {
+        studio.ueLiveCamera = data.camera;
+        needRedraw = true;
+      }
+      const nextSel = Array.isArray(data.selected_pids) ? data.selected_pids : [];
+      if (JSON.stringify(nextSel) !== JSON.stringify(studio.ueSelectedPids || [])) {
+        studio.ueSelectedPids = nextSel;
+        needRedraw = true;
+      }
+      if (typeof data.fingerprint === "string" && data.fingerprint) {
+        studio.liveSyncFingerprint = data.fingerprint;
+      }
+
+      // 再次检查交互态与草图版本号（防止异步请求返回瞬间覆盖用户或 AI 刚刚完成的新改动）
+      if (
+        data.changed &&
+        data.merged_sketch &&
+        !studio.interaction &&
+        !studio.executing &&
+        studio.sketchRevision === reqSketchRev &&
+        studio.execSeq === reqExecSeq
+      ) {
+        pushUndoSnapshot();
+        const preservedStrokes = Array.isArray(studio.sketch.strokes) ? deepClone(studio.sketch.strokes) : [];
+        const preservedZones = Array.isArray(studio.sketch.zones) ? deepClone(studio.sketch.zones) : [];
+        const preservedLabels = Array.isArray(studio.sketch.labels) ? deepClone(studio.sketch.labels) : [];
+        const nextSketch = deepClone(data.merged_sketch);
+        if (!Array.isArray(nextSketch.strokes) || nextSketch.strokes.length === 0) {
+          nextSketch.strokes = preservedStrokes;
+        }
+        if (!Array.isArray(nextSketch.zones) || nextSketch.zones.length === 0) {
+          nextSketch.zones = preservedZones;
+        }
+        if (!Array.isArray(nextSketch.labels) || nextSketch.labels.length === 0) {
+          nextSketch.labels = preservedLabels;
+        }
+        studio.sketch = nextSketch;
+        normalizeClientSketch(studio.sketch);
+
+        const expireTs = Date.now() + 2000;
+        const cids = Array.isArray(data.changed_ids) ? data.changed_ids : [];
+        cids.forEach(function (id) {
+          studio.ueHighlightIds[id] = expireTs;
+        });
+
+        renderFloorBar();
+        renderSelectionBar();
+        updateExecuteMeta();
+        updateHistoryButtons();
+        updateCursorStatus();
+        updateCollabSummaryPill();
+        markSketchChanged(true, { keepUeFresh: true });
+        needRedraw = true;
+
+        const counts = (data.diff && data.diff.counts) || {};
+        const totalDelta = (counts.added || 0) + (counts.modified || 0) + (counts.removed || 0);
+        if (totalDelta > 0) {
+          notify(
+            "UE5 已自动回传 " + totalDelta + " 项变动（" + ((data.diff && data.diff.summary) || "已同步") + "，Ctrl+Z 可撤回）",
+            "success"
+          );
+          triggerLiveViewportAutoRefresh(true);
+        }
+      } else if (data.changed && (studio.sketchRevision !== reqSketchRev || studio.execSeq !== reqExecSeq)) {
+        // 期间本地画板已变，丢弃过期合并并清空指纹待下一拍重比对
+        studio.liveSyncFingerprint = "";
+      }
+
+      if (needRedraw) {
+        scheduleRenderCanvas();
+      }
+    } catch (_err) {
+      updateLiveSyncIndicator("error", "实时回传网络异常");
+    } finally {
+      studio.liveSyncInFlight = false;
+      if (studio.liveSyncEnabled) {
+        scheduleNextUeLiveSync(1800);
+      }
+    }
+  }
+
+  function startUeLiveSyncLoop() {
+    studio.liveSyncEnabled = true;
+    studio.liveSyncFingerprint = "";
+    studio.liveSyncLastErrorAt = 0;
+    pollUeLiveSyncOnce();
+  }
+
+  /* =========================================================
+     8.5 原生停靠双层融合「3D 实时视口」（底层 60fps Canvas + 上层 UE5 真光影高清帧）
+     与画布底部 6 枚 Figma 级悬浮胶囊工具栏、单键快捷键（V/W/R/P/M/T/F）
+  ========================================================= */
+  const DOCK_GROUP_ITEMS = {
+    arch: [
+      { tool: "wall", label: "墙/梁" },
+      { tool: "door", label: "门洞" },
+      { tool: "window", label: "窗洞" },
+      { tool: "stair", label: "楼梯" },
+      { tool: "opening", label: "开洞" },
+    ],
+    object: [
+      { tool: "custom", label: "语义块" },
+      { tool: "cover", label: "掩体" },
+      { tool: "pillar", label: "柱子" },
+    ],
+    marker: [
+      { tool: "light", label: "点光源" },
+      { tool: "spawn", label: "出生点" },
+      { tool: "target", label: "靶标" },
+    ],
+    annotate: [
+      { tool: "zone", label: "语义分区" },
+      { tool: "label", label: "文字标注" },
+      { tool: "erase", label: "橡皮擦 (E)" },
+    ],
+  };
+
+  function resolveDockGroupForTool(tool) {
+    if (tool === "select") return "select";
+    if (tool === "stroke") return "stroke";
+    const keys = Object.keys(DOCK_GROUP_ITEMS);
+    for (let i = 0; i < keys.length; i += 1) {
+      const g = keys[i];
+      if (DOCK_GROUP_ITEMS[g].some(function (it) { return it.tool === tool; })) {
+        return g;
+      }
+    }
+    return "select";
+  }
+
+  function syncDockToolbarState() {
+    const activeGroup = resolveDockGroupForTool(studio.activeTool);
+    if (DOCK_GROUP_ITEMS[activeGroup]) {
+      studio.dockGroupSelection[activeGroup] = studio.activeTool;
+      const lblSpan = document.querySelector('[data-dock-label="' + activeGroup + '"]');
+      const found = DOCK_GROUP_ITEMS[activeGroup].find(function (it) {
+        return it.tool === studio.activeTool;
+      });
+      if (lblSpan && found) {
+        lblSpan.textContent = found.label.replace(/\s*\(E\)$/, "");
+      }
+    }
+    document.querySelectorAll("[data-dock-group]").forEach(function (btn) {
+      const g = btn.getAttribute("data-dock-group") || "";
+      const isAct = g === activeGroup;
+      btn.classList.toggle("active", isAct);
+      btn.setAttribute("aria-pressed", isAct ? "true" : "false");
+      if (btn.hasAttribute("aria-expanded")) {
+        btn.setAttribute("aria-expanded", studio.dockOpenGroup === g ? "true" : "false");
+      }
+    });
+  }
+
+  function closeFloorPopover() {
+    const flBar = $("studio-floor-bar");
+    const flFab = $("btn-studio-floor-fab");
+    if (flBar) flBar.classList.remove("is-popover-open");
+    if (flFab) flFab.setAttribute("aria-expanded", "false");
+  }
+
+  function closeDockSubpop() {
+    studio.dockOpenGroup = "";
+    const pop = $("studio-dock-subpop");
+    if (pop) pop.classList.add("hidden");
+    document.querySelectorAll("[data-dock-group][aria-expanded]").forEach(function (btn) {
+      btn.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  function closeStudioPopovers() {
+    closeDockSubpop();
+    closeFloorPopover();
+  }
+
+  function openDockSubpop(groupKey) {
+    const pop = $("studio-dock-subpop");
+    const items = DOCK_GROUP_ITEMS[groupKey];
+    if (!pop || !items) {
+      closeDockSubpop();
+      return;
+    }
+    closeFloorPopover();
+    const br = bridge();
+    if (br && typeof br.closeGlobalPopovers === "function") {
+      br.closeGlobalPopovers();
+    }
+    studio.dockOpenGroup = groupKey;
+    pop.replaceChildren();
+    items.forEach(function (it) {
+      const isAct = studio.activeTool === it.tool;
+      const b = el("button", "dock-sub-btn" + (isAct ? " active" : ""), it.label);
+      b.type = "button";
+      b.setAttribute("role", "menuitemradio");
+      b.setAttribute("aria-checked", isAct ? "true" : "false");
+      b.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        studio.dockGroupSelection[groupKey] = it.tool;
+        setActiveTool(it.tool);
+        closeDockSubpop();
+      });
+      pop.appendChild(b);
+    });
+    pop.classList.remove("hidden");
+    syncDockToolbarState();
+  }
+
+  function renderDocked3dPreviewCanvas() {
+    const vp = studio.liveVp;
+    if (!vp || !vp.open) return;
+    const canvas = $("studio-live-3d-canvas");
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect || rect.width < 20 || rect.height < 20) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const tw = Math.round(rect.width * dpr);
+    const th = Math.round(rect.height * dpr);
+    if (canvas.width !== tw || canvas.height !== th) {
+      canvas.width = tw;
+      canvas.height = th;
+    }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    // 将 liveVp 轨道角度映射到 drawPreview3DScene 的 view3d 视角参数，保证拖拽与 UE5 高清帧角度及画幅一致
+    const prevYaw = studio.view3d.yawDeg;
+    const prevPitch = studio.view3d.pitchDeg;
+    const prevZoom = studio.view3d.zoom;
+    studio.view3d.yawDeg = ((Number(vp.orbit.yaw_deg || 43) % 360) + 360) % 360;
+    studio.view3d.pitchDeg = Math.max(6, Math.min(86, Math.abs(Number(vp.orbit.pitch_deg || -24))));
+    studio.view3d.zoom = Math.max(0.42, Math.min(2.6, 1300 / Math.max(240, Number(vp.orbit.distance_cm || 1300))));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawPreview3DScene(ctx, rect.width, rect.height, studio.sketch, { hideBottomHint: true, docked3d: true });
+    studio.view3d.yawDeg = prevYaw;
+    studio.view3d.pitchDeg = prevPitch;
+    studio.view3d.zoom = prevZoom;
+  }
+
+  function updateLiveViewportPresetButtons() {
+    const vp = studio.liveVp;
+    document.querySelectorAll("[data-ue-vp-preset]").forEach(function (btn) {
+      const p = btn.getAttribute("data-ue-vp-preset") || "";
+      const isAct = vp.mode === "preset" && vp.preset === p;
+      btn.classList.toggle("active", isAct);
+      btn.setAttribute("aria-pressed", isAct ? "true" : "false");
+    });
+  }
+
+  function updateLiveViewportStatusBar(text, statusState) {
+    const statusEl = $("ue-live-vp-status");
+    const dotEl = $("ue-live-vp-dot");
+    const badgeEl = $("ue-live-vp-mode-badge");
+    if (statusEl && text) {
+      statusEl.textContent = text;
+    }
+    if (dotEl && statusState) {
+      dotEl.classList.remove("is-connected", "is-pie", "is-error");
+      if (statusState === "connected") dotEl.classList.add("is-connected");
+      else if (statusState === "error") dotEl.classList.add("is-error");
+    }
+    if (badgeEl) {
+      badgeEl.textContent =
+        studio.backendMode === "ue5_live" && studio.rcOnline && !studio.ueDirty
+          ? "UE5 实景"
+          : "本地 3D";
+    }
+  }
+
+  async function requestLiveViewportFrame(quality, overrideOpts) {
+    const vp = studio.liveVp;
+    if (!vp.open) return;
+    const opts = overrideOpts || {};
+    // Sim 离线、UE5 尚未就绪、或草图已变动且非强制刷新时，均保持 60fps 本地实时 3D 预览，绝不拿旧 UE5 画面“诈尸覆盖”
+    if (studio.backendMode !== "ue5_live" || !studio.rcOnline || (studio.ueDirty && !opts.forceFetch)) {
+      const imgEl = $("ue-live-vp-img");
+      if (imgEl) imgEl.classList.add("hidden");
+      const emptyBanner = $("ue-live-vp-empty-level-banner");
+      if (emptyBanner) emptyBanner.classList.add("hidden");
+      renderDocked3dPreviewCanvas();
+      const tailHint = !studio.rcOnline && studio.backendMode === "ue5_live"
+        ? "等待 UE5 启动中 · 当前为 60fps 本地实时 3D"
+        : studio.ueDirty
+          ? "草图已改动 · 60fps 本地实时 3D（点「⚡ 生成到 UE5」出真光影）"
+          : "60fps 本地实时 3D · Yaw " + Math.round(vp.orbit.yaw_deg) + "° · Pitch " + Math.round(vp.orbit.pitch_deg) + "°";
+      updateLiveViewportStatusBar(tailHint, "connected");
+      return;
+    }
+
+    const reqQuality = quality === "fast" ? "fast" : "hd";
+    if (vp.inFlight) {
+      vp.pendingQuality = vp.pendingQuality === "hd" || reqQuality === "hd" ? "hd" : "fast";
+      vp.pendingOpts = Object.assign({}, opts);
+      return;
+    }
+
+    const mySeq = (vp.frameSeq || 0) + 1;
+    vp.frameSeq = mySeq;
+    vp.inFlight = true;
+    const busyPill = $("ue-live-vp-busy-pill");
+    if (busyPill) busyPill.classList.remove("hidden");
+
+    try {
+      const params = getActiveParams();
+      const prefix = String(params.prefix || "Arena");
+      const reqMode = opts.mode || vp.mode || "preset";
+      const payload = {
+        prefix: prefix,
+        mode: reqMode,
+        quality: reqQuality,
+        angle: opts.preset || vp.preset || "iso_overview",
+        force_light: Boolean(vp.forceLight),
+        origin_cm: (studio.sketch && studio.sketch.origin_cm) || [0, 0, 0],
+        sketch: studio.sketch,
+      };
+      if (reqMode === "orbit") {
+        payload.orbit = {
+          target: vp.orbit.target.slice(0, 3),
+          yaw_deg: vp.orbit.yaw_deg,
+          pitch_deg: vp.orbit.pitch_deg,
+          distance_cm: vp.orbit.distance_cm,
+        };
+      }
+      if (studio.lastCompiled && studio.lastCompiled.bounds_cm) {
+        payload.bounds_cm = studio.lastCompiled.bounds_cm;
+      }
+
+      const res = await apiJson("/api/workbench/studio/live-viewport/frame", {
+        method: "POST",
+        body: payload,
+      });
+      // 若请求在途期间用户发起了新拖拽/滚轮/预设切换或修改了画布，直接丢弃过期帧，绝不弹回旧视角
+      if (mySeq !== vp.frameSeq || vp.orbitDrag || (studio.ueDirty && !opts.forceFetch)) {
+        return;
+      }
+      const data = (res && res.data) || {};
+      if (!res || !res.ok || !data.ok || !data.data_url) {
+        updateLiveViewportStatusBar(
+          "UE5 实景暂未就绪（当前显示 60fps 本地 3D）：" + (data.error || "通道未响应"),
+          "error"
+        );
+        return;
+      }
+
+      const imgEl = $("ue-live-vp-img");
+      if (imgEl && !vp.orbitDrag) {
+        imgEl.src = data.data_url;
+        imgEl.classList.remove("hidden");
+      }
+
+      if (data.orbit && typeof data.orbit === "object" && !vp.orbitDrag) {
+        if (Array.isArray(data.orbit.target) && data.orbit.target.length === 3) {
+          vp.orbit.target = [
+            Number(data.orbit.target[0]) || 0,
+            Number(data.orbit.target[1]) || 0,
+            Number(data.orbit.target[2]) || 140,
+          ];
+        }
+        if (Number.isFinite(Number(data.orbit.yaw_deg))) {
+          vp.orbit.yaw_deg = Number(data.orbit.yaw_deg);
+        }
+        if (Number.isFinite(Number(data.orbit.pitch_deg))) {
+          vp.orbit.pitch_deg = Number(data.orbit.pitch_deg);
+        }
+        if (Number.isFinite(Number(data.orbit.distance_cm))) {
+          vp.orbit.distance_cm = Number(data.orbit.distance_cm);
+        }
+        renderDocked3dPreviewCanvas();
+      }
+
+      if (data.camera) {
+        studio.ueLiveCamera = data.camera;
+        scheduleRenderCanvas();
+      }
+
+      const emptyBanner = $("ue-live-vp-empty-level-banner");
+      const actorCnt = typeof data.actor_count === "number" ? data.actor_count : -1;
+      const worldLabel = data.world_name ? String(data.world_name) : "";
+      if (emptyBanner) {
+        if (actorCnt === 0) {
+          emptyBanner.textContent =
+            "当前 UE 关卡" +
+            (worldLabel ? "「" + worldLabel + "」" : "") +
+            "为空（0 物体）：点顶部「⚡ 生成到 UE5」立即在真引擎中建模。";
+          emptyBanner.classList.remove("hidden");
+        } else {
+          emptyBanner.classList.add("hidden");
+        }
+      }
+
+      const sizeText = (data.width || 0) + "×" + (data.height || 0);
+      const msText = Math.round(Number(data.elapsed_ms || 0)) + " ms";
+      const litTag = data.used_studio_light ? " · 补光" : "";
+      const worldTag =
+        worldLabel && actorCnt >= 0
+          ? worldLabel + " (" + actorCnt + " 物体) · "
+          : actorCnt >= 0
+            ? actorCnt + " 物体 · "
+            : "";
+      const orbTxt =
+        "Yaw " +
+        Math.round(vp.orbit.yaw_deg) +
+        "° · Pitch " +
+        Math.round(vp.orbit.pitch_deg) +
+        "°";
+      updateLiveViewportStatusBar(worldTag + sizeText + " · " + msText + litTag + " | " + orbTxt, "connected");
+    } catch (err) {
+      if (mySeq === vp.frameSeq) {
+        updateLiveViewportStatusBar(
+          "UE5 视口离线，已保持 60fps 预览：" + (err && err.message ? err.message : String(err)),
+          "error"
+        );
+      }
+    } finally {
+      vp.inFlight = false;
+      if (busyPill) busyPill.classList.add("hidden");
+      if (vp.pendingQuality && vp.open && !vp.orbitDrag) {
+        const nextQ = vp.pendingQuality;
+        const nextOpts = vp.pendingOpts || {};
+        vp.pendingQuality = null;
+        vp.pendingOpts = null;
+        requestLiveViewportFrame(nextQ, nextOpts);
+      }
+    }
+  }
+
+  function scheduleLiveViewportHdRefine(delayMs, overrideOpts) {
+    const vp = studio.liveVp;
+    if (vp.hdRefineTimer) {
+      window.clearTimeout(vp.hdRefineTimer);
+      vp.hdRefineTimer = null;
+    }
+    vp.hdRefineTimer = window.setTimeout(function () {
+      vp.hdRefineTimer = null;
+      if (vp.open && !vp.orbitDrag) {
+        requestLiveViewportFrame("hd", overrideOpts || {});
+      }
+    }, delayMs || 200);
+  }
+
+  function triggerLiveViewportAutoRefresh(forceFetch) {
+    renderDocked3dPreviewCanvas();
+    const vp = studio.liveVp;
+    if (!vp.open || !vp.autoRefresh) return;
+    scheduleLiveViewportHdRefine(260, forceFetch ? { forceFetch: true } : {});
+  }
+
+  function setDocked3dVisible(visible) {
+    const split = $("studio-stage-split");
+    const toggleBtn = $("btn-toggle-3d-pane");
+    studio.liveVp.open = Boolean(visible);
+    if (split) {
+      split.classList.toggle("is-3d-hidden", !studio.liveVp.open);
+      if (!studio.liveVp.open) {
+        split.classList.remove("is-3d-expanded");
+        studio.liveVp.expanded = false;
+      }
+    }
+    if (toggleBtn) {
+      toggleBtn.classList.toggle("active", studio.liveVp.open);
+      toggleBtn.setAttribute("aria-pressed", studio.liveVp.open ? "true" : "false");
+    }
+    invalidateCanvasRectCache();
+    window.requestAnimationFrame(function () {
+      invalidateCanvasRectCache();
+      renderCanvas();
+      if (studio.liveVp.open) {
+        updateLiveViewportPresetButtons();
+        renderDocked3dPreviewCanvas();
+        requestLiveViewportFrame("hd");
+      }
+    });
+  }
+
+  function openLiveViewportWindow() {
+    setDocked3dVisible(true);
+  }
+
+  function closeLiveViewportWindow() {
+    setDocked3dVisible(false);
+    studio.liveVp.pendingQuality = null;
+    if (studio.liveVp.hdRefineTimer) {
+      window.clearTimeout(studio.liveVp.hdRefineTimer);
+      studio.liveVp.hdRefineTimer = null;
+    }
+  }
+
+  function bindLiveViewportWindowEvents() {
+    const openBtn = $("btn-studio-live-viewport");
+    const toggle3dBtn = $("btn-toggle-3d-pane");
+    const topExecBtn = $("btn-top-sync-ue");
+    const topSampleSel = $("top-sample-quick");
+    const connOpenUe = $("btn-conn-open-ue");
+    const connSplitUe = $("btn-conn-split-ue");
+    const vpFocusBtn = $("btn-ue-vp-focus");
+    const vpSyncBtn = $("btn-ue-vp-sync");
+    const split = $("studio-stage-split");
+    const splitter = $("studio-3d-splitter");
+    const pane2d = $("studio-2d-pane");
+    const pane3d = $("ue-live-viewport-modal");
+    const stage = $("ue-live-vp-stage");
+    const closeBtn = $("btn-ue-vp-close");
+    const expandBtn = $("btn-ue-vp-expand");
+    const refreshBtn = $("btn-ue-vp-refresh");
+    const resetBtn = $("btn-ue-vp-reset");
+    const lightChk = $("ue-vp-force-light-toggle");
+    const autoChk = $("ue-vp-auto-refresh-toggle");
+
+    if (topExecBtn) {
+      topExecBtn.addEventListener("click", executeRecipeToUe);
+    }
+    if (topSampleSel) {
+      topSampleSel.addEventListener("change", function () {
+        const sid = topSampleSel.value;
+        if (!sid) return;
+        loadSampleSketch(sid);
+        topSampleSel.value = "";
+        if (studio.backendMode === "ue5_live") {
+          renderDocked3dPreviewCanvas();
+        }
+      });
+    }
+    if (connOpenUe) {
+      connOpenUe.addEventListener("click", function () {
+        controlUeWindow("focus");
+      });
+    }
+    if (connSplitUe) {
+      connSplitUe.addEventListener("click", function () {
+        controlUeWindow("split");
+      });
+    }
+    if (vpFocusBtn) {
+      vpFocusBtn.addEventListener("click", function () {
+        focusUeCameraNow({ silent: false });
+      });
+    }
+    if (vpSyncBtn) {
+      vpSyncBtn.addEventListener("click", syncFromUE);
+    }
+    if (openBtn) {
+      openBtn.addEventListener("click", function () {
+        setDocked3dVisible(!studio.liveVp.open);
+      });
+    }
+    if (toggle3dBtn) {
+      toggle3dBtn.addEventListener("click", function () {
+        setDocked3dVisible(!studio.liveVp.open);
+      });
+    }
+    if (closeBtn) {
+      closeBtn.addEventListener("click", closeLiveViewportWindow);
+    }
+    if (expandBtn && split) {
+      expandBtn.addEventListener("click", function () {
+        studio.liveVp.expanded = !studio.liveVp.expanded;
+        split.classList.toggle("is-3d-expanded", studio.liveVp.expanded);
+        expandBtn.textContent = studio.liveVp.expanded ? "还原" : "放大";
+        expandBtn.setAttribute("aria-pressed", studio.liveVp.expanded ? "true" : "false");
+        window.requestAnimationFrame(function () {
+          invalidateCanvasRectCache();
+          renderDocked3dPreviewCanvas();
+          if (!studio.ueDirty) {
+            requestLiveViewportFrame("hd");
+          }
+        });
+      });
+    }
+    const dirtySyncBtn = $("btn-ue-vp-sync-now");
+    if (dirtySyncBtn) {
+      dirtySyncBtn.addEventListener("pointerdown", function (ev) {
+        ev.stopPropagation();
+      });
+      dirtySyncBtn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        executeRecipeToUe();
+      });
+    }
+    if (refreshBtn) {
+      refreshBtn.addEventListener("click", function () {
+        requestLiveViewportFrame("hd", { forceFetch: true });
+      });
+    }
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function () {
+        studio.liveVp.frameSeq = (studio.liveVp.frameSeq || 0) + 1;
+        studio.liveVp.mode = "preset";
+        studio.liveVp.preset = "iso_overview";
+        studio.liveVp.orbit = { target: [0, 0, 140], yaw_deg: 43, pitch_deg: -24, distance_cm: 1450 };
+        updateLiveViewportPresetButtons();
+        renderDocked3dPreviewCanvas();
+        requestLiveViewportFrame("hd", { mode: "preset", preset: "iso_overview" });
+      });
+    }
+    if (lightChk) {
+      lightChk.checked = Boolean(studio.liveVp.forceLight);
+      lightChk.addEventListener("change", function () {
+        studio.liveVp.forceLight = Boolean(lightChk.checked);
+        requestLiveViewportFrame("hd", { forceFetch: true });
+      });
+    }
+    if (autoChk) {
+      autoChk.checked = Boolean(studio.liveVp.autoRefresh);
+      autoChk.addEventListener("change", function () {
+        studio.liveVp.autoRefresh = Boolean(autoChk.checked);
+      });
+    }
+
+    document.querySelectorAll("[data-ue-vp-preset]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const preset = btn.getAttribute("data-ue-vp-preset") || "iso_overview";
+        if (studio.liveVp.hdRefineTimer) {
+          window.clearTimeout(studio.liveVp.hdRefineTimer);
+          studio.liveVp.hdRefineTimer = null;
+        }
+        studio.liveVp.frameSeq = (studio.liveVp.frameSeq || 0) + 1;
+        studio.liveVp.mode = "preset";
+        studio.liveVp.preset = preset;
+        if (preset === "topdown_check") {
+          studio.liveVp.orbit.pitch_deg = -86;
+          studio.liveVp.orbit.yaw_deg = 0;
+        } else if (preset === "entry_pov") {
+          studio.liveVp.orbit.pitch_deg = -10;
+          studio.liveVp.orbit.yaw_deg = 0;
+        } else if (preset === "iso_overview") {
+          studio.liveVp.orbit.pitch_deg = -26;
+          studio.liveVp.orbit.yaw_deg = 43;
+        }
+        updateLiveViewportPresetButtons();
+        renderDocked3dPreviewCanvas();
+        requestLiveViewportFrame("hd", { mode: "preset", preset: preset });
+      });
+    });
+
+    // 原生左右 2D/3D 拉帘子拖拽缩放
+    if (splitter && split && pane2d && pane3d) {
+      let splitDrag = null;
+      splitter.addEventListener("pointerdown", function (ev) {
+        if (ev.button !== 0) return;
+        ev.preventDefault();
+        splitDrag = { startX: ev.clientX, totalW: split.getBoundingClientRect().width, orig3dW: pane3d.getBoundingClientRect().width };
+        try { splitter.setPointerCapture(ev.pointerId); } catch (_e) { /* 忽略 */ }
+      });
+      splitter.addEventListener("pointermove", function (ev) {
+        if (!splitDrag || splitDrag.totalW < 200) return;
+        const delta = splitDrag.startX - ev.clientX;
+        const next3dPct = Math.max(24, Math.min(72, ((splitDrag.orig3dW + delta) / splitDrag.totalW) * 100));
+        pane3d.style.flex = "0 0 " + next3dPct.toFixed(1) + "%";
+        invalidateCanvasRectCache();
+        renderCanvas();
+      });
+      const endSplit = function () {
+        splitDrag = null;
+      };
+      splitter.addEventListener("pointerup", endSplit);
+      splitter.addEventListener("pointercancel", endSplit);
+      splitter.addEventListener("dblclick", function () {
+        pane3d.style.flex = "0 0 44%";
+        invalidateCanvasRectCache();
+        renderCanvas();
+      });
+    }
+
+    // 底部 6 枚 Figma 级悬浮胶囊工具栏与楼层胶囊事件
+    document.querySelectorAll("[data-dock-group]").forEach(function (btn) {
+      btn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        const g = btn.getAttribute("data-dock-group") || "select";
+        const defaultTool = btn.getAttribute("data-dock-tool") || "select";
+        if (DOCK_GROUP_ITEMS[g]) {
+          const curTool = studio.dockGroupSelection[g] || defaultTool;
+          const wasSameGroup = resolveDockGroupForTool(studio.activeTool) === g;
+          setActiveTool(curTool);
+          if (wasSameGroup && studio.dockOpenGroup === g) {
+            closeDockSubpop();
+          } else {
+            openDockSubpop(g);
+          }
+        } else {
+          closeDockSubpop();
+          setActiveTool(defaultTool);
+        }
+      });
+    });
+    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+      document.addEventListener("pointerdown", function (ev) {
+        const dock = $("studio-dock-toolbar");
+        const flBar = $("studio-floor-bar");
+        const flFab = $("btn-studio-floor-fab");
+        let dismissedAny = false;
+        if (studio.dockOpenGroup && dock && !dock.contains(ev.target)) {
+          closeDockSubpop();
+          dismissedAny = true;
+        }
+        if (
+          flBar &&
+          flBar.classList.contains("is-popover-open") &&
+          !flBar.contains(ev.target) &&
+          ev.target !== flFab &&
+          !(flFab && flFab.contains(ev.target))
+        ) {
+          closeFloorPopover();
+          dismissedAny = true;
+        }
+        // 若本次点击仅用于收起浮层且落在了 2D 画布上，阻断穿透防止误落点或误选墙体
+        if (dismissedAny && ev.target === $("studio-canvas")) {
+          ev.stopPropagation();
+        }
+      }, true);
+    }
+
+    const dockUndo = $("btn-dock-undo");
+    if (dockUndo) dockUndo.addEventListener("click", performUndo);
+    const dockFit = $("btn-dock-fit");
+    if (dockFit) {
+      dockFit.addEventListener("click", function () {
+        fitViewportToSketch();
+        renderCanvas();
+      });
+    }
+    const dockClear = $("btn-dock-clear");
+    if (dockClear) {
+      const resetClearArm = function () {
+        if (studio.clearArmedTimer) {
+          window.clearTimeout(studio.clearArmedTimer);
+          studio.clearArmedTimer = null;
+        }
+        dockClear.classList.remove("is-armed");
+        dockClear.textContent = "⌫";
+      };
+      dockClear.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        if (!hasSketchContent()) {
+          notify("画布当前已为空。", "info");
+          return;
+        }
+        if (!dockClear.classList.contains("is-armed")) {
+          dockClear.classList.add("is-armed");
+          dockClear.textContent = "确认?";
+          studio.clearArmedTimer = window.setTimeout(resetClearArm, 3200);
+          return;
+        }
+        resetClearArm();
+        const oldClear = $("btn-studio-clear-all");
+        if (oldClear) oldClear.click();
+      });
+    }
+    const floorFab = $("btn-studio-floor-fab");
+    if (floorFab) {
+      floorFab.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        const flBar = $("studio-floor-bar");
+        if (flBar) {
+          const opening = !flBar.classList.contains("is-popover-open");
+          closeDockSubpop();
+          const br = bridge();
+          if (opening && br && typeof br.closeGlobalPopovers === "function") {
+            br.closeGlobalPopovers();
+          }
+          flBar.classList.toggle("is-popover-open", opening);
+          floorFab.setAttribute("aria-expanded", opening ? "true" : "false");
+        }
+      });
+    }
+
+    // 全局键盘守卫（支持无焦点依赖的 Ctrl+Z/Ctrl+Y/Delete 以及 Figma 单键 V/W/R/P/M/T/E/F，严格排除弹窗/输入法/折线中）
+    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+      document.addEventListener("keydown", function (ev) {
+        if (ev.isComposing || ev.keyCode === 229) return;
+        const ws = $("view-workspace");
+        if (!ws || !ws.classList.contains("active")) return;
+        if (typeof document.querySelector === "function" && document.querySelector(".modal:not(.hidden)")) return;
+        const targetEl = ev.target;
+        const isEditingText =
+          targetEl &&
+          typeof targetEl.closest === "function" &&
+          Boolean(targetEl.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]'));
+        if (isEditingText) return;
+
+        const lowKey = String(ev.key || "").toLowerCase();
+        if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+          if (lowKey === "z") {
+            ev.preventDefault();
+            if (ev.shiftKey) performRedo();
+            else performUndo();
+            return;
+          }
+          if (lowKey === "y") {
+            ev.preventDefault();
+            performRedo();
+            return;
+          }
+          return;
+        }
+        if (ev.altKey) return;
+        if (studio.pendingLabelWorld !== null) return;
+
+        if (ev.key === "Delete" || ev.key === "Backspace") {
+          if (studio.selectedItem) {
+            ev.preventDefault();
+            deleteSketchEntity(studio.selectedItem.group, studio.selectedItem.id);
+          }
+          return;
+        }
+
+        if (studio.interaction && studio.interaction.type === "draw_poly_click") {
+          // 折线点选绘制期间禁止单键误切销毁顶点
+          return;
+        }
+
+        if (lowKey === "v") {
+          closeDockSubpop();
+          setActiveTool("select");
+        } else if (lowKey === "w") {
+          setActiveTool(studio.dockGroupSelection.arch || "wall");
+        } else if (lowKey === "r") {
+          setActiveTool(studio.dockGroupSelection.object || "custom");
+        } else if (lowKey === "p") {
+          closeDockSubpop();
+          setActiveTool("stroke");
+        } else if (lowKey === "m") {
+          setActiveTool(studio.dockGroupSelection.marker || "light");
+        } else if (lowKey === "t") {
+          setActiveTool(studio.dockGroupSelection.annotate || "zone");
+        } else if (lowKey === "e") {
+          closeDockSubpop();
+          setActiveTool("erase");
+        } else if (lowKey === "f") {
+          ev.preventDefault();
+          focusUeCameraNow({ silent: false });
+        }
+      });
+    }
+
+    // 3D 视口舞台交互：按住即 60fps 丝滑旋转底层 Canvas，松手 180ms 后在非 dirty 状态自动叠 UE5 真光影帧
+    if (stage) {
+      stage.addEventListener("contextmenu", function (ev) {
+        ev.preventDefault();
+      });
+      stage.addEventListener("pointerdown", function (ev) {
+        if (ev.button !== 0 && ev.button !== 2) return;
+        // 点击舞台内覆盖层按钮（如待同步横幅中的「⚡ 同步到 UE5」）时严禁被 3D 拖转接管吞掉 click
+        if (ev.target && typeof ev.target.closest === "function" && ev.target.closest("button, a, input, select, #ue-live-vp-dirty-banner")) {
+          return;
+        }
+        ev.preventDefault();
+        if (studio.liveVp.hdRefineTimer) {
+          window.clearTimeout(studio.liveVp.hdRefineTimer);
+          studio.liveVp.hdRefineTimer = null;
+        }
+        studio.liveVp.frameSeq = (studio.liveVp.frameSeq || 0) + 1;
+        const isPan = ev.button === 2 || ev.shiftKey;
+        studio.liveVp.mode = "orbit";
+        updateLiveViewportPresetButtons();
+        // 拖动瞬间隐去静态图片，立即展现 60fps 丝滑本地 3D 预览
+        const imgEl = $("ue-live-vp-img");
+        if (imgEl) imgEl.classList.add("hidden");
+        studio.liveVp.orbitDrag = {
+          mode: isPan ? "pan" : "rotate",
+          startX: ev.clientX,
+          startY: ev.clientY,
+          origYaw: studio.liveVp.orbit.yaw_deg,
+          origPitch: studio.liveVp.orbit.pitch_deg,
+          origTarget: studio.liveVp.orbit.target.slice(0, 3),
+        };
+        stage.classList.add("is-dragging");
+        renderDocked3dPreviewCanvas();
+        try { stage.setPointerCapture(ev.pointerId); } catch (_e) { /* 忽略 */ }
+      });
+      stage.addEventListener("pointermove", function (ev) {
+        const od = studio.liveVp.orbitDrag;
+        if (!od) return;
+        const dx = ev.clientX - od.startX;
+        const dy = ev.clientY - od.startY;
+        if (od.mode === "rotate") {
+          studio.liveVp.orbit.yaw_deg = od.origYaw + dx * 0.45;
+          studio.liveVp.orbit.pitch_deg = Math.max(-85, Math.min(60, od.origPitch - dy * 0.36));
+        } else {
+          const yawRad = (studio.liveVp.orbit.yaw_deg * Math.PI) / 180;
+          const panScale = Math.max(0.8, studio.liveVp.orbit.distance_cm * 0.0018);
+          const rightX = -Math.sin(yawRad);
+          const rightY = Math.cos(yawRad);
+          studio.liveVp.orbit.target[0] = od.origTarget[0] - dx * panScale * rightX;
+          studio.liveVp.orbit.target[1] = od.origTarget[1] - dx * panScale * rightY;
+          studio.liveVp.orbit.target[2] = od.origTarget[2] + dy * panScale;
+        }
+        renderDocked3dPreviewCanvas();
+        const modeTxt = od.mode === "pan" ? "60fps 平移中" : "60fps 旋转中";
+        updateLiveViewportStatusBar(
+          modeTxt +
+            " · Yaw " +
+            Math.round(studio.liveVp.orbit.yaw_deg) +
+            "° · Pitch " +
+            Math.round(studio.liveVp.orbit.pitch_deg) +
+            (studio.ueDirty ? "°（本地实时预览）" : "°（松手自动叠 UE5 真光影）"),
+          "connected"
+        );
+      });
+      const finishOrbitDrag = function () {
+        if (!studio.liveVp.orbitDrag) return;
+        studio.liveVp.orbitDrag = null;
+        stage.classList.remove("is-dragging");
+        if (!studio.ueDirty) {
+          scheduleLiveViewportHdRefine(180);
+        }
+      };
+      stage.addEventListener("pointerup", finishOrbitDrag);
+      stage.addEventListener("pointercancel", finishOrbitDrag);
+
+      stage.addEventListener(
+        "wheel",
+        function (ev) {
+          ev.preventDefault();
+          if (studio.liveVp.hdRefineTimer) {
+            window.clearTimeout(studio.liveVp.hdRefineTimer);
+            studio.liveVp.hdRefineTimer = null;
+          }
+          studio.liveVp.frameSeq = (studio.liveVp.frameSeq || 0) + 1;
+          studio.liveVp.mode = "orbit";
+          updateLiveViewportPresetButtons();
+          const imgEl = $("ue-live-vp-img");
+          if (imgEl) imgEl.classList.add("hidden");
+          const factor = ev.deltaY > 0 ? 1.14 : 0.87;
+          studio.liveVp.orbit.distance_cm = Math.max(
+            160,
+            Math.min(12000, studio.liveVp.orbit.distance_cm * factor)
+          );
+          renderDocked3dPreviewCanvas();
+          if (!studio.ueDirty) {
+            scheduleLiveViewportHdRefine(220);
+          }
+        },
+        { passive: false }
+      );
+    }
+
+    syncDockToolbarState();
+  }
+
   async function syncFromUE() {
     if (studio.syncLoading || studio.syncApplying) return;
     if (studio.sketch && studio.sketch.mode === "elevation_xz") {
@@ -9288,14 +10822,22 @@
           studio.sketch.zones = [];
           studio.sketch.labels = [];
         }
+        cancelPendingAutoExec();
+        closeInlineLabelEditor();
         studio.selectedItem = null;
         renderSelectionBar();
         markSketchChanged(false);
         notify(
           isMultiXy
-            ? "已清空当前层 (" + activeFl.id + ") 内容，其他楼层已保留（可用撤销恢复）。"
-            : "已清空画布内容（可用撤销恢复）。",
-          "info"
+            ? "已清空当前层 (" + activeFl.id + ") 内容，其他楼层已保留。"
+            : "已清空画布内容。",
+          "info",
+          {
+            label: "立即撤销 Ctrl+Z",
+            onClick: function () {
+              performUndo();
+            },
+          }
         );
       });
     }
@@ -9577,17 +11119,67 @@
       });
     }
 
+    // UE5 窗口联动、镜头自动聚焦与实时回传控制
+    const openUeBtn = $("btn-studio-open-ue");
+    if (openUeBtn) {
+      openUeBtn.addEventListener("click", function () {
+        controlUeWindow("focus");
+      });
+    }
+    const splitUeBtn = $("btn-studio-split-ue");
+    if (splitUeBtn) {
+      splitUeBtn.addEventListener("click", function () {
+        controlUeWindow("split");
+      });
+    }
+    const focusUeBtn = $("btn-studio-focus-ue");
+    if (focusUeBtn) {
+      focusUeBtn.addEventListener("click", function () {
+        focusUeCameraNow({ silent: false });
+      });
+    }
+    const liveSyncChk = $("studio-live-sync-toggle");
+    if (liveSyncChk) {
+      liveSyncChk.addEventListener("change", function () {
+        if (liveSyncChk.checked) {
+          startUeLiveSyncLoop();
+          notify("已开启 UE5 实时回传（每 1.8 秒零步数预算只读同步，拖拽与 PIE 期间自动避让）。", "info");
+        } else {
+          stopUeLiveSyncLoop();
+          studio.ueSelectedPids = [];
+          scheduleRenderCanvas();
+          notify("已关闭 UE5 实时回传。", "info");
+        }
+      });
+    }
+    const camFollowChk = $("studio-camera-follow-toggle");
+    if (camFollowChk) {
+      camFollowChk.addEventListener("change", function () {
+        studio.cameraFollowEnabled = Boolean(camFollowChk.checked);
+        notify(
+          studio.cameraFollowEnabled
+            ? "已开启「跟随镜头」：在画板点选图元或直出白盒时，UE5 视口镜头将自动飞向目标。"
+            : "已关闭「跟随镜头」。",
+          "info"
+        );
+      });
+    }
+
     // UE5 双向同步控件与内联 Diff 审查面板
     const syncUntaggedChk = $("studio-sync-untagged-toggle");
     if (syncUntaggedChk) {
       syncUntaggedChk.addEventListener("change", function () {
         studio.syncIncludeUntagged = Boolean(syncUntaggedChk.checked);
+        studio.liveSyncFingerprint = "";
       });
     }
     const syncUeBtn = $("btn-studio-sync-ue");
     if (syncUeBtn) {
       syncUeBtn.addEventListener("click", syncFromUE);
     }
+
+    // 网页内嵌 UE5 实机 3D 视口浮窗事件绑定
+    bindLiveViewportWindowEvents();
 
     // 视口自动截图与双图 AI 视觉自检事件
     const angleSel = $("studio-capture-angle");
@@ -9829,8 +11421,42 @@
       selected_id: selId,
       selected_kind: selKind,
       intent: String(studio.intentText || ""),
+      origin_cm: Array.isArray(sk.origin_cm) && sk.origin_cm.length === 3
+        ? [Number(sk.origin_cm[0] || 0), Number(sk.origin_cm[1] || 0), Number(sk.origin_cm[2] || 0)]
+        : [0, 0, 0],
       primitives: (sk.primitives || []).slice(0, 200).map(function (p) {
         return deepClone(p);
+      }),
+      strokes: (sk.strokes || []).slice(0, 64).map(function (st) {
+        const pts = Array.isArray(st && st.points) ? st.points : [];
+        let minX = 0;
+        let maxX = 0;
+        let minY = 0;
+        let maxY = 0;
+        if (pts.length > 0) {
+          minX = Number(pts[0][0] || 0);
+          maxX = minX;
+          minY = Number(pts[0][1] || 0);
+          maxY = minY;
+          pts.forEach(function (pt) {
+            const px = Number(pt[0] || 0);
+            const py = Number(pt[1] || 0);
+            if (px < minX) minX = px;
+            if (px > maxX) maxX = px;
+            if (py < minY) minY = py;
+            if (py > maxY) maxY = py;
+          });
+        }
+        return {
+          id: String((st && st.id) || ""),
+          floor_id: String((st && st.floor_id) || fl.id),
+          role: String((st && st.role) || "silhouette"),
+          label: String((st && st.label) || ""),
+          height_cm: st && st.height_cm !== null && st.height_cm !== undefined ? Number(st.height_cm) : null,
+          color_hex: String((st && st.color_hex) || "#22d3ee"),
+          point_count: pts.length,
+          bbox_cm: [Math.round(minX), Math.round(minY), Math.round(maxX), Math.round(maxY)],
+        };
       }),
       zones: (sk.zones || []).slice(0, 64).map(function (z) {
         return deepClone(z);
@@ -9859,11 +11485,12 @@
    * 4. 视觉反馈：所有新建或改动图元写入 aiHighlightIds 持续 1.8s 脉冲高亮，
    *    并自动触发重编译（更新提示词、Actor 估算与 Python 预览）。
    */
-  function applyAiOpsToStudio(ops, meta) {
+  function applyAiOpsToStudio(ops, meta, opts) {
     ensureInitialized();
     if (!Array.isArray(ops) || ops.length === 0) {
       return { applied: 0, touchedIds: [] };
     }
+    const skipAutoExec = Boolean(opts && opts.skipAutoExec);
 
     const wasEmpty = (studio.sketch.primitives || []).length === 0;
     pushUndoSnapshot();
@@ -9933,7 +11560,22 @@
             if (target.radius_cm) target.radius_cm = Math.round(Number(target.radius_cm) * sf);
           }
         }
-        ["width_cm", "depth_cm", "height_cm", "thickness_cm", "radius_cm", "angle_deg", "z_cm", "name", "note", "color_hex"].forEach(function (k) {
+        [
+          "width_cm",
+          "depth_cm",
+          "height_cm",
+          "thickness_cm",
+          "radius_cm",
+          "angle_deg",
+          "z_cm",
+          "intensity_cd",
+          "link_vertical",
+          "no_merge",
+          "shape_mode",
+          "name",
+          "note",
+          "color_hex",
+        ].forEach(function (k) {
           if (fields[k] !== undefined && fields[k] !== null) {
             target[k] = fields[k];
           }
@@ -10008,6 +11650,27 @@
     if (applied > 0) {
       const tip = (meta && meta.summary) || "AI 已同步修改画板（按 Ctrl+Z 可撤销）。";
       notify(tip, "success");
+      renderDocked3dPreviewCanvas();
+      // UE5 实机在线且本轮 AI 未直接用 execute_python 精雕引擎时，450ms 后自动热推同步到 UE5
+      if (studio.backendMode === "ue5_live" && studio.rcOnline && !skipAutoExec) {
+        if (studio.executing) {
+          studio.pendingAutoExec = true;
+        } else {
+          if (studio.autoExecAfterAiTimer) {
+            window.clearTimeout(studio.autoExecAfterAiTimer);
+          }
+          studio.autoExecAfterAiTimer = window.setTimeout(function () {
+            studio.autoExecAfterAiTimer = null;
+            if (studio.backendMode === "ue5_live" && studio.rcOnline) {
+              if (studio.executing) {
+                studio.pendingAutoExec = true;
+              } else {
+                executeRecipeToUe();
+              }
+            }
+          }, 450);
+        }
+      }
     }
     return { applied: applied, touchedIds: touchedIds };
   }
@@ -10019,6 +11682,13 @@
       window.requestAnimationFrame(function () {
         invalidateCanvasRectCache();
         renderCanvas();
+        if (studio.liveVp && studio.liveVp.open) {
+          updateLiveViewportPresetButtons();
+          renderDocked3dPreviewCanvas();
+          if (studio.backendMode === "ue5_live") {
+            requestLiveViewportFrame("hd");
+          }
+        }
         const eng = fx();
         if (eng) {
           eng.syncSegmentedSlider($("studio-mode-switch"));
@@ -10030,10 +11700,79 @@
       if (!studio.initialized) return;
       invalidateCanvasRectCache();
       scheduleRenderCanvas();
+      renderDocked3dPreviewCanvas();
     },
-    syncBackendMode: function (mode) {
-      studio.backendMode = mode === "ue5_live" ? "ue5_live" : "sim";
+    syncBackendMode: function (mode, rcOnline) {
+      const nextMode = mode === "ue5_live" ? "ue5_live" : "sim";
+      const nextRc = rcOnline === undefined ? studio.rcOnline : Boolean(rcOnline);
+      const changed = studio.backendMode !== nextMode;
+      const rcBecameOnline = !studio.rcOnline && nextRc;
+      studio.backendMode = nextMode;
+      studio.rcOnline = nextRc;
+      if (nextMode === "sim") {
+        cancelPendingAutoExec();
+      }
+      if (changed) {
+        studio.liveSyncFingerprint = "";
+      }
       updateExecuteMeta();
+      setUeDirty(studio.ueDirty);
+      if (changed && studio.liveSyncEnabled) {
+        pollUeLiveSyncOnce();
+      }
+      if (
+        studio.liveVp &&
+        studio.liveVp.open &&
+        (changed || rcBecameOnline || !studio.liveVp.initialFrameRequested)
+      ) {
+        studio.liveVp.initialFrameRequested = true;
+        const fetchFirst = function () {
+          if (nextMode === "ue5_live" && nextRc) {
+            updateLiveViewportStatusBar("已连 UE 5.8.4，正在同步真光影...", "connected");
+            requestLiveViewportFrame("hd");
+          } else {
+            requestLiveViewportFrame("hd");
+          }
+        };
+        if (studio.loadingCatalog && typeof studio.loadingCatalog.then === "function") {
+          studio.loadingCatalog.then(fetchFirst);
+        } else {
+          fetchFirst();
+        }
+      }
+    },
+    set3dVisible: setDocked3dVisible,
+    closeStudioPopovers: closeStudioPopovers,
+    handleEscape: function () {
+      if (studio.pendingLabelWorld !== null) {
+        closeInlineLabelEditor();
+        return true;
+      }
+      if (studio.interaction && studio.interaction.type === "draw_poly_click") {
+        cancelPendingPolyClick();
+        return true;
+      }
+      let closed = false;
+      const flBar = $("studio-floor-bar");
+      if (flBar && flBar.classList.contains("is-popover-open")) {
+        closeFloorPopover();
+        closed = true;
+      }
+      if (studio.dockOpenGroup) {
+        closeDockSubpop();
+        closed = true;
+      }
+      if (closed) return true;
+      if (studio.selectedItem) {
+        studio.selectedItem = null;
+        renderSelectionBar();
+        scheduleRenderCanvas();
+        return true;
+      }
+      return false;
+    },
+    notifySceneMutated: function () {
+      triggerLiveViewportAutoRefresh();
     },
     selectRecipe: function (recipeId) {
       ensureInitialized();
@@ -10055,9 +11794,9 @@
       window.UE5Studio.onActivated();
     }
   }
-  if (document.readyState === "loading") {
+  if (typeof document !== "undefined" && document.readyState === "loading" && typeof document.addEventListener === "function") {
     document.addEventListener("DOMContentLoaded", autoActivateStudioIfVisible, { once: true });
-  } else {
+  } else if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
     window.requestAnimationFrame(autoActivateStudioIfVisible);
   }
 })();

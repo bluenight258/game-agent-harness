@@ -8,11 +8,13 @@ import contextlib
 import copy
 import dataclasses
 from dataclasses import dataclass, field
+import hashlib
 import inspect
 import json
 from pathlib import Path
 import re
 import threading
+import time
 from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import quote, quote_plus, urlparse
 import uuid
@@ -215,7 +217,10 @@ def _extract_http_error_detail(resp: requests.Response, secret: str) -> str:
     return _scrub_secret(detail.strip(), secret)
 
 
-def _clamp_max_rounds(raw: Any, default: int = 8) -> int:
+def _clamp_max_rounds(raw: Any, default: int = 0) -> int:
+    """解析单轮工具调用轮次上限：0 或负数表示无限制，正整数按实际数值生效（不再硬卡 20 轮）。"""
+    if raw is None or raw == "":
+        return 0
     if isinstance(raw, bool) or not isinstance(raw, int):
         try:
             val = int(raw)
@@ -223,7 +228,7 @@ def _clamp_max_rounds(raw: Any, default: int = 8) -> int:
             val = default
     else:
         val = raw
-    return max(1, min(20, val))
+    return 0 if val <= 0 else val
 
 
 def _clamp_temperature(raw: Any, default: float = 0.2) -> float:
@@ -1990,6 +1995,7 @@ class WorkbenchChatEngine:
         round_idx: int,
         provider_name: str,
         cumulative_usage: dict[str, Any],
+        studio_context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         inner_name, inner_args, toolset, batch_count, is_homogeneous = (
             self._extract_approval_target(tc, result)
@@ -2016,6 +2022,7 @@ class WorkbenchChatEngine:
             "round_index": round_idx,
             "provider_name": provider_name,
             "cumulative_usage": copy.deepcopy(cumulative_usage),
+            "studio_context": copy.deepcopy(studio_context) if studio_context else None,
         }
         pending_rec = self.runtime.approvals.create(
             tool_name=inner_name,
@@ -2070,6 +2077,7 @@ class WorkbenchChatEngine:
         mock_intent: str | None,
         tool_trace: list[dict[str, Any]],
         cumulative_usage: dict[str, Any],
+        studio_context: dict[str, Any] | None = None,
     ) -> dict[str, Any] | None:
         """按严格串行顺序逐一执行单批工具调用；遇 DESTRUCTIVE_APPROVAL_REQUIRED 立即暂停。"""
         for idx, tc in enumerate(tool_calls):
@@ -2090,6 +2098,7 @@ class WorkbenchChatEngine:
                     round_idx=round_idx,
                     provider_name=provider_name,
                     cumulative_usage=cumulative_usage,
+                    studio_context=studio_context,
                 )
             session_msgs.append(
                 {
@@ -2119,20 +2128,43 @@ class WorkbenchChatEngine:
     ) -> dict[str, Any]:
         api_key = str(settings.get("api_key") or "")
         meta_tools = self.runtime.tool_host.list_tools()
-        effective_tool_cap = max_rounds if tool_round_cap is None else tool_round_cap
+        # max_rounds <= 0 代表交互无限模式，但仍保留防死循环安全护栏（重复报错熔断 / 预算熔断 / 80 轮硬天花板）
+        unlimited = max_rounds <= 0
+        if tool_round_cap is not None and tool_round_cap > 0:
+            effective_tool_cap: int | None = tool_round_cap
+        elif unlimited:
+            effective_tool_cap = None
+        else:
+            effective_tool_cap = max_rounds
+        hard_safety_max_rounds = 80
+        loop_start_ts = time.monotonic()
+        force_summary_reason: str | None = None
+        repeat_fail_sig = ""
+        repeat_fail_count = 0
         sketches_root = getattr(
             getattr(self.runtime, "studio_store", None), "sketches_dir", None
         )
         supports_sketches_root = _provider_supports_sketches_root(provider_obj)
+        # 只要前端上报了画板语义上下文（即便 allow_edit=False 仅只读），也始终向真实 LLM 注入完整语义包络与精细化建模指引
         system_appendix = (
             build_studio_collab_system_appendix(studio_context)
-            if studio_context and studio_context.get("allow_edit", True) and provider_name != "mock_demo"
+            if studio_context and provider_name != "mock_demo"
             else ""
         )
 
-        for round_idx in range(start_round, max_rounds):
+        round_idx = start_round
+        while unlimited or round_idx < max_rounds:
+            if unlimited and (round_idx >= hard_safety_max_rounds or (time.monotonic() - loop_start_ts) > 600.0):
+                force_summary_reason = "已触发防失控安全上限（单轮最多 80 次工具循环或 10 分钟），停止继续调用工具并总结进度。"
             outbound = self._build_outbound_messages(session_msgs, system_appendix=system_appendix)
-            round_tools = meta_tools if round_idx < effective_tool_cap else []
+            round_tools = (
+                meta_tools
+                if (
+                    force_summary_reason is None
+                    and (effective_tool_cap is None or round_idx < effective_tool_cap)
+                )
+                else []
+            )
             try:
                 if supports_sketches_root:
                     turn = provider_obj.complete(
@@ -2173,8 +2205,13 @@ class WorkbenchChatEngine:
             if not turn.tool_calls:
                 reply = (turn.assistant_text or "").strip() or "已完成。"
                 studio_patch: dict[str, Any] | None = None
-                if studio_context and studio_context.get("allow_edit", True):
-                    reply, studio_patch = extract_studio_ops_from_reply(reply, studio_context)
+                if studio_context:
+                    if studio_context.get("allow_edit", True):
+                        reply, studio_patch = extract_studio_ops_from_reply(reply, studio_context)
+                    else:
+                        # 只读模式下若模型意外输出了 studio_ops 代码块，自动剥离防界面裸露
+                        reply, _ = extract_studio_ops_from_reply(reply, studio_context)
+                        studio_patch = None
                 session_msgs.append(
                     {
                         "role": "assistant",
@@ -2213,7 +2250,7 @@ class WorkbenchChatEngine:
                     studio_patch=studio_patch,
                 ).to_dict()
 
-            if round_idx >= effective_tool_cap:
+            if force_summary_reason is not None or (effective_tool_cap is not None and round_idx >= effective_tool_cap):
                 break
 
             session_msgs.append(
@@ -2230,6 +2267,7 @@ class WorkbenchChatEngine:
                     ],
                 }
             )
+            trace_before = len(tool_trace)
             paused_res = self._execute_tool_batch(
                 session_id=session_id,
                 session_msgs=session_msgs,
@@ -2239,13 +2277,51 @@ class WorkbenchChatEngine:
                 mock_intent=mock_intent,
                 tool_trace=tool_trace,
                 cumulative_usage=cumulative_usage,
+                studio_context=studio_context,
             )
             if paused_res is not None:
                 return paused_res
+            # 防死循环检查：若刚执行批次触发了预算/熔断门禁，或完全相同的失败调用连续重复 >=3 次，下一轮撤销工具强制总结退出
+            for entry in tool_trace[trace_before:]:
+                err_obj = entry.get("error")
+                err_code = str(err_obj.get("code") or "") if isinstance(err_obj, Mapping) else ""
+                if err_code in ("CIRCUIT_BREAKER_OPEN", "MAX_STEPS_EXCEEDED", "MAX_TOKENS_EXCEEDED", "MAX_COST_EXCEEDED"):
+                    force_summary_reason = f"检测到护栏熔断（{err_code}），停止继续调用工具并请向用户汇报当前状态。"
+                    break
+                if not entry.get("success"):
+                    arg_digest = hashlib.sha256(
+                        json.dumps(entry.get("arguments") or {}, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8")
+                    ).hexdigest()[:12]
+                    sig = f"{entry.get('meta_tool')}|{entry.get('tool_name')}|{arg_digest}|{err_code}"
+                    if sig == repeat_fail_sig:
+                        repeat_fail_count += 1
+                    else:
+                        repeat_fail_sig = sig
+                        repeat_fail_count = 1
+                    if repeat_fail_count >= 3:
+                        force_summary_reason = (
+                            f"同一失败调用（{entry.get('tool_name') or entry.get('meta_tool')} / {err_code or 'ERROR'}）"
+                            f"已连续重试 {repeat_fail_count} 次，自动中止死循环。"
+                        )
+                        session_msgs.append(
+                            {
+                                "role": "user",
+                                "content": f"[系统护栏提示] {force_summary_reason} 请勿再重复调用该工具，直接总结当前已完成项与报错原因。",
+                            }
+                        )
+                        break
+                else:
+                    repeat_fail_sig = ""
+                    repeat_fail_count = 0
+            round_idx += 1
 
         stop_reply = (
-            f"已达到最大工具调用轮次上限（{max_rounds} 轮），"
-            f"已串行执行 {len(tool_trace)} 次工具调用并停止继续循环。"
+            force_summary_reason
+            if force_summary_reason
+            else (
+                f"已达到最大工具调用轮次上限（{max_rounds} 轮），"
+                f"已串行执行 {len(tool_trace)} 次工具调用并停止继续循环。"
+            )
         )
         session_msgs.append({"role": "assistant", "content": stop_reply})
         return ChatTurnResult(
@@ -2294,7 +2370,7 @@ class WorkbenchChatEngine:
                     error=str(exc),
                 ).to_dict()
 
-            max_rounds = _clamp_max_rounds(settings.get("max_tool_rounds", 8))
+            max_rounds = _clamp_max_rounds(settings.get("max_tool_rounds", 0))
             with self._lock:
                 session_msgs = self._sessions.setdefault(clean_session, [])
             user_msg: dict[str, Any] = {"role": "user", "content": user_text.strip()}
@@ -2491,8 +2567,8 @@ class WorkbenchChatEngine:
                 for item in (chat_ctx.get("remaining_tool_calls") or [])
             ]
             round_idx = int(chat_ctx.get("round_index", 0))
-            configured_rounds = _clamp_max_rounds(settings.get("max_tool_rounds", 8))
-            max_rounds = max(configured_rounds, round_idx + 2)
+            configured_rounds = _clamp_max_rounds(settings.get("max_tool_rounds", 0))
+            max_rounds = 0 if configured_rounds == 0 else max(configured_rounds, round_idx + 2)
 
             if self._is_stale_approval_turn(session_msgs, pending_tc.id):
                 # 原暂停轮次之后会话已推进（或已清空），禁止向尾部追加孤立 role="tool" 并续跑旧循环
@@ -2567,6 +2643,12 @@ class WorkbenchChatEngine:
                 else None
             )
 
+            saved_studio_ctx = chat_ctx.get("studio_context")
+            if isinstance(saved_studio_ctx, Mapping):
+                saved_studio_ctx = copy.deepcopy(dict(saved_studio_ctx))
+            else:
+                saved_studio_ctx = None
+
             if approve:
                 replay_args = copy.deepcopy(pending_tc.arguments)
                 replay_args["approval_token"] = token
@@ -2597,6 +2679,7 @@ class WorkbenchChatEngine:
                         mock_intent=mock_intent,
                         tool_trace=tool_trace,
                         cumulative_usage=cumulative_usage,
+                        studio_context=saved_studio_ctx,
                     )
                     if paused_again is not None:
                         return paused_again
@@ -2640,7 +2723,8 @@ class WorkbenchChatEngine:
                 mock_intent=mock_intent,
                 tool_trace=tool_trace,
                 cumulative_usage=cumulative_usage,
-                tool_round_cap=configured_rounds,
+                tool_round_cap=(None if configured_rounds <= 0 else configured_rounds),
+                studio_context=saved_studio_ctx,
             )
 
     def clear_session(self, session_id: str = "default") -> None:
@@ -2652,12 +2736,10 @@ class WorkbenchChatEngine:
                 self._sessions.pop(clean_session, None)
 
     def get_history(self, session_id: str = "default") -> list[dict[str, Any]]:
-        """返回指定会话的消息历史深拷贝副本。"""
+        """返回指定会话的消息历史深拷贝副本（仅短持有 _lock，不与长耗时 LLM 推理竞争 sess_lock）。"""
         clean_session = self._normalize_session_id(session_id)
-        sess_lock = self._get_session_lock(clean_session)
-        with sess_lock:
-            with self._lock:
-                return copy.deepcopy(self._sessions.get(clean_session, []))
+        with self._lock:
+            return copy.deepcopy(self._sessions.get(clean_session, []))
 
     def test_provider_connection(
         self, settings_override: dict[str, Any] | None = None

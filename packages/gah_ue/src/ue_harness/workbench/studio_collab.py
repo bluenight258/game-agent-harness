@@ -26,7 +26,10 @@ import re
 from typing import Any, Mapping, Sequence
 import uuid
 
-from ue_harness.workbench.semantic_fusion import cluster_semantic_entities
+from ue_harness.workbench.semantic_fusion import (
+    build_semantic_entities_prompt_section,
+    cluster_semantic_entities,
+)
 
 # 允许 AI 发起的画板原子操作白名单
 ALLOWED_STUDIO_OP_TYPES: frozenset[str] = frozenset(
@@ -200,10 +203,18 @@ def sanitize_studio_context(raw: Mapping[str, Any] | None) -> dict[str, Any] | N
                     ("height_cm", 120.0, 10.0, 5000.0),
                     ("radius_cm", 40.0, 5.0, 2000.0),
                     ("angle_deg", 0.0, -360.0, 360.0),
+                    ("yaw_deg", 0.0, -360.0, 360.0),
                     ("z_cm", 0.0, -5000.0, 5000.0),
+                    ("intensity_cd", 320.0, 1.0, 100000.0),
+                    ("sill_cm", 100.0, 0.0, 2000.0),
+                    ("sill_height_cm", 100.0, 0.0, 2000.0),
+                    ("steps", 8.0, 2.0, 64.0),
                 ):
                     if key in item and item.get(key) is not None:
                         entry[key] = _finite_float(item.get(key), default_val, lo=lo_v, hi=hi_v)
+                for str_opt in ("style", "shape"):
+                    if item.get(str_opt):
+                        entry[str_opt] = _clean_text(item.get(str_opt), 32)
             if item.get("name"):
                 entry["name"] = _clean_text(item.get("name"), 64)
             if item.get("note"):
@@ -264,18 +275,54 @@ def sanitize_studio_context(raw: Mapping[str, Any] | None) -> dict[str, Any] | N
                 }
             )
 
+    clean_strokes: list[dict[str, Any]] = []
+    raw_strokes = raw.get("strokes")
+    if isinstance(raw_strokes, Sequence) and not isinstance(raw_strokes, (str, bytes)):
+        for st in raw_strokes[:64]:
+            if not isinstance(st, Mapping):
+                continue
+            bbox_raw = st.get("bbox_cm")
+            bbox_clean: list[float] | None = None
+            if isinstance(bbox_raw, Sequence) and not isinstance(bbox_raw, (str, bytes)) and len(bbox_raw) >= 4:
+                bbox_clean = [_finite_float(bbox_raw[i], 0.0) for i in range(4)]
+            elif isinstance(st.get("points"), Sequence) and not isinstance(st.get("points"), (str, bytes)):
+                pts = [pt for pt in st["points"] if isinstance(pt, Sequence) and len(pt) >= 2]
+                if pts:
+                    xs = [_finite_float(pt[0], 0.0) for pt in pts]
+                    ys = [_finite_float(pt[1], 0.0) for pt in pts]
+                    bbox_clean = [min(xs), min(ys), max(xs), max(ys)]
+            st_entry: dict[str, Any] = {
+                "id": _clean_text(st.get("id") or _new_id("st"), 64),
+                "floor_id": _clean_text(st.get("floor_id") or active_floor_id, 16) or active_floor_id,
+                "role": _clean_text(st.get("role") or "silhouette", 24),
+                "label": _clean_text(st.get("label") or "", 80),
+                "color_hex": _clean_hex(st.get("color_hex"), "#22d3ee"),
+            }
+            if st.get("height_cm") is not None:
+                st_entry["height_cm"] = _finite_float(st.get("height_cm"), 200.0, lo=10.0, hi=5000.0)
+            if bbox_clean is not None:
+                st_entry["bbox_cm"] = bbox_clean
+            clean_strokes.append(st_entry)
+
+    raw_origin = raw.get("origin_cm")
+    origin_cm: list[float] = [0.0, 0.0, 0.0]
+    if isinstance(raw_origin, Sequence) and not isinstance(raw_origin, (str, bytes)) and len(raw_origin) == 3:
+        origin_cm = [_finite_float(raw_origin[i], 0.0) for i in range(3)]
+
     return {
         "allow_edit": allow_edit,
         "mode": mode,
         "grid_cm": grid_cm,
         "world_width_cm": world_w,
         "world_depth_cm": world_d,
+        "origin_cm": origin_cm,
         "active_floor_id": active_floor_id,
         "floor_height_cm": floor_height_cm,
         "selected_id": selected_id,
         "selected_kind": selected_kind,
         "intent": intent_text,
         "primitives": clean_prims,
+        "strokes": clean_strokes,
         "zones": clean_zones,
         "labels": clean_labels,
         "floors": (
@@ -577,6 +624,7 @@ def validate_and_filter_studio_ops(
                 ("angle_deg", -360.0, 360.0),
                 ("z_cm", -5000.0, 5000.0),
                 ("scale_factor", 0.2, 5.0),
+                ("intensity_cd", 10.0, 100000.0),
             ):
                 if num_k in raw_fields and raw_fields.get(num_k) is not None:
                     safe_fields[num_k] = _finite_float(raw_fields.get(num_k), 100.0, lo=lo_v, hi=hi_v)
@@ -666,7 +714,12 @@ def validate_and_filter_studio_ops(
 
         elif op_type == "clear_primitives":
             preserve_locked = bool(raw_op.get("preserve_locked", True))
-            locked_ids = [sid for sid, p in prim_by_id.items() if p.get("lock") == "locked"]
+            target_fl = _clean_text(raw_op.get("floor_id") or studio_context.get("active_floor_id") or "F1", 16)
+            locked_ids = [
+                sid
+                for sid, p in prim_by_id.items()
+                if p.get("lock") == "locked" and str(p.get("floor_id") or target_fl) == target_fl
+            ]
             if preserve_locked and locked_ids:
                 for sid in locked_ids:
                     blocked_ops.append(
@@ -675,7 +728,7 @@ def validate_and_filter_studio_ops(
             applied_ops.append(
                 {
                     "op": "clear_primitives",
-                    "floor_id": _clean_text(raw_op.get("floor_id") or studio_context.get("active_floor_id") or "F1", 16),
+                    "floor_id": target_fl,
                     "preserve_locked": True,
                 }
             )
@@ -702,82 +755,232 @@ def validate_and_filter_studio_ops(
 
 
 def build_studio_collab_system_appendix(studio_context: Mapping[str, Any]) -> str:
-    """为真实 LLM 生成紧凑的画板协作上下文与 `studio_ops` 输出协议说明。
+    """为真实 LLM（如 DeepSeek / OpenAI / Gemini）生成完整画板语义包络上下文、UE5 精细化建模指令与可选 `studio_ops` 协议。
 
-    注意：仅追加在 system prompt 尾部，完全不修改 4 元工具 Schema，保证首轮 Schema Token 严格守恒。
+    算法与关键保证：
+    1. 完整保留每个图元的尺寸、语义名、设计备注、自由画笔标签、语义分区与文字标注；
+    2. 为每个同层融合后的语义实体自动换算 UE5 精确世界坐标包络 `bbox_ue_cm`
+       （`ue_x = ox + canvas_y`, `ue_y = oy + canvas_x`, `ue_z = oz + floor_elevation + z_cm`），
+       并注入 `build_semantic_entities_prompt_section(...)` 自由建模包络指引，杜绝大模型只摆粗糙单一白模；
+    3. 仅追加在 system prompt 尾部，完全不修改 4 元工具 Schema，保证 UE 首轮 Schema Token 严格守恒 `289`。
     """
     prims = studio_context.get("primitives") or []
+    origin_cm = studio_context.get("origin_cm") or [0.0, 0.0, 0.0]
+    ox = float(origin_cm[0]) if len(origin_cm) > 0 else 0.0
+    oy = float(origin_cm[1]) if len(origin_cm) > 1 else 0.0
+    oz = float(origin_cm[2]) if len(origin_cm) > 2 else 0.0
+
     compact_prims = []
-    for p in prims[:40]:
+    for p in prims[:60]:
         if p.get("kind") == "wall":
             compact_prims.append(
                 {
                     "id": p["id"],
                     "kind": "wall",
+                    "floor_id": p.get("floor_id", "F1"),
                     "x1": p["x1"],
                     "y1": p["y1"],
                     "x2": p["x2"],
                     "y2": p["y2"],
+                    "height_cm": p.get("height_cm", 360),
+                    "thickness_cm": p.get("thickness_cm", 30),
                     "lock": p.get("lock", "editable"),
                 }
             )
         else:
-            item = {
+            item: dict[str, Any] = {
                 "id": p["id"],
                 "kind": p["kind"],
+                "floor_id": p.get("floor_id", "F1"),
                 "x": p.get("x", 0),
                 "y": p.get("y", 0),
                 "lock": p.get("lock", "editable"),
             }
-            if p.get("name"):
-                item["name"] = p["name"]
+            for opt_k in (
+                "name",
+                "note",
+                "tag",
+                "shape_mode",
+                "width_cm",
+                "depth_cm",
+                "height_cm",
+                "thickness_cm",
+                "radius_cm",
+                "angle_deg",
+                "yaw_deg",
+                "z_cm",
+                "intensity_cd",
+                "color_hex",
+                "style",
+                "steps",
+                "sill_cm",
+                "sill_height_cm",
+                "link_vertical",
+                "no_merge",
+            ):
+                if p.get(opt_k) is not None and p.get(opt_k) != "":
+                    item[opt_k] = p[opt_k]
+            if isinstance(p.get("points"), Sequence) and not isinstance(p.get("points"), (str, bytes)):
+                pts_raw = list(p["points"])
+                if len(pts_raw) <= 16:
+                    item["points"] = pts_raw
+                else:
+                    step = max(1, len(pts_raw) // 16)
+                    item["points"] = pts_raw[::step][:16]
             compact_prims.append(item)
 
     sem_entities = cluster_semantic_entities(studio_context)
-    compact_entities = [
-        {
-            "entity_id": e["entity_id"],
-            "floor_id": e["floor_id"],
-            "member_count": e["member_count"],
-            "link_vertical": e["link_vertical"],
-            "vertical_links": e["vertical_links"],
-            "morphology": e["morphology_summary"],
-        }
-        for e in sem_entities[:20]
-    ]
+    compact_entities = []
+    for e in sem_entities[:24]:
+        fl_elev = float(e.get("floor_elevation_cm", 0.0))
+        # cluster_semantic_entities 返回的是 base_z_cm 与 height_cm，精确换算 UE5 垂直 Z 区间
+        base_z = float(e.get("base_z_cm", 0.0))
+        ent_h = max(10.0, float(e.get("height_cm", 120.0)))
+        min_z_ue = round(oz + fl_elev + base_z, 1)
+        max_z_ue = round(oz + fl_elev + base_z + ent_h, 1)
+        # 俯视画板 XY -> UE5 世界 XY：ue_x = ox + canvas_y, ue_y = oy + canvas_x
+        min_x_ue = round(ox + float(e.get("min_y", 0.0)), 1)
+        max_x_ue = round(ox + float(e.get("max_y", 0.0)), 1)
+        min_y_ue = round(oy + float(e.get("min_x", 0.0)), 1)
+        max_y_ue = round(oy + float(e.get("max_x", 0.0)), 1)
+        compact_entities.append(
+            {
+                "entity_id": e["entity_id"],
+                "semantic_name": e.get("semantic_name", ""),
+                "floor_id": e["floor_id"],
+                "ue_group_tag": e.get("ue_group_tag", ""),
+                "member_count": e["member_count"],
+                "notes": e.get("notes") or [],
+                "bbox_ue_cm": {
+                    "min": [min_x_ue, min_y_ue, min_z_ue],
+                    "max": [max_x_ue, max_y_ue, max_z_ue],
+                    "center": [
+                        round((min_x_ue + max_x_ue) * 0.5, 1),
+                        round((min_y_ue + max_y_ue) * 0.5, 1),
+                        round((min_z_ue + max_z_ue) * 0.5, 1),
+                    ],
+                },
+                "link_vertical": e["link_vertical"],
+                "vertical_links": e["vertical_links"],
+                "morphology": e["morphology_summary"],
+            }
+        )
+
+    strokes = studio_context.get("strokes") or []
+    zones = studio_context.get("zones") or []
+    labels = studio_context.get("labels") or []
+    intent_text = str(studio_context.get("intent") or "").strip()
 
     ctx_json = json.dumps(
         {
             "mode": studio_context.get("mode", "topdown_xy"),
+            "intent": intent_text,
+            "origin_cm": [ox, oy, oz],
             "active_floor_id": studio_context.get("active_floor_id", "F1"),
             "floor_height_cm": studio_context.get("floor_height_cm", 360),
+            "floors": studio_context.get("floors") or [],
             "grid_cm": studio_context.get("grid_cm", 100),
             "world_width_cm": studio_context.get("world_width_cm", 2400),
             "world_depth_cm": studio_context.get("world_depth_cm", 1800),
             "selected_id": studio_context.get("selected_id") or None,
             "primitive_count": len(prims),
+            "truncated_primitive_count": max(0, len(prims) - len(compact_prims)),
             "primitives_preview": compact_prims,
             "semantic_entities": compact_entities,
+            "strokes_semantic": strokes[:24],
+            "zones": zones[:24],
+            "labels": labels[:24],
         },
         ensure_ascii=False,
         separators=(",", ":"),
     )
+
+    sem_prompt_section = build_semantic_entities_prompt_section(sem_entities)
+    extra_semantic_lines: list[str] = []
+    if intent_text:
+        extra_semantic_lines.append(f"- 全局创作意图：{intent_text}")
+    for st in strokes[:16]:
+        st_lbl = str(st.get("label") or "").strip()
+        if st_lbl:
+            bb = st.get("bbox_cm") or [0, 0, 0, 0]
+            ue_bb_txt = ""
+            if isinstance(bb, Sequence) and len(bb) >= 4:
+                ue_bb_txt = (
+                    f"，UE世界XY [{round(ox + float(bb[1]), 1)}..{round(ox + float(bb[3]), 1)}, "
+                    f"{round(oy + float(bb[0]), 1)}..{round(oy + float(bb[2]), 1)}]"
+                )
+            h_txt = f"，高度 {st.get('height_cm')}cm" if st.get("height_cm") else ""
+            extra_semantic_lines.append(
+                f"- 自由画笔语义（角色 `{st.get('role', 'silhouette')}`，楼层 `{st.get('floor_id', 'F1')}`"
+                f"{h_txt}{ue_bb_txt}）：**{st_lbl}**"
+            )
+    for z in zones[:16]:
+        zx = float(z.get("x", 0.0))
+        zy = float(z.get("y", 0.0))
+        zw = float(z.get("w", 0.0))
+        zh = float(z.get("h", 0.0))
+        extra_semantic_lines.append(
+            f"- 语义分区（楼层 `{z.get('floor_id', 'F1')}`，画板 `({zx}, {zy})` 尺寸 `{zw}×{zh} cm`，"
+            f"UE中心 `({round(ox + zy + zh * 0.5, 1)}, {round(oy + zx + zw * 0.5, 1)})`）：**{z.get('label', '分区')}**"
+        )
+    for lb in labels[:16]:
+        if lb.get("text"):
+            lx = float(lb.get("x", 0.0))
+            ly = float(lb.get("y", 0.0))
+            extra_semantic_lines.append(
+                f"- 场景标注（UE位置 `({round(ox + ly, 1)}, {round(oy + lx, 1)})`）：**{lb.get('text')}**"
+            )
+
+    semantic_brief = ""
+    if sem_prompt_section or extra_semantic_lines:
+        semantic_brief = "\n\n" + "\n".join(
+            part for part in (sem_prompt_section, "\n".join(extra_semantic_lines)) if part
+        )
+
+    ue_refinement_rules = (
+        "\n\n[UE5 语义精细化建模铁律（Creative Massing Envelope）]\n"
+        "1. 严禁忽略上述 `semantic_entities`、`strokes_semantic`、`zones`、`labels` 与 `intent`！\n"
+        "2. 当用户要求在 UE5 中生成、还原或细化画板场景/语义物体时，**绝对禁止只摆单一粗糙方块/圆柱白模敷衍了事**：\n"
+        "   - 每个语义实体（例如重型炮台、武器架、弹药补给箱、能量护盾、弧形霓虹顶棚、自动防卫炮塔等）给出的 `bbox_ue_cm` 只是你在 UE5 中的 3D 空间包络；\n"
+        "   - 你必须调用 `execute_python` 在对应 `bbox_ue_cm` 范围内用 **多部件复合建模**（基座 + 主结构 + 装甲/框架 + 特征功能件 + 发光装饰，单个核心语义主体至少 6 到 20+ 个子部件）将其雕琢为一眼可辨的专业 3D 造型，并严格落实每个 `notes` 与 `strokes_semantic` 中的设计要求（如「弧形霓虹顶棚」需建弧形桁架 + 悬吊自发光灯带）。\n"
+        "3. 坐标系与 UE 5.8 Python 避坑：\n"
+        "   - 俯视画板 `(canvas_x, canvas_y)` 映射到 UE5 世界坐标为 `ue_x = ox + canvas_y`, `ue_y = oy + canvas_x`, `ue_z = oz + floor_elevation + z_cm`（可直接直接使用 `bbox_ue_cm` 中算好的世界坐标）；\n"
+        "   - 严禁使用 `EditorLevelLibrary`（改用 `unreal.get_editor_subsystem(unreal.EditorActorSubsystem)` 与 `UnrealEditorSubsystem`）；\n"
+        "   - 构造旋转必须用关键字参数 `unreal.Rotator(roll=..., pitch=..., yaw=...)`（UE 5.8 位置参数顺序是 roll/pitch/yaw）；\n"
+        "   - 配色与发光请优先基于 `/Engine/BasicShapes/BasicShapeMaterial` 创建瞬态 `MaterialInstanceDynamic`（设置 `Color` 向量参数），避免编译新建磁盘材质触发耗时卡顿。"
+    )
+
+    collab_ops_rules = ""
+    if studio_context.get("allow_edit", True):
+        collab_ops_rules = (
+            "\n\n[2D Studio Canvas Live Edit Protocol]\n"
+            "When the user asks to add, move, resize, rename, lock, zone, label, or clear elements on the 2D Studio canvas, "
+            "include ONE fenced JSON array block labelled ```studio_ops ... ``` at the end of your reply. "
+            "IMPORTANT: If you ALREADY invoked `execute_python` to build or refine detailed 3D actors directly in UE5 during this turn, "
+            "do NOT emit redundant ```studio_ops``` unless the user explicitly asked to also modify the 2D blueprint (avoid triggering a whitebox rebuild overwrite).\n"
+            "Supported op objects:\n"
+            '- {"op":"add_primitive","primitive":{"kind":"wall","x1":-600,"y1":400,"x2":600,"y2":400,"thickness_cm":30,"height_cm":360}}\n'
+            '- {"op":"add_primitive","primitive":{"kind":"pillar|cover|door|window|stair|opening|light|spawn|target|custom","x":0,"y":0,"width_cm":180,"depth_cm":60,"height_cm":120,"radius_cm":40,"name":"语义名","note":"结构细化要求"}}\n'
+            '- {"op":"move_primitive","id":"...","target":"selected","kind":"cover","dx":200,"dy":0}\n'
+            '- {"op":"update_primitive","id":"...","target":"selected","fields":{"width_cm":240,"height_cm":150,"scale_factor":1.2,"intensity_cd":800,"name":"新名称","note":"更新备注"}}\n'
+            '- {"op":"delete_primitive","id":"...","target":"selected","kind":"pillar"}\n'
+            '- {"op":"set_lock","id":"...","target":"selected","kind":"wall","lock":"locked|protected|editable"}\n'
+            '- {"op":"add_zone","zone":{"x":-400,"y":-300,"w":800,"h":600,"label":"核心交火区","color_hex":"#38bdf8"}}\n'
+            '- {"op":"add_label","label":{"x":0,"y":0,"text":"标注文字"}}\n'
+            '- {"op":"clear_primitives","preserve_locked":true}\n'
+            "Never mutate primitives with lock='locked'. Keep coordinates finite and snapped to grid_cm."
+        )
+        mode_header = "\n\n[Studio Live Collaboration Mode]\n"
+    else:
+        collab_ops_rules = "\n\n[Studio Read-Only Notice]\n2D canvas direct editing is disabled in this turn. Do NOT output any 2D canvas ops patch block; answer or build directly in UE5 using tools."
+        mode_header = "\n\n[Studio Read-Only Context Mode]\n"
+
     return (
-        "\n\n[Studio Live Collaboration Mode]\n"
-        f"Current 2.5D Studio Canvas Snapshot (cm, centered around 0,0): {ctx_json}\n"
-        "When the user asks to add, move, resize, rename, lock, zone, label, or clear elements on the Studio canvas, "
-        "include ONE fenced JSON array block labelled ```studio_ops ... ``` at the end of your reply. "
-        "Supported op objects:\n"
-        '- {"op":"add_primitive","primitive":{"kind":"wall","x1":-600,"y1":400,"x2":600,"y2":400,"thickness_cm":30,"height_cm":360}}\n'
-        '- {"op":"add_primitive","primitive":{"kind":"pillar|cover|door|window|stair|opening|light|spawn|target|custom","x":0,"y":0,"width_cm":180,"depth_cm":60,"height_cm":120,"radius_cm":40,"name":"语义名"}}\n'
-        '- {"op":"move_primitive","id":"...","target":"selected","kind":"cover","dx":200,"dy":0}\n'
-        '- {"op":"update_primitive","id":"...","target":"selected","fields":{"width_cm":240,"height_cm":150,"scale_factor":1.2,"name":"新名称"}}\n'
-        '- {"op":"delete_primitive","id":"...","target":"selected","kind":"pillar"}\n'
-        '- {"op":"set_lock","id":"...","target":"selected","kind":"wall","lock":"locked|protected|editable"}\n'
-        '- {"op":"add_zone","zone":{"x":-400,"y":-300,"w":800,"h":600,"label":"核心交火区","color_hex":"#38bdf8"}}\n'
-        '- {"op":"add_label","label":{"x":0,"y":0,"text":"标注文字"}}\n'
-        '- {"op":"clear_primitives","preserve_locked":true}\n'
-        "Never mutate primitives with lock='locked'. Keep coordinates finite and snapped to grid_cm."
+        mode_header
+        + f"Current 2.5D Studio Canvas Snapshot (cm, centered around 0,0): {ctx_json}"
+        + semantic_brief
+        + ue_refinement_rules
+        + collab_ops_rules
     )
 
 
@@ -1017,8 +1220,8 @@ def plan_mock_studio_ops(
         elif selected_id:
             raw_ops.append({"op": "move_primitive", "target": "selected", "dx": dx, "dy": dy})
 
-    # 4. 缩放 / 改名 / 改高选中图元
-    elif any(k in text for k in ("放大", "缩小", "加长", "加宽", "加高", "改名为", "命名为", "重命名")):
+    # 4. 缩放 / 改名 / 改高 / 调亮图元（支持一句同时改高度与调亮）
+    elif any(k in text for k in ("放大", "缩小", "加长", "加宽", "加高", "改名为", "命名为", "重命名", "亮一点", "调亮", "太暗", "暗一点", "调暗")):
         fields: dict[str, Any] = {}
         if "放大" in text or "加长" in text or "加宽" in text:
             fields["scale_factor"] = 1.3
@@ -1035,6 +1238,35 @@ def plan_mock_studio_ops(
                 raw_ops.append({"op": "update_primitive", "target": "selected", "fields": fields})
             elif target_kind:
                 raw_ops.append({"op": "update_primitive", "kind": target_kind, "fields": fields})
+        if any(k in text for k in ("亮一点", "调亮", "太暗", "暗一点", "调暗")):
+            want_bright = any(k in text for k in ("亮一点", "调亮", "太暗"))
+            has_lights = any(
+                p.get("kind") == "light" and str(p.get("floor_id") or floor_id) == floor_id
+                for p in (studio_context.get("primitives") or [])
+            )
+            if has_lights:
+                raw_ops.append(
+                    {
+                        "op": "update_primitive",
+                        "kind": "light",
+                        "fields": {"intensity_cd": 1200.0 if want_bright else 180.0},
+                    }
+                )
+            elif want_bright:
+                raw_ops.append(
+                    {
+                        "op": "add_primitive",
+                        "primitive": {
+                            "kind": "light",
+                            "floor_id": floor_id,
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z_cm": min(320.0, floor_h - 40.0),
+                            "intensity_cd": 1200.0,
+                            "color_hex": "#e0f2fe",
+                        },
+                    }
+                )
 
     # 5. 删除选中或某类画板图元
     elif any(k in text for k in ("删掉", "删除", "移除", "去掉")) and any(
@@ -1061,8 +1293,17 @@ def plan_mock_studio_ops(
                 "布置",
                 "创建",
                 "做一",
+                "做个",
                 "来一",
+                "来个",
+                "搞个",
+                "整一",
+                "整个",
+                "搭个",
+                "造一",
+                "造个",
                 "设计一",
+                "设计个",
             )
         )
         has_canvas_noun = (

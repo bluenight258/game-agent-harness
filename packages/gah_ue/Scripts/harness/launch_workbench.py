@@ -151,6 +151,11 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Run HTTP/MCP services in headless mode without opening Qt window.",
     )
     parser.add_argument(
+        "--open-browser",
+        action="store_true",
+        help="Automatically open the default browser AFTER the HTTP server is listening (prevents ERR_CONNECTION_REFUSED).",
+    )
+    parser.add_argument(
         "--no-system-server",
         action="store_true",
         help="Skip probing/starting the 8765 hidden system-tools HTTP server.",
@@ -273,6 +278,14 @@ def main(argv: list[str] | None = None) -> int:
             "backend": args.backend,
         }
         print(json.dumps(startup_event, ensure_ascii=False), flush=True)
+
+        if args.open_browser:
+            try:
+                import webbrowser
+
+                webbrowser.open(ui_url)
+            except Exception:
+                pass
 
         if args.headless_server:
             stop_event = threading.Event()

@@ -529,6 +529,20 @@ print("UEH_CAM_RESTORED:1")
 '''
 
 
+def _is_dark_or_blank_frame(stats: Mapping[str, float]) -> bool:
+    """判定视口截屏是否属于纯黑、死暗或近似纯色无效帧。
+
+    阈值依据：
+    - `luma_mean <= 6.0`：画面几乎全黑（典型后台截屏失败、无光源白盒或 HDR 导出异常）；
+    - `luma_mean <= 14.0 and luma_std <= 3.5`：整体极暗且几乎无对比细节。
+    """
+    mean = float(stats.get("luma_mean", -1.0))
+    std = float(stats.get("luma_std", -1.0))
+    if mean < 0.0:
+        return False
+    return mean <= 6.0 or (mean <= 14.0 and std <= 3.5)
+
+
 def build_ue_scenecapture_fallback_script(
     output_dir: str,
     filename_png: str,
@@ -536,17 +550,27 @@ def build_ue_scenecapture_fallback_script(
     width: int = 1280,
     height: int = 720,
     camera_pose: Mapping[str, Any] | None = None,
+    auto_studio_light: bool = True,
+    force_studio_light: bool = False,
 ) -> str:
-    """窗口最小化/高分辨率截屏超时时的瞬态 SceneCapture2D 同步导出兜底（finally 内彻底销毁）。"""
+    """窗口最小化/高分辨率截屏暗黑或超时时的瞬态 SceneCapture2D 同步导出兜底（finally 内彻底销毁）。
+
+    关键修复（UE 5.8.4 实机验证）：
+    1. 使用 `RTF_RGBA8` + `SCS_FINAL_COLOR_LDR` 替代易吐黑帧的 `RTF_RGBA8_SRGB` + `SCS_FINAL_TONE_CURVE_HDR`；
+    2. 为单帧瞬态拍照锁定 `post_process_settings` 稳定曝光（`min=1.0, max=1.0, bloom=0.18`），防止自动曝光首帧未收敛发黑；
+    3. 暗场白盒自动临时摄影棚补光：扫描关卡若无可见光源（或 `force_studio_light=True`），在 `try...finally` 内瞬态生成主太阳光 + 环境天光 + 相机侧柔光，拍完立即销毁，对关卡零残留。
+    """
     cfg = {
         "output_dir": str(output_dir).replace("\\", "/"),
         "filename": str(filename_png),
         "width": max(320, min(1920, int(width))),
         "height": max(200, min(1080, int(height))),
         "camera_pose": dict(camera_pose) if camera_pose else None,
+        "auto_studio_light": bool(auto_studio_light),
+        "force_studio_light": bool(force_studio_light),
     }
     b64 = base64.b64encode(json.dumps(cfg, ensure_ascii=False).encode("utf-8")).decode("ascii")
-    return f'''# UE5 Agent Harness Transient SceneCapture2D Fallback
+    return f'''# UE5 Agent Harness Transient SceneCapture2D Fallback (UE 5.8 LDR + Auto Studio Light)
 import base64
 import json
 import unreal
@@ -570,15 +594,156 @@ if not _pose:
 _cap_actor = None
 _rt = None
 _comp = None
+_temp_lights = []
+_used_studio_light = False
 _exported = False
 _err = ""
+_world_name = _world.get_name() if _world is not None else ""
+_orig_actor_count = 0
+_is_pie_active = False
 try:
-    if _world is not None and hasattr(unreal, "SceneCapture2D") and hasattr(unreal, "RenderingLibrary"):
+    if _ue_sub is not None and hasattr(_ue_sub, "get_game_world") and _ue_sub.get_game_world() is not None:
+        _is_pie_active = True
+        _err = "UE5 正在 PIE 试玩中，已自动暂停离屏补光与截屏以保护试玩状态。"
+    if (not _is_pie_active) and _world is not None and _actor_sub is not None and hasattr(unreal, "SceneCapture2D") and hasattr(unreal, "RenderingLibrary"):
+        _raw_existing = list(_actor_sub.get_all_level_actors() or [])
+        _all_existing = []
+        # 清理任何历史异常中断遗留的瞬态补光/截屏孤儿 Actor，保证真实关卡零污染
+        for _ex in _raw_existing:
+            if _ex is None:
+                continue
+            try:
+                _ex_tags = [str(_t) for _t in (getattr(_ex, "tags", None) or [])]
+                if "UEH_TransientCaptureActor" in _ex_tags:
+                    _actor_sub.destroy_actor(_ex)
+                    continue
+            except Exception:
+                pass
+            _all_existing.append(_ex)
+        _orig_actor_count = len(_all_existing)
+
+        def _register_temp(_act):
+            if _act is None:
+                return None
+            _temp_lights.append(_act)
+            try:
+                _cur_tags = list(getattr(_act, "tags", None) or [])
+                if "UEH_TransientCaptureActor" not in [str(_t) for _t in _cur_tags]:
+                    _cur_tags.append("UEH_TransientCaptureActor")
+                    _act.tags = _cur_tags
+            except Exception:
+                pass
+            return _act
+
+        # 检查当前关卡是否存在至少一盏可见光源及天空大气；无光白盒关卡自动启用瞬态摄影棚补光
+        _need_light = bool(_CFG.get("force_studio_light"))
+        _has_sky_atmo = False
+        _has_visible_light = False
+        for _a in _all_existing:
+            _cn = _a.get_class().get_name()
+            if _cn == "SkyAtmosphere":
+                _has_sky_atmo = True
+            if _cn in ("DirectionalLight", "SkyLight", "PointLight", "SpotLight", "RectLight"):
+                try:
+                    if hasattr(_a, "is_temporarily_hidden_in_editor") and _a.is_temporarily_hidden_in_editor():
+                        continue
+                    if hasattr(_a, "is_hidden_ed") and _a.is_hidden_ed():
+                        continue
+                    _lc = getattr(_a, "light_component", None)
+                    if _lc is not None and hasattr(_lc, "is_visible") and not _lc.is_visible():
+                        continue
+                    _has_visible_light = True
+                except Exception:
+                    _has_visible_light = True
+        if not _need_light and bool(_CFG.get("auto_studio_light", True)):
+            _need_light = not _has_visible_light
+
+        if _need_light:
+            _is_forced = bool(_CFG.get("force_studio_light"))
+            # 勾选「补光」时启用通透明亮的棚拍级三向 MOVABLE 平行光；自动暗场补光采用柔和均衡档
+            _key_intensity = 16.0 if _is_forced else 9.0
+            _fill_intensity = 8.5 if _is_forced else 4.5
+            _top_intensity = 5.0 if _is_forced else 2.5
+            _sky_intensity = 3.2 if _is_forced else 2.0
+            try:
+                _sun = _register_temp(
+                    _actor_sub.spawn_actor_from_class(
+                        unreal.DirectionalLight,
+                        unreal.Vector(0.0, 0.0, 900.0),
+                        unreal.Rotator(pitch=-48.0, yaw=38.0, roll=0.0),
+                    )
+                )
+                if _sun is not None:
+                    try:
+                        _sun.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+                    except Exception:
+                        pass
+                    _sun.light_component.set_intensity(_key_intensity)
+                    _sun.light_component.set_light_color(unreal.LinearColor(1.0, 0.99, 0.96, 1.0))
+                _fill_sun = _register_temp(
+                    _actor_sub.spawn_actor_from_class(
+                        unreal.DirectionalLight,
+                        unreal.Vector(0.0, 0.0, 900.0),
+                        unreal.Rotator(pitch=-35.0, yaw=-142.0, roll=0.0),
+                    )
+                )
+                if _fill_sun is not None:
+                    try:
+                        _fill_sun.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+                        _fill_sun.light_component.set_editor_property("cast_shadows", False)
+                    except Exception:
+                        pass
+                    _fill_sun.light_component.set_intensity(_fill_intensity)
+                    _fill_sun.light_component.set_light_color(unreal.LinearColor(0.88, 0.94, 1.0, 1.0))
+                _top_sun = _register_temp(
+                    _actor_sub.spawn_actor_from_class(
+                        unreal.DirectionalLight,
+                        unreal.Vector(0.0, 0.0, 900.0),
+                        unreal.Rotator(pitch=-78.0, yaw=125.0, roll=0.0),
+                    )
+                )
+                if _top_sun is not None:
+                    try:
+                        _top_sun.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+                        _top_sun.light_component.set_editor_property("cast_shadows", False)
+                    except Exception:
+                        pass
+                    _top_sun.light_component.set_intensity(_top_intensity)
+                    _top_sun.light_component.set_light_color(unreal.LinearColor(0.95, 0.97, 1.0, 1.0))
+                if not _has_sky_atmo and hasattr(unreal, "SkyAtmosphere"):
+                    _register_temp(
+                        _actor_sub.spawn_actor_from_class(
+                            unreal.SkyAtmosphere,
+                            unreal.Vector(0.0, 0.0, 0.0),
+                            unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0),
+                        )
+                    )
+                if hasattr(unreal, "SkyLight"):
+                    _sky = _register_temp(
+                        _actor_sub.spawn_actor_from_class(
+                            unreal.SkyLight,
+                            unreal.Vector(0.0, 0.0, 700.0),
+                            unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0),
+                        )
+                    )
+                    if _sky is not None:
+                        try:
+                            _sky.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+                            _sky.light_component.set_editor_property("real_time_capture", True)
+                            _sky.light_component.set_intensity(_sky_intensity)
+                            _sky.light_component.recapture_sky()
+                        except Exception:
+                            pass
+                _used_studio_light = bool(_temp_lights)
+            except Exception:
+                pass
+
+        _rt_fmt = getattr(unreal.TextureRenderTargetFormat, "RTF_RGBA8", None) or unreal.TextureRenderTargetFormat.RTF_RGBA8_SRGB
         _rt = unreal.RenderingLibrary.create_render_target2d(
             _world,
             int(_CFG["width"]),
             int(_CFG["height"]),
-            unreal.TextureRenderTargetFormat.RTF_RGBA8_SRGB,
+            _rt_fmt,
         )
         ploc = _pose["location"]
         prot = _pose["rotation"]
@@ -587,12 +752,38 @@ try:
             unreal.Vector(float(ploc[0]), float(ploc[1]), float(ploc[2])),
             unreal.Rotator(pitch=float(prot[0]), yaw=float(prot[1]), roll=float(prot[2])),
         )
+        if _cap_actor is not None:
+            try:
+                _ct = list(getattr(_cap_actor, "tags", None) or [])
+                _ct.append("UEH_TransientCaptureActor")
+                _cap_actor.tags = _ct
+            except Exception:
+                pass
         if _cap_actor is not None and _rt is not None:
             _comp = _cap_actor.capture_component2d
             _comp.set_editor_property("texture_target", _rt)
-            _comp.set_editor_property("capture_source", unreal.SceneCaptureSource.SCS_FINAL_TONE_CURVE_HDR)
+            _cap_src = getattr(unreal.SceneCaptureSource, "SCS_FINAL_COLOR_LDR", None) or unreal.SceneCaptureSource.SCS_FINAL_TONE_CURVE_HDR
+            _comp.set_editor_property("capture_source", _cap_src)
+            _comp.set_editor_property("fov_angle", 54.0)
             _comp.set_editor_property("capture_every_frame", False)
             _comp.set_editor_property("capture_on_movement", False)
+            try:
+                _pps = _comp.post_process_settings
+                _pps.set_editor_property("override_auto_exposure_min_brightness", True)
+                _pps.set_editor_property("override_auto_exposure_max_brightness", True)
+                _pps.set_editor_property("auto_exposure_min_brightness", 1.0)
+                _pps.set_editor_property("auto_exposure_max_brightness", 1.0)
+                if bool(_CFG.get("force_studio_light")):
+                    _pps.set_editor_property("override_auto_exposure_bias", True)
+                    _pps.set_editor_property("auto_exposure_bias", 2.0)
+                elif _used_studio_light:
+                    _pps.set_editor_property("override_auto_exposure_bias", True)
+                    _pps.set_editor_property("auto_exposure_bias", 1.2)
+                _pps.set_editor_property("override_bloom_intensity", True)
+                _pps.set_editor_property("bloom_intensity", 0.18)
+                _comp.post_process_settings = _pps
+            except Exception:
+                pass
             _comp.capture_scene()
             unreal.RenderingLibrary.export_render_target(_world, _rt, str(_CFG["output_dir"]), str(_CFG["filename"]))
             _exported = True
@@ -609,13 +800,28 @@ finally:
             unreal.RenderingLibrary.release_render_target2d(_rt)
         except Exception:
             pass
-    if _cap_actor is not None:
+    if _cap_actor is not None and _actor_sub is not None:
         try:
             _actor_sub.destroy_actor(_cap_actor)
         except Exception:
             pass
+    if _actor_sub is not None:
+        for _tl in _temp_lights:
+            try:
+                _actor_sub.destroy_actor(_tl)
+            except Exception:
+                pass
 
-print("UEH_CAPTURE_FALLBACK:" + json.dumps({{"ok": _exported, "error": _err}}, ensure_ascii=False))
+_meta_out = {{
+    "ok": _exported,
+    "error": _err,
+    "used_studio_light": _used_studio_light,
+    "world_name": _world_name,
+    "actor_count": _orig_actor_count,
+}}
+if "RESULT" in globals() and isinstance(RESULT, dict):
+    RESULT.update(_meta_out)
+print("UEH_CAPTURE_FALLBACK:" + json.dumps(_meta_out, ensure_ascii=False))
 '''
 
 
@@ -815,14 +1021,23 @@ def capture_workbench_viewport(
         pose = compute_camera_pose(eff_bounds, angle)
         orig_cam: dict[str, Any] | None = None
         try:
+            def _run_vp_py(py_code: str) -> dict[str, Any]:
+                if hasattr(runtime, "execute_internal_viewport_python"):
+                    return runtime.execute_internal_viewport_python(
+                        py_code,
+                        timeout_s=12.0,
+                        prefer_rc_direct=True,
+                    )
+                return runtime.call_meta_tool(
+                    "call_tool",
+                    {"name": "execute_python", "arguments": {"code": py_code}},
+                    source="workbench_studio",
+                )
+
             script = build_ue_viewport_capture_script(
                 str(out_path), width=width, height=height, camera_pose=pose
             )
-            exec_res = runtime.call_meta_tool(
-                "call_tool",
-                {"name": "execute_python", "arguments": {"code": script}},
-                source="workbench_studio",
-            )
+            exec_res = _run_vp_py(script)
             parsed = _extract_capture_meta(exec_res, "UEH_CAPTURE_RESULT:")
             if parsed and isinstance(parsed.get("orig_camera"), dict):
                 orig_cam = parsed["orig_camera"]
@@ -836,21 +1051,51 @@ def capture_workbench_viewport(
             need_fallback = png_bytes is None
             if png_bytes is not None:
                 _st_hi = compute_png_luma_stats(png_bytes)
-                if 0.0 <= _st_hi["luma_mean"] <= 1.5 and 0.0 <= _st_hi["luma_std"] <= 1.0:
+                if _is_dark_or_blank_frame(_st_hi):
                     need_fallback = True
-                    notes.append("高分辨率视口截屏亮度过低（疑似暗场或视口被遮挡），尝试 SceneCapture2D 同步导出兜底。")
+                    notes.append(
+                        f"高分辨率视口截屏亮度过低（luma={_st_hi['luma_mean']}，疑似暗场或后台窗口未渲染），自动切换 SceneCapture2D LDR 离屏兜底。"
+                    )
 
             if need_fallback:
                 fb_stem = f"{stem}_sc"
                 fb_script = build_ue_scenecapture_fallback_script(
-                    str(tmp_dir), f"{fb_stem}.png", width=min(width, 1280), height=min(height, 720), camera_pose=pose
+                    str(tmp_dir),
+                    f"{fb_stem}.png",
+                    width=min(width, 1280),
+                    height=min(height, 720),
+                    camera_pose=pose,
+                    auto_studio_light=True,
+                    force_studio_light=False,
                 )
-                runtime.call_meta_tool(
-                    "call_tool",
-                    {"name": "execute_python", "arguments": {"code": fb_script}},
-                    source="workbench_studio",
+                fb_exec = _run_vp_py(fb_script)
+                fb_bytes = (
+                    _wait_for_exported_image_as_png(tmp_dir, fb_stem, timeout_s=4.5)
+                    if fb_exec.get("success", True)
+                    else None
                 )
-                fb_bytes = _wait_for_exported_image_as_png(tmp_dir, fb_stem, timeout_s=4.5)
+                # 若首次离屏拍图依然极暗（例如关卡仅含极弱点光源），强制叠加瞬态摄影棚补光再拍一次
+                if fb_bytes is not None and _is_dark_or_blank_frame(compute_png_luma_stats(fb_bytes)):
+                    fb_lit_stem = f"{stem}_sclit"
+                    fb_lit_script = build_ue_scenecapture_fallback_script(
+                        str(tmp_dir),
+                        f"{fb_lit_stem}.png",
+                        width=min(width, 1280),
+                        height=min(height, 720),
+                        camera_pose=pose,
+                        auto_studio_light=True,
+                        force_studio_light=True,
+                    )
+                    fb_lit_exec = _run_vp_py(fb_lit_script)
+                    fb_lit_bytes = (
+                        _wait_for_exported_image_as_png(tmp_dir, fb_lit_stem, timeout_s=4.5)
+                        if fb_lit_exec.get("success", True)
+                        else None
+                    )
+                    if fb_lit_bytes is not None:
+                        if compute_png_luma_stats(fb_lit_bytes)["luma_mean"] > compute_png_luma_stats(fb_bytes)["luma_mean"] + 0.5:
+                            fb_bytes = fb_lit_bytes
+                            notes.append("检测到暗场场景，已启用零污染瞬态摄影棚补光重拍（拍完已自动销毁临时光源）。")
                 if fb_bytes is not None:
                     if png_bytes is None:
                         png_bytes = fb_bytes
@@ -866,11 +1111,15 @@ def capture_workbench_viewport(
         finally:
             if restore_camera and pose is not None and orig_cam is not None:
                 try:
-                    runtime.call_meta_tool(
-                        "call_tool",
-                        {"name": "execute_python", "arguments": {"code": build_ue_restore_camera_script(orig_cam)}},
-                        source="workbench_studio",
-                    )
+                    restore_code = build_ue_restore_camera_script(orig_cam)
+                    if hasattr(runtime, "execute_internal_viewport_python"):
+                        runtime.execute_internal_viewport_python(restore_code, timeout_s=8.0, prefer_rc_direct=True)
+                    else:
+                        runtime.call_meta_tool(
+                            "call_tool",
+                            {"name": "execute_python", "arguments": {"code": restore_code}},
+                            source="workbench_studio",
+                        )
                 except Exception:
                     pass
             for leftover in tmp_dir.glob(f"{stem}*"):

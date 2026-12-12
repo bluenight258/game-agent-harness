@@ -39,7 +39,7 @@ from ue_harness.mcp_host.tool_search import (
     META_TOOLS,
     ToolSearchHost,
 )
-from ue_harness.models import HealthStatus, ToolCallRequest
+from ue_harness.models import BudgetConfig, HealthStatus, ToolCallRequest
 from ue_harness.skill_validator.validator import AAIFValidator
 from ue_harness.transactions.tx_middleware import TransactionMiddleware
 from ue_harness.workbench.studio import StudioStore
@@ -332,7 +332,8 @@ class WorkbenchSettings:
     api_key: str = ""
     model: str = "mock-ue5-harness"
     temperature: float = 0.2
-    max_tool_rounds: int = 8
+    # 0 表示不限制单轮工具调用次数；正整数则按指定轮次上限拦截
+    max_tool_rounds: int = 0
 
     def __post_init__(self) -> None:
         if self.provider not in VALID_PROVIDERS:
@@ -358,10 +359,10 @@ class WorkbenchSettings:
         if (
             isinstance(self.max_tool_rounds, bool)
             or not isinstance(self.max_tool_rounds, int)
-            or self.max_tool_rounds < 1
+            or self.max_tool_rounds < 0
         ):
             raise ValueError(
-                f"max_tool_rounds must be an integer >= 1, got {self.max_tool_rounds!r}."
+                f"max_tool_rounds must be an integer >= 0 (0 = unlimited), got {self.max_tool_rounds!r}."
             )
 
     def mask_api_key(self) -> str:
@@ -693,6 +694,7 @@ class WorkbenchRuntime:
         self.events = EventRingBuffer(maxlen=500)
         self.studio_store = StudioStore(self.workspace_root / ".harness" / "studio")
         self._sim_studio_actors: list[dict[str, Any]] = []
+        self._sim_camera_pose: dict[str, list[float]] | None = None
         self._settings = self._load_settings()
 
         adapter, orch, host, _health = self._build_stack(initial_backend)
@@ -735,7 +737,15 @@ class WorkbenchRuntime:
             live._session.trust_env = False
             adapter = live
 
-        config = HarnessConfig(project_root=str(self.workspace_root))
+        # 工作台交互创作模式解除默认 30 步预算卡死，避免复杂关卡/小游戏生成中途被硬截断
+        # （核心 gah_core.models.BudgetConfig 默认值仍保持不变以兼容核心护栏测试与消融基线）
+        workbench_budget = BudgetConfig(
+            max_steps=1_000_000,
+            max_tokens=100_000_000,
+            max_cost_usd=1_000_000.0,
+            max_consecutive_failures=10,
+        )
+        config = HarnessConfig(project_root=str(self.workspace_root), budget=workbench_budget)
         risk_gate = RiskGate(
             destructive_asset_threshold=config.destructive_asset_threshold,
             approval_verifier=self.approvals.verify_and_consume,
@@ -765,7 +775,7 @@ class WorkbenchRuntime:
             api_key=raw.get("api_key", ""),
             model=raw.get("model", "mock-ue5-harness"),
             temperature=raw.get("temperature", 0.2),
-            max_tool_rounds=raw.get("max_tool_rounds", 8),
+            max_tool_rounds=raw.get("max_tool_rounds", 0),
         )
 
     def _persist_settings(self, settings: WorkbenchSettings) -> None:
@@ -836,8 +846,13 @@ class WorkbenchRuntime:
         code: str,
         *,
         timeout_s: float = 20.0,
+        prefer_rc_direct: bool = False,
     ) -> dict[str, Any]:
-        """受 L1 AST 校验与串行锁保护的内部只读视口截屏/相机恢复通道（不消耗 Agent 步数预算、不被熔断阻断）。"""
+        """受 L1 AST 校验与串行锁保护的内部只读视口截屏/相机聚焦/实时回传通道（零 Agent 步数预算、不被熔断阻断）。
+
+        当 `prefer_rc_direct=True` 且当前适配器为启用 RC 回退的 `UE5LiveBridgeAdapter` 且尚未建立
+        8000 MCP 会话时，直连 30010 Remote Control 通道跳过 8000 端口超时试探，显著降低高频轮询延迟。
+        """
         from ue_harness.gateway.schema_validator import SchemaValidator
         from ue_harness.models import ToolCallRequest
 
@@ -850,6 +865,41 @@ class WorkbenchRuntime:
             )
         )
         with self._lock:
+            if (
+                prefer_rc_direct
+                and isinstance(self._adapter, UE5LiveBridgeAdapter)
+                and self._adapter.enable_rc_python_fallback
+                and self._adapter._mcp_session_id is None
+            ):
+                try:
+                    rc_res = self._adapter._rc_exec_action(
+                        "execute_python", {"code": code}, float(timeout_s)
+                    )
+                    if isinstance(rc_res, dict):
+                        inner_res = rc_res.get("result")
+                        inner_ok = (
+                            bool(inner_res.get("ok", True))
+                            if isinstance(inner_res, Mapping)
+                            else True
+                        )
+                        ok_flag = bool(rc_res.get("ok", True)) and bool(rc_res.get("success", True)) and inner_ok
+                        err_val = rc_res.get("error") or (
+                            inner_res.get("error") if isinstance(inner_res, Mapping) else None
+                        )
+                        return {
+                            "ok": ok_flag,
+                            "success": ok_flag,
+                            "data": rc_res,
+                            "error": None if ok_flag else err_val,
+                        }
+                except Exception as exc:
+                    # 8000 MCP 未建立会话时，30010 直连超时/异常直接返回失败，避免再次重打 30010 造成双倍队头阻塞
+                    return {
+                        "ok": False,
+                        "success": False,
+                        "data": None,
+                        "error": f"UE5 30010 直连通道执行异常：{exc}",
+                    }
             res = self._adapter.execute_serial("execute_python", {"code": code}, float(timeout_s))
         return {
             "ok": bool(getattr(res, "success", False)),
@@ -1043,8 +1093,12 @@ class WorkbenchRuntime:
             "detail": detail,
         }
 
-    def probe_ports(self) -> dict[str, Any]:
-        """并发探测 127.0.0.1 上 8765/30010/30020/8000 四个本地端点（trust_env=False + 0.5s TCP）。"""
+    def probe_ports(self, *, force: bool = False) -> dict[str, Any]:
+        """并发探测 127.0.0.1 上 8765/30010/30020/8000 四个本地端点（带 1.8s TTL 缓存，防高频轮询创建大量线程池）。"""
+        now_ts = time.monotonic()
+        cached = getattr(self, "_port_probe_cache", None)
+        if not force and cached is not None and (now_ts - cached[0]) < 1.8:
+            return copy.deepcopy(cached[1])
         targets = (
             (
                 "system_tools",
@@ -1069,12 +1123,14 @@ class WorkbenchRuntime:
             results[k]["reachable"]
             for k in ("remote_control_http", "remote_control_ws", "ue5_mcp")
         )
-        return {
+        snap = {
             "host": ALLOWED_LOOPBACK_HOST,
             "checked_at_utc": _utc_now_iso(),
             "ports": results,
             "any_ue5_live_reachable": any_live,
         }
+        self._port_probe_cache = (now_ts, snap)
+        return copy.deepcopy(snap)
 
     def get_status_snapshot(self) -> dict[str, Any]:
         """返回后端模式、端口探测、预算状态、Token 对比、待审批数与事件游标快照。"""
@@ -1341,3 +1397,19 @@ class WorkbenchRuntime:
             if isinstance(updated, list):
                 self._sim_studio_actors = updated
             return copy.deepcopy(self._sim_studio_actors)
+
+    def set_sim_camera_pose(self, pose: Mapping[str, Any] | None) -> None:
+        """在 Sim 模式下记录虚拟编辑器视口相机位姿（供聚焦与实时雷达闭环测试）。"""
+        with self._lock:
+            if pose is None:
+                self._sim_camera_pose = None
+            else:
+                self._sim_camera_pose = {
+                    "location": [float(v) for v in (pose.get("location") or [0.0, 0.0, 400.0])[:3]],
+                    "rotation": [float(v) for v in (pose.get("rotation") or [-30.0, 45.0, 0.0])[:3]],
+                }
+
+    def get_sim_camera_pose(self) -> dict[str, list[float]] | None:
+        """读取 Sim 模式虚拟视口相机位姿副本。"""
+        with self._lock:
+            return copy.deepcopy(self._sim_camera_pose) if self._sim_camera_pose is not None else None

@@ -46,47 +46,103 @@
       </div>
 
       <div class="topbar-controls">
-        <!-- 后端模式切换（带平滑滑动胶囊指示器） -->
-        <div class="segmented-control has-slider" id="backend-switch" role="group" aria-label="引擎后端模式">
-          <span class="seg-slider" aria-hidden="true"></span>
-          <button id="btn-backend-sim" type="button" class="seg-btn active" data-mode="sim">
-            <span class="seg-dot sim"></span>
-            <span>Sim 仿真</span>
+        <!-- 极简创作模式单颗 UE5 连接胶囊（点击弹出完整端口与 Sim/实机切换面板） -->
+        <div class="ue-conn-wrap" id="ue-conn-wrap">
+          <button
+            id="btn-ue-conn-pill"
+            type="button"
+            class="ue-conn-pill"
+            aria-haspopup="true"
+            aria-expanded="false"
+            title="点击查看本地端口详情、切换 Sim/实机或打开本地 UE5 窗口"
+          >
+            <span id="ue-conn-pill-dot" class="port-dot pending" aria-hidden="true"></span>
+            <span id="ue-conn-pill-text">检测 UE5 中...</span>
+            <span class="ue-conn-caret" aria-hidden="true">▾</span>
           </button>
-          <button id="btn-backend-live" type="button" class="seg-btn" data-mode="ue5_live">
-            <span class="seg-dot live"></span>
-            <span>UE 5.8.4 实机</span>
-          </button>
+
+          <div id="ue-conn-popover" class="ue-conn-popover hidden" role="dialog" aria-label="UE5 实机连接与本地通道管理">
+            <div class="pop-section">
+              <div class="pop-title">引擎连接模式</div>
+              <!-- 后端模式切换（带平滑滑动胶囊指示器） -->
+              <div class="segmented-control has-slider" id="backend-switch" role="group" aria-label="引擎后端模式">
+                <span class="seg-slider" aria-hidden="true"></span>
+                <button id="btn-backend-sim" type="button" class="seg-btn active" data-mode="sim">
+                  <span class="seg-dot sim"></span>
+                  <span>Sim 仿真</span>
+                </button>
+                <button id="btn-backend-live" type="button" class="seg-btn" data-mode="ue5_live">
+                  <span class="seg-dot live"></span>
+                  <span>UE 5.8.4 实机</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="pop-section">
+              <div class="pop-title">本地回环通道状态</div>
+              <!-- 4 盏实时本地端口健康灯 -->
+              <div class="port-health-bar" id="port-health-bar" aria-label="本地端口健康状态">
+                <span class="port-chip" id="port-8765" title="正在探测 127.0.0.1:8765 系统通道...">
+                  <span class="port-dot pending"></span>
+                  <span class="port-label">8765 系统通道</span>
+                </span>
+                <span class="port-chip" id="port-8766" title="127.0.0.1:8766 工作台 HTTP 与 Streamable MCP 网关">
+                  <span class="port-dot online"></span>
+                  <span class="port-label">8766 MCP网关</span>
+                </span>
+                <span class="port-chip" id="port-30010" title="正在探测 127.0.0.1:30010 UE Remote Control...">
+                  <span class="port-dot pending"></span>
+                  <span class="port-label">30010 UE Remote</span>
+                </span>
+                <span class="port-chip" id="port-8000" title="正在探测 127.0.0.1:8000 UE MCP（可选加速通道，30010 在线即可完整使用）">
+                  <span class="port-dot pending"></span>
+                  <span class="port-label">8000 UE MCP</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="pop-section pop-inline-actions">
+              <button id="btn-conn-open-ue" type="button" class="btn btn-secondary btn-xs">打开本地 UE5</button>
+              <button id="btn-conn-split-ue" type="button" class="btn btn-secondary btn-xs">桌面左右分屏</button>
+              <button id="btn-refresh-state" type="button" class="btn btn-secondary btn-xs" title="刷新端口与运行时状态">
+                <svg class="btn-icon refresh-svg" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7M13.5 2.5v2.8h-2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>刷新状态</span>
+              </button>
+            </div>
+          </div>
         </div>
 
-        <!-- 4 盏实时本地端口健康灯 -->
-        <div class="port-health-bar" id="port-health-bar" aria-label="本地端口健康状态">
-          <span class="port-chip" id="port-8765" title="正在探测 127.0.0.1:8765 系统通道...">
-            <span class="port-dot pending"></span>
-            <span class="port-label">8765 系统通道</span>
-          </span>
-          <span class="port-chip" id="port-8766" title="127.0.0.1:8766 工作台 HTTP 与 Streamable MCP 网关">
-            <span class="port-dot online"></span>
-            <span class="port-label">8766 MCP网关</span>
-          </span>
-          <span class="port-chip" id="port-30010" title="正在探测 127.0.0.1:30010 UE Remote Control...">
-            <span class="port-dot pending"></span>
-            <span class="port-label">30010 UE Remote</span>
-          </span>
-          <span class="port-chip" id="port-8000" title="正在探测 127.0.0.1:8000 UE MCP...">
-            <span class="port-dot pending"></span>
-            <span class="port-label">8000 UE MCP</span>
-          </span>
+        <!-- 极简主操作组：示例切换 · 一键生成到 UE5 · 3D分屏开关 -->
+        <div class="topbar-primary-ops">
+          <select id="top-sample-quick" class="select-input compact top-sample-quick" aria-label="快捷载入示例场景" title="快速载入内置关卡示例或切换项目"></select>
+          <button
+            id="btn-top-sync-ue"
+            type="button"
+            class="btn btn-primary btn-sm btn-glow top-primary-exec-btn"
+            title="一键将画板白盒与语义结构实时生成到 UE 5.8.4 并刷新右侧 3D 视口"
+          >
+            <span id="top-sync-dirty-dot" class="top-sync-dirty-dot hidden" aria-hidden="true"></span>
+            <span id="btn-top-sync-ue-label">⚡ 生成到 UE5</span>
+          </button>
+          <button
+            id="btn-toggle-3d-pane"
+            type="button"
+            class="btn btn-ghost btn-sm active"
+            aria-pressed="true"
+            title="展开或收起右侧原生 3D 视口分屏"
+          >3D 视口</button>
         </div>
 
-        <!-- 预算步数与 Token 节省徽标 -->
-        <div class="topbar-badges">
+        <!-- 预算步数与 Token 节省徽标（默认收进开发者模式） -->
+        <div class="topbar-badges dev-only">
           <span class="metric-pill" id="badge-budget" title="Layer 2B 运行步数与熔断器状态">步数 0/50</span>
           <span class="metric-pill accent" id="badge-token-savings" title="4 元工具渐进式发现相对 50 扁平工具的 Schema Token 节省率">Token 节省 91.9%</span>
         </div>
 
         <div class="topbar-actions">
-          <button id="btn-open-palette" type="button" class="btn btn-cmd btn-sm" title="打开全局命令面板 (Ctrl+K)">
+          <button id="btn-open-palette" type="button" class="btn btn-cmd btn-sm dev-only" title="打开全局命令面板 (Ctrl+K)">
             <svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true">
               <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" />
               <path d="M10.5 10.5 L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
@@ -150,24 +206,17 @@
             </div>
           </div>
 
-          <button id="btn-open-settings" type="button" class="btn btn-secondary btn-sm">模型设置</button>
-          <button id="btn-refresh-state" type="button" class="btn btn-ghost btn-sm" title="刷新端口与运行时状态">
-            <svg class="btn-icon refresh-svg" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7M13.5 2.5v2.8h-2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            <span>刷新状态</span>
-          </button>
+          <button id="btn-open-settings" type="button" class="btn btn-ghost btn-sm">模型设置</button>
+          <button
+            id="btn-dev-mode-toggle"
+            type="button"
+            class="btn btn-ghost btn-sm"
+            aria-pressed="false"
+            title="展开或隐藏高级工程师面板（护栏流水线、工具演练台、Prompt/Python 预览与日志监控）"
+          >开发者</button>
         </div>
       </div>
     </header>
-
-    <!-- 全局悬浮玻璃态非阻塞提示条 -->
-    <div id="global-toast" class="global-toast hidden" role="status" aria-live="polite">
-      <span class="toast-indicator" aria-hidden="true"></span>
-      <span id="global-toast-text"></span>
-      <button id="btn-close-toast" type="button" class="toast-close" aria-label="关闭提示">×</button>
-      <span id="toast-progress" class="toast-progress" aria-hidden="true"></span>
-    </div>
 
     <!-- 主工作区：可折叠/可拖动侧边栏 + 竖向拉帘子 + 右侧主舞台 -->
     <div class="workspace-shell" id="workspace-shell">
@@ -384,8 +433,22 @@
                     <button id="btn-studio-mode-3d" type="button" class="seg-btn" data-studio-mode="preview_3d">3D 预览</button>
                   </div>
 
-                  <div class="studio-sync-top-wrap" role="group" aria-label="UE5 双向同步控件">
+                  <div class="studio-sync-top-wrap studio-ue-live-wrap" role="group" aria-label="UE5 窗口分屏与双向实时同步控件">
+                    <button id="btn-studio-live-viewport" type="button" class="btn btn-primary btn-xs" title="直接在网页内打开可拖动/缩放的 UE 5.8.4 实机 3D 视口窗（支持左键拖转、滚轮推拉、右键平移与变动自动刷新）">UE5 视口窗</button>
+                    <button id="btn-studio-open-ue" type="button" class="btn btn-secondary btn-xs" title="打开或置顶 UE 5.8 编辑器窗口（若未运行将自动安全拉起）">打开 UE5</button>
+                    <button id="btn-studio-split-ue" type="button" class="btn btn-ghost btn-xs" title="将工作台与 UE5 编辑器一键左右分屏并排（左画板 48% / 右 UE5 视口 52%）">左右分屏</button>
+                    <button id="btn-studio-focus-ue" type="button" class="btn btn-ghost btn-xs" title="将 UE5 编辑器视口镜头自动聚焦到当前选中图元或整图范围">聚焦镜头</button>
+                    <span class="studio-top-divider" aria-hidden="true"></span>
                     <button id="btn-studio-sync-ue" type="button" class="btn btn-secondary btn-xs" title="从 UE 5.8 实机或 Sim 场景实时回读 Actor 并对比画板 Diff">从 UE 同步</button>
+                    <label class="studio-floor-check studio-live-toggle" title="开启后每 1.8 秒以零步数预算只读轮询 UE5：自动同步你在 UE5 中移动/缩放/删除的图元，并在 2D 画板叠加 UE5 镜头雷达视锥与选中光环（拖拽与 PIE 期间自动避让暂停）">
+                      <input id="studio-live-sync-toggle" type="checkbox" />
+                      <span class="live-link-dot" id="studio-live-sync-dot" aria-hidden="true"></span>
+                      <span>实时回传</span>
+                    </label>
+                    <label class="studio-floor-check" title="勾选后在画板点选图元或直出白盒时，自动将 UE5 视口镜头飞向目标">
+                      <input id="studio-camera-follow-toggle" type="checkbox" />
+                      <span>跟随镜头</span>
+                    </label>
                     <label class="studio-floor-check" title="勾选后额外导入场景中无 UEH_Studio 标签的外部手动 Actor（自动过滤系统灯光与天空）">
                       <input id="studio-sync-untagged-toggle" type="checkbox" />
                       <span>含外部</span>
@@ -465,25 +528,6 @@
                       <button type="button" class="studio-tool-btn danger" data-studio-tool="erase" title="橡皮：点击或扫过擦除元素">橡皮</button>
                     </div>
 
-                    <div id="studio-stroke-options" class="studio-tool-group studio-stroke-options" aria-label="自由画笔角色与颜色">
-                      <select id="studio-stroke-role" class="select-input compact" aria-label="自由笔划角色">
-                        <option value="silhouette">轮廓 silhouette</option>
-                        <option value="terrain">地形 terrain</option>
-                        <option value="prop">道具 prop</option>
-                        <option value="path">路径 path</option>
-                        <option value="accent">点缀 accent</option>
-                      </select>
-                      <div class="studio-swatch-row" role="group" aria-label="画笔霓虹色板">
-                        <button type="button" class="studio-swatch active" data-stroke-color="#22d3ee" style="background:#22d3ee" title="霓虹青 #22d3ee" aria-label="霓虹青"></button>
-                        <button type="button" class="studio-swatch" data-stroke-color="#38bdf8" style="background:#38bdf8" title="虚幻蓝 #38bdf8" aria-label="虚幻蓝"></button>
-                        <button type="button" class="studio-swatch" data-stroke-color="#a855f7" style="background:#a855f7" title="星云紫 #a855f7" aria-label="星云紫"></button>
-                        <button type="button" class="studio-swatch" data-stroke-color="#f59e0b" style="background:#f59e0b" title="流金琥珀 #f59e0b" aria-label="流金琥珀"></button>
-                        <button type="button" class="studio-swatch" data-stroke-color="#10b981" style="background:#10b981" title="翡翠绿 #10b981" aria-label="翡翠绿"></button>
-                      </div>
-                      <input id="studio-stroke-label-input" type="text" maxlength="64" class="text-input studio-stroke-label-input" placeholder="画笔标签(如:弧棚/沙袋)" aria-label="画笔语义标签" />
-                      <input id="studio-stroke-height-input" type="number" min="10" max="2000" step="10" class="text-input studio-sel-num" placeholder="高cm" title="可选拉伸高度 (cm)" aria-label="画笔高度" />
-                    </div>
-
                     <div class="studio-tool-group studio-canvas-ops" role="group" aria-label="网格吸附与画布历史">
                       <label class="studio-snap-label" title="吸附到网格刻度">
                         <input id="studio-snap-toggle" type="checkbox" checked />
@@ -502,42 +546,26 @@
                     </div>
                   </div>
 
-                  <div id="studio-floor-bar" class="studio-floor-bar" role="region" aria-label="多楼层建筑与层高管理">
-                    <div class="studio-floor-tabs-wrap">
-                      <span class="studio-floor-badge-label">楼层</span>
-                      <div id="studio-floor-tabs" class="studio-floor-tabs" role="tablist" aria-label="切换编辑楼层"></div>
-                      <button id="btn-studio-floor-add" type="button" class="btn btn-secondary btn-xs" title="在顶层上方新增一层（最多 8 层）">+ 加层</button>
-                      <button id="btn-studio-floor-add-b" type="button" class="btn btn-ghost btn-xs" title="在底层下方新增地下室（负标高）">+ 地下</button>
-                      <button id="btn-studio-floor-del" type="button" class="btn btn-ghost btn-xs" title="删除当前楼层（至少保留 1 层）">- 删层</button>
+                  <!-- 自由画笔上下文工具条（移出隐藏栏，极简模式选画笔 P 时自动展示，可填语义标签与配色） -->
+                  <div id="studio-stroke-options" class="studio-stroke-options-bar hidden" role="region" aria-label="自由画笔角色与颜色">
+                    <span class="studio-custom-badge">✎ 自由画笔</span>
+                    <select id="studio-stroke-role" class="select-input compact" aria-label="自由笔划角色">
+                      <option value="silhouette">轮廓 silhouette</option>
+                      <option value="terrain">地形 terrain</option>
+                      <option value="prop">道具 prop</option>
+                      <option value="path">路径 path</option>
+                      <option value="accent">点缀 accent</option>
+                    </select>
+                    <div class="studio-swatch-row" role="group" aria-label="画笔霓虹色板">
+                      <button type="button" class="studio-swatch active" data-stroke-color="#22d3ee" style="background:#22d3ee" title="霓虹青 #22d3ee" aria-label="霓虹青"></button>
+                      <button type="button" class="studio-swatch" data-stroke-color="#38bdf8" style="background:#38bdf8" title="虚幻蓝 #38bdf8" aria-label="虚幻蓝"></button>
+                      <button type="button" class="studio-swatch" data-stroke-color="#a855f7" style="background:#a855f7" title="星云紫 #a855f7" aria-label="星云紫"></button>
+                      <button type="button" class="studio-swatch" data-stroke-color="#f59e0b" style="background:#f59e0b" title="流金琥珀 #f59e0b" aria-label="流金琥珀"></button>
+                      <button type="button" class="studio-swatch" data-stroke-color="#10b981" style="background:#10b981" title="翡翠绿 #10b981" aria-label="翡翠绿"></button>
                     </div>
-                    <div class="studio-floor-controls">
-                      <label class="studio-floor-field" title="当前楼层净高 (cm)，新绘墙体与柱子自动匹配此高度">
-                        <span>层高</span>
-                        <input id="studio-floor-height" type="number" class="text-input studio-floor-num" min="10" max="5000" step="10" value="360" aria-label="当前楼层层高" />
-                        <span class="studio-floor-unit">cm</span>
-                      </label>
-                      <label class="studio-floor-field" title="当前楼层起始标高 UE_Z (cm)，地下室支持负值">
-                        <span>标高</span>
-                        <input id="studio-floor-elev" type="number" class="text-input studio-floor-num" min="-20000" max="20000" step="10" value="0" aria-label="当前楼层起始标高" />
-                        <span class="studio-floor-unit">cm</span>
-                      </label>
-                      <label class="studio-floor-check" title="开启后修改当前层高会自动顺延上方所有楼层的起始标高；关闭可做错层或夹层">
-                        <input id="studio-floor-autostack" type="checkbox" checked />
-                        <span>自动顺延</span>
-                      </label>
-                      <label class="studio-floor-check" title="直出 UE5 白盒时为当前楼层铺设 20 cm 厚楼板">
-                        <input id="studio-floor-slab" type="checkbox" checked />
-                        <span>楼板</span>
-                      </label>
-                      <label class="studio-floor-check" title="在俯视 XY 模式下淡显相邻下层结构虚影作为对齐参考（不可选中）">
-                        <input id="studio-onion-toggle" type="checkbox" checked />
-                        <span>洋葱皮透视</span>
-                      </label>
-                      <button id="btn-studio-copy-lower" type="button" class="btn btn-ghost btn-xs" title="将相邻下层的墙体与柱子复制到当前楼层，自动匹配当前层高">复制下层墙/柱</button>
-                    </div>
+                    <input id="studio-stroke-label-input" type="text" maxlength="64" class="text-input studio-stroke-label-input" placeholder="画笔语义标签(如:弧形霓虹顶棚/沙袋)" aria-label="画笔语义标签" />
+                    <input id="studio-stroke-height-input" type="number" min="10" max="2000" step="10" class="text-input studio-sel-num" placeholder="高cm" title="可选拉伸高度 (cm)" aria-label="画笔高度" />
                   </div>
-
-                  <div id="studio-floor-confirm-bar" class="studio-inline-bar hidden" role="region" aria-label="删除楼层确认"></div>
 
                   <div id="studio-custom-bar" class="studio-custom-bar hidden" role="region" aria-label="自由造型绘制与语义标签条">
                     <span id="studio-custom-bar-badge" class="studio-custom-badge">★ 自由造型</span>
@@ -577,22 +605,179 @@
 
                   <div id="studio-sync-diff-panel" class="studio-sync-diff-panel hidden" role="region" aria-label="UE5 双向同步差异审查面板"></div>
 
-                  <div class="studio-canvas-stage" id="studio-canvas-stage">
-                    <canvas id="studio-canvas" class="studio-canvas" tabindex="0" aria-label="UE5 双轨交互画板"></canvas>
-                    <div id="studio-3d-hud" class="studio-3d-hud hidden" role="toolbar" aria-label="离线 3D 预览控制栏">
-                      <span id="studio-3d-angle-badge" class="mono-num">3D 轨道 · 方位 38° · 俯仰 28°</span>
-                      <select id="studio-3d-floor-filter" class="select-input compact" aria-label="3D 预览楼层显示范围">
-                        <option value="all" selected>全部楼层</option>
-                        <option value="active">仅当前层</option>
-                        <option value="cutaway">切开上层透视</option>
-                      </select>
-                      <label class="studio-floor-check" title="在 3D 预览中启用按楼层与类型的低饱和度语义着色">
-                        <input id="studio-3d-semantic-toggle" type="checkbox" checked />
-                        <span>语义配色</span>
-                      </label>
-                      <button id="btn-studio-3d-reset" type="button" class="btn btn-ghost btn-xs" title="重置为标准 3/4 等轴视角">重置视角</button>
+                  <div class="studio-stage-split" id="studio-stage-split">
+                    <!-- 左侧：超大 2D 白盒与语义画布 + Figma 级悬浮胶囊工具栏 -->
+                    <div class="studio-2d-pane" id="studio-2d-pane">
+                      <div class="studio-canvas-stage" id="studio-canvas-stage">
+                        <canvas id="studio-canvas" class="studio-canvas" tabindex="0" aria-label="UE5 双轨交互画板"></canvas>
+                        <div id="studio-3d-hud" class="studio-3d-hud hidden" role="toolbar" aria-label="离线 3D 预览控制栏">
+                          <span id="studio-3d-angle-badge" class="mono-num">3D 轨道 · 方位 38° · 俯仰 28°</span>
+                          <select id="studio-3d-floor-filter" class="select-input compact" aria-label="3D 预览楼层显示范围">
+                            <option value="all" selected>全部楼层</option>
+                            <option value="active">仅当前层</option>
+                            <option value="cutaway">切开上层透视</option>
+                          </select>
+                          <label class="studio-floor-check" title="在 3D 预览中启用按楼层与类型的低饱和度语义着色">
+                            <input id="studio-3d-semantic-toggle" type="checkbox" checked />
+                            <span>语义配色</span>
+                          </label>
+                          <button id="btn-studio-3d-reset" type="button" class="btn btn-ghost btn-xs" title="重置为标准 3/4 等轴视角">重置视角</button>
+                        </div>
+                        <div id="studio-inline-label-box" class="studio-inline-label-box hidden" role="dialog" aria-label="输入场景文字标注"></div>
+
+                        <!-- 左上角紧凑楼层切换胶囊（与右上角方向指南针呼应，点击下拉展开完整楼层参数） -->
+                        <div class="studio-floor-fab-wrap">
+                          <button id="btn-studio-floor-fab" type="button" class="studio-floor-fab" aria-haspopup="true" aria-expanded="false" title="切换编辑楼层、加层或调整层高">
+                            <span id="studio-floor-fab-text">F1 · 360cm</span>
+                            <span aria-hidden="true">▾</span>
+                          </button>
+                          <span id="studio-mini-coords" class="studio-mini-coords mono-num">0, 0 cm</span>
+                        </div>
+
+                        <!-- 楼层弹出层与删除确认条挂载于画布容器同一坐标系，严格定位在 F1 胶囊正下方永不遮挡胶囊或属性条 -->
+                        <div id="studio-floor-bar" class="studio-floor-bar" role="region" aria-label="多楼层建筑与层高管理">
+                          <div class="studio-floor-tabs-wrap">
+                            <span class="studio-floor-badge-label">楼层</span>
+                            <div id="studio-floor-tabs" class="studio-floor-tabs" role="tablist" aria-label="切换编辑楼层"></div>
+                            <button id="btn-studio-floor-add" type="button" class="btn btn-secondary btn-xs" title="在顶层上方新增一层（最多 8 层）">+ 加层</button>
+                            <button id="btn-studio-floor-add-b" type="button" class="btn btn-ghost btn-xs" title="在底层下方新增地下室（负标高）">+ 地下</button>
+                            <button id="btn-studio-floor-del" type="button" class="btn btn-ghost btn-xs" title="删除当前楼层（至少保留 1 层）">- 删层</button>
+                          </div>
+                          <div class="studio-floor-controls">
+                            <label class="studio-floor-field" title="当前楼层净高 (cm)，新绘墙体与柱子自动匹配此高度">
+                              <span>层高</span>
+                              <input id="studio-floor-height" type="number" class="text-input studio-floor-num" min="10" max="5000" step="10" value="360" aria-label="当前楼层层高" />
+                              <span class="studio-floor-unit">cm</span>
+                            </label>
+                            <label class="studio-floor-field" title="当前楼层起始标高 UE_Z (cm)，地下室支持负值">
+                              <span>标高</span>
+                              <input id="studio-floor-elev" type="number" class="text-input studio-floor-num" min="-20000" max="20000" step="10" value="0" aria-label="当前楼层起始标高" />
+                              <span class="studio-floor-unit">cm</span>
+                            </label>
+                            <label class="studio-floor-check" title="开启后修改当前层高会自动顺延上方（地下层向下）所有楼层的起始标高；关闭可做错层或夹层">
+                              <input id="studio-floor-autostack" type="checkbox" checked />
+                              <span>自动顺延</span>
+                            </label>
+                            <label class="studio-floor-check" title="直出 UE5 白盒时为当前楼层铺设 20 cm 厚楼板">
+                              <input id="studio-floor-slab" type="checkbox" checked />
+                              <span>楼板</span>
+                            </label>
+                            <label class="studio-floor-check" title="在俯视 XY 模式下淡显相邻下层结构虚影作为对齐参考（不可选中）">
+                              <input id="studio-onion-toggle" type="checkbox" checked />
+                              <span>洋葱皮透视</span>
+                            </label>
+                            <button id="btn-studio-copy-lower" type="button" class="btn btn-ghost btn-xs" title="将相邻下层的墙体与柱子复制到当前楼层，自动匹配当前层高">复制下层墙/柱</button>
+                          </div>
+                          <div id="studio-floor-confirm-bar" class="studio-inline-bar hidden" role="region" aria-label="删除楼层确认"></div>
+                        </div>
+
+                        <!-- 画布底部居中 6 枚 Figma 级悬浮胶囊工具条（V/W/R/P/M/T/E 单键速切） -->
+                        <div id="studio-dock-toolbar" class="studio-dock-toolbar" role="toolbar" aria-label="极简画板工具栏">
+                          <div id="studio-dock-subpop" class="studio-dock-subpop hidden" role="menu" aria-label="工具子项选择"></div>
+                          <button type="button" class="dock-btn active" data-dock-group="select" data-dock-tool="select" aria-pressed="true" title="选择与移动 (V)">
+                            <span>选择</span><kbd>V</kbd>
+                          </button>
+                          <button type="button" class="dock-btn" data-dock-group="arch" data-dock-tool="wall" aria-pressed="false" aria-haspopup="menu" aria-expanded="false" title="建筑结构：墙/门/窗/楼梯/开洞 (W)">
+                            <span data-dock-label="arch">墙/门</span><kbd>W</kbd>
+                          </button>
+                          <button type="button" class="dock-btn" data-dock-group="object" data-dock-tool="custom" aria-pressed="false" aria-haspopup="menu" aria-expanded="false" title="语义物体：手绘/矩形/圆 + 自定义语义标签 (R)">
+                            <span data-dock-label="object">语义块</span><kbd>R</kbd>
+                          </button>
+                          <button type="button" class="dock-btn" data-dock-group="stroke" data-dock-tool="stroke" aria-pressed="false" title="自由画笔与创意标注 (P)">
+                            <span>画笔</span><kbd>P</kbd>
+                          </button>
+                          <button type="button" class="dock-btn" data-dock-group="marker" data-dock-tool="light" aria-pressed="false" aria-haspopup="menu" aria-expanded="false" title="场景点位：灯光/出生点/靶标 (M)">
+                            <span data-dock-label="marker">点位</span><kbd>M</kbd>
+                          </button>
+                          <button type="button" class="dock-btn" data-dock-group="annotate" data-dock-tool="zone" aria-pressed="false" aria-haspopup="menu" aria-expanded="false" title="区域与标注：语义分区/文字标注/橡皮 (T)">
+                            <span data-dock-label="annotate">标注</span><kbd>T</kbd>
+                          </button>
+                          <span class="dock-sep" aria-hidden="true"></span>
+                          <button type="button" id="btn-dock-undo" class="dock-btn dock-icon-btn" aria-label="撤销 (Ctrl+Z)" title="撤销 (Ctrl+Z)">↶</button>
+                          <button type="button" id="btn-dock-fit" class="dock-btn dock-icon-btn" aria-label="居中适配画布" title="画布居中适配">◎</button>
+                          <button type="button" id="btn-dock-clear" class="dock-btn dock-icon-btn dock-danger-btn" aria-label="清空画布（点击两次确认）" title="清空画布（点击两次防误触，支持 Ctrl+Z 撤销）">⌫</button>
+                        </div>
+                      </div>
                     </div>
-                    <div id="studio-inline-label-box" class="studio-inline-label-box hidden" role="dialog" aria-label="输入场景文字标注"></div>
+
+                    <!-- 中间竖向可拖动分屏条（左右自由调 2D/3D 比例，双击还原 56:44） -->
+                    <div
+                      id="studio-3d-splitter"
+                      class="split-handle split-handle-v studio-3d-splitter"
+                      role="separator"
+                      aria-orientation="vertical"
+                      aria-label="左右拖动缩放 2D 画板与 3D 视口比例"
+                      tabindex="0"
+                      title="左右拖动调整 2D 与 3D 宽度（双击还原默认比例）"
+                    >
+                      <span class="split-grip" aria-hidden="true"></span>
+                    </div>
+
+                    <!-- 右侧：原生停靠无遮挡「UE5 实时 3D 视口」面板（60fps 拖转 + 松手秒叠 UE5 真光影帧） -->
+                    <section
+                      id="ue-live-viewport-modal"
+                      class="studio-3d-pane ue-live-vp-docked"
+                      role="region"
+                      aria-label="UE5 实机 3D 视口"
+                    >
+                      <header id="ue-live-vp-header" class="ue-live-vp-header">
+                        <div class="ue-live-vp-title-wrap">
+                          <span id="ue-live-vp-dot" class="live-link-dot" aria-hidden="true"></span>
+                          <span class="ue-live-vp-title">3D 实时视口</span>
+                          <span id="ue-live-vp-mode-badge" class="ue-live-vp-badge">待命</span>
+                        </div>
+                        <div class="ue-live-vp-win-actions">
+                          <button id="btn-ue-vp-focus" type="button" class="btn btn-ghost btn-xs" title="将 UE5 编辑器镜头聚焦到当前选中或全景 (F)">聚焦</button>
+                          <button id="btn-ue-vp-sync" type="button" class="btn btn-ghost btn-xs" title="从 UE5 反向同步你在引擎中手动修改的位置">回读 UE</button>
+                          <button id="btn-ue-vp-expand" type="button" class="btn btn-ghost btn-xs" title="放大或还原 3D 视口">放大</button>
+                          <button id="btn-ue-vp-close" type="button" class="toast-close" aria-label="收起 3D 视口">×</button>
+                        </div>
+                      </header>
+
+                      <div class="ue-live-vp-toolbar" role="toolbar" aria-label="视口视角与刷新控制">
+                        <div class="ue-live-vp-btn-group">
+                          <button type="button" class="btn btn-ghost btn-xs ue-vp-preset-btn active" data-ue-vp-preset="iso_overview" title="3/4 等轴俯瞰全景">3/4</button>
+                          <button type="button" class="btn btn-ghost btn-xs ue-vp-preset-btn" data-ue-vp-preset="topdown_check" title="正顶视俯拍校验">顶视</button>
+                          <button type="button" class="btn btn-ghost btn-xs ue-vp-preset-btn" data-ue-vp-preset="entry_pov" title="入口人视透视">人视</button>
+                          <button type="button" class="btn btn-ghost btn-xs ue-vp-preset-btn" data-ue-vp-preset="current" title="直接跟随 UE5 编辑器当前视口相机">UE镜头</button>
+                        </div>
+                        <div class="ue-live-vp-btn-group">
+                          <label class="studio-floor-check" title="默认开启通透明亮的棚拍级三向补光（对真实关卡零残留）；取消可预览原暗调氛围">
+                            <input id="ue-vp-force-light-toggle" type="checkbox" checked />
+                            <span>补光</span>
+                          </label>
+                          <label class="studio-floor-check" title="画板直出、AI 改场景或 UE 变动时自动刷新最新 3D 画面">
+                            <input id="ue-vp-auto-refresh-toggle" type="checkbox" checked />
+                            <span>自动</span>
+                          </label>
+                          <button id="btn-ue-vp-refresh" type="button" class="btn btn-secondary btn-xs" title="立即抓取一帧 1280×720 高清 UE5 真光影帧">刷新</button>
+                          <button id="btn-ue-vp-reset" type="button" class="btn btn-ghost btn-xs" title="复位轨道视角到 3/4 全景">复位</button>
+                        </div>
+                      </div>
+
+                      <div id="ue-live-vp-stage" class="ue-live-vp-stage" tabindex="0" aria-label="可丝滑拖动旋转的 3D 视口画面">
+                        <!-- 底层常驻 60fps 本地 3D Canvas（拖动瞬间零延迟跟手旋转） -->
+                        <canvas id="studio-live-3d-canvas" class="ue-live-vp-canvas" aria-hidden="true"></canvas>
+                        <!-- 上层无缝叠盖 UE 5.8.4 真光影 1280×720 高清渲染帧 -->
+                        <img id="ue-live-vp-img" class="ue-live-vp-img hidden" alt="UE5 实机 3D 渲染帧" draggable="false" />
+                        <div id="ue-live-vp-empty" class="ue-live-vp-empty hidden">
+                          <div class="ue-live-vp-empty-title">拖动旋转 3D · 点顶栏「⚡ 生成到 UE5」出真引擎光影</div>
+                          <div class="ue-live-vp-empty-sub">左键拖转 · 滚轮缩放 · 右键/Shift平移</div>
+                        </div>
+                        <div id="ue-live-vp-busy-pill" class="ue-live-vp-busy-pill hidden">渲染 UE5 实景...</div>
+                        <div id="ue-live-vp-dirty-banner" class="ue-live-vp-dirty-banner hidden" role="status">
+                          <span>草图已修改（60fps 本地实时预览）</span>
+                          <button id="btn-ue-vp-sync-now" type="button" class="btn btn-primary btn-xxs">⚡ 同步到 UE5</button>
+                        </div>
+                        <div id="ue-live-vp-empty-level-banner" class="ue-live-vp-empty-level-banner hidden"></div>
+                        <div class="ue-live-vp-controls-hint">左键拖转 · 右键/Shift平移 · 滚轮缩放</div>
+                      </div>
+
+                      <footer class="ue-live-vp-footer">
+                        <span id="ue-live-vp-status" class="ue-live-vp-status mono-num">60fps 实时预览就绪</span>
+                        <span id="ue-live-vp-resize" class="ue-live-vp-resize hidden" aria-hidden="true">◢</span>
+                      </footer>
+                    </section>
                   </div>
 
                   <div class="studio-canvas-footer">
@@ -851,7 +1036,7 @@
                     id="chat-input"
                     class="chat-input collab-chat-input"
                     rows="1"
-                    placeholder="直接对话修改上方画板（如：画一圈带门洞外墙 / 加 4 根柱子 / 把选中右移 200 / 锁定全部墙体），Ctrl+Enter 发送..."
+                    placeholder="直接说你想画什么或怎么改（如：做个赛博射击靶场 / 把左边掩体加高点），Enter 发送，Shift+Enter 换行..."
                   ></textarea>
                   <span id="chat-char-count" class="char-counter">0 字符</span>
                   <button id="btn-chat-send" type="submit" class="btn btn-primary btn-glow btn-sm">发送</button>
@@ -1155,8 +1340,8 @@
             <input id="setting-temperature" type="number" min="0" max="2" step="0.1" class="text-input" value="0.2" />
           </label>
           <label class="field-group">
-            <span class="field-label">单轮最大工具步数 (1–20)</span>
-            <input id="setting-max-rounds" type="number" min="1" max="20" step="1" class="text-input" value="8" />
+            <span class="field-label">单轮工具轮次上限（0 或留空 = 无限制）</span>
+            <input id="setting-max-rounds" type="number" min="0" step="1" class="text-input" value="0" placeholder="0（无限制）" />
           </label>
         </div>
 
@@ -1210,6 +1395,15 @@
         <img id="sketch-lightbox-img" class="lightbox-img" alt="画板草图放大预览" />
       </div>
     </div>
+  </div>
+
+  <!-- 全局悬浮玻璃态非阻塞提示条（挂载于 body 顶层，z-index 高于所有模态弹窗，固定右下角绝不遮挡画布输入区） -->
+  <div id="global-toast" class="global-toast hidden" role="status" aria-live="polite">
+    <span class="toast-indicator" aria-hidden="true"></span>
+    <span id="global-toast-text"></span>
+    <button id="btn-toast-action" type="button" class="btn btn-secondary btn-xxs hidden"></button>
+    <button id="btn-close-toast" type="button" class="toast-close" aria-label="关闭提示">×</button>
+    <span id="toast-progress" class="toast-progress" aria-hidden="true"></span>
   </div>
 </body>
 </html>

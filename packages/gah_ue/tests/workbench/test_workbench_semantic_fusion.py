@@ -320,3 +320,37 @@ def test_studio_collab_preserves_semantic_fields_and_schema_tokens_unchanged(tmp
     with WorkbenchRuntime(tmp_path) as rt:
         meta_tools = rt.tool_host.list_tools()
         assert [t["name"] for t in meta_tools] == ["list_toolsets", "describe_toolsets", "describe_tools", "call_tool"]
+
+
+def test_viewport_scenecapture_ldr_and_dark_frame_guard() -> None:
+    """验证 UE 5.8 视口截屏兜底使用 LDR 渲染格式、锁曝光、暗场瞬态补光清理及 AST 安全。"""
+    from ue_harness.gateway.schema_validator import SchemaValidator
+    from ue_harness.models import ToolCallRequest
+    from ue_harness.workbench.viewport_capture import (
+        _is_dark_or_blank_frame,
+        build_ue_scenecapture_fallback_script,
+    )
+
+    code = build_ue_scenecapture_fallback_script(
+        "C:/tmp",
+        "vp_sc.png",
+        camera_pose={"location": [500.0, 700.0, 400.0], "rotation": [-25.0, -120.0, 0.0]},
+        auto_studio_light=True,
+        force_studio_light=True,
+    )
+    assert "RTF_RGBA8" in code
+    assert "SCS_FINAL_COLOR_LDR" in code
+    assert "auto_exposure_min_brightness" in code
+    assert "_temp_lights" in code
+    assert "release_render_target2d" in code
+
+    validator = SchemaValidator()
+    # 必须通过 execute_python 的 AST 安全审查
+    validator.validate(
+        ToolCallRequest(call_id="vp_cap_1", toolset="script_ops", tool_name="execute_python", arguments={"code": code})
+    )
+
+    assert _is_dark_or_blank_frame({"luma_mean": 0.0, "luma_std": 0.0}) is True
+    assert _is_dark_or_blank_frame({"luma_mean": 4.2, "luma_std": 1.8}) is True
+    assert _is_dark_or_blank_frame({"luma_mean": 11.5, "luma_std": 2.1}) is True
+    assert _is_dark_or_blank_frame({"luma_mean": 68.4, "luma_std": 41.2}) is False

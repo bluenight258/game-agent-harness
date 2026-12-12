@@ -685,13 +685,13 @@ html[data-theme="arctic-slate"] .conic-hazard {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  min-width: 1024px;
+  min-width: 0;
   overflow: hidden;
 }
 
 .topbar {
   position: relative;
-  z-index: 25;
+  z-index: 50;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1209,15 +1209,13 @@ html[data-backend="ue5_live"] #backend-switch .seg-slider {
   width: 276px;
   padding: 14px;
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--bg-surface-solid) 92%, transparent);
-  backdrop-filter: blur(26px) saturate(160%);
-  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  background: var(--bg-surface-solid);
   border: 1px solid var(--border-strong);
-  box-shadow: 0 22px 54px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 var(--border-highlight);
+  box-shadow: 0 22px 54px -12px rgba(0, 0, 0, 0.72), inset 0 1px 0 var(--border-highlight);
   display: flex;
   flex-direction: column;
   gap: 13px;
-  z-index: 80;
+  z-index: 95;
   transform-origin: top right;
   animation: popReveal 0.22s var(--ease-spring) both;
 }
@@ -1417,30 +1415,35 @@ html[data-backend="ue5_live"] #backend-switch .seg-slider {
   resize: vertical;
 }
 
-/* 悬浮玻璃态 Toast */
+/* 悬浮玻璃态 Toast（固定右下角且位于对话输入框上方，高于所有模态窗，永不遮挡画布工具条、输入框与发送按钮） */
 .global-toast {
   position: fixed;
-  top: 62px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 90;
-  min-width: 300px;
-  max-width: min(680px, 86vw);
+  right: 18px;
+  bottom: 66px;
+  top: auto;
+  left: auto;
+  transform: none;
+  z-index: 110;
+  min-width: 280px;
+  max-width: min(560px, calc(100vw - 36px));
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
+  gap: 9px;
+  padding: 9px 13px;
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--bg-surface-solid) 92%, #4c0519 8%);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  background: color-mix(in srgb, var(--bg-surface-solid) 96%, #4c0519 4%);
   border: 1px solid rgba(244, 63, 94, 0.55);
-  box-shadow: 0 18px 46px -12px rgba(0, 0, 0, 0.72), 0 0 24px -8px rgba(244, 63, 94, 0.45);
+  box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.58), 0 0 20px -8px rgba(244, 63, 94, 0.4);
   color: var(--status-fail-bright);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   overflow: hidden;
-  animation: toastDrop 0.28s var(--ease-spring) both;
+  animation: toastRise 0.24s var(--ease-spring) both;
+}
+
+@keyframes toastRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .global-toast .toast-indicator {
@@ -5345,7 +5348,7 @@ html[data-backend="ue5_live"] #backend-switch .seg-slider {
 
 .studio-inline-label-box {
   position: absolute;
-  z-index: 12;
+  z-index: 45;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -5756,7 +5759,50 @@ html[data-qt-engine="1"] .tilt-card {
 .studio-sync-top-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.studio-ue-live-wrap {
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 26%, var(--border-subtle));
+  background: color-mix(in srgb, var(--bg-card) 86%, transparent);
+}
+
+.studio-top-divider {
+  display: inline-block;
+  width: 1px;
+  height: 14px;
+  margin: 0 2px;
+  background: var(--border-subtle);
+}
+
+.studio-live-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.live-link-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: background-color 0.2s ease;
+}
+
+.live-link-dot.is-connected {
+  background: #10b981;
+}
+
+.live-link-dot.is-pie {
+  background: #f59e0b;
+}
+
+.live-link-dot.is-error {
+  background: #f43f5e;
 }
 
 .studio-tool-btn.window-tool {
@@ -6043,9 +6089,11 @@ body.is-resizing-y * {
   transition: transform 0.22s ease;
 }
 
-/* 侧边栏缩进态（仅留 56px 极窄图标条，最大化主画板宽度） */
+/* 侧边栏缩进态（仅留 56px 极窄图标条，强制覆写拖拽后宽度，绝不留白带） */
 html[data-sidebar-collapsed="1"] .sidebar {
-  width: var(--sidebar-collapsed-width);
+  width: var(--sidebar-collapsed-width) !important;
+  flex: 0 0 var(--sidebar-collapsed-width) !important;
+  min-width: 0 !important;
   padding: 8px 5px;
   align-items: center;
 }
@@ -6588,8 +6636,8 @@ html[data-collab-chat-minimized="1"] .collab-composer-footer {
 }
 
 .studio-tag-del:hover {
-  background: color-mix(in srgb, var(--status-danger) 24%, transparent);
-  color: var(--status-danger-bright);
+  background: color-mix(in srgb, var(--status-fail) 24%, transparent);
+  color: var(--status-fail-bright);
 }
 
 .studio-tag-empty-hint {
@@ -6635,5 +6683,831 @@ html[data-collab-chat-minimized="1"] .collab-composer-footer {
   margin: 0;
   accent-color: var(--accent-primary);
 }
+
+/* =========================================================
+   极简创作模式（默认） vs 开发者调试模式（body.dev-mode）
+   - 默认单行 44px 极简顶栏 + 全屏原生左右 2D/3D 分屏 + 底部 6 枚悬浮工具胶囊
+   - 点击右上角「开发者」一键还原全部运维/护栏/Prompt/工具演练台高级视图
+========================================================= */
+body:not(.dev-mode) .dev-only,
+body:not(.dev-mode) .studio-tag,
+body:not(.dev-mode) .version-pill,
+body:not(.dev-mode) #app-sidebar,
+body:not(.dev-mode) #sidebar-splitter,
+body:not(.dev-mode) .studio-topbar,
+body:not(.dev-mode) #studio-col-left,
+body:not(.dev-mode) #studio-col-right,
+body:not(.dev-mode) #studio-canvas-toolbar,
+body:not(.dev-mode) .studio-canvas-footer,
+body:not(.dev-mode) #studio-floor-bar:not(.is-popover-open),
+body:not(.dev-mode) .quick-prompt-strip,
+body:not(.dev-mode) #quick-prompts,
+body:not(.dev-mode) #chat-token-summary,
+body:not(.dev-mode) #btn-chat-settings,
+body:not(.dev-mode) .collab-composer-footer,
+body:not(.dev-mode) .chat-header-meta,
+body:not(.dev-mode) #btn-chat-open-studio {
+  display: none !important;
+}
+
+body:not(.dev-mode) #studio-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+body.dev-mode .studio-grid:not(.is-right-collapsed) .studio-2d-pane,
+body.dev-mode .studio-grid:not(.is-right-collapsed) .studio-3d-pane {
+  min-width: 220px;
+}
+
+body.dev-mode .studio-grid:not(.is-right-collapsed) .studio-3d-pane {
+  flex: 0 0 38%;
+}
+
+body:not(.dev-mode) .collab-chat-toolbar {
+  padding: 4px 10px;
+  min-height: 28px;
+}
+
+body:not(.dev-mode) .collab-studio-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+body:not(.dev-mode) .topbar {
+  min-height: 46px;
+  padding: 6px 14px;
+  gap: 8px;
+}
+
+body:not(.dev-mode) .brand-logo-img {
+  width: 26px;
+  height: 26px;
+}
+
+body:not(.dev-mode) .brand-title {
+  font-size: 14px;
+}
+
+body:not(.dev-mode) .studio-col-center {
+  padding: 6px;
+  gap: 5px;
+  min-height: 0;
+}
+
+/* 开发者模式楼层条挂载在画布内部时默认恢复常规顶条排版 */
+body.dev-mode #studio-floor-bar {
+  position: static;
+  margin-bottom: 4px;
+}
+
+/* 自由画笔上下文工具条（极简与开发者模式均可单行展示） */
+.studio-stroke-options-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-card));
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 34%, var(--border-subtle));
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+/* 统一键盘可访问性聚焦环 */
+:is(button, a, summary, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+/* 顶栏主生成按钮未同步脉冲红点 */
+.top-primary-exec-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  padding: 0 13px;
+  height: 30px;
+  white-space: nowrap;
+}
+
+.top-sync-dirty-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 8px #fbbf24;
+  flex-shrink: 0;
+}
+
+/* 顶部单颗 UE5 连接胶囊 + 端口/模式弹层（右对齐防窄屏溢出） */
+.ue-conn-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ue-conn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ue-conn-pill:hover {
+  border-color: var(--accent-primary);
+}
+
+.ue-conn-pill.is-live {
+  border-color: color-mix(in srgb, #10b981 55%, var(--border-strong));
+  background: color-mix(in srgb, #10b981 12%, var(--bg-card));
+}
+
+.ue-conn-caret {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.ue-conn-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: auto;
+  width: min(350px, calc(100vw - 24px));
+  z-index: 95;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg-surface-solid);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ue-conn-popover .segmented-control {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.ue-conn-popover .port-health-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ue-conn-popover .pop-inline-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.ue-conn-popover .pop-inline-actions .btn {
+  flex: 1 1 auto;
+  justify-content: center;
+  white-space: nowrap;
+  padding: 4px 8px;
+}
+
+.topbar-primary-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.top-sample-quick {
+  min-width: 126px;
+  max-width: 175px;
+  height: 30px;
+}
+
+#btn-toggle-3d-pane {
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-muted);
+}
+
+#btn-toggle-3d-pane.active,
+#btn-dev-mode-toggle.active {
+  border-color: var(--accent-primary);
+  background: color-mix(in srgb, var(--accent-primary) 18%, var(--bg-card));
+  color: var(--text-primary);
+}
+
+/* 原生左右分屏舞台：允许垂直收缩（min-height: 0），960×640 窄屏绝不裁切底部悬浮工具栏 */
+.studio-stage-split {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  overflow: hidden;
+}
+
+.studio-2d-pane {
+  position: relative;
+  flex: 1 1 56%;
+  min-width: 240px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.studio-2d-pane .studio-canvas-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+}
+
+.studio-3d-splitter {
+  flex: 0 0 8px;
+  margin: 0 2px;
+}
+
+.studio-3d-pane {
+  position: relative;
+  flex: 0 0 44%;
+  min-width: 240px;
+  min-height: 0;
+  max-width: 72%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  background: var(--bg-surface-solid);
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 35%, var(--border-strong));
+  overflow: hidden;
+  contain: layout style paint;
+}
+
+.studio-stage-split.is-3d-hidden .studio-3d-pane,
+.studio-stage-split.is-3d-hidden .studio-3d-splitter {
+  display: none;
+}
+
+.studio-stage-split.is-3d-expanded .studio-2d-pane,
+.studio-stage-split.is-3d-expanded .studio-3d-splitter {
+  display: none;
+}
+
+.studio-stage-split.is-3d-expanded .studio-3d-pane {
+  flex: 1 1 100% !important;
+  max-width: 100% !important;
+  width: 100% !important;
+}
+
+/* 3D 视口双层无缝混合画布（底层 60fps Canvas + 上层 UE5 实拍高清帧） */
+.ue-live-vp-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ue-live-vp-docked .ue-live-vp-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  z-index: 2;
+  background: transparent;
+}
+
+.ue-live-vp-docked .ue-live-vp-busy-pill,
+.ue-live-vp-docked .ue-live-vp-empty-level-banner,
+.ue-live-vp-docked .ue-live-vp-controls-hint {
+  z-index: 4;
+}
+
+.ue-live-vp-docked .ue-live-vp-header {
+  cursor: default;
+  padding: 5px 8px;
+  gap: 6px;
+}
+
+.ue-live-vp-docked .ue-live-vp-title-wrap {
+  flex: 1 1 auto;
+  overflow: hidden;
+  gap: 5px;
+}
+
+.ue-live-vp-docked .ue-live-vp-badge {
+  max-width: 82px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 1px 6px;
+  flex-shrink: 1;
+}
+
+.ue-live-vp-docked .ue-live-vp-win-actions {
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.ue-live-vp-docked .ue-live-vp-win-actions .btn-xs {
+  padding: 2px 6px;
+}
+
+.ue-live-vp-docked .ue-live-vp-toolbar {
+  padding: 4px 8px;
+}
+
+.ue-live-vp-docked .ue-live-vp-stage {
+  background: #0d1626;
+}
+
+/* 2D 画布左上角紧凑楼层胶囊 + 下拉弹出层（与右上角坐标指南针平衡，彻底避免与底部悬浮工具条碰撞） */
+.studio-floor-fab-wrap {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  bottom: auto;
+  z-index: 14;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.studio-floor-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-solid);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+
+.studio-floor-fab:hover {
+  border-color: var(--accent-primary);
+}
+
+.studio-mini-coords {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--bg-surface-solid) 86%, transparent);
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  pointer-events: none;
+}
+
+body:not(.dev-mode) #studio-floor-bar.is-popover-open {
+  position: absolute;
+  left: 10px;
+  top: 44px;
+  bottom: auto;
+  z-index: 36;
+  max-width: min(560px, calc(100% - 20px));
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-surface-solid);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#studio-floor-bar .studio-floor-field {
+  gap: 4px;
+}
+
+#studio-floor-bar .studio-floor-unit {
+  margin-left: 2px;
+}
+
+/* 3D 视口内未同步草图浮条（明确告知已切 60fps 本地实时预览，杜绝松手“诈尸回滚”） */
+.ue-live-vp-dirty-banner {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  right: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(251, 191, 36, 0.72);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ue-live-vp-dirty-banner .btn {
+  flex-shrink: 0;
+}
+
+/* 底部悬浮工具条两步清空危险态 + 容器查询自适应（2D 宽度拉窄时自动隐藏 kbd 绝不溢出裁切） */
+.dock-danger-btn:hover {
+  color: var(--status-fail-bright);
+  background: color-mix(in srgb, var(--status-fail) 16%, transparent);
+}
+
+.dock-danger-btn.is-armed {
+  background: var(--status-fail);
+  border-color: var(--status-fail);
+  color: #ffffff;
+  font-size: 11px;
+  padding: 0 8px;
+}
+
+@container (max-width: 470px) {
+  .dock-btn kbd {
+    display: none;
+  }
+  .dock-btn {
+    padding: 0 6px;
+    font-size: 11px;
+  }
+  .studio-mini-coords {
+    display: none;
+  }
+}
+
+/* 极简模式下自由造型条与选中属性条强制单行横向滚动，彻底消灭窄屏双/三行折行压扁画布 */
+body:not(.dev-mode) #studio-custom-bar,
+body:not(.dev-mode) #studio-selection-bar {
+  padding: 3px 8px;
+  gap: 5px;
+  font-size: 11.5px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  flex-shrink: 0;
+}
+
+body:not(.dev-mode) #studio-custom-bar > *,
+body:not(.dev-mode) #studio-selection-bar > * {
+  flex-shrink: 0;
+}
+
+/* 画布底部居中 6 枚 Figma 级悬浮胶囊工具条（紧凑 405px 宽度，1024px 分屏下完整显示永不裁切） */
+.studio-dock-toolbar {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 18;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: var(--bg-surface-solid);
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 42%, var(--border-strong));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  max-width: calc(100% - 16px);
+  overflow: visible;
+}
+
+.dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dock-btn:hover {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.dock-btn.active {
+  background: color-mix(in srgb, var(--accent-primary) 22%, var(--bg-card));
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.dock-btn kbd {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 9px;
+  padding: 0 3.5px;
+  line-height: 1.35;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bg-card) 92%, transparent);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.dock-icon-btn {
+  padding: 0 6px;
+  font-size: 12.5px;
+}
+
+.dock-sep {
+  display: inline-block;
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.studio-dock-subpop {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: var(--bg-surface-solid);
+  border: 1px solid var(--accent-primary);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+  white-space: nowrap;
+  z-index: 40;
+}
+
+.dock-sub-btn {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dock-sub-btn:hover,
+.dock-sub-btn.active {
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--accent-primary) 18%, var(--bg-card));
+}
+
+/* 自由造型 / 选中图元条在极简模式下保持单行超紧凑不占画布高度 */
+body:not(.dev-mode) .studio-sel-num {
+  width: 54px;
+}
+
+/* 窄屏（<= 900px）自动纵向堆叠 2D / 3D 分屏防水平溢出 */
+@media (max-width: 900px) {
+  .studio-stage-split {
+    flex-direction: column;
+  }
+  .studio-3d-splitter {
+    display: none;
+  }
+  .studio-2d-pane,
+  .studio-3d-pane {
+    flex: 1 1 50%;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* 网页内嵌可拖动/可缩放 UE5 实机 3D 视口浮窗（纯不透明实色防闪烁，兼容 QtWebEngine） */
+.ue-live-vp-window {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  width: 580px;
+  height: 410px;
+  min-width: 360px;
+  min-height: 260px;
+  max-width: 94vw;
+  max-height: 88vh;
+  z-index: 64;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--bg-surface-solid);
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 52%, var(--border-strong));
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+  contain: layout style paint;
+}
+
+.ue-live-vp-window.is-expanded {
+  width: min(88vw, 1080px);
+  height: min(78vh, 690px);
+}
+
+.ue-live-vp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  background: color-mix(in srgb, var(--bg-card) 94%, var(--bg-surface-solid));
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: move;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.ue-live-vp-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ue-live-vp-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.ue-live-vp-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--accent-primary) 16%, var(--bg-surface-solid));
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 42%, var(--border-subtle));
+  color: var(--accent-primary);
+  white-space: nowrap;
+}
+
+.ue-live-vp-win-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ue-live-vp-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 10px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.ue-live-vp-btn-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ue-vp-preset-btn.active {
+  background: color-mix(in srgb, var(--accent-primary) 22%, var(--bg-input));
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.ue-live-vp-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 150px;
+  background: #08101d;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ue-live-vp-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.ue-live-vp-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+
+.ue-live-vp-empty {
+  padding: 20px;
+  text-align: center;
+  color: #cbd5e1;
+}
+
+.ue-live-vp-empty-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e2e8f0;
+  margin-bottom: 6px;
+}
+
+.ue-live-vp-empty-sub {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.ue-live-vp-busy-pill {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: rgba(8, 25, 44, 0.9);
+  border: 1px solid #38bdf8;
+  color: #bae6fd;
+  pointer-events: none;
+}
+
+.ue-live-vp-empty-level-banner {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 76px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(69, 26, 3, 0.92);
+  border: 1px solid #f59e0b;
+  color: #fde68a;
+  pointer-events: none;
+}
+
+.ue-live-vp-controls-hint {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  background: rgba(8, 16, 29, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #cbd5e1;
+  pointer-events: none;
+}
+
+.ue-live-vp-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.ue-live-vp-status {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ue-live-vp-resize {
+  cursor: nwse-resize;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1;
+  padding: 2px 2px 0 6px;
+  user-select: none;
+}
+
 
 

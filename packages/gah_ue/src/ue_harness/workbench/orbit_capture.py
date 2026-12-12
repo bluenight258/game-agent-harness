@@ -392,7 +392,7 @@ def _capture_live_orbit_frames(
             need_fb = png_bytes is None
             if png_bytes is not None:
                 st_hi = compute_png_luma_stats(png_bytes)
-                if 0.0 <= st_hi["luma_mean"] <= 1.5 and 0.0 <= st_hi["luma_std"] <= 1.0:
+                if 0.0 <= st_hi["luma_mean"] <= 6.0 or (0.0 <= st_hi["luma_mean"] <= 14.0 and st_hi["luma_std"] <= 3.5):
                     need_fb = True
 
             if need_fb:
@@ -403,6 +403,7 @@ def _capture_live_orbit_frames(
                     width=min(width, 1280),
                     height=min(height, 720),
                     camera_pose=cam_pose,
+                    auto_studio_light=True,
                 )
                 exec_python_fn(fb_script)
                 fb_bytes = _wait_for_exported_image_as_png(tmp_dir, fb_stem, timeout_s=4.0)

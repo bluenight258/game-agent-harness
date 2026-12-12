@@ -497,6 +497,71 @@ def test_max_tool_rounds_stops_infinite_tool_loop(
         assert "上限" in res["reply"] or "3" in res["reply"]
 
 
+def test_unlimited_tool_rounds_zero_runs_past_25_rounds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """验证默认 max_tool_rounds=0（无限制）时可连续执行超过 25 轮工具调用不被截断。"""
+    with WorkbenchRuntime(tmp_path) as runtime:
+        assert runtime.get_settings()["max_tool_rounds"] == 0
+        runtime.update_settings(
+            {
+                "provider": "openai_compat",
+                "base_url": "https://api.example.com/v1",
+                "api_key": "sk-unlimited-test-1234",
+                "model": "gpt-4o-mini",
+                "max_tool_rounds": 0,
+            }
+        )
+        engine = WorkbenchChatEngine(runtime)
+        call_count = {"n": 0}
+
+        def _many_rounds_post(self: requests.Session, url: str, **kwargs: Any) -> _FakeResponse:
+            call_count["n"] += 1
+            if call_count["n"] <= 25:
+                return _FakeResponse(
+                    200,
+                    {
+                        "choices": [
+                            {
+                                "message": {
+                                    "role": "assistant",
+                                    "content": "",
+                                    "tool_calls": [
+                                        {
+                                            "id": f"unlim_{call_count['n']}",
+                                            "type": "function",
+                                            "function": {
+                                                "name": "list_toolsets",
+                                                "arguments": "{}",
+                                            },
+                                        }
+                                    ],
+                                }
+                            }
+                        ]
+                    },
+                )
+            return _FakeResponse(
+                200,
+                {
+                    "choices": [
+                        {
+                            "message": {
+                                "role": "assistant",
+                                "content": "25 轮工具调用全部完成。",
+                            }
+                        }
+                    ]
+                },
+            )
+
+        monkeypatch.setattr(requests.Session, "post", _many_rounds_post)
+        res = engine.send_message("长链条搭建测试", session_id="unlim-test")
+        assert res["status"] == "completed"
+        assert len(res["tool_trace"]) == 25
+        assert "全部完成" in res["reply"]
+
+
 def test_mock_demo_state_query_silent_noop_and_cleanup(tmp_path: Path) -> None:
     with WorkbenchRuntime(tmp_path) as runtime:
         engine = WorkbenchChatEngine(runtime)
@@ -1056,5 +1121,106 @@ def test_llm_providers_encode_capture_attachments_and_keep_disk_png_untouched(
     assert oa_stub[0]["content"][1]["image_url"]["url"] == (
         f"data:image/png;base64,{base64.b64encode(stub_png).decode('ascii')}"
     )
+
+
+def test_unlimited_rounds_approval_keeps_tools_and_repeat_fail_circuit_breaker(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """回归：max_tool_rounds=0 审批恢复后不得剥离工具列表；连续 3 次相同失败调用必须触发防死循环熔断。"""
+    with WorkbenchRuntime(tmp_path) as runtime:
+        runtime.update_settings(
+            {
+                "provider": "openai_compat",
+                "base_url": "https://api.example.com",
+                "api_key": "sk-test-breaker-1234",
+                "model": "gpt-4o-mini",
+                "max_tool_rounds": 0,  # 不限轮次模式
+            }
+        )
+        engine = WorkbenchChatEngine(runtime)
+        seen_tools_per_call: list[int] = []
+        call_idx = {"n": 0}
+
+        def _fake_post(self: requests.Session, url: str, **kwargs: Any) -> _FakeResponse:
+            payload = kwargs.get("json") or {}
+            seen_tools_per_call.append(len(payload.get("tools") or []))
+            call_idx["n"] += 1
+            if call_idx["n"] == 1:
+                # 触发需审批工具 delete_assets (batch_count=12)
+                return _FakeResponse(
+                    200,
+                    {
+                        "choices": [
+                            {
+                                "message": {
+                                    "role": "assistant",
+                                    "content": "",
+                                    "tool_calls": [
+                                        {
+                                            "id": "call_del_1",
+                                            "type": "function",
+                                            "function": {
+                                                "name": "call_tool",
+                                                "arguments": json.dumps(
+                                                    {
+                                                        "name": "delete_assets",
+                                                        "arguments": {
+                                                            "asset_paths": [f"/Game/Temp/Old_{i:02d}.uasset" for i in range(12)]
+                                                        },
+                                                        "batch_count": 12,
+                                                    }
+                                                ),
+                                            },
+                                        }
+                                    ],
+                                }
+                            }
+                        ]
+                    },
+                )
+            # 审批恢复后，模型连续返回相同会失败的工具调用以验证熔断器
+            return _FakeResponse(
+                200,
+                {
+                    "choices": [
+                        {
+                            "message": {
+                                "role": "assistant",
+                                "content": "",
+                                "tool_calls": [
+                                    {
+                                        "id": f"call_bad_{call_idx['n']}",
+                                        "type": "function",
+                                        "function": {
+                                            "name": "call_tool",
+                                            "arguments": json.dumps(
+                                                {
+                                                    "name": "nonexistent_tool_xyz",
+                                                    "arguments": {"x": 1},
+                                                }
+                                            ),
+                                        },
+                                    }
+                                ],
+                            }
+                        }
+                    ]
+                },
+            )
+
+        monkeypatch.setattr(requests.Session, "post", _fake_post)
+
+        paused = engine.send_message("删除 CubeA", session_id="unlim-1")
+        assert paused["status"] == "awaiting_approval"
+        apr_id = paused["pending_approval"]["approval_id"]
+
+        resumed = engine.resolve_approval(apr_id, approve=True, session_id="unlim-1")
+        # 第 2 次 LLM 请求（审批恢复后首轮）必须仍携带全部 4 个元工具，不可被 tool_round_cap=0 清空
+        assert len(seen_tools_per_call) >= 2
+        assert seen_tools_per_call[1] == 4, "max_tool_rounds=0 审批恢复后必须保留全部 4 元工具 Schema"
+        # 连续 3 次相同失败调用后必须熔断，防止无限烧额度死循环
+        assert call_idx["n"] <= 6, f"重复失败熔断器未生效，实际调用次数={call_idx['n']}"
+        assert resumed["status"] in ("completed", "error")
+
 
 

@@ -1347,6 +1347,109 @@ def create_workbench_app(
         status_code = 200 if result.get("ok") else 502
         return jsonify(result), status_code
 
+    @app.get("/api/workbench/ue/window")
+    def api_ue_window_status() -> tuple[Response, int]:
+        from ue_harness.workbench.ue_window import manage_ue5_window
+
+        res = manage_ue5_window(action="status", workspace_root=runtime.workspace_root)
+        return jsonify(res), 200
+
+    @app.post("/api/workbench/ue/window")
+    def api_ue_window_control() -> tuple[Response, int]:
+        from ue_harness.workbench.ue_window import manage_ue5_window
+
+        body, err_resp = _read_json_dict(allow_empty=True)
+        if err_resp is not None or body is None:
+            assert err_resp is not None
+            return err_resp
+        action = str(body.get("action") or "focus").strip().lower()
+        launch_if_missing = bool(body.get("launch_if_missing", True))
+        raw_ratio = body.get("left_ratio", 0.48)
+        try:
+            left_ratio = float(raw_ratio)
+        except (TypeError, ValueError):
+            return (
+                jsonify({"ok": False, "code": "INVALID_PARAMS", "error": "left_ratio 必须为数值。"}),
+                400,
+            )
+        res = manage_ue5_window(
+            action=action,
+            workspace_root=runtime.workspace_root,
+            launch_if_missing=launch_if_missing,
+            left_ratio=left_ratio,
+        )
+        if res.get("code") == "INVALID_ACTION":
+            return jsonify(res), 400
+        runtime.events.emit(
+            "ue_window_control",
+            "workbench_studio",
+            {
+                "action": action,
+                "ok": bool(res.get("ok")),
+                "launched": bool(res.get("launched")),
+                "ue_window_found": bool(res.get("ue_window_found")),
+                "rc_online": bool(res.get("rc_online")),
+            },
+        )
+        return jsonify(res), 200
+
+    @app.post("/api/workbench/studio/focus-ue")
+    def api_studio_focus_ue() -> tuple[Response, int]:
+        from ue_harness.workbench.ue_live_link import focus_ue_camera_from_runtime
+
+        body, err_resp = _read_json_dict(allow_empty=True)
+        if err_resp is not None or body is None:
+            assert err_resp is not None
+            return err_resp
+        try:
+            result = focus_ue_camera_from_runtime(runtime, body)
+        except StudioValidationError as exc:
+            if exc.code == "UE_CAMERA_FOCUS_FAILED":
+                return (
+                    jsonify({"ok": False, "code": exc.code, "error": str(exc), "details": exc.details}),
+                    502,
+                )
+            return _studio_error_response(exc)
+        return jsonify(result), 200
+
+    @app.post("/api/workbench/studio/live-sync/poll")
+    def api_studio_live_sync_poll() -> tuple[Response, int]:
+        from ue_harness.workbench.ue_live_link import poll_ue_live_link
+
+        body, err_resp = _read_json_dict(allow_empty=True)
+        if err_resp is not None or body is None:
+            assert err_resp is not None
+            return err_resp
+        try:
+            result = poll_ue_live_link(runtime, body)
+        except StudioValidationError as exc:
+            if exc.code in ("UE_LIVE_LINK_OFFLINE", "UE_LIVE_LINK_PARSE_FAILED"):
+                return (
+                    jsonify({"ok": False, "code": exc.code, "error": str(exc), "details": exc.details}),
+                    502,
+                )
+            return _studio_error_response(exc)
+        return jsonify(result), 200
+
+    @app.post("/api/workbench/studio/live-viewport/frame")
+    def api_studio_live_viewport_frame() -> tuple[Response, int]:
+        from ue_harness.workbench.ue_live_link import render_live_viewport_frame
+
+        body, err_resp = _read_json_dict(allow_empty=True)
+        if err_resp is not None or body is None:
+            assert err_resp is not None
+            return err_resp
+        try:
+            result = render_live_viewport_frame(runtime, body)
+        except StudioValidationError as exc:
+            if exc.code in ("UE_LIVE_VIEWPORT_FAILED", "UE_LIVE_VIEWPORT_EMPTY"):
+                return (
+                    jsonify({"ok": False, "code": exc.code, "error": str(exc), "details": exc.details}),
+                    502,
+                )
+            return _studio_error_response(exc)
+        return jsonify(result), 200
+
     @app.post("/api/workbench/studio/sync-from-ue")
     def api_studio_sync_from_ue() -> tuple[Response, int]:
         from ue_harness.workbench.level_sync import sync_studio_from_runtime
