@@ -328,3 +328,13 @@ def test_human_graybox_timing_cli_records_and_aggregates(tmp_path: Path) -> None
     assert s["mean_s"] == pytest.approx(230.5, abs=0.1)
     assert s["min_s"] == pytest.approx(210.5, abs=0.1)
     assert s["max_s"] == pytest.approx(250.5, abs=0.1)
+
+
+def test_locked_same_name_paths_and_conflicting_id():
+    a = dict(name="Wall", parent="A", lock="locked", pos=[0, 0, 0], size=[1, 3, 8])
+    b = dict(a, parent="B", pos=[8, 0, 0])
+    assert audit_locked_geometry_invariants([a, b], [b, a])["locked_intact"] == 2
+    result = audit_locked_geometry_invariants(
+        [dict(a, harness_id="west")], [dict(a, harness_id="east")]
+    )
+    assert result["locked_deleted"] == 1

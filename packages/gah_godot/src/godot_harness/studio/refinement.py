@@ -126,12 +126,21 @@ def audit_locked_geometry_invariants(
     by_id: dict[str, Mapping[str, Any]] = {}
     by_name: dict[str, Mapping[str, Any]] = {}
     by_lower: dict[str, Mapping[str, Any]] = {}
-    for rn in refined_nodes:
+    def priority(n: Mapping[str, Any]) -> tuple[bool, bool]:
+        return (n.get("node_type") in {"StaticBody3D", "RigidBody3D", "AnimatableBody3D",
+                                       "CSGBox3D", "CSGCylinder3D", "CSGCombiner3D"},
+                n.get("lock") in ("locked", "protected"))
+
+    for rn in sorted(refined_nodes, key=priority):
         hid = str(rn.get("harness_id") or "").strip()
         name = str(rn.get("name") or "").strip()
         if hid:
             by_id[hid] = rn
         if name:
+            parent = rn.get("parent")
+            if parent and parent != ".":
+                by_name[f"{parent}/{name}"] = rn
+                by_lower[f"{parent}/{name}".lower()] = rn
             by_name[name] = rn
             by_lower[name.lower()] = rn
 
@@ -144,11 +153,11 @@ def audit_locked_geometry_invariants(
         b_hid = str(base.get("harness_id") or "").strip()
         b_name = str(base.get("name") or "").strip()
         b_lock = str(base.get("lock") or "locked").strip().lower()
-        found = (
-            (by_id.get(b_hid) if b_hid else None)
-            or by_name.get(b_name)
-            or by_lower.get(b_name.lower())
-        )
+        parent = base.get("parent")
+        key = f"{parent}/{b_name}" if parent and parent != "." else b_name
+        found = by_id.get(b_hid) or by_name.get(key) or by_lower.get(key.lower())
+        if found and b_hid and found.get("harness_id") not in (None, "", b_hid):
+            found = None
         if found is None:
             deleted += 1
             violations.append(
@@ -372,7 +381,7 @@ def evaluate_refinement_checklist(scene_evidence: Mapping[str, Any]) -> dict[str
 def extract_tscn_structural_nodes(tscn_text: str) -> list[dict[str, Any]]:
     """静态解析 Godot 4 `.tscn` 文本中的节点名称、类型、Transform3D 位置、`harness_lock` 元数据与盒体尺寸。"""
     sub_box_sizes: dict[str, list[float]] = {}
-    sub_blocks = re.split(r"(?=\[sub_resource\b)", tscn_text or "")
+    sub_blocks = re.split(r"(?=\[(?:sub_resource|node)\b)", tscn_text or "")
     for blk in sub_blocks:
         hm = re.match(r'\[sub_resource\s+type="(BoxMesh|BoxShape3D|CylinderMesh|CylinderShape3D)"\s+id="([^"]+)"\]', blk)
         if not hm:
@@ -390,7 +399,8 @@ def extract_tscn_structural_nodes(tscn_text: str) -> list[dict[str, Any]]:
                 sub_box_sizes[sid] = [d, float(h_m.group(1)), d]
 
     nodes: list[dict[str, Any]] = []
-    node_by_name: dict[str, dict[str, Any]] = {}
+    node_by_path: dict[str, dict[str, Any]] = {}
+    collision_paths: set[str] = set()
     node_blocks = re.split(r"(?=\[node\b)", tscn_text or "")
     for blk in node_blocks:
         nm = re.match(r'\[node\s+name="([^"]+)"(?:\s+type="([^"]+)")?(?:\s+parent="([^"]+)")?', blk)
@@ -422,12 +432,18 @@ def extract_tscn_structural_nodes(tscn_text: str) -> list[dict[str, Any]]:
             if ref_m and ref_m.group(1) in sub_box_sizes:
                 size = list(sub_box_sizes[ref_m.group(1)])
 
-        # 若为 StaticBody3D 子碰撞体/网格节点，把尺寸反写回父节点方便不变量比对
-        if size is not None and parent and parent != ".":
-            parent_leaf = parent.split("/")[-1]
-            if parent_leaf in node_by_name and node_by_name[parent_leaf].get("size") is None:
-                node_by_name[parent_leaf]["size"] = list(size)
-
+        path = "." if parent == "" else (name if parent == "." else f"{parent}/{name}")
+        owner = node_by_path.get(parent)
+        if ntype.startswith("CSG") and re.search(r"\boperation\s*=\s*2\b", blk):
+            size = None
+        if (owner and size and owner["node_type"] in
+                {"StaticBody3D", "AnimatableBody3D", "RigidBody3D", "CSGCombiner3D"}
+                and ntype in {"CollisionShape3D", "MeshInstance3D", "CSGBox3D", "CSGCylinder3D"}
+                and parent not in collision_paths
+                and (owner["size"] is None or ntype == "CollisionShape3D")):
+            owner["size"] = list(size)
+            if ntype == "CollisionShape3D":
+                collision_paths.add(parent)
         rec: dict[str, Any] = {
             "name": name,
             "node_type": ntype,
@@ -438,7 +454,7 @@ def extract_tscn_structural_nodes(tscn_text: str) -> list[dict[str, Any]]:
             "harness_id": hid,
         }
         nodes.append(rec)
-        node_by_name[name] = rec
+        node_by_path[path] = rec
     return nodes
 
 

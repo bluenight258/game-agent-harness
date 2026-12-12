@@ -18,6 +18,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 import math
+import re
 from typing import Any
 
 from .scene_spec import ElementSpec, SceneSpec, Vec3, _norm_vec3, _round_float6
@@ -42,6 +43,9 @@ class ObservedElement:
     position_m: Vec3
     extent_m: Vec3
     yaw_deg: float = 0.0
+    node_path: str = ""
+    explicit_id: bool = False
+    explicit_lock: bool = False
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "id", str(self.id))
@@ -126,6 +130,25 @@ def _find_room_envelope_zone(gt: SceneSpec) -> Mapping[str, Any] | None:
     return None
 
 
+def _wall_detail(name: str, size: Vec3, role: str = "") -> bool:
+    low = name.lower()
+    if "wall" not in low and "墙" not in low and role.lower() != "wall":
+        return False
+    x, height, z = size
+    split_name = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name).lower()
+    normalized = re.sub(r"\blanding strip\b", "landingstrip", split_name.replace("_", " "))
+    words = set(re.findall(r"[a-z0-9]+", normalized))
+    details = {
+        "cap", "caps", "coping", "trim", "trims", "eave", "eaves", "tile", "tiles",
+        "cornice", "strip", "strips", "molding", "baseboard", "ridge", "crown", "ledge",
+    }
+    return (
+        (height <= 0.6 and max(x, z) >= 3.0)
+        or bool(words & details)
+        or any(token in low for token in ("墙帽", "压顶", "檐", "饰条", "瓦", "踢脚"))
+    )
+
+
 def _estimate_observed_room_size(
     gt: SceneSpec,
     gt_room: Vec3,
@@ -139,6 +162,7 @@ def _estimate_observed_room_size(
     - 露天合院场景（无顶棚）沿用 `judge_courtyard_ablation.gd`（第 290 至 314 行）的外围高墙内壁净跨度与均高算法；
     - 若实测场景不含命名围墙或地板，则回退至实测几何集合的外包络尺寸。
     """
+    observed = [o for o in observed if not _wall_detail(o.id, o.extent_m, o.role)]
     if not observed:
         return (0.0, 0.0, 0.0)
 
@@ -260,6 +284,7 @@ def compute_layout_fidelity(
     - `matched_count`：在容差半径内成功匹配的地标数量；
     - `gt_total`：真值地标总数（`len(gt.landmark_ids)`）。
     """
+    observed = [o for o in observed if not _wall_detail(o.id, o.extent_m, o.role)]
     env_zone = _find_room_envelope_zone(gt)
     if env_zone is not None:
         raw_room = env_zone.get("room_size_m") or env_zone.get("extent_m") or (0.0, 0.0, 0.0)
@@ -374,11 +399,18 @@ def _build_observed_lookup(
     """构建实测元素按精确 ID 与不区分大小写 ID 的查找索引。"""
     by_id: dict[str, ObservedElement] = {}
     by_lower: dict[str, ObservedElement] = {}
+
+    def rank(o: ObservedElement) -> tuple[bool, bool, bool]:
+        return (o.role.lower() not in {"prop", "decor", "decoration", "detail"},
+                o.explicit_id, o.explicit_lock)
+
     for obs in observed:
-        key = obs.id.strip()
-        if key:
-            by_id[key] = obs
-            by_lower[key.lower()] = obs
+        for key in (obs.id.strip(), "" if obs.explicit_id else obs.node_path):
+            if not key:
+                continue
+            for index, alias in ((by_id, key), (by_lower, key.lower())):
+                if alias not in index or rank(obs) > rank(index[alias]):
+                    index[alias] = obs
     return by_id, by_lower
 
 
@@ -392,13 +424,13 @@ def _match_observed_element(
     """按元素 `id`（兼容源场景 `params["node_name"]`）在实测索引中查找对应元素。"""
     eid = elem.id.strip()
     found = by_id.get(eid) or by_lower.get(eid.lower())
-    if found is not None:
+    if found is not None and (not found.explicit_id or found.id.lower() == eid.lower()):
         return found
 
     node_name = str(elem.params.get("node_name") or "").strip()
     if node_name:
         found = by_id.get(node_name) or by_lower.get(node_name.lower())
-        if found is not None:
+        if found is not None and not found.explicit_id:
             return found
 
     if allow_refine_proxy:

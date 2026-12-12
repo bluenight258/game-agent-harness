@@ -19,7 +19,7 @@ from typing import Any
 
 from gah_ir.frames import Vec3, ue_to_ir_extent, ue_to_ir_point, ue_to_ir_yaw_deg
 
-from .metrics import ObservedElement
+from .metrics import ObservedElement, _wall_detail
 
 __all__ = [
     "build_ue_actor_dump_script",
@@ -339,6 +339,8 @@ def _infer_untagged_role(
         return "camera"
 
     low = f"{label} {elem_id}".lower()
+    if _wall_detail(low, extent_m):
+        return "prop"
     ex, ey, ez = extent_m
     long_xz = max(ex, ez)
     short_xz = min(ex, ez)
@@ -563,6 +565,8 @@ def observed_from_ue_dump(
                     extent_m=extent_m,
                 )
 
+        if role == "wall" and _wall_detail(f"{label} {elem_id}", extent_m, role):
+            role = "prop"
         observed.append(
             ObservedElement(
                 id=elem_id,
