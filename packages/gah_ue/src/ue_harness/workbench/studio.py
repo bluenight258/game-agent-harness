@@ -16,7 +16,7 @@ import re
 import struct
 import tempfile
 import threading
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 import unicodedata
 import uuid
 
@@ -1489,6 +1489,10 @@ def normalize_sketch_document(
                     "tag": ptag,
                 }
             )
+            if "color_temp_k" in item:
+                norm_primitives[-1]["color_temp_k"] = _require_finite_float(
+                    item["color_temp_k"], f"primitives[{idx}].color_temp_k", min_val=1200.0, max_val=20000.0
+                )
 
         elif kind == "spawn":
             norm_primitives.append(
@@ -1715,11 +1719,10 @@ def normalize_sketch_document(
                 )
             norm_primitives.append(cust_rec)
 
-        if kind in ("custom", "cover"):
-            uid = valid_entity_uid(item.get("entity_uid"))
-            if uid:
-                norm_primitives[-1]["entity_uid"] = uid
-                norm_primitives[-1]["entity_primary"] = item.get("entity_primary") is True
+        uid = valid_entity_uid(item.get("entity_uid"))
+        if uid:
+            norm_primitives[-1]["entity_uid"] = uid
+            norm_primitives[-1]["entity_primary"] = item.get("entity_primary") is True
         if kind in ("wall", "pillar") and item.get("copied_from"):
             norm_primitives[-1]["copied_from"] = _clean_single_line_text(
                 item["copied_from"], field_name="copied_from", max_len=64
@@ -1794,6 +1797,8 @@ def normalize_sketch_document(
                 min_val=10.0,
                 max_val=2000.0,
             )
+        if uid := valid_entity_uid(stroke.get("entity_uid")):
+            stroke_rec["entity_uid"] = uid
         norm_strokes.append(stroke_rec)
 
     norm_zones: list[dict[str, Any]] = []
@@ -1853,6 +1858,8 @@ def normalize_sketch_document(
         "zones": norm_zones,
         "labels": norm_labels,
     }
+    if raw.get("canvas_id"):
+        normalized["canvas_id"] = _validate_safe_id(raw["canvas_id"], field_name="canvas_id")
     ensure_entity_identities(normalized)
     return normalized, warnings
 
@@ -3110,6 +3117,51 @@ def _finalize_dyn_mesh(dmc, tm, sem_rgb):
                         _apply_semantic_color(spawned.static_mesh_component, spec.get("semantic_color_rgb"))
 '''
 
+    cleanup_block = """    if _CFG.get("clean_previous", True):
+        for existing in list(_actor_sub.get_all_level_actors() or []):
+            if existing is None:
+                continue
+            existing_tags = set(str(t) for t in (existing.tags or []))
+            if (
+                "UEH_Studio" in existing_tags
+                and _STUDIO_TAG in existing_tags
+                and (not _CLEAN_FLOOR_TAG or _CLEAN_FLOOR_TAG in existing_tags)
+            ):
+                if _actor_sub.destroy_actor(existing):
+                    _removed_count += 1
+"""
+    if "delete_uids" in cfg:
+        cleanup_block = """    _wanted = set("UEH_EntityUid_" + uid for uid in _CFG["delete_uids"])
+    _scope = "UEH_Scope_" + _CFG["scope_hash"]
+    _victims = []
+    _seen = set()
+    for existing in list(_actor_sub.get_all_level_actors() or []):
+        if existing is None:
+            continue
+        _tags = [str(t) for t in (existing.tags or [])]
+        if not all(t in _tags for t in ("UEH_Studio", _STUDIO_TAG, _RECIPE_TAG, _scope)):
+            continue
+        if _CLEAN_FLOOR_TAG and _CLEAN_FLOOR_TAG not in _tags:
+            continue
+        _ids = [t for t in _tags if t.startswith("UEH_EntityUid_")]
+        if not _wanted.intersection(_ids):
+            continue
+        _roles = [t for t in _tags if t.startswith("UEH_Role_")]
+        _scopes = [t for t in _tags if t.startswith("UEH_Scope_")]
+        if len(_ids) != 1 or len(_roles) != 1 or len(_scopes) != 1 or _roles[0] == "UEH_Role_":
+            raise RuntimeError("INCOMPLETE_PROBE")
+        _key = (_ids[0], _roles[0])
+        if _key in _seen:
+            raise RuntimeError("INCOMPLETE_PROBE")
+        _seen.add(_key)
+        _victims.append(existing)
+    for existing in _victims:
+        existing.modify()
+        if not _actor_sub.destroy_actor(existing):
+            raise RuntimeError("UID_DELETE_FAILED")
+        _removed_count += 1
+"""
+
     return f'''import base64
 import json
 import unreal
@@ -3146,19 +3198,7 @@ def _apply_tags(actor, extra_tags):
     actor.tags = tags
 {sem_mat_block}{gs_top_block}
 with unreal.ScopedEditorTransaction("UEH Studio: " + _RECIPE_ID):
-    if _CFG.get("clean_previous", True):
-        for existing in list(_actor_sub.get_all_level_actors() or []):
-            if existing is None:
-                continue
-            existing_tags = set(str(t) for t in (existing.tags or []))
-            if (
-                "UEH_Studio" in existing_tags
-                and _STUDIO_TAG in existing_tags
-                and (not _CLEAN_FLOOR_TAG or _CLEAN_FLOOR_TAG in existing_tags)
-            ):
-                if _actor_sub.destroy_actor(existing):
-                    _removed_count += 1
-{gs_section}
+{cleanup_block}{gs_section}
     _mesh_cache = {{}}
     for spec in _CFG.get("actors", []):
 {skip_fallback_block}        loc_v = spec["location"]
@@ -3876,6 +3916,7 @@ def _compile_sketch_blockout_actors(
                             "rotation": [0.0, 0.0, 0.0],
                             "intensity_cd": float(prim["intensity_cd"]),
                             "color_rgb": list(_hex_to_rgb01(prim["color_hex"])),
+                            **({"color_temp_k": prim["color_temp_k"]} if "color_temp_k" in prim else {}),
                             "label": prim["id"],
                             "extra_tags": extra,
                         }
@@ -4446,6 +4487,7 @@ def _compile_sketch_blockout_actors(
                         "rotation": [0.0, 0.0, 0.0],
                         "intensity_cd": float(prim["intensity_cd"]),
                         "color_rgb": list(_hex_to_rgb01(prim["color_hex"])),
+                        **({"color_temp_k": prim["color_temp_k"]} if "color_temp_k" in prim else {}),
                         "label": prim["id"],
                         "extra_tags": extra,
                     }
@@ -5096,6 +5138,131 @@ def _run_ast_and_schema_guard(python_code: str) -> dict[str, Any]:
     }
 
 
+_SKETCH_BATCHES = ("actors", "boolean_slabs", "boolean_walls", "curved_walls", "freeform_polygons")
+
+
+def _sketch_spawn_config(
+    norm_sketch: dict[str, Any], params: dict[str, Any], warnings: list[str],
+    scope_hash: str | None = None,
+) -> dict[str, Any]:
+    recipe_id = "sketch_blockout"
+    if scope_hash is None:
+        scope_hash = hashlib.sha256(params["prefix"].encode("utf-8")).hexdigest()
+    if not re.fullmatch(r"[0-9a-f]{64}", scope_hash):
+        raise StudioValidationError("Invalid scope hash", code="INVALID_SCOPE")
+    boolean_slabs: list[dict[str, Any]] = []
+    boolean_walls: list[dict[str, Any]] = []
+    curved_walls: list[dict[str, Any]] = []
+    freeform_polygons: list[dict[str, Any]] = []
+    actors = _compile_sketch_blockout_actors(
+        norm_sketch,
+        params,
+        warnings,
+        boolean_slabs_out=boolean_slabs,
+        boolean_walls_out=boolean_walls,
+        curved_walls_out=curved_walls,
+        freeform_polygons_out=freeform_polygons,
+    )
+    bounds_cm = _compute_actors_bounds(actors)
+    clean_floor_tag = (
+        f"UEH_Floor_{norm_sketch['active_floor_id']}"
+        if params.get("floor_scope") == "active"
+        else ""
+    )
+    spawn_cfg: dict[str, Any] = {
+        "recipe_id": recipe_id,
+        "prefix": params["prefix"],
+        "clean_previous": params["clean_previous"],
+        "clean_floor_tag": clean_floor_tag,
+        "semantic_blockout_colors": bool(params.get("semantic_blockout_colors", False)),
+        "actors": actors,
+        "bounds_cm": bounds_cm,
+    }
+    if boolean_slabs:
+        spawn_cfg["boolean_slabs"] = boolean_slabs
+    if boolean_walls:
+        spawn_cfg["boolean_walls"] = boolean_walls
+    if curved_walls:
+        spawn_cfg["curved_walls"] = curved_walls
+    if freeform_polygons:
+        spawn_cfg["freeform_polygons"] = freeform_polygons
+    spawn_cfg["scope_hash"] = scope_hash
+    # GeometryScript branches and their static fallbacks share ownership.
+    sources = {item["id"]: item for field in ("primitives", "strokes") for item in norm_sketch[field]}
+    ordinals: dict[tuple[str, str, str], int] = {}
+    for batch in _SKETCH_BATCHES:
+        for actor in spawn_cfg.get(batch, []):
+            fid = actor["floor_id"]
+            sid = actor.setdefault("source_id", actor.get("wall_id") or actor.get("curved_id")
+                                   or actor.get("poly_id") or f"floor_{fid}")
+            kind = actor.get("kind", batch)
+            if kind in ("floor", "boolean_slabs"):
+                uid = str(uuid.uuid5(uuid.NAMESPACE_URL, f"ueh:slab:{scope_hash}:{fid}"))
+            else:
+                uid = sources[sid]["entity_uid"]
+            # Multiple members of a merged entity may emit the same kind of part.
+            key = (uid, kind, sid)
+            index = ordinals.get(key, 0)
+            ordinals[key] = index + 1
+            member = hashlib.sha256(sid.encode("utf-8")).hexdigest()[:16]
+            role = f"{kind}_{member}_{index}"
+            actor.update(entity_uid=uid, role=role)
+            reserved = ("ueh_entityuid_", "ueh_scope_", "ueh_role_")
+            tags = [t for t in actor["extra_tags"] if not str(t).strip().lower().startswith(reserved)]
+            actor["extra_tags"] = tags + [
+                f"UEH_EntityUid_{uid}", f"UEH_Scope_{scope_hash}", f"UEH_Role_{role}",
+            ]
+    return spawn_cfg
+
+
+def compile_sketch_specs(
+    payload: Mapping[str, Any], *, scope_hash: str | None = None,
+) -> dict[str, Any]:
+    """Compile the complete sketch before selecting any local rebuilds."""
+    if (payload.get("recipe_id") or "sketch_blockout") != "sketch_blockout":
+        raise StudioValidationError("Expected sketch_blockout", code="INVALID_RECIPE")
+    params = _validate_and_resolve_params("sketch_blockout", payload.get("params"))
+    raw = payload.get("sketch")
+    sketch, warnings = normalize_sketch_document(
+        raw if raw is not None else {"mode": "topdown_xy"},
+        default_wall_height_cm=params["default_wall_height_cm"],
+        default_wall_thickness_cm=params["default_wall_thickness_cm"],
+        default_door_height_cm=params["default_door_height_cm"],
+    )
+    cfg = _sketch_spawn_config(sketch, params, warnings, scope_hash)
+    return {
+        "sketch": sketch, "params": params, "bbox": list(_compute_2d_bounds(sketch)),
+        "scope_hash": cfg["scope_hash"], "actors": cfg["actors"], "spawn_cfg": cfg,
+        "warnings": warnings,
+    }
+
+
+def build_incremental_script(
+    specs: Mapping[str, Any], *, delete_uids: Iterable[str] = (), rebuild_uids: Iterable[str] = (),
+) -> str:
+    """Recreate all roles of selected entities without invoking prefix-wide cleanup."""
+    def checked(values: Iterable[str]) -> set[str]:
+        result = set()
+        for value in values:
+            uid = valid_entity_uid(value)
+            if not uid:
+                raise StudioValidationError("Invalid entity UID", code="INVALID_UID")
+            result.add(uid)
+        return result
+
+    rebuild = checked(rebuild_uids)
+    cfg = dict(specs["spawn_cfg"], clean_previous=False, delete_uids=sorted(checked(delete_uids) | rebuild))
+    if cfg["scope_hash"] != specs["scope_hash"] or cfg["recipe_id"] != "sketch_blockout":
+        raise StudioValidationError("Invalid incremental scope", code="INVALID_SCOPE")
+    for batch in _SKETCH_BATCHES:
+        if batch in cfg:
+            cfg[batch] = [a for a in cfg[batch] if a["entity_uid"] in rebuild]
+    if rebuild - {a["entity_uid"] for batch in _SKETCH_BATCHES for a in cfg.get(batch, [])}:
+        raise StudioValidationError("Missing compiled entity", code="INVALID_UID")
+    cfg["bounds_cm"] = _compute_actors_bounds(cfg["actors"])
+    return _build_actor_spawn_script(cfg)
+
+
 def compile_studio_bundle(
     payload: Mapping[str, Any],
     *,
@@ -5149,43 +5316,9 @@ def compile_studio_bundle(
 
     if recipe_id == "sketch_blockout":
         assert norm_sketch is not None
-        boolean_slabs: list[dict[str, Any]] = []
-        boolean_walls: list[dict[str, Any]] = []
-        curved_walls: list[dict[str, Any]] = []
-        freeform_polygons: list[dict[str, Any]] = []
-        actors = _compile_sketch_blockout_actors(
-            norm_sketch,
-            params,
-            warnings,
-            boolean_slabs_out=boolean_slabs,
-            boolean_walls_out=boolean_walls,
-            curved_walls_out=curved_walls,
-            freeform_polygons_out=freeform_polygons,
-        )
-        estimated_actor_count = len(actors)
-        bounds_cm = _compute_actors_bounds(actors)
-        clean_floor_tag = (
-            f"UEH_Floor_{norm_sketch['active_floor_id']}"
-            if params.get("floor_scope") == "active"
-            else ""
-        )
-        spawn_cfg: dict[str, Any] = {
-            "recipe_id": recipe_id,
-            "prefix": params["prefix"],
-            "clean_previous": params["clean_previous"],
-            "clean_floor_tag": clean_floor_tag,
-            "semantic_blockout_colors": bool(params.get("semantic_blockout_colors", False)),
-            "actors": actors,
-            "bounds_cm": bounds_cm,
-        }
-        if boolean_slabs:
-            spawn_cfg["boolean_slabs"] = boolean_slabs
-        if boolean_walls:
-            spawn_cfg["boolean_walls"] = boolean_walls
-        if curved_walls:
-            spawn_cfg["curved_walls"] = curved_walls
-        if freeform_polygons:
-            spawn_cfg["freeform_polygons"] = freeform_polygons
+        spawn_cfg = _sketch_spawn_config(norm_sketch, params, warnings)
+        estimated_actor_count = len(spawn_cfg["actors"])
+        bounds_cm = spawn_cfg["bounds_cm"]
         python_code = _build_actor_spawn_script(spawn_cfg)
     elif recipe_id == "parametric_room":
         actors = _compile_parametric_room_actors(params)
@@ -5492,7 +5625,7 @@ class StudioStore:
             "categories": [dict(c) for c in BLOCK_CATEGORIES],
             "blocks": self.list_blocks(),
             "recipes": [dict(r) for r in RECIPE_DEFINITIONS],
-            "sample_sketches": [dict(s) for s in SAMPLE_SKETCHES],
+            "sample_sketches": [{**s, **normalize_sketch_document(s)[0]} for s in SAMPLE_SKETCHES],
             "presets": self.list_presets(),
             "draft_workspace": self._draft_workspace,
             "custom_tags": self.list_custom_tags(),
@@ -5676,10 +5809,13 @@ class StudioStore:
                 sketch = preset.get("sketch")
                 if not isinstance(sketch, dict) or not isinstance(sketch.get("primitives"), list):
                     continue
-                prims = sketch["primitives"]
-                if not all(isinstance(p, dict) and p.get("id") for p in prims):
+                strokes = sketch.get("strokes") or []
+                if not isinstance(strokes, list):
                     continue
-                if any(p.get("kind") in ("custom", "cover") and not valid_entity_uid(p.get("entity_uid")) for p in prims):
+                managed = sketch["primitives"] + strokes
+                if not all(isinstance(p, dict) and p.get("id") for p in managed):
+                    continue
+                if any(not valid_entity_uid(p.get("entity_uid")) for p in managed):
                     ensure_entity_identities(sketch, namespace=str(preset.get("id") or ""))
             return presets
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 import base64
 import copy
 import hashlib
+import inspect
 import json
 import math
 import re
@@ -117,52 +118,123 @@ def _validate_sync_prefix(raw: Any) -> str:
     return val
 
 
-def build_ue_level_sync_probe_script(
-    prefix: str,
-    *,
-    include_untagged: bool = False,
-    max_actors: int = 240,
-) -> str:
-    """生成纯只读、通过 L1 AST 校验的 UE 5.8 实机场景快照探针 Python 脚本。"""
-    safe_prefix = _validate_sync_prefix(prefix)
-    clamped_max = max(10, min(500, int(max_actors)))
-    cfg = {
-        "prefix": safe_prefix,
-        "include_untagged": bool(include_untagged),
-        "max_actors": clamped_max,
-        "excluded_classes": list(_EXCLUDED_UNTAGGED_CLASSES),
-        "allowed_substrings": list(_ALLOWED_UNTAGGED_SUBSTRINGS),
-    }
-    cfg_b64 = base64.b64encode(
-        json.dumps(cfg, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    ).decode("ascii")
+def _visual_value(value, digits=4):
+    if isinstance(value, dict):
+        return {k: _visual_value(v, digits) for k, v in value.items()
+                if k not in ("timestamp", "updated_at", "mid_name", "label", "actor_label")}
+    if isinstance(value, (tuple, list)):
+        return [_visual_value(v, digits) for v in value]
+    if isinstance(value, (float, int)) and not isinstance(value, bool):
+        return round(float(value), digits) or 0.0
+    if value is None or value == "":
+        return "unknown"
+    if isinstance(value, str):
+        if "MaterialInstanceDynamic_" in value or value.startswith(("/Engine/Transient", "MID_")):
+            return "unknown"
+        if value.startswith("#"):
+            return value.lower()
+    return value
 
-    return f'''# UE5 Agent Harness Studio Reverse-Sync Probe (Read-Only)
-import base64
-import json
-import unreal
 
-_CFG = json.loads(base64.b64decode("{cfg_b64}").decode("utf-8"))
-_STUDIO_TAG = "UEH_Studio_" + str(_CFG["prefix"])
-_INCLUDE_EXT = bool(_CFG.get("include_untagged", False))
-_MAX_ACTORS = int(_CFG.get("max_actors", 240))
-_EXCLUDED = set(_CFG.get("excluded_classes") or [])
-_ALLOWED_SUB = tuple(_CFG.get("allowed_substrings") or [])
+def actor_visual_record(actor):
+    """Canonical visual input for both the embedded UE probe and the host."""
+    fields = (
+        "actor_class", "mesh_path", "location", "rotation", "scale", "bounds_origin", "bounds_extent",
+        "size", "material_slots", "material_path", "materials", "material_parameters", "effective_color",
+        "semantic_color_rgb", "color_hex", "color_rgb", "light_type", "light_intensity", "light_units",
+        "light_color_hex", "light_color", "use_temperature", "color_temp_k", "temperature_kelvin",
+        "light_temperature", "light_temperature_k", "semantic_name", "semantic_attributes",
+        "floor_id", "members", "entity_uid", "role",
+    )
+    rec = {}
+    for field in fields:
+        digits = 4
+        if field in ("location", "rotation", "bounds_origin", "bounds_extent", "size", "light_intensity"):
+            digits = 2
+        rec[field] = _visual_value(actor.get(field), digits)
+    rec["tags"] = sorted(str(t) for t in actor.get("tags", []) if str(t).startswith("UEH_")
+                         and not str(t).startswith("UEH_Timestamp_"))
+    return rec
 
-_actor_sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-_all_actors = list(_actor_sub.get_all_level_actors() or [])
+
+def _compute_actors_fingerprint(actors):
+    rows = sorted(json.dumps(actor_visual_record(a), sort_keys=True, separators=(",", ":")) for a in actors)
+    return hashlib.sha1(json.dumps(rows).encode("utf-8")).hexdigest()[:16]
+
+
+# Keep host and generated UE code identical, including rounding, field selection and ordering.
+_VISUAL_FINGERPRINT_SOURCE = "\n".join(
+    inspect.getsource(fn) for fn in (_visual_value, actor_visual_record, _compute_actors_fingerprint)
+)
+
+_UE_ACTOR_SAMPLER = r"""_all_actors = list(_actor_sub.get_all_level_actors() or [])
 _matched = []
 _truncated = False
 
 
-def _color_to_hex(col):
+
+def _prop(obj, key, default=None):
     try:
-        r = int(round(max(0.0, min(1.0, float(col.r))) * 255.0))
-        g = int(round(max(0.0, min(1.0, float(col.g))) * 255.0))
-        b = int(round(max(0.0, min(1.0, float(col.b))) * 255.0))
-        return "#%02x%02x%02x" % (r, g, b)
+        return obj.get_editor_property(key)
     except Exception:
-        return "#38bdf8"
+        return getattr(obj, key, default)
+
+
+def _asset_path(asset):
+    if asset is None or isinstance(asset, unreal.MaterialInstanceDynamic):
+        return "unknown"
+    return str(asset.get_path_name())
+
+
+def _material_parameters(mat):
+    if mat is None:
+        return "unknown"
+    lib = unreal.MaterialEditingLibrary
+    params = {}
+    for kind in ("vector", "scalar", "texture"):
+        try:
+            names = getattr(lib, "get_" + kind + "_parameter_names")(mat)
+        except Exception:
+            params[kind] = "unknown"
+            continue
+        for key in names:
+            try:
+                if isinstance(mat, unreal.MaterialInstanceDynamic):
+                    value = getattr(mat, "get_" + kind + "_parameter_value")(key)
+                elif isinstance(mat, unreal.MaterialInstance):
+                    value = getattr(lib, "get_material_instance_" + kind + "_parameter_value")(mat, key)
+                else:
+                    value = getattr(lib, "get_material_default_" + kind + "_parameter_value")(mat, key)
+                if kind == "vector":
+                    value = [value.r, value.g, value.b, value.a]
+                elif kind == "texture":
+                    value = _asset_path(value)
+                params[str(key)] = value
+            except Exception:
+                params[str(key)] = "unknown"
+    return params
+
+
+def _read_slots(actor):
+    slots = []
+    comps = actor.get_components_by_class(unreal.MeshComponent)
+    for comp in sorted(comps, key=lambda c: str(c.get_name())):
+        for idx in range(comp.get_num_materials()):
+            mat = comp.get_material(idx)
+            parent = _prop(mat, "parent")
+            while isinstance(parent, unreal.MaterialInstanceDynamic):
+                parent = _prop(parent, "parent")
+            params = _material_parameters(mat)
+            color = "unknown"
+            if isinstance(params, dict):
+                for key in ("Color", "BaseColor", "Tint", "Base Color"):
+                    if key in params:
+                        color = params[key]
+                        break
+            slots.append({"component": str(comp.get_name()), "slot": idx,
+                          "asset_path": _asset_path(mat), "parent_path": _asset_path(parent),
+                          "parameters": params, "effective_color": color})
+    return slots
 
 
 _studio_candidates = []
@@ -217,7 +289,8 @@ for _a, _tags, _is_studio, _cls_name in (_studio_candidates + _ext_candidates):
         _b_orig = [round(float(_bo.x), 2), round(float(_bo.y), 2), round(float(_bo.z), 2)]
         _b_ext = [round(abs(float(_be.x)), 2), round(abs(float(_be.y)), 2), round(abs(float(_be.z)), 2)]
     except Exception:
-        pass
+        _truncated = True
+        break
 
     _mesh_path = ""
     try:
@@ -229,24 +302,30 @@ for _a, _tags, _is_studio, _cls_name in (_studio_candidates + _ext_candidates):
     except Exception:
         pass
 
-    _light_cd = None
-    _light_hex = None
-    if "PointLight" in _cls_name:
+    try:
+        _slots = _read_slots(_a)
+    except Exception:
+        _slots = "unknown"
+        _truncated = True
+
+    _light = {}
+    if "Light" in _cls_name and "SkyLight" not in _cls_name:
         try:
-            _plc = _a.get_component_by_class(unreal.PointLightComponent)
-            if _plc is not None:
-                _light_cd = round(float(_plc.intensity), 2)
-                _lc = _plc.get_editor_property("light_color")
-                if _lc is not None:
-                    if hasattr(_lc, "to_fcolor"):
-                        _fc = _lc.to_fcolor(True)
-                        _light_hex = "#%02x%02x%02x" % (int(_fc.r), int(_fc.g), int(_fc.b))
-                    elif hasattr(_lc, "r") and float(_lc.r) > 1.01:
-                        _light_hex = "#%02x%02x%02x" % (int(_lc.r), int(_lc.g), int(_lc.b))
-                    else:
-                        _light_hex = _color_to_hex(_lc)
+            _lc = _a.get_component_by_class(unreal.LightComponent)
+            _color = _lc.get_light_color()
+            _light = {
+                "light_type": str(_lc.get_class().get_name()),
+                "light_intensity": round(float(_lc.intensity), 2),
+                "light_units": str(_prop(_lc, "intensity_units", "unknown")),
+                "light_color_hex": "#%02x%02x%02x" % tuple(
+                    round(max(0, min(1, v)) * 255) for v in (_color.r, _color.g, _color.b)
+                ),
+                "light_color": [_color.r, _color.g, _color.b],
+                "use_temperature": _prop(_lc, "use_temperature", "unknown"),
+                "color_temp_k": _prop(_lc, "temperature", "unknown"),
+            }
         except Exception:
-            pass
+            _truncated = True
 
     _label = ""
     _path = ""
@@ -259,7 +338,7 @@ for _a, _tags, _is_studio, _cls_name in (_studio_candidates + _ext_candidates):
     except Exception:
         pass
 
-    _rec = {{
+    _rec = {
         "label": _label,
         "path": _path,
         "actor_class": _cls_name,
@@ -271,12 +350,68 @@ for _a, _tags, _is_studio, _cls_name in (_studio_candidates + _ext_candidates):
         "mesh_path": _mesh_path,
         "tags": _tags,
         "is_studio": _is_studio,
-    }}
-    if _light_cd is not None:
-        _rec["light_intensity"] = _light_cd
-    if _light_hex is not None:
-        _rec["light_color_hex"] = _light_hex
+    }
+    _rec["material_slots"] = _slots
+    _rec.update(_light)
     _matched.append(_rec)
+"""
+
+
+def _incomplete_actors(actors: Sequence[Mapping[str, Any]]) -> bool:
+    for actor in actors:
+        if not isinstance(actor, Mapping) or not actor.get("actor_class"):
+            return True
+        for name in ("location", "rotation", "scale"):
+            vec = actor.get(name)
+            if not isinstance(vec, (list, tuple)) or len(vec) != 3 or not all(
+                isinstance(v, (float, int)) and math.isfinite(v) for v in vec
+            ):
+                return True
+    return False
+
+
+def build_ue_level_sync_probe_script(
+    prefix: str,
+    *,
+    include_untagged: bool = False,
+    max_actors: int = 240,
+    require_world: bool = False,
+) -> str:
+    """生成纯只读、通过 L1 AST 校验的 UE 5.8 实机场景快照探针 Python 脚本。"""
+    safe_prefix = _validate_sync_prefix(prefix)
+    clamped_max = max(10, min(500, int(max_actors)))
+    cfg = {
+        "prefix": safe_prefix,
+        "include_untagged": bool(include_untagged),
+        "max_actors": clamped_max,
+        "excluded_classes": list(_EXCLUDED_UNTAGGED_CLASSES),
+        "allowed_substrings": list(_ALLOWED_UNTAGGED_SUBSTRINGS),
+    }
+    cfg_b64 = base64.b64encode(
+        json.dumps(cfg, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    ).decode("ascii")
+
+    world_guard = """
+_editor = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+if _editor.get_game_world() is not None:
+    raise RuntimeError("PIE active")
+_world = str(_editor.get_editor_world().get_path_name())
+""" if require_world else ""
+    return f'''# UE5 Agent Harness Studio Reverse-Sync Probe (Read-Only)
+import base64
+import json
+import unreal
+
+_CFG = json.loads(base64.b64decode("{cfg_b64}").decode("utf-8"))
+_STUDIO_TAG = "UEH_Studio_" + str(_CFG["prefix"])
+_INCLUDE_EXT = bool(_CFG.get("include_untagged", False))
+_MAX_ACTORS = int(_CFG.get("max_actors", 240))
+_EXCLUDED = set(_CFG.get("excluded_classes") or [])
+_ALLOWED_SUB = tuple(_CFG.get("allowed_substrings") or [])
+
+{world_guard}
+_actor_sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+{_UE_ACTOR_SAMPLER}
 
 _snap = {{
     "ok": True,
@@ -286,6 +421,7 @@ _snap = {{
     "truncated": _truncated,
     "actors": _matched,
 }}
+{"_snap['world'] = _world" if require_world else ""}
 if "RESULT" in globals() and isinstance(RESULT, dict):
     RESULT.update(_snap)
 _line = "UEH_SYNC_SNAP:" + json.dumps(_snap, ensure_ascii=False)
@@ -871,6 +1007,9 @@ def reconstruct_sketch_from_actors(
                 "color_hex": str(first.get("light_color_hex") or (base_prim or {}).get("color_hex") or "#38bdf8"),
                 "tag": str((base_prim or {}).get("tag") or ""),
             }
+            kelvin = first.get("color_temp_k")
+            if first.get("use_temperature") is True and type(kelvin) in (int, float):
+                prim_out["color_temp_k"] = kelvin
 
         elif kind_tag == "spawn":
             loc = first.get("location") or [ox, oy, fl_z + 100.0]
@@ -1066,11 +1205,11 @@ def reconstruct_sketch_from_actors(
                 prim_out["y"] = _r(sum(ys) / float(len(ys)))
 
         if prim_out is not None:
-            if prim_out.get("kind") in ("cover", "custom") and first.get("is_studio"):
+            if first.get("is_studio"):
                 uid = valid_entity_uid(_extract_prefixed_tag(tags, "UEH_EntityUid_"))
                 if uid:
                     prim_out["entity_uid"] = uid
-                    if base_prim is None:
+                    if base_prim is None and prim_out.get("kind") in ("cover", "custom"):
                         prim_out["entity_primary"] = "UEH_EntityPrimary" in tags
                         if "UEH_NoMerge" in tags:
                             prim_out["no_merge"] = True
@@ -1474,6 +1613,24 @@ def merge_synced_sketch(
     )
 
 
+def _sim_visual_fields(spec: Mapping[str, Any]) -> dict[str, Any]:
+    rgb = spec.get("semantic_color_rgb") or spec.get("color_rgb") or "unknown"
+    fields = {k: copy.deepcopy(spec[k]) for k in (
+        "entity_uid", "role", "floor_id", "semantic_color_rgb", "semantic_name", "semantic_attributes",
+        "material_parameters", "color_hex", "color_rgb",
+    ) if k in spec}
+    fields["effective_color"] = rgb
+    fields["material_slots"] = copy.deepcopy(spec.get("material_slots", [{
+        "component": "Mesh", "slot": 0, "asset_path": spec.get("material_path", "unknown"),
+        "parent_path": "/Engine/BasicShapes/BasicShapeMaterial" if "semantic_color_rgb" in spec else "unknown",
+        "parameters": spec.get("material_parameters", {"Color": rgb}), "effective_color": rgb,
+    }] if spec.get("actor_class") not in ("PointLight", "PlayerStart", "PostProcessVolume") else []))
+    if spec.get("actor_class") == "PointLight":
+        fields.update(light_type="PointLightComponent", light_units="CANDELAS",
+                      use_temperature="color_temp_k" in spec, color_temp_k=spec.get("color_temp_k", "unknown"))
+    return fields
+
+
 def build_sim_scene_actors_from_compiled(
     compiled: Mapping[str, Any],
     *,
@@ -1482,9 +1639,9 @@ def build_sim_scene_actors_from_compiled(
     """将 `compile_studio_bundle` 的编译产物转换为与 UE5 探针同构的 Sim 场景 Actor 列表。"""
     # 从编译后的 Python 脚本中提取 _CFG 以拿到完整的 actors + boolean_walls + boolean_slabs
     code = str(compiled.get("python_code") or "")
-    cfg: dict[str, Any] = {}
+    cfg = compiled.get("spawn_cfg") or {}
     match = re.search(r'b64decode\("([A-Za-z0-9+/=]+)"\)', code)
-    if match:
+    if not cfg and match:
         try:
             cfg = json.loads(base64.b64decode(match.group(1)).decode("utf-8"))
         except Exception:
@@ -1512,6 +1669,7 @@ def build_sim_scene_actors_from_compiled(
                 "bounds_origin": list(bw.get("origin") or [0.0, 0.0, 180.0]),
                 "bounds_extent": [_r(sz[0] * 0.5), _r(sz[1] * 0.5), _r(sz[2] * 0.5)],
                 "mesh_path": "",
+                **_sim_visual_fields(bw),
                 "tags": tags,
                 "is_studio": True,
             }
@@ -1531,30 +1689,38 @@ def build_sim_scene_actors_from_compiled(
                 "bounds_origin": list(bs.get("origin") or [0.0, 0.0, -10.0]),
                 "bounds_extent": [_r(sz[0] * 0.5), _r(sz[1] * 0.5), _r(sz[2] * 0.5)],
                 "mesh_path": "",
+                **_sim_visual_fields(bs),
                 "tags": tags,
                 "is_studio": True,
             }
         )
 
-    for cw in cfg.get("curved_walls") or []:
+    poly_ids = {str(fp["poly_id"]) for fp in (cfg.get("freeform_polygons") or [])}
+    for cw in [*(cfg.get("curved_walls") or []), *(cfg.get("freeform_polygons") or [])]:
+        cid = str(cw.get("poly_id") or cw.get("curved_id"))
+        points = cw.get("vertices_2d") or cw.get("points") or []
+        extent = [(max(axis) - min(axis)) / 2 for axis in zip(*points)] if points else [120.0, 120.0]
         tags = ["UEH_Studio", studio_tag, recipe_tag] + [str(t) for t in (cw.get("extra_tags") or [])]
         out.append(
             {
-                "label": str(cw.get("label") or f"{cw['curved_id']}_CurvedWall"),
-                "path": f"/Sim/Studio/{prefix}/{cw.get('label', cw['curved_id'])}",
+                "label": str(cw.get("label") or f"{cid}_CurvedWall"),
+                "path": f"/Sim/Studio/{prefix}/{cw.get('label', cid)}",
                 "actor_class": "DynamicMeshActor",
                 "location": list(cw.get("origin") or [0.0, 0.0, 180.0]),
                 "rotation": [0.0, 0.0, 0.0],
                 "scale": [1.0, 1.0, 1.0],
                 "bounds_origin": list(cw.get("origin") or [0.0, 0.0, 180.0]),
-                "bounds_extent": [120.0, 120.0, _r(float(cw.get("height_cm", 360.0)) * 0.5)],
+                "bounds_extent": [*extent[:2], _r(float(cw.get("height_cm", 360.0)) * 0.5)],
                 "mesh_path": "",
+                **_sim_visual_fields(cw),
                 "tags": tags,
                 "is_studio": True,
             }
         )
 
     for spec in cfg.get("actors") or []:
+        if spec.get("bool_poly_id") and str(spec["bool_poly_id"]) in poly_ids:
+            continue
         if spec.get("bool_wall_id") and str(spec["bool_wall_id"]) in bool_wall_ids:
             continue
         if spec.get("bool_slab_floor_id") and str(spec["bool_slab_floor_id"]) in bool_slab_fids:
@@ -1575,6 +1741,7 @@ def build_sim_scene_actors_from_compiled(
             "bounds_origin": list(loc),
             "bounds_extent": [_r(abs(scl[0]) * 50.0), _r(abs(scl[1]) * 50.0), _r(abs(scl[2]) * 50.0)],
             "mesh_path": str(spec.get("mesh_path") or ""),
+            **_sim_visual_fields(spec),
             "tags": tags,
             "is_studio": True,
         }
@@ -1639,9 +1806,15 @@ def sync_studio_from_runtime(
         snap = _extract_sync_snapshot(exec_res)
         if snap is None:
             raise StudioValidationError("未能解析 UE5 实机场景快照输出。", code="UE_SYNC_PARSE_FAILED")
-        scene_actors = list(snap.get("actors") or [])
-        total_level_actors = int(snap.get("total_level_actors", len(scene_actors)))
-        truncated = bool(snap.get("truncated")) or snap.get("matched_actor_count", len(scene_actors)) != len(scene_actors)
+        scene_actors = snap["actors"] if isinstance(snap.get("actors"), list) else []
+        total_level_actors = snap.get("total_level_actors", len(scene_actors))
+        truncated = (
+            snap.get("truncated") is not False or snap.get("ok") is not True
+            or not isinstance(snap.get("actors"), list) or type(total_level_actors) is not int
+            or type(snap.get("matched_actor_count")) is not int or bool(snap.get("error"))
+            or snap.get("prefix", prefix) != prefix or snap.get("matched_actor_count") != len(scene_actors)
+            or total_level_actors < len(scene_actors) or len(scene_actors) > raw_max
+        )
     else:
         sim_actors = runtime.get_sim_studio_actors(prefix, include_untagged=include_untagged)
         scene_actors = list(sim_actors[:raw_max])
@@ -1650,7 +1823,7 @@ def sync_studio_from_runtime(
         if not scene_actors:
             notes.append("当前 Sim 仿真场景尚未直出同前缀白盒；请先点击「执行到场景」，或在实机模式连接 UE 5.8.4 后同步。")
 
-    if truncated:
+    if truncated or _incomplete_actors(scene_actors):
         raise StudioValidationError(
             f"回读不完整，未生成可应用的快照。请重试或缩小范围（当前上限 {raw_max} 个 Actor）。",
             code="SYNC_TRUNCATED",

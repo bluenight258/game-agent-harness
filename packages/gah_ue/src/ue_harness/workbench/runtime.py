@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from collections import deque
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
@@ -15,6 +16,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import secrets
 import socket
 import tempfile
@@ -42,7 +44,7 @@ from ue_harness.mcp_host.tool_search import (
 from ue_harness.models import BudgetConfig, HealthStatus, ToolCallRequest
 from ue_harness.skill_validator.validator import AAIFValidator
 from ue_harness.transactions.tx_middleware import TransactionMiddleware
-from ue_harness.workbench.studio import StudioStore
+from ue_harness.workbench.studio import StudioStore, StudioValidationError
 from ue_harness.workbench.tool_zh_catalog import (
     annotate_meta_tool,
     annotate_toolset,
@@ -693,7 +695,8 @@ class WorkbenchRuntime:
         self.approvals = PendingApprovalStore()
         self.events = EventRingBuffer(maxlen=500)
         self.studio_store = StudioStore(self.workspace_root / ".harness" / "studio")
-        self._sim_studio_actors: list[dict[str, Any]] = []
+        self._sim_scene_path = self.studio_store.root_dir / "sim_world" / "v1.json"
+        self._sim_studio_actors = self._load_sim_scene()
         self._sim_camera_pose: dict[str, list[float]] | None = None
         self._settings = self._load_settings()
 
@@ -1338,8 +1341,76 @@ class WorkbenchRuntime:
         }
 
     # ------------------------------------------------------------------
-    # Sim 仿真场景内存快照（供双向同步在离线 Sim 模式闭环演练，零触碰 SimAdapter）
+    # Sim 世界与增量基准独立保存，重启后仍能辨识尚未同步的场景修改。
     # ------------------------------------------------------------------
+
+    def _load_sim_scene(self) -> list[dict[str, Any]] | None:
+        try:
+            actors = json.loads(self._sim_scene_path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return []
+        except (OSError, ValueError):
+            return None
+        if not isinstance(actors, list) or not all(isinstance(a, dict) for a in actors):
+            return None
+        return actors
+
+    def _sim_scene(self) -> list[dict[str, Any]]:
+        if self._sim_studio_actors is None:
+            # An unreadable world must not be mistaken for an empty one.
+            raise StudioValidationError("Sim 场景快照读取失败。", code="INCOMPLETE_PROBE")
+        return self._sim_studio_actors
+
+    def _save_sim_scene(self, actors: list[dict[str, Any]]) -> int:
+        self.studio_store._atomic_write_json(self._sim_scene_path, actors)
+        self._sim_studio_actors = actors
+        return len(actors)
+
+    def record_sim_incremental_execution(self, script: str) -> int:
+        """Mirror the server-compiled batch after execute_python succeeds. Never eval the script."""
+        from .level_sync import build_sim_scene_actors_from_compiled
+        from .semantic_fusion import valid_entity_uid
+
+        match = re.search(r'^_CFG = json\.loads\(base64\.b64decode\("([A-Za-z0-9+/=]+)"\)', script, re.M)
+        try:
+            cfg = json.loads(base64.b64decode(match[1], validate=True)) if match else None
+        except ValueError:
+            cfg = None
+        if (not isinstance(cfg, dict) or cfg.get("recipe_id") != "sketch_blockout"
+                or cfg.get("clean_previous") is not False or not cfg.get("prefix")
+                or not re.fullmatch(r"[0-9a-f]{64}", str(cfg.get("scope_hash")))
+                or not isinstance(cfg.get("delete_uids"), list)
+                or any(not valid_entity_uid(uid) for uid in cfg["delete_uids"])):
+            raise StudioValidationError("无效的 Sim 增量批次。", code="INVALID_SCOPE")
+
+        prefix = cfg["prefix"]
+        required = {"UEH_Studio", "UEH_Studio_" + prefix, "UEH_Recipe_sketch_blockout",
+                    "UEH_Scope_" + cfg["scope_hash"]}
+        if cfg.get("clean_floor_tag"):
+            required.add(cfg["clean_floor_tag"])
+        wanted = {"UEH_EntityUid_" + uid for uid in cfg["delete_uids"]}
+        spawned = build_sim_scene_actors_from_compiled({"spawn_cfg": cfg}, prefix=prefix)
+
+        def selected(actor: dict[str, Any], seen: set[tuple[str, str]]) -> bool:
+            tags = [str(t) for t in actor.get("tags") or []]
+            if not required.issubset(tags) or not wanted.intersection(tags):
+                return False
+            ids = [t for t in tags if t.startswith("UEH_EntityUid_")]
+            roles = [t for t in tags if t.startswith("UEH_Role_")]
+            scopes = [t for t in tags if t.startswith("UEH_Scope_")]
+            if (len(ids) != 1 or len(roles) != 1 or len(scopes) != 1
+                    or roles[0] == "UEH_Role_" or (ids[0], roles[0]) in seen):
+                raise StudioValidationError("Sim Actor 身份不明确。", code="INCOMPLETE_PROBE")
+            seen.add((ids[0], roles[0]))
+            return True
+
+        with self._lock:
+            seen: set[tuple[str, str]] = set()
+            kept = [a for a in self._sim_scene() if not selected(a, seen)]
+            seen.clear()
+            if not all(selected(a, seen) for a in spawned):
+                raise StudioValidationError("Sim 增量对象超出作用域。", code="INCOMPLETE_PROBE")
+            return self._save_sim_scene(kept + spawned)
 
     def record_sim_studio_execution(
         self,
@@ -1352,9 +1423,10 @@ class WorkbenchRuntime:
         """在 Sim 模式下按与 UE5 一致的双重/三重标签锁记录 Studio 直出场景快照。"""
         studio_tag = f"UEH_Studio_{prefix}"
         with self._lock:
+            existing_scene = self._sim_scene()
             if clean_previous:
                 kept: list[dict[str, Any]] = []
-                for existing in self._sim_studio_actors:
+                for existing in existing_scene:
                     etags = set(str(t) for t in (existing.get("tags") or []))
                     is_target = (
                         "UEH_Studio" in etags
@@ -1363,10 +1435,8 @@ class WorkbenchRuntime:
                     )
                     if not is_target:
                         kept.append(existing)
-                self._sim_studio_actors = kept
-            for item in actors:
-                self._sim_studio_actors.append(copy.deepcopy(item))
-            return len(self._sim_studio_actors)
+                existing_scene = kept
+            return self._save_sim_scene(existing_scene + copy.deepcopy(actors))
 
     def get_sim_studio_actors(
         self,
@@ -1379,7 +1449,7 @@ class WorkbenchRuntime:
         with self._lock:
             studio_matched: list[dict[str, Any]] = []
             ext_matched: list[dict[str, Any]] = []
-            for item in self._sim_studio_actors:
+            for item in self._sim_scene():
                 tags = set(str(t) for t in (item.get("tags") or []))
                 if "UEH_TransientCaptureActor" in tags:
                     continue
@@ -1396,10 +1466,10 @@ class WorkbenchRuntime:
     def mutate_sim_studio_actors(self, fn: Any) -> list[dict[str, Any]]:
         """在锁保护下对 Sim 场景快照执行原地变更（用于单测或仿真演练）。"""
         with self._lock:
-            updated = fn(self._sim_studio_actors)
-            if isinstance(updated, list):
-                self._sim_studio_actors = updated
-            return copy.deepcopy(self._sim_studio_actors)
+            scene = copy.deepcopy(self._sim_scene())
+            updated = fn(scene)
+            self._save_sim_scene(updated if isinstance(updated, list) else scene)
+            return copy.deepcopy(self._sim_scene())
 
     def set_sim_camera_pose(self, pose: Mapping[str, Any] | None) -> None:
         """在 Sim 模式下记录虚拟编辑器视口相机位姿（供聚焦与实时雷达闭环测试）。"""

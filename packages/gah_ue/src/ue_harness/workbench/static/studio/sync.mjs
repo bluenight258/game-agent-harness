@@ -109,12 +109,12 @@ export function createSync({
   }
 
   async function applySyncToCanvas(mergeMode) {
-    if (studio.syncApplying) return;
+    if (studio.syncApplying || studio.incrementalPlan) return;
     const payload = studio.lastSyncPayload;
     if (!payload || !payload.synced_sketch) return;
     const stale = function () {
       if (payload === studio.lastSyncPayload && payload.scope === syncScope() &&
-          !studio.interaction && !studio.executing && !payload.truncated) return false;
+          !studio.interaction && !studio.executing && !studio.incrementalPlan && !payload.truncated) return false;
       studio.lastSyncPayload = null;
       renderSyncDiffPanel();
       notify("回读结果已失效，请重新从 UE 读取。", "info");
@@ -156,7 +156,7 @@ export function createSync({
         return;
       }
       pushUndoSnapshot();
-      studio.sketch = normalizeClientSketch(res.data.merged_sketch);
+      studio.sketch = normalizeSyncedSketch(res.data.merged_sketch);
       studio.selectedItem = null;
       studio.lastSyncPayload = null;
       renderSyncDiffPanel();
@@ -320,7 +320,16 @@ export function createSync({
   function syncScope() {
     return JSON.stringify([
       studio.syncEpoch, canvasExecutionScope(), studio.syncIncludeUntagged, studio.execSeq,
+      studio.incrementalPlan?.plan_id || Boolean(studio.incrementalPlan),
     ]);
+  }
+
+  function normalizeSyncedSketch(sketch) {
+    // A UE readback describes geometry, not a new local canvas.
+    const canvasId = studio.sketch.canvas_id;
+    const normalized = normalizeClientSketch(sketch);
+    if (canvasId) normalized.canvas_id = canvasId;
+    return normalized;
   }
 
   function stopUeLiveSyncLoop() {
@@ -374,7 +383,7 @@ export function createSync({
           prefix: prefix,
           last_fingerprint: studio.liveSyncFingerprint || "",
           include_untagged: Boolean(studio.syncIncludeUntagged),
-          auto_merge: !studio.ueDirty,
+          auto_merge: !studio.ueDirty && !studio.incrementalPlan,
           current_sketch: studio.sketch,
           origin_cm: (studio.sketch && studio.sketch.origin_cm) || [0, 0, 0],
         },
@@ -418,10 +427,12 @@ export function createSync({
         needRedraw = true;
       }
       // 可继续显示镜头和选中态。仅在当前快照被接受后推进几何指纹。
-      if (data.truncated || studio.ueDirty) {
+      if (data.truncated || studio.ueDirty || studio.incrementalPlan) {
         const reason = data.truncated
           ? (data.warnings || [])[0] || "场景回传不完整，暂停自动合并"
-          : "画板有未同步修改，生成到 UE5 或手动回读后继续合并";
+          : studio.incrementalPlan ? "增量计划待确认，自动合并已暂停"
+          : studio.vpFrameStale ? "画板有未同步修改，生成到 UE5 或手动回读后继续合并"
+          : "已部分同步，视口继续刷新，自动合并已暂停";
         updateLiveSyncIndicator("idle", reason);
         if (needRedraw) scheduleRenderCanvas();
         return;
@@ -442,7 +453,7 @@ export function createSync({
         if (!Array.isArray(nextSketch.labels) || nextSketch.labels.length === 0) {
           nextSketch.labels = preservedLabels;
         }
-        studio.sketch = normalizeClientSketch(nextSketch);
+        studio.sketch = normalizeSyncedSketch(nextSketch);
         studio.selectedItem = preserveSelectionIfExists(studio.selectedItem);
 
         const expireTs = Date.now() + 2000;
@@ -498,6 +509,10 @@ export function createSync({
 
   async function syncFromUE() {
     if (studio.syncLoading || studio.syncApplying) return;
+    if (studio.incrementalPlan) {
+      notify("请先应用或取消增量计划，再从 UE 同步。", "info");
+      return;
+    }
     if (studio.sketch && studio.sketch.mode === "elevation_xz") {
       notify("UE5 双向同步仅支持俯视 XY 关卡平面模式，请先切换至「俯视 XY · 关卡白盒」后再同步。", "info");
       return;

@@ -175,6 +175,7 @@ export function createStudioState() {
     liveSyncInFlight: false,
     liveSyncFingerprint: "",
     syncEpoch: 0,
+    incrementalPlan: null,
     liveSyncStatus: "idle",
     liveSyncLastErrorAt: 0,
     cameraFollowEnabled: false,
@@ -221,6 +222,7 @@ export function createStudioState() {
     get vpFrameStale() { return scene === "edited"; },
     markLocalEdit() { scene = "edited"; },
     markSynced() { scene = "synced"; },
+    markPartial() { scene = "partial"; },
     // 仅对作用域仍一致的成功响应调用。只读体检不能使旧帧变新。
     acceptGeneration(params) {
       if (this.recipeId === "collision_lod_audit") return;

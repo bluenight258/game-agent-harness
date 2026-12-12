@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from collections import Counter
 from datetime import datetime, timezone
 import errno
 import json
@@ -10,6 +11,7 @@ import mimetypes
 from pathlib import Path
 import socket
 import threading
+import time
 from typing import Any
 import uuid
 
@@ -25,7 +27,13 @@ from ue_harness.workbench.llm_client import (
     _scrub_secret,
 )
 from ue_harness.workbench.runtime import WorkbenchRuntime
-from ue_harness.workbench.studio import StudioValidationError, compile_studio_bundle
+from ue_harness.workbench.incremental_sync import (
+    IncrementalSyncStore, build_incremental_plan, refresh_snapshot, resolve_plan,
+)
+from ue_harness.workbench.studio import (
+    StudioValidationError, _run_ast_and_schema_guard, build_incremental_script,
+    compile_sketch_specs, compile_studio_bundle,
+)
 from ue_harness.workbench.viewport_capture import capture_workbench_viewport
 
 _STATIC_MIME_TYPES: dict[str, str] = {
@@ -203,6 +211,75 @@ def ensure_system_tools_server(
             "endpoint": f"http://{host}:{srv.port}/api/system-tools/",
         },
     )
+
+
+def _incremental_probe(runtime: WorkbenchRuntime, prefix: str) -> dict[str, Any]:
+    """Always read the entire managed prefix. Never use an unchanged live-poll delta."""
+    from ue_harness.workbench.level_sync import _extract_sync_snapshot, build_ue_level_sync_probe_script
+
+    try:
+        if runtime.backend_mode == "sim":
+            actors = runtime.get_sim_studio_actors(prefix)
+            return {"ok": True, "world": "sim", "backend_mode": "sim", "prefix": prefix,
+                    "truncated": len(actors) > 500, "matched_actor_count": len(actors), "actors": actors}
+        script = build_ue_level_sync_probe_script(prefix, max_actors=500, require_world=True)
+        result = runtime.execute_internal_viewport_python(script, timeout_s=20.0)
+        snap = _extract_sync_snapshot(result) if result.get("success") is True else None
+        if snap and isinstance(snap.get("world"), str) and snap["world"].strip():
+            return {**snap, "backend_mode": runtime.backend_mode}
+    except Exception as exc:
+        raise StudioValidationError("Scene probe failed", code="INCOMPLETE_PROBE") from exc
+    raise StudioValidationError("Missing editor world or scene data", code="INCOMPLETE_PROBE")
+
+
+def _sync_context(runtime: WorkbenchRuntime, payload: dict[str, Any]):
+    specs = compile_sketch_specs(payload)
+    params = specs["params"]
+    floor = specs["sketch"]["active_floor_id"] if params["floor_scope"] == "active" else "all"
+    probe = _incremental_probe(runtime, params["prefix"])
+    if not probe or probe.get("truncated") is not False or not probe.get("world"):
+        raise StudioValidationError("Incomplete scene readback", code="INCOMPLETE_PROBE")
+    store = IncrementalSyncStore(runtime.studio_store, world=probe["world"], prefix=params["prefix"],
+                                 floor_id=floor, backend_mode=runtime.backend_mode)
+    return store, probe, store.load_snapshot()
+
+
+def _apply_studio_uids(runtime: WorkbenchRuntime, plan: dict[str, Any]) -> list[str]:
+    deletes = [a["entity_uid"] for a in plan["actions"] if a["action"] == "delete"]
+    rebuilds = [a["entity_uid"] for a in plan["actions"] if a["action"] in ("create", "update")]
+    if not deletes and not rebuilds:
+        return []
+    # Even a confirmed floor rebuild is limited to the previewed and resolved UID set.
+    script = build_incremental_script(plan["specs"], delete_uids=deletes, rebuild_uids=rebuilds)
+    check = _run_ast_and_schema_guard(script)
+    if not check["passed"]:
+        raise StudioValidationError("Incremental script rejected", code="AST_GUARD_FAILED", details=check)
+    result = runtime.call_meta_tool(
+        "call_tool", {"name": "execute_python", "arguments": {"code": script}}, source="workbench_studio"
+    )
+    if result.get("success") is not True:
+        raise StudioValidationError(str(result.get("error") or "Incremental write failed"),
+                                    code="INCREMENTAL_WRITE_FAILED")
+    if runtime.backend_mode == "sim":
+        runtime.record_sim_incremental_execution(script)
+    return sorted(deletes + rebuilds)
+
+
+def _ue_wins_patch(plan: dict[str, Any]) -> dict[str, Any]:
+    """Only project explicitly accepted UE edits. Unrepresentable material data remains in base.ue."""
+    from ue_harness.workbench.level_sync import reconstruct_sketch_from_actors
+
+    accepted = {a["entity_uid"] for a in plan["actions"] if a["action"] == "ue_wins"}
+    if not accepted:
+        return {}
+    actors = [actor for uid in accepted for actor in plan["ue"].get(uid, {}).get("actors", [])]
+    sketch = plan["specs"]["sketch"]
+    synced, _ = reconstruct_sketch_from_actors(
+        actors, base_sketch=sketch, prefix=plan["scope"]["prefix"], require_complete=True,
+    )
+    upserts = [p for p in synced["primitives"] if p["entity_uid"] in accepted and p["entity_uid"] in plan["ue"]]
+    removed = sorted(accepted - plan["ue"].keys())
+    return {"upsert": upserts, "delete_uids": removed}
 
 
 def create_workbench_app(
@@ -1016,8 +1093,93 @@ def create_workbench_app(
             return _studio_error_response(exc)
         return jsonify({"ok": True, **compiled}), 200
 
+    # Plans are scoped to this app. Keep only design input and digests, never client-supplied code.
+    plans: dict[str, dict[str, Any]] = {}
+
+    def _sync_error(exc: StudioValidationError) -> tuple[Response, int]:
+        response, status = _studio_error_response(exc)
+        return response, {"STALE_PLAN": 409, "FALLBACK_CONFIRMATION_REQUIRED": 409,
+                          "INCOMPLETE_PROBE": 422, "SYNC_TRUNCATED": 422,
+                          "INCREMENTAL_WRITE_FAILED": 502}.get(exc.code, status)
+
+    @app.post("/api/workbench/studio/incremental/plan")
+    def api_incremental_plan() -> tuple[Response, int]:
+        body, error = _read_json_dict()
+        if error:
+            return error
+        assert body is not None
+        canvas_id = body.get("canvas_id", "default")
+        if not isinstance(canvas_id, str) or not canvas_id.strip() or len(canvas_id) > 256:
+            return _studio_error_response(StudioValidationError("Invalid canvas_id"))
+        payload = {k: body[k] for k in ("recipe_id", "params", "sketch") if k in body}
+        if not isinstance(payload.get("sketch"), dict):
+            return _studio_error_response(StudioValidationError("Missing sketch", code="INVALID_SKETCH"))
+        try:
+            with runtime._lock:
+                store, probe, base = _sync_context(runtime, payload)
+                plan = build_incremental_plan(payload, probe, base)
+                token = uuid.uuid4().hex
+                now = time.monotonic()
+                for key, value in list(plans.items()):
+                    if value["expires"] <= now or value["canvas_id"] == canvas_id:
+                        del plans[key]
+                if len(plans) >= 32:
+                    del plans[next(iter(plans))]
+                plans[token] = {"canvas_id": canvas_id, "payload": payload, "digest": plan["plan_id"],
+                                "revision": plan["base_revision"], "key": store.key, "expires": now + 300}
+                preview = {k: plan[k] for k in ("base_revision", "mode", "actions", "fallbacks", "conflicts")}
+                counts = Counter(a["action"] for a in plan["actions"])
+                return jsonify(ok=True, plan_id=token, summary=dict(counts), **preview), 200
+        except StudioValidationError as exc:
+            return _sync_error(exc)
+
+    @app.post("/api/workbench/studio/incremental/apply")
+    def api_incremental_apply() -> tuple[Response, int]:
+        body, error = _read_json_dict()
+        if error:
+            return error
+        assert body is not None
+        token = body.get("plan_id")
+        revision = body.get("base_revision")
+        try:
+            with runtime._lock:
+                cached = plans.get(token) if isinstance(token, str) else None
+                if (not cached or cached["expires"] <= time.monotonic() or type(revision) is not int
+                        or cached["revision"] != revision or cached["key"]["backend_mode"] != runtime.backend_mode
+                        or body.get("canvas_id", cached["canvas_id"]) != cached["canvas_id"]):
+                    raise StudioValidationError("Expired or superseded plan", code="STALE_PLAN")
+                payload = cached["payload"]
+                store, probe, base = _sync_context(runtime, payload)
+                if store.key != cached["key"] or base["revision"] != revision:
+                    raise StudioValidationError("World or revision changed", code="STALE_PLAN")
+                plan = build_incremental_plan(payload, probe, base)
+                if plan["plan_id"] != cached["digest"]:
+                    raise StudioValidationError("Canvas or scene changed", code="STALE_PLAN")
+                if plan["fallbacks"] and body.get("confirm_fallback") is not True:
+                    raise StudioValidationError("Confirm the affected rebuild first",
+                                                code="FALLBACK_CONFIRMATION_REQUIRED")
+                resolutions = body.get("resolutions", {})
+                if not isinstance(resolutions, dict):
+                    raise StudioValidationError("Expected UID to resolution mapping", code="INVALID_RESOLUTION")
+                resolved = resolve_plan(plan, resolutions)
+                patch = _ue_wins_patch(resolved)
+                applied = _apply_studio_uids(runtime, resolved)
+                after = _incremental_probe(runtime, store.key["prefix"]) if applied else probe
+                snapshot = store.commit_snapshot(resolved, after, expected_revision=revision)
+                del plans[token]
+                preserved = [a["entity_uid"] for a in resolved["actions"] if a["action"] in ("ue_wins", "preserve_ue")]
+                skipped = [a["entity_uid"] for a in resolved["actions"] if a["action"] == "skip"]
+                return jsonify(ok=True, revision=snapshot["revision"], applied=applied, preserved=preserved,
+                               skipped=skipped, canvas_patch=patch, partial=bool(skipped)), 200
+        except StudioValidationError as exc:
+            return _sync_error(exc)
+
     @app.post("/api/workbench/studio/execute")
     def api_studio_execute() -> tuple[Response, int]:
+        with runtime._lock:
+            return _execute_studio_locked()
+
+    def _execute_studio_locked() -> tuple[Response, int]:
         body, err_resp = _read_json_dict()
         if err_resp is not None or body is None:
             assert err_resp is not None
@@ -1077,6 +1239,13 @@ def create_workbench_app(
                 clean_previous=bool(req_params.get("clean_previous", True)),
                 clean_floor_tag=clean_ftag,
             )
+        if ok_flag and compiled.get("recipe_id") == "sketch_blockout":
+            try:
+                store, probe, base = _sync_context(runtime, compile_input)
+                refresh_snapshot(store, compile_input, probe, expected_revision=base["revision"])
+            except (StudioValidationError, OSError) as exc:
+                # The tool already succeeded. Never invent a baseline from the requested sketch.
+                compiled.setdefault("warnings", []).append(f"增量基准未更新：{exc}")
         handoff = _build_studio_handoff(compiled, res) if ok_flag else None
         return (
             jsonify(

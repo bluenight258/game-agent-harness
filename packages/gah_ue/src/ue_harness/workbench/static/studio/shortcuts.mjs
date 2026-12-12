@@ -1,12 +1,27 @@
 import { deepClone, makeUid } from "./state.mjs";
 
 export function createShortcuts({
-  proposal,
+  proposal, cancelIncremental,
   studio, $, notify, getDraftSession, setFxInteractiveBusy, scheduleRenderCanvas,
   cancelPendingPolyClick, commitFreeformEntity, markSketchChanged, deleteSketchEntity,
   findSelectedRecord, renderSelectionBar, closeInlineLabelEditor, setActiveTool, closeFloorPopover,
   closeDockSubpop, focusUeCameraNow, pushUndoSnapshot, performUndo, performRedo,
 }) {
+  let consumedEscape = false;
+
+  function consumeIncrementalEscape(ev) {
+    if (ev.key !== "Escape" || ev.defaultPrevented || ev.isComposing || ev.keyCode === 229) return false;
+    if (!studio.incrementalPlan && !(consumedEscape && ev.repeat)) return false;
+    const ws = $("view-workspace");
+    if ((ws && !ws.classList.contains("active")) || document.querySelector?.(".modal:not(.hidden)")) return false;
+    ev.preventDefault();
+    ev.stopImmediatePropagation?.();
+    ev.stopPropagation?.();
+    if (!ev.repeat || !consumedEscape) handleEscape();
+    consumedEscape = true;
+    return true;
+  }
+
   function shortcutsBlocked(ev, scope) {
     if (ev.defaultPrevented || ev.isComposing || ev.keyCode === 229 || studio.pendingLabelWorld !== null) return true;
     const ws = $("view-workspace");
@@ -17,6 +32,7 @@ export function createShortcuts({
 
   function bindCanvasShortcuts(canvas) {
     canvas.addEventListener("keydown", function (ev) {
+      if (consumeIncrementalEscape(ev)) return;
       if (shortcutsBlocked(ev, "canvas")) return;
       if (ev.key === "Escape" && proposal.hasActiveProposal()) {
         ev.preventDefault();
@@ -58,9 +74,9 @@ export function createShortcuts({
             const dup = deepClone(src);
             dup.id = makeUid(String(src.kind || "p").slice(0, 2));
             delete dup.copied_from;
+            delete dup.entity_uid;
+            delete dup.entity_primary;
             if (dup.kind === "custom" || dup.kind === "cover") {
-              delete dup.entity_uid;
-              delete dup.entity_primary;
               dup.no_merge = true;
             }
             if (dup.kind === "wall") {
@@ -100,6 +116,11 @@ export function createShortcuts({
   function bindGlobalShortcuts() {
     // 全局键盘守卫（支持无焦点依赖的 Ctrl+Z/Ctrl+Y/Delete 以及 Figma 单键 V/W/R/P/M/T/E/F，严格排除弹窗/输入法/折线中）
     if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+      // Capture first, including when a conflict dropdown has focus.
+      document.addEventListener("keydown", consumeIncrementalEscape, true);
+      document.addEventListener("keyup", function (ev) {
+        if (ev.key === "Escape") consumedEscape = false;
+      }, true);
       document.addEventListener("keydown", function (ev) {
         if (shortcutsBlocked(ev, "global")) return;
 
@@ -168,6 +189,10 @@ export function createShortcuts({
   }
 
   function handleEscape() {
+    if (studio.incrementalPlan) {
+      cancelIncremental();
+      return true;
+    }
     if (proposal.hasActiveProposal()) return proposal.discardProposal();
     if (studio.pendingLabelWorld !== null) {
       closeInlineLabelEditor();

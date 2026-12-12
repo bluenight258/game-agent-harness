@@ -21,6 +21,13 @@
     let restoring = false, retryOnReconnect = false;
     let last = JSON.stringify(snapshot());
 
+    // 旧版工作区草稿和浏览器暂存无画板 ID。恢复时沿用同一工作区标识，避免取版本号作为画板身份。
+    function restoreEntry(entry, named = false) {
+      if (!entry.sketch || entry.sketch.canvas_id) return restore(entry, named);
+      const sketch = { ...entry.sketch, canvas_id: "studio_" + workspace };
+      return restore({ ...entry, sketch }, named);
+    }
+
     function backups() {
       const result = [];
       try {
@@ -67,7 +74,7 @@
         if (!canLeave()) return;
         restoring = true;
         try {
-          if (!restore(entry)) return;
+          if (!restoreEntry(entry)) return;
         } finally {
           restoring = false;
         }
@@ -361,7 +368,7 @@
       restoring = true;
       let loaded = false;
       try {
-        loaded = Boolean(restore(preset, true));
+        loaded = Boolean(restoreEntry(preset, true));
       } finally {
         restoring = false;
       }

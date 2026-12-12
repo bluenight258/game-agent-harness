@@ -7583,3 +7583,63 @@ body:not(.dev-mode) .studio-selection-actions {
   .proposal-actions button { flex: 1 1 auto; }
   #proposal-counts span { flex: 1 1 40%; }
 }
+
+/* Review stays in the drawing column and never covers the live viewport. */
+#studio-incremental-panel {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-height: min(32vh, 280px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px 12px 0;
+  border: 1px solid var(--border-strong);
+  border-inline-start: 3px solid var(--accent-primary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-solid);
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  scroll-padding-bottom: 54px;
+  container-type: inline-size;
+}
+#studio-incremental-panel h3 { margin: 0; font-size: 13px; }
+#studio-incremental-panel p { margin: 4px 0; color: var(--text-secondary); }
+#studio-incremental-panel label {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+  border-top: 1px solid var(--border-subtle);
+  cursor: pointer;
+}
+#studio-incremental-panel select[data-uid] {
+  margin-inline-start: auto;
+  max-width: 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  color: var(--text-primary);
+  font: inherit;
+}
+#studio-incremental-panel :focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 1px; }
+#inc-confirm-fallback { accent-color: var(--accent-primary); }
+#studio-incremental-panel label:has(#inc-confirm-fallback) { color: var(--status-warn-bright); }
+#studio-incremental-panel .inc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 8px 0;
+  position: sticky;
+  bottom: 0;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface-solid);
+}
+@container (max-width: 440px) {
+  #studio-incremental-panel select[data-uid] { flex-basis: 100%; }
+  #studio-incremental-panel .inc-actions button { flex: 1 1 auto; white-space: normal; }
+}

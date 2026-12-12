@@ -478,16 +478,35 @@ def _assign_identities(entities: list[dict[str, Any]], prims: list[Mapping[str, 
 
 
 def ensure_entity_identities(sketch: dict[str, Any], *, namespace: str = "") -> None:
-    """把融合后的身份写回各成员，供保存、历史和下次拆分使用。"""
+    """写回融合组身份，并为独立图元和可挤出的笔画补发持久身份。"""
     entities = cluster_semantic_entities(sketch, namespace=namespace)
     membership = {mid: entity for entity in entities for mid in entity["member_ids"]}
+    used = {ent["entity_uid"] for ent in entities}
+    standalone = []
     for p in sketch.get("primitives") or []:
         if p.get("kind") not in FUSABLE_SEMANTIC_KINDS:
+            standalone.append((p.get("kind"), p))
             continue
         ent = membership.get(str(p.get("id") or ""))
         if ent:
             p["entity_uid"] = ent["entity_uid"]
             p["entity_primary"] = p.get("id") == ent["primary_id"]
+
+    standalone.extend(("stroke", s) for s in sketch.get("strokes") or [])
+    # 先保留已有身份，避免旧图元补发时抢占后续已持久化的 UUID。
+    reserved = {valid_entity_uid(p.get("entity_uid")) for _, p in standalone}
+    for kind, p in standalone:
+        uid = valid_entity_uid(p.get("entity_uid"))
+        salt = 0
+        while not uid or uid in used:
+            seed = [namespace, kind, p.get("floor_id") or "F1", p.get("id"), salt]
+            uid = str(uuid.uuid5(uuid.NAMESPACE_URL, "ueh:primitive:" + json.dumps(seed)))
+            salt += 1
+            if uid in reserved:
+                uid = ""
+        used.add(uid)
+        p["entity_uid"] = uid
+        p["entity_primary"] = True
 
 
 def cluster_semantic_entities(sketch: Mapping[str, Any], *, namespace: str = "") -> list[dict[str, Any]]:

@@ -3,6 +3,7 @@
 import { createStudioState, createDefaultFloor, createEmptySketch, deepClone, finiteNumberOr, makeUid } from "./studio/state.mjs";
 import { createHistory } from "./studio/history.mjs";
 import { createSync } from "./studio/sync.mjs";
+import { createIncremental } from "./studio/incremental.mjs";
 import { createViewport3D } from "./studio/viewport3d.mjs";
 import { createProposal, drawProposalDiff } from "./studio/proposal.mjs";
 import { createShortcuts } from "./studio/shortcuts.mjs";
@@ -59,8 +60,18 @@ function startStudio() {
     renderSelectionBar, updateCursorStatus, updateExecuteMeta, updateCollabSummaryPill,
   });
 
+  const incremental = createIncremental({
+    studio, $, el, notify, apiJson, canvasExecutionScope, getActiveParams, buildCompilePayload,
+    pushUndoSnapshot, normalizeClientSketch, preserveSelectionIfExists, markSketchChanged,
+    renderFloorBar, syncModeControls, renderSelectionBar, scheduleRenderCanvas,
+    triggerLiveViewportAutoRefresh, cancelPendingAutoExec, executeRecipeToUe: executeFullRecipeToUe,
+    resetSyncScope, renderSceneStatus, updateExecuteMeta, updateCollabSummaryPill, updateHandoffBanner,
+    updateLiveViewportStatusBar, invalidateViewportRequests, scheduleAiExec, focusUeCameraNow,
+    captureViewportNow, bridge,
+  });
+
   const { bindCanvasShortcuts, bindGlobalShortcuts, handleEscape } = createShortcuts({
-    proposal,
+    proposal, cancelIncremental: incremental.cancel,
     studio, $, notify, getDraftSession: () => draftSession, setFxInteractiveBusy, scheduleRenderCanvas,
     cancelPendingPolyClick, commitFreeformEntity, markSketchChanged, deleteSketchEntity,
     findSelectedRecord, renderSelectionBar, closeInlineLabelEditor, setActiveTool, closeFloorPopover,
@@ -264,7 +275,7 @@ function startStudio() {
 
   function canvasExecutionScope() {
     return JSON.stringify([studio.backendMode, studio.recipeId, studio.sketchRevision,
-      studio.sketch.active_floor_id, getActiveParams()]);
+      studio.sketch.canvas_id, studio.sketch.active_floor_id, getActiveParams()]);
   }
 
   function scheduleAiExec(scope, delay) {
@@ -366,6 +377,9 @@ function startStudio() {
       return createEmptySketch("topdown_xy");
     }
     sk.version = 1;
+    if (!sk.canvas_id && studio.catalog) {
+      sk.canvas_id = studio.sketch.canvas_id || "studio_" + studio.catalog.draft_workspace;
+    }
     sk.mode = sk.mode === "elevation_xz" ? "elevation_xz" : "topdown_xy";
     sk.grid_cm = finiteNumberOr(sk.grid_cm, 100);
     sk.world_width_cm = finiteNumberOr(sk.world_width_cm, sk.mode === "elevation_xz" ? 2000 : 2400);
@@ -903,6 +917,8 @@ function startStudio() {
     sourceItems.forEach(function (src) {
       const copy = deepClone(src);
       copy.id = makeUid(src.kind === "wall" ? "w" : "pi");
+      copy.entity_uid = newEntityUid();
+      copy.entity_primary = true;
       copy.floor_id = active.id;
       copy.copied_from = src.id;
       copy.height_cm = Number(active.height_cm || copy.height_cm || 360);
@@ -1323,19 +1339,30 @@ function startStudio() {
     const byId = new Map(sk.primitives.map(p => [p.id, p]));
     const reserved = new Set(sk.primitives.filter(p => p.entity_primary).map(p => p.entity_uid));
     const used = new Set();
-    const valid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+    const valid = /^(?!00000000-0000-0000-0000-000000000000$)[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
     computeClientSemanticClusters(sk, null, true).clusters.forEach(function (group) {
       const members = group.memberIds.map(id => byId.get(id));
       const eligible = p => valid.test(p.entity_uid) && !used.has(p.entity_uid) &&
         (p.entity_primary || !reserved.has(p.entity_uid));
       const prior = members.find(p => p.entity_primary && eligible(p)) || members.find(eligible);
-      const uid = prior ? prior.entity_uid : newEntityUid();
+      const uid = prior ? prior.entity_uid.toLowerCase() : newEntityUid();
       used.add(uid);
       members.forEach(function (p) {
         p.entity_uid = uid;
         p.entity_primary = p === (prior || members[0]);
       });
     });
+    function identifySingle(item) {
+      let uid = valid.test(item.entity_uid) ? item.entity_uid.toLowerCase() : "";
+      while (!uid || used.has(uid)) uid = newEntityUid();
+      used.add(uid);
+      item.entity_uid = uid;
+      item.entity_primary = true;
+    }
+    sk.primitives.forEach(p => {
+      if (p.kind !== "custom" && p.kind !== "cover") identifySingle(p);
+    });
+    (sk.strokes || []).forEach(identifySingle);
   }
 
   // 语义融合使用与后端一致的圆、旋转矩形、多边形与折线足迹。
@@ -1808,6 +1835,7 @@ function startStudio() {
     reconcileEntityUids(studio.sketch);
     studio.sketchDirtySinceSave = true;
     studio.sketchRevision = (studio.sketchRevision || 0) + 1;
+    incremental.invalidate();
     invalidateProposal();
     cancelPendingAutoExec();
     invalidateViewportRequests();
@@ -1839,6 +1867,9 @@ function startStudio() {
         }
         const cat = res.data;
         studio.catalog = cat;
+        if (!studio.sketch.canvas_id) {
+          studio.sketch.canvas_id = cat.draft_workspace ? "studio_" + cat.draft_workspace : newEntityUid();
+        }
         studio.categories = Array.isArray(cat.categories) ? cat.categories : [];
         studio.blocks = Array.isArray(cat.blocks) ? cat.blocks : [];
         studio.recipes = Array.isArray(cat.recipes) ? cat.recipes : [];
@@ -2107,7 +2138,10 @@ function startStudio() {
     };
     proposal.discardProposal("已切换示例，提案失效");
     studio.sketch = normalizeClientSketch(nextSketch);
-    if (opts.silent) reconcileEntityUids(studio.sketch);
+    if (opts.silent) {
+      reconcileEntityUids(studio.sketch);
+      incremental.invalidate();
+    }
     studio.selectedItem = null;
     studio.sketchDirtySinceSave = true;
     studio.lastSavedSketchPath = "";
@@ -7357,6 +7391,7 @@ function startStudio() {
   ========================================================= */
   function buildCompilePayload() {
     return {
+      canvas_id: studio.sketch.canvas_id,
       recipe_id: studio.recipeId,
       output_lang: studio.outputLang,
       params: deepClone(getActiveParams()),
@@ -7371,6 +7406,7 @@ function startStudio() {
   }
 
   function scheduleCompile() {
+    incremental.invalidate();
     if (draftSession) draftSession.changed();
     invalidate3dCache();
     if (studio.compileTimer) {
@@ -7656,6 +7692,11 @@ function startStudio() {
   }
 
   async function executeRecipeToUe() {
+    if (studio.recipeId === "sketch_blockout") return incremental.runIncrementalExecute();
+    return executeFullRecipeToUe();
+  }
+
+  async function executeFullRecipeToUe() {
     const btn = $("btn-studio-execute");
     const topBtn = $("btn-top-sync-ue");
     const topLbl = $("btn-top-sync-ue-label");
@@ -9492,6 +9533,7 @@ function startStudio() {
       const rcBecameOnline = !studio.rcOnline && nextRc;
       const rcLost = studio.rcOnline && !nextRc;
       studio.backendMode = nextMode;
+      incremental.invalidate();
       invalidateProposal();
       studio.rcOnline = nextRc;
       if (nextMode === "sim" || rcLost) {

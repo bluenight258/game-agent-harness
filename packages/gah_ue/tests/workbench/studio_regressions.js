@@ -39,7 +39,7 @@ function load(name, marker, code) {
 const studioHooks = `
   studio.initialized = true;
   compileNow = function () {};
-  scheduleCompile = function () { draftSession?.changed(); };
+  scheduleCompile = function () { incremental.invalidate(); draftSession?.changed(); };
   window.testStudio = {
     bindCanvasEvents, bindViewportEvents, bindGlobalShortcuts, copyLowerFloorStructure, snapshotWorkspace, restoreWorkspace,
     drawProposalDiff, proposal, studio, markSketchChanged, performUndo, performRedo, pushUndoSnapshot,
@@ -66,8 +66,12 @@ async function setup() {
   });
   ({ UE5Studio: port, testStudio: hooks, testChat: chat } = context.window);
   studio = hooks.studio;
-  hooks.setApi = fn => {
+  hooks.setApi = (fn, { incremental = false } = {}) => {
     context.fetch = async (url, opts) => {
+      if (!incremental && url === "/api/workbench/studio/incremental/plan") {
+        return { ok:true, status:200, json:async () => ({ok:true, plan_id:"first", base_revision:0,
+          actions:[], conflicts:[], fallbacks:[], summary:{}, mode:"incremental"}) };
+      }
       const res = await fn(url, { ...opts, body: opts.body && JSON.parse(opts.body) });
       return { ok: res.ok, status: res.status, json: async () => res.data };
     };
@@ -266,6 +270,7 @@ async function checkExecScope() {
   // 局部直出期间若用户又改了画板，过期保护必须拦截旧帧与旧自动刷新
   const execJob = deferResponse();
   const inFlightExec = hooks.executeRecipeToUe();
+  await new Promise(resolve => setImmediate(resolve)); // Initial plan must reach the legacy execute request.
   hooks.markSketchChanged(false);
   delayedVp = null;
   execJob.finish({ success: true });
@@ -287,6 +292,115 @@ async function checkExecScope() {
   assert.equal(studio.executing, false);
   assert.equal(studio.ueDirty, false);
   assert.equal(studio.vpFrameStale, false);
+}
+
+async function checkIncremental() {
+  const planUrl = "/api/workbench/studio/incremental/plan";
+  const applyUrl = "/api/workbench/studio/incremental/apply";
+  const saved = JSON.stringify(studio.sketch);
+  const doc = context.document, create = doc.createElement;
+  const uid = n => "f449d119-7c7d-46b2-9a1b-25a5b22b4b4" + n;
+  function node(tag) {
+    return { ...fakeElement(), tagName: tag.toUpperCase(), children: [], dataset: {}, style: {},
+      append(...items) { this.children.push(...items); },
+      querySelectorAll: () => findAll().filter(n => n.tagName === "SELECT" && n.dataset.uid),
+    };
+  }
+  doc.createElement = node;
+  const panel = elements["studio-incremental-panel"] = node("section");
+  const findAll = (root = panel) => [root, ...(root.children || []).flatMap(findAll)];
+  const byId = id => findAll().find(n => n.id === id);
+  const change = target => (target.onchange || target.change)?.call(target, {target});
+  const prims = [1, 2, 3].map(n => ({id:"pillar" + n, kind:"pillar", floor_id:"F1",
+    entity_uid:uid(n), x:10 * n, y:10, height_cm:360, radius_cm:30}));
+  studio.sketch.primitives = structuredClone(prims);
+  hooks.markSketchChanged(false);
+  const calls = [];
+  let preview, result;
+  const plan = {ok:true, plan_id:"plan", base_revision:7, mode:"incremental", actions:[
+    {entity_uid:uid(1),action:"update"}], conflicts:[], fallbacks:[], summary:{update:1}};
+  const success = {ok:true, revision:8, applied:[uid(1)], preserved:[], skipped:[], partial:false,
+    canvas_patch:{upsert:[],delete_uids:[]}};
+  hooks.setApi(async (url, opts) => {
+    calls.push({url, ...opts});
+    const data = url === planUrl ? preview : result;
+    return {ok:data.ok, status:data.ok ? 200 : 409, data};
+  }, {incremental:true});
+  const start = async (next = plan, reply = success) => {
+    calls.length = 0;
+    preview = next;
+    result = reply;
+    await hooks.executeRecipeToUe();
+  };
+  const routes = () => calls.map(c => c.url);
+  await start();
+  assert.deepEqual(routes(), [planUrl, applyUrl]);
+  assert.ok(calls.every(c => c.method === "POST"));
+  assert.equal(calls[0].body.recipe_id, "sketch_blockout");
+  assert.equal(calls[0].body.sketch.primitives[0].entity_uid, uid(1));
+  assert.equal(calls[1].body.plan_id, "plan");
+  assert.equal(calls[1].body.base_revision, 7);
+  assert.ok(!studio.ueDirty && !studio.vpFrameStale);
+
+  const conflicts = prims.map(p => ({entity_uid:p.entity_uid, action:"conflict"}));
+  const pending = {...plan, actions:conflicts, conflicts, summary:{conflict:3}};
+  const patch = {upsert:[{...prims[1],x:205}], delete_uids:[]};
+  const depth = studio.undoStack.length;
+  await start(pending, {...success, preserved:[uid(2)], skipped:[uid(3)], canvas_patch:patch, partial:true});
+  assert.deepEqual(routes(), [planUrl]);
+  assert.ok(studio.incrementalPlan);
+  const choices = {[uid(1)]:"canvas_wins", [uid(2)]:"ue_wins", [uid(3)]:"skip"};
+  const selects = panel.querySelectorAll("select[data-uid]");
+  assert.equal(selects.length, 3);
+  for (const select of selects) {
+    assert.equal(select.value, "skip");
+    assert.deepEqual(select.children.map(option => option.value), ["canvas_wins", "ue_wins", "skip"]);
+    select.value = choices[select.dataset.uid];
+    change(select);
+  }
+  await byId("btn-inc-apply").click();
+  assert.deepEqual(routes(), [planUrl, applyUrl]);
+  assert.deepEqual(calls[1].body.resolutions, choices);
+  assert.equal(studio.sketch.primitives.find(p => p.entity_uid === uid(2)).x, 205);
+  assert.equal(studio.sketch.primitives.find(p => p.entity_uid === uid(3)).x, 30);
+  assert.ok(studio.ueDirty && !studio.vpFrameStale, "跳过冲突后允许刷新视口，仍需保护画板");
+  assert.equal(studio.undoStack.length, depth + 1);
+  hooks.performUndo();
+  assert.equal(studio.sketch.primitives.find(p => p.entity_uid === uid(2)).x, 20);
+
+  await start({...plan, mode:"fallback", fallbacks:[{reason:"slab_bbox", affected_uids:[uid(1)]}]});
+  assert.deepEqual(routes(), [planUrl]);
+  assert.ok(byId("btn-inc-apply").disabled);
+  const checkbox = byId("inc-confirm-fallback");
+  assert.ok(!checkbox.checked);
+  checkbox.checked = true;
+  change(checkbox);
+  assert.ok(!byId("btn-inc-apply").disabled);
+  await byId("btn-inc-apply").click();
+  assert.deepEqual(routes(), [planUrl, applyUrl]);
+  assert.equal(calls[1].body.confirm_fallback, true);
+
+  const before = JSON.stringify(studio.sketch);
+  hooks.markSketchChanged(false);
+  await start(plan, {ok:false,code:"STALE_PLAN",error:"stale",canvas_patch:patch});
+  assert.deepEqual(routes(), [planUrl, applyUrl], "409 不得自动重试或回退全量直出");
+  assert.equal(JSON.stringify(studio.sketch), before);
+  assert.ok(studio.ueDirty && !studio.incrementalPlan);
+  await start(pending);
+  studio.sketch.primitives[0].x++;
+  hooks.markSketchChanged(false);
+  assert.ok(!studio.incrementalPlan);
+  assert.deepEqual(routes(), [planUrl]);
+  await start(pending);
+  assert.ok(studio.incrementalPlan);
+  assert.ok(port.handleEscape());
+  assert.ok(!studio.incrementalPlan);
+  assert.deepEqual(routes(), [planUrl]);
+  assert.equal(studio.executing, false);
+  delete elements["studio-incremental-panel"];
+  doc.createElement = create;
+  studio.sketch = JSON.parse(saved);
+  hooks.markSketchChanged(false);
 }
 
 async function checkViewport() {
@@ -1062,6 +1176,7 @@ async function checkDrafts() {
   await checkSync();
   await checkManualSync();
   await checkExecScope();
+  await checkIncremental();
   await checkViewport();
   await checkInteractions();
   await checkDrafts();

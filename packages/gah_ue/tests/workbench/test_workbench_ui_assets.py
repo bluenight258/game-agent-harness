@@ -354,9 +354,13 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
         entry = resp_studio.data.decode("utf-8")
         modules = re.findall(r'from "\./studio/(\w+\.mjs)"', entry)
         assert sorted(modules) == [
-            "history.mjs", "proposal.mjs", "shortcuts.mjs", "state.mjs", "sync.mjs", "viewport3d.mjs",
+            "history.mjs", "incremental.mjs", "proposal.mjs", "shortcuts.mjs", "state.mjs", "sync.mjs", "viewport3d.mjs",
         ]
         sources = [entry]
+        for suffix in ("plan", "apply"):
+            route = "/api/workbench/studio/incremental/" + suffix
+            assert any(rule.rule == route and "POST" in rule.methods for rule in app.url_map.iter_rules())
+            assert client.get(route).status_code == 405
         for module in modules:
             response = client.get("/static/studio/" + module)
             assert response.status_code == 200, module
@@ -400,6 +404,8 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
         "/api/workbench/studio/catalog",
         "/api/workbench/studio/compile",
         "/api/workbench/studio/execute",
+        "/api/workbench/studio/incremental/plan",
+        "/api/workbench/studio/incremental/apply",
         "/api/workbench/studio/blocks",
         "/api/workbench/studio/blocks/<param>",
         "/api/workbench/studio/blocks/reset",
@@ -455,6 +461,7 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
         "studio-token-badge",
         "studio-actor-badge",
         "studio-handoff-banner",
+        "studio-incremental-panel",
         "studio-include-handoff",
         "studio-warnings-box",
         "studio-attach-png-toggle",

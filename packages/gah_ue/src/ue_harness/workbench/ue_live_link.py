@@ -20,7 +20,7 @@
 from __future__ import annotations
 
 import base64
-import hashlib
+import textwrap
 import io
 import json
 import math
@@ -32,7 +32,10 @@ import uuid
 from ue_harness.workbench.level_sync import (
     _ALLOWED_UNTAGGED_SUBSTRINGS,
     _EXCLUDED_UNTAGGED_CLASSES,
-    _extract_prefixed_tag,
+    _UE_ACTOR_SAMPLER,
+    _VISUAL_FINGERPRINT_SOURCE,
+    _compute_actors_fingerprint,
+    _incomplete_actors,
     _require_xyz,
     _validate_sync_prefix,
     compute_sketch_diff,
@@ -309,39 +312,6 @@ def _extract_marked_json(exec_result: Mapping[str, Any], marker: str, required_k
     return None
 
 
-def _compute_actors_fingerprint(actors: Sequence[Mapping[str, Any]]) -> str:
-    """根据受管 Actor 的量化空间几何与标签计算确定性 SHA-1 指纹（防浮点微小抖动误触发）。"""
-    rows: list[list[Any]] = []
-    for act in actors:
-        tags = [str(t) for t in (act.get("tags") or [])]
-        pid = _extract_prefixed_tag(tags, "UEH_Pid_")
-        kind = _extract_prefixed_tag(tags, "UEH_Kind_")
-        floor_id = _extract_prefixed_tag(tags, "UEH_Floor_")
-        loc = act.get("location") or [0.0, 0.0, 0.0]
-        rot = act.get("rotation") or [0.0, 0.0, 0.0]
-        scl = act.get("scale") or [1.0, 1.0, 1.0]
-        rows.append(
-            [
-                str(act.get("path") or act.get("label") or ""),
-                pid,
-                kind,
-                floor_id,
-                round(float(loc[0]), 1),
-                round(float(loc[1]), 1),
-                round(float(loc[2]), 1),
-                round(float(rot[0]), 1),
-                round(float(rot[1]), 1),
-                round(float(rot[2]), 1),
-                round(float(scl[0]), 3),
-                round(float(scl[1]), 3),
-                round(float(scl[2]), 3),
-            ]
-        )
-    rows.sort(key=lambda r: (r[0], r[1]))
-    raw = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    return hashlib.sha1(raw).hexdigest()[:16]
-
-
 def build_ue_live_link_probe_script(
     prefix: str,
     *,
@@ -441,126 +411,11 @@ else:
     except Exception:
         pass
 
-    # 4. 扫描匹配 Actor 并计算轻量几何指纹（优先收集全部 Studio 受管对象，剩余配额再填充外部 Actor）
-    _all_actors = list(_actor_sub.get_all_level_actors() or []) if _actor_sub is not None else []
-    _matched = []
-    _fp_rows = []
-    _truncated = False
-
-    def _tag_val(tlist, pref):
-        for _t in tlist:
-            if _t.startswith(pref) and len(_t) > len(pref):
-                return _t[len(pref):]
-        return ""
-
-    _studio_candidates = []
-    _ext_candidates = []
-    for _a in _all_actors:
-        if _a is None:
-            continue
-        _tags = [str(t) for t in (getattr(_a, "tags", None) or [])]
-        if "UEH_TransientCaptureActor" in _tags:
-            continue
-        _is_studio = ("UEH_Studio" in _tags) and (_STUDIO_TAG in _tags)
-        _cls_name = ""
-        try:
-            _cls_name = str(_a.get_class().get_name())
-        except Exception:
-            _cls_name = type(_a).__name__
-
-        if _is_studio:
-            _studio_candidates.append((_a, _tags, True, _cls_name))
-        else:
-            if not _INCLUDE_EXT:
-                continue
-            if "UEH_Studio" in _tags:
-                continue
-            if _cls_name in _EXCLUDED:
-                continue
-            if not any(sub in _cls_name for sub in _ALLOWED_SUB):
-                continue
-            _ext_candidates.append((_a, _tags, False, _cls_name))
-
-    for _a, _tags, _is_studio, _cls_name in (_studio_candidates + _ext_candidates):
-        if len(_matched) >= _MAX_ACTORS:
-            _truncated = True
-            break
-
-        try:
-            _loc = _a.get_actor_location()
-            _rot = _a.get_actor_rotation()
-            _scl = _a.get_actor_scale3d()
-            _loc_v = [round(float(_loc.x), 2), round(float(_loc.y), 2), round(float(_loc.z), 2)]
-            _rot_v = [round(float(_rot.pitch), 2), round(float(_rot.yaw), 2), round(float(_rot.roll), 2)]
-            _scl_v = [round(float(_scl.x), 4), round(float(_scl.y), 4), round(float(_scl.z), 4)]
-        except Exception:
-            _truncated = True
-            break
-
-        _label = ""
-        _path = ""
-        try:
-            _label = str(_a.get_actor_label())
-        except Exception:
-            pass
-        try:
-            _path = str(_a.get_path_name())
-        except Exception:
-            pass
-
-        _pid = _tag_val(_tags, "UEH_Pid_")
-        _kind = _tag_val(_tags, "UEH_Kind_")
-        _fl = _tag_val(_tags, "UEH_Floor_")
-        _fp_rows.append([
-            _path or _label,
-            _pid,
-            _kind,
-            _fl,
-            round(_loc_v[0], 1), round(_loc_v[1], 1), round(_loc_v[2], 1),
-            round(_rot_v[0], 1), round(_rot_v[1], 1), round(_rot_v[2], 1),
-            round(_scl_v[0], 3), round(_scl_v[1], 3), round(_scl_v[2], 3),
-        ])
-        _matched.append((_a, _label, _path, _cls_name, _loc_v, _rot_v, _scl_v, _tags, _is_studio))
-
-    _fp_rows.sort(key=lambda r: (r[0], r[1]))
-    _fp_str = hashlib.sha1(
-        json.dumps(_fp_rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    ).hexdigest()[:16]
+{textwrap.indent(_UE_ACTOR_SAMPLER, "    ")}
+{textwrap.indent(_VISUAL_FINGERPRINT_SOURCE, "    ")}
+    _fp_str = _compute_actors_fingerprint(_matched)
     _changed = (not _LAST_FP) or (_fp_str != _LAST_FP)
-
-    _actors_out = []
-    if _changed:
-        for _a, _label, _path, _cls_name, _loc_v, _rot_v, _scl_v, _tags, _is_studio in _matched:
-            _b_orig = list(_loc_v)
-            _b_ext = [abs(_scl_v[0]) * 50.0, abs(_scl_v[1]) * 50.0, abs(_scl_v[2]) * 50.0]
-            try:
-                _bo, _be = _a.get_actor_bounds(only_colliding_components=False)
-                _b_orig = [round(float(_bo.x), 2), round(float(_bo.y), 2), round(float(_bo.z), 2)]
-                _b_ext = [round(abs(float(_be.x)), 2), round(abs(float(_be.y)), 2), round(abs(float(_be.z)), 2)]
-            except Exception:
-                pass
-            _mesh_path = ""
-            try:
-                _smc = getattr(_a, "static_mesh_component", None)
-                if _smc is not None:
-                    _sm = getattr(_smc, "static_mesh", None)
-                    if _sm is not None:
-                        _mesh_path = str(_sm.get_path_name())
-            except Exception:
-                pass
-            _actors_out.append({{
-                "label": _label,
-                "path": _path,
-                "actor_class": _cls_name,
-                "location": _loc_v,
-                "rotation": _rot_v,
-                "scale": _scl_v,
-                "bounds_origin": _b_orig,
-                "bounds_extent": _b_ext,
-                "mesh_path": _mesh_path,
-                "tags": _tags,
-                "is_studio": _is_studio,
-            }})
+    _actors_out = _matched if _changed else []
 
     _snap = {{
         "ok": True,
@@ -814,9 +669,16 @@ def poll_ue_live_link(
         selected_labels = [str(s) for s in (snap.get("selected_labels") or []) if str(s)]
         fingerprint = str(snap.get("fingerprint") or "")
         changed = bool(snap.get("changed", False)) and not is_pie
-        matched_count = int(snap.get("matched_actor_count", 0))
-        total_count = int(snap.get("total_level_actors", matched_count))
-        truncated = bool(snap.get("truncated", False))
+        matched_count = snap.get("matched_actor_count")
+        total_count = snap.get("total_level_actors", matched_count)
+        truncated = (
+            snap.get("truncated") is not False or snap.get("ok") is not True
+            or snap.get("prefix", prefix) != prefix or bool(snap.get("error"))
+            or type(matched_count) is not int or type(total_count) is not int
+            or matched_count < 0 or matched_count > raw_max or matched_count > total_count
+        )
+        if type(matched_count) is not int or type(total_count) is not int:
+            matched_count = total_count = 0
         if changed:
             actors = snap.get("actors")
             if not isinstance(actors, list) or len(actors) != matched_count:
@@ -835,6 +697,7 @@ def poll_ue_live_link(
         if changed:
             scene_actors = clipped
 
+    truncated = truncated or _incomplete_actors(scene_actors)
     cam_telemetry = _camera_to_canvas_telemetry(raw_camera, origin_cm)
 
     diff: dict[str, Any] | None = None
