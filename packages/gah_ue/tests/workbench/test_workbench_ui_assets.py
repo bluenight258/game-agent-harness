@@ -351,6 +351,17 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
         resp_studio = client.get("/static/studio.js")
         assert resp_studio.status_code == 200
         assert "javascript" in resp_studio.content_type
+        entry = resp_studio.data.decode("utf-8")
+        modules = re.findall(r'from "\./studio/(\w+\.mjs)"', entry)
+        assert sorted(modules) == [
+            "history.mjs", "shortcuts.mjs", "state.mjs", "sync.mjs", "viewport3d.mjs",
+        ]
+        sources = [entry]
+        for module in modules:
+            response = client.get("/static/studio/" + module)
+            assert response.status_code == 200, module
+            assert response.mimetype in {"application/javascript", "text/javascript"}, module
+            sources.append(response.data.decode("utf-8"))
 
         resp_html = client.get("/")
         assert resp_html.status_code == 200
@@ -361,7 +372,7 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
             if rule.rule.startswith("/api/workbench")
         }
 
-    studio_js_text = resp_studio.data.decode("utf-8")
+    studio_js_text = "\n".join(sources)
     html_text = resp_html.data.decode("utf-8")
 
     # 1. 静态文本安全与离线约束
@@ -406,7 +417,8 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
     parser.close()
     assert parser.inline_scripts == [], "index.html 不得包含内联 <script>"
     assert "workbench_studio" in parser.option_values, "监控过滤下拉缺少 workbench_studio 选项"
-    assert '<script src="/static/studio.js" defer></script>' in html_text
+    assert html_text.count('<script type="module" src="/static/studio.js"></script>') == 1
+    assert html_text.index("/static/studio_drafts.js") < html_text.index("/static/studio.js")
 
     required_studio_ids = {
         "tab-workspace",
@@ -547,7 +559,7 @@ def test_qtwebengine_anti_flicker_flags_and_compositor_guards() -> None:
     assert "isStaticAmbientMode" in fx_text
     assert "IntersectionObserver" in fx_text
     assert "scheduleRenderCanvas" in studio_text
-    assert "getCached3dPreviewData" in studio_text
+    assert "getCached3dPreviewData" in (STATIC_DIR / "studio/viewport3d.mjs").read_text(encoding="utf-8")
     assert "auditDirty" in app_text
     assert "!document.hidden" in app_text
 

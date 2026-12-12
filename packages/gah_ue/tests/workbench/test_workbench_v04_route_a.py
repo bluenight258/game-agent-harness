@@ -626,7 +626,8 @@ def test_frontend_v04_controls_and_3d_preview_contract() -> None:
     static_dir = repo_root / "src" / "ue_harness" / "workbench" / "static"
     html_text = (static_dir / "index.html").read_text(encoding="utf-8")
     css_text = (static_dir / "app.css").read_text(encoding="utf-8")
-    studio_js = (static_dir / "studio.js").read_text(encoding="utf-8")
+    viewport_js = (static_dir / "studio/viewport3d.mjs").read_text(encoding="utf-8")
+    sync_js = (static_dir / "studio/sync.mjs").read_text(encoding="utf-8")
 
     # 必备控件与零防闪烁倒退校验
     for marker in (
@@ -651,25 +652,29 @@ def test_frontend_v04_controls_and_3d_preview_contract() -> None:
 
     node_exe = _shutil.which("node")
     if node_exe:
-        proc = subprocess.run(
-            [node_exe, "--check", str(static_dir / "studio.js")],
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        assert proc.returncode == 0, proc.stderr
+        scripts = [static_dir / "studio.js", *sorted((static_dir / "studio").glob("*.mjs"))]
+        for script in scripts:
+            proc = subprocess.run(
+                [node_exe, "--input-type=module", "--check"],
+                input=script.read_bytes(),
+                capture_output=True,
+                check=False,
+            )
+            assert proc.returncode == 0, (script.name, proc.stderr.decode("utf-8"))
     for fn_sig in (
         "function drawPreview3DScene(",
         "function build3dPreviewBoxes(",
+    ):
+        assert fn_sig in viewport_js
+    for fn_sig in (
         "function syncFromUE(",
         "function renderSyncDiffPanel(",
         "function applySyncToCanvas(",
     ):
-        assert fn_sig in studio_js
-    assert "rightVec" in studio_js and "upVec" in studio_js
-    assert "syncApplying" in studio_js
-    assert 'sk.mode === "elevation_xz"' in studio_js
+        assert fn_sig in sync_js
+    assert "rightVec" in viewport_js and "upVec" in viewport_js
+    assert "syncApplying" in sync_js
+    assert 'sk.mode === "elevation_xz"' in viewport_js
 
 
 def test_v04_review_fixes_regressions(tmp_path: Path) -> None:

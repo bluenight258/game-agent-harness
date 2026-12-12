@@ -646,12 +646,9 @@ def test_studio_frontend_js_and_css_behaviors() -> None:
     assert node_exe, "运行环境缺少 node 可执行文件"
 
     harness_script = r"""
-const fs = require("fs");
 const assert = require("assert");
 const vm = require("vm");
-
-const studioJsPath = process.argv[1];
-const studioCode = fs.readFileSync(studioJsPath, "utf8");
+const loadStudio = require(process.argv[2]);
 
 function makeClassList(initial) {
   const set = new Set(initial || []);
@@ -989,7 +986,7 @@ const context = {
 context.window.window = context.window;
 
 (async () => {
-  vm.runInNewContext(studioCode, context);
+  await loadStudio(process.argv[1], vm.createContext(context));
   await windowMock.UE5Studio.onActivated();
   // 等待 loadCatalog 的微任务完成
   for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 10));
@@ -1100,7 +1097,10 @@ context.window.window = context.window;
 """
 
     proc = subprocess.run(
-        [node_exe, "-e", harness_script, str(studio_js_path)],
+        [
+            node_exe, "--experimental-vm-modules", "-e", harness_script,
+            str(studio_js_path), str(Path(__file__).with_name("studio_vm.cjs").resolve()),
+        ],
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,

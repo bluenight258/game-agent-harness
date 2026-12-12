@@ -5,6 +5,15 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const loadStudio = require("./studio_vm.cjs");
+// 保留 node studio_regressions.js 入口。Node 目前需要该开关才能在 VM 内链接 ESM。
+if (typeof vm.SourceTextModule !== "function") {
+  if (process.execArgv.includes("--experimental-vm-modules")) throw new Error("Node VM modules unavailable");
+  const child = require("node:child_process").spawnSync(process.execPath,
+    ["--experimental-vm-modules", __filename], { stdio: "inherit", windowsHide: true });
+  if (child.error) throw child.error;
+  process.exit(child.status ?? 1);
+}
 const staticDir = path.resolve(__dirname, "../../src/ue_harness/workbench/static");
 const elements = {};
 const context = vm.createContext({
@@ -21,21 +30,44 @@ function load(name, marker, code) {
   vm.runInContext(source.replace(marker, code + "\n" + marker), context, { filename: name });
 }
 
-load("studio.js", "window.UE5Studio = {", `
+const studioHooks = `
   studio.initialized = true;
   compileNow = function () {};
   scheduleCompile = function () { draftSession?.changed(); };
   window.testStudio = {
-    bindCanvasEvents, bindLiveViewportWindowEvents, copyLowerFloorStructure, snapshotWorkspace, restoreWorkspace,
+    bindCanvasEvents, bindViewportEvents, bindGlobalShortcuts, copyLowerFloorStructure, snapshotWorkspace, restoreWorkspace,
     studio, markSketchChanged, performUndo, performRedo, pushUndoSnapshot,
     loadSampleSketch, updateCursorStatus, updateCollabSummaryPill,
     setDraftSession(session) { draftSession = session; },
     pollUeLiveSyncOnce, stopUeLiveSyncLoop, requestLiveViewportFrame,
     beginOrbit, renderDocked3dPreviewCanvas, syncFromUE, applySyncToCanvas, executeRecipeToUe,
-    setApi(fn) { apiJson = fn; },
-    captureView(fn) { drawPreview3DScene = fn; },
   };
-`);
+`;
+
+async function setup() {
+  await loadStudio(path.join(staticDir, "studio.js"), context, (name, source) => {
+    if (name === "studio.js") {
+      const marker = "window.UE5Studio = {";
+      assert.ok(source.includes(marker));
+      return source.replace(marker, studioHooks + marker);
+    }
+    if (name === "viewport3d.mjs") {
+      const marker = "function drawPreview3DScene(ctx, width, height, sk, opts) {";
+      assert.ok(source.includes(marker));
+      return source.replace(marker, marker + "\n    if (window.captureView) return window.captureView(ctx, width, height, sk, opts);");
+    }
+    return source;
+  });
+  ({ UE5Studio: port, testStudio: hooks, testChat: chat } = context.window);
+  studio = hooks.studio;
+  hooks.setApi = fn => {
+    context.fetch = async (url, opts) => {
+      const res = await fn(url, { ...opts, body: opts.body && JSON.parse(opts.body) });
+      return { ok: res.ok, status: res.status, json: async () => res.data };
+    };
+  };
+}
+
 load("app.js", "window.UE5WorkbenchBridge = {", `
   const checkReconnect = refreshState;
   applyStateSnapshot = function () {};
@@ -43,10 +75,42 @@ load("app.js", "window.UE5WorkbenchBridge = {", `
   showToast = function (message, kind) { window.lastToast = {message, kind}; };
   window.testChat = { checkReconnect, submitChatMessage, applyChatStudioPatch, resolveApprovalById, state, setApi(fn) { apiRequest = fn; } };
 `);
-const { UE5Studio: port, testStudio: hooks, testChat: chat } = context.window;
-const { studio } = hooks;
+let port, hooks, chat, studio;
 const box = { id: "box", kind: "cover", x: 30, y: 20, floor_id: "F1", width_cm: 100, depth_cm: 80, height_cm: 120 };
 const ops = [{ op: "add_primitive", primitive: box }, { op: "set_intent", intent: "from AI" }];
+
+async function checkStateModule() {
+  // 单独用 Node 原生 ESM 导入，不提供 window、VM 变换或工作台 DOM。
+  const { pathToFileURL } = require("node:url");
+  const { createStudioState } = await import(pathToFileURL(path.join(staticDir, "studio/state.mjs")));
+  const a = createStudioState(), b = createStudioState();
+  const flags = s => [s.ueDirty, s.vpFrameStale];
+  a.sketch.primitives.push({ kind:"custom" });
+  a.markLocalEdit();
+  assert.deepEqual(flags(a), [true,true]);
+  assert.deepEqual(flags(b), [false,false]);
+  assert.equal(b.sketch.primitives.length, 0);
+  assert.notEqual(a.liveVp.orbit.target, b.liveVp.orbit.target);
+  assert.notEqual(a.undoStack, b.undoStack);
+  assert.equal(a.beginExecution(), true);
+  assert.equal(a.beginExecution(), false, "执行期间不能重复生成");
+  a.endExecution();
+  assert.equal(a.executing, false);
+  a.recipeId = "collision_lod_audit";
+  a.acceptGeneration({});
+  assert.deepEqual(flags(a), [true,true], "只读体检不能解除本地编辑保护");
+  a.recipeId = "lighting_rig";
+  a.acceptGeneration({});
+  assert.deepEqual(flags(a), [true,false], "灯光生成允许刷帧，不能覆盖在编画板");
+  a.recipeId = "sketch_blockout";
+  a.acceptGeneration({ spawn_custom_placeholders:false });
+  assert.deepEqual(flags(a), [true,false], "跳过自定义块时不能自动回读");
+  a.acceptGeneration({ floor_scope:"active" });
+  assert.deepEqual(flags(a), [false,false], "只有一层的全量直出可以自动回读");
+  a.markLocalEdit();
+  a.markSynced();
+  assert.deepEqual(flags(a), [false,false]);
+}
 
 function checkUndo() {
   const patch = port.applyAiOps(ops);
@@ -106,13 +170,14 @@ function deferResponse() {
 
 async function checkSync() {
   studio.liveSyncEnabled = true;
-  studio.ueDirty = false;
+  studio.markSynced();
   const incoming = { changed: true, fingerprint: "new",
     merged_sketch: { ...studio.sketch, primitives: [{ ...box, x: 124 }] } };
   const n = studio.undoStack.length;
   for (const scenario of ["restart", "drag", "truncated", "dirty", "accepted"]) {
     const job = deferResponse();
-    studio.ueDirty = scenario === "dirty";
+    if (scenario === "dirty") studio.markLocalEdit();
+    else studio.markSynced();
     const pending = hooks.pollUeLiveSyncOnce();
     assert.equal(job.payload.auto_merge, !studio.ueDirty);
     if (scenario === "restart") {
@@ -213,6 +278,7 @@ async function checkExecScope() {
   params.floor_scope = "all";
   await hooks.executeRecipeToUe();
   assert.equal(requests, 2);
+  assert.equal(studio.executing, false);
   assert.equal(studio.ueDirty, false);
   assert.equal(studio.vpFrameStale, false);
 }
@@ -222,7 +288,7 @@ async function checkViewport() {
   vp.open = true;
   studio.backendMode = "ue5_live";
   studio.rcOnline = true;
-  studio.ueDirty = false;
+  studio.markSynced();
   const frame = { data_url: "test-frame", orbit: { yaw_deg: 0, pitch_deg: 0, target: [110, 220, 0] } };
   elements["ue-live-vp-img"] = { classList: { add() {}, remove() {}, toggle() {} } };
   let job = deferResponse();
@@ -231,7 +297,7 @@ async function checkViewport() {
   job.finish(frame);
   await stale;
   assert.equal(elements["ue-live-vp-img"].src, undefined);
-  studio.ueDirty = false;
+  studio.markSynced();
   job = deferResponse();
   const pending = hooks.requestLiveViewportFrame("hd");
   job.finish(frame);
@@ -244,7 +310,7 @@ async function checkViewport() {
     getContext: () => ({ setTransform() {} }),
   };
   let view;
-  hooks.captureView((ctx, w, h, sk, opts) => { view = opts.view; });
+  context.window.captureView = (ctx, w, h, sk, opts) => { view = opts.view; };
   vp.mode = "orbit";
   hooks.renderDocked3dPreviewCanvas();
   assert.equal(view.yawDeg, 0);
@@ -287,15 +353,16 @@ async function checkInteractions() {
   const doc = context.document;
   doc.addEventListener = (key, fn) => { doc[key] = fn; };
   context.window.addEventListener = () => {};
-  hooks.bindLiveViewportWindowEvents();
+  hooks.bindViewportEvents();
+  hooks.bindGlobalShortcuts();
   const canvas = elements["studio-canvas"] = fakeElement();
   hooks.bindCanvasEvents();
   delete elements["studio-canvas"]; // 事件仍由该节点触发，渲染交给独立 Canvas 测试。
   const evt = { button: 0, pointerId: 1, clientX: 1, clientY: 1, preventDefault() { this.defaultPrevented = true; } };
   const vp = studio.liveVp;
   vp.open = true;
-  studio.ueDirty = true;
-  studio.vpFrameStale = false;
+  studio.acceptGeneration({ floor_scope:"active" });
+  assert.ok(studio.ueDirty && !studio.vpFrameStale);
   let delayed;
   context.window.setTimeout = fn => { delayed = fn; return 1; };
   for (const mode of ["drag", "wheel"]) {
@@ -328,7 +395,7 @@ async function checkInteractions() {
     assert.equal(image.src, "hd");
     assert.ok(studio.ueDirty);
   }
-  studio.vpFrameStale = true;
+  studio.markLocalEdit();
   const stale = deferResponse();
   reset.click();
   assert.equal(stale.payload, undefined);
@@ -371,12 +438,76 @@ async function checkInteractions() {
   }
   doc.keydown({ ...evt, key:"z", ctrlKey:true, target:{closest: () => true}, defaultPrevented:false });
   assert.equal(studio.sketch.primitives.length, 4);
+  let saved = 0;
+  elements["btn-draft-save"] = { click: () => { saved++; } };
+  const saveKey = () => doc.keydown({ ...evt, key:"s", ctrlKey:true, target:canvas, defaultPrevented:false });
+  saveKey();
+  assert.equal(saved, 0);
+  hooks.setDraftSession({ changed() {} });
+  saveKey();
+  assert.equal(saved, 1, "目录加载后注册的草稿会话也能用 Ctrl+S");
+  function canvasKey(k, extra = {}) {
+    const ev = { ...evt, key:k, target:canvas, defaultPrevented:false, ...extra };
+    canvas.keydown(ev);
+    doc.keydown(ev);
+    return ev;
+  }
+  const pendingLine = () => ({ type:"draw_poly_click", targetKind:"stroke", points:[[0,0],[100,100]] });
+  delete elements["view-workspace"];
+  canvasKey(" ", { code:"Space" });
+  assert.ok(canvas.classList.contains("tool-pan"));
+  canvas.keyup({ code:"Space" });
+  saveKey();
+  assert.equal(saved, 1, "缺少工作区时全局快捷键仍应禁用");
+  elements["view-workspace"] = ws;
+  const undoDepth = studio.undoStack.length;
+  for (const k of ["z", "y"]) {
+    studio.interaction = pendingLine();
+    key(k);
+    assert.equal(studio.interaction, null);
+    assert.equal(studio.sketch.primitives.length, 4);
+    assert.equal(studio.undoStack.length, undoDepth);
+    saveKey();
+    assert.equal(saved, k === "z" ? 2 : 3);
+    assert.equal(canvasKey("Enter").defaultPrevented, false);
+    if (k === "z") {
+      key("z");
+      assert.equal(studio.sketch.primitives.length, 3, "第二次撤销才回退已提交图元");
+    }
+  }
+  hooks.setDraftSession(null);
+  delete elements["btn-draft-save"];
 
   studio.sketch.primitives = [{...box, kind: "custom", name:"窗台", floor_id:"F2"}];
   hooks.markSketchChanged(false);
   const uid = studio.sketch.primitives[0].entity_uid;
   assert.match(uid, /^[a-f0-9-]{36}$/);
   studio.selectedItem = { group:"primitive", id:"box" };
+  const line = studio.interaction = pendingLine();
+  for (const k of ["Delete", "Backspace"]) {
+    assert.ok(canvasKey(k).defaultPrevented);
+    assert.equal(studio.sketch.primitives.length, 1);
+    assert.equal(studio.selectedItem.id, "box");
+    assert.equal(studio.interaction, line);
+  }
+  for (const guard of ["modal", "inactive", "label", "isComposing", "keyCode", "defaultPrevented"]) {
+    doc.querySelector = selector => guard === "modal" && selector === ".modal:not(.hidden)" ? {} : null;
+    if (guard === "inactive") ws.classList.remove("active");
+    studio.pendingLabelWorld = guard === "label" ? {x:0,y:0} : null;
+    for (const k of ["Delete", "Backspace", "d", "Enter", " "]) {
+      const ev = canvasKey(k, { ctrlKey:k === "d", code:k === " " ? "Space" : "",
+        isComposing:guard === "isComposing", keyCode:guard === "keyCode" ? 229 : 0,
+        defaultPrevented:guard === "defaultPrevented" });
+      assert.equal(ev.defaultPrevented, guard === "defaultPrevented", guard + k);
+      assert.equal(studio.sketch.primitives.length, 1);
+      assert.equal(studio.interaction, line);
+      assert.ok(!studio.spaceDown);
+    }
+    ws.classList.add("active");
+  }
+  delete doc.querySelector;
+  studio.pendingLabelWorld = null;
+  studio.interaction = null;
   key("d");
   assert.equal(studio.sketch.primitives.length, 2);
   const dup = studio.sketch.primitives[1];
@@ -428,6 +559,13 @@ async function checkInteractions() {
 async function checkDrafts() {
   const tick = () => new Promise(resolve => setImmediate(resolve));
   const timers = new Map(), storage = new Map();
+  const workspace = "test";
+  // 固定毫秒，避免高频切换靠定时器精度或随机键的排序碰巧通过。
+  class DraftClock extends Date {
+    static now() { return DraftClock.stamp; }
+  }
+  DraftClock.stamp = 1800000000000;
+  const entries = () => [...storage.values()].map(raw => JSON.parse(raw).entry);
   let timerId = 0;
   const localStorage = {
     get length() { return storage.size; },
@@ -448,11 +586,11 @@ async function checkDrafts() {
       },
       document: { getElementById: id => nodes[id], createElement: fakeElement,
         addEventListener(event, fn, capture) { handlers[event] = { fn, capture }; } },
-      AbortController,
+      AbortController, Date: DraftClock,
     });
     vm.runInContext(fs.readFileSync(path.join(staticDir,"studio_drafts.js"),"utf8"), ui);
     const session = ui.window.UE5Drafts.create({
-      workspace:"test", api, presets: () => [], snapshot: () => structuredClone(state),
+      workspace, api, presets: () => [], snapshot: () => structuredClone(state),
       restore: entry => { Object.assign(state, entry); return true; }, notify() {}, ...overrides,
     });
     return { nodes, session, handlers };
@@ -479,7 +617,7 @@ async function checkDrafts() {
       return {ok:false, data:{code:"DRAFT_CONFLICT",error:"新版本"}};
     }
     if (!copy) assert.equal(opts.body.head_id, head);
-    assert.equal(opts.body.workspace, "test");
+    assert.equal(opts.body.workspace, workspace);
     if (posts === 1) await new Promise(resolve => { release = resolve; });
     head = "id" + (++revision);
     return {ok:true, data:{ok:true,draft:{...opts.body,id:head,revision,updated_at_utc:new Date().toISOString()}}};
@@ -503,7 +641,7 @@ async function checkDrafts() {
   a.session.changed();
   release();
   await save1;
-  assert.equal(JSON.parse([...storage.values()][0]).intent_text, "乙");
+  assert.equal(entries()[0].intent_text, "乙");
   await debounce();
   assert.equal(storage.size, 0);
   assert.equal(revision, 2);
@@ -599,7 +737,7 @@ async function checkDrafts() {
   const menu = t.nodes["btn-draft-history"];
   const latest = () => t.nodes["draft-list"].children.find(el => el.textContent.startsWith("#"));
   const edit = name => { studio.intentText = name; t.session.changed(); };
-  const local = () => [...storage.values()].map(raw=> JSON.parse(raw).intent_text);
+  const local = () => entries().map(entry => entry.intent_text);
   hooks.setDraftSession(t.session);
   await tick();
   append("A1");
@@ -703,7 +841,7 @@ async function checkDrafts() {
   assert.ok(hooks.loadSampleSketch("empty"));
   assert.equal(studio.sketch.primitives.length,0);
   await debounce();
-  const archived = [...storage.values()].map(raw=>JSON.parse(raw));
+  const archived = entries();
   assert.ok(archived.some(x=>x.sketch.primitives[0]?.id==="unsaved"));
   const reopened = boot(server,{},init);
   hooks.setDraftSession(reopened.session);
@@ -715,7 +853,7 @@ async function checkDrafts() {
   await tick();
   assert.equal(studio.sketch.primitives[0].id,"unsaved");
   assert.equal(db[0].sketch.primitives[0].id,"unsaved");
-  assert.ok(![...storage.values()].some(raw=>JSON.parse(raw).sketch.primitives[0]?.id==="unsaved"));
+  assert.ok(!entries().some(entry => entry.sketch.primitives[0]?.id === "unsaved"));
 
   // 存储空间耗尽时阻止覆盖尚未落盘的画板。
   const write = localStorage.setItem;
@@ -744,22 +882,80 @@ async function checkDrafts() {
   assert.equal(reopened.nodes["btn-draft-save"].textContent, "已保存");
   assert.equal(studio.sketch.primitives[0].id, "preset_box");
   assert.equal(db[0].sketch.primitives[0].id, "preset_box");
-  assert.ok([...storage.values()].some(raw => JSON.parse(raw).sketch.primitives[0]?.id === "conflict_src"));
+  assert.ok(entries().some(entry => entry.sketch.primitives[0]?.id === "conflict_src"));
   studio.intentText = "预设后继续编辑";
   reopened.session.changed();
   await debounce();
   assert.equal(db[0].intent_text, "预设后继续编辑");
 
-  // 连续高频切换示例产生大量独立暂存槽时，单工作区自动裁剪上限为 10 份防爆配额。
+  // 共享同一 localStorage 的两个窗口。A 离线，B 连续切换示例，A 的编辑不能被当成历史淘汰。
+  const other = { sketch:{primitives:[],floors:[]}, intent_text:"初始" };
+  const otherTab = boot(api, other);
+  await tick();
+  other.intent_text = "A 窗口未保存";
+  otherTab.session.changed();
+  online = false;
+  await debounce();
+  assert.equal(otherTab.nodes["btn-draft-save"].textContent, "暂存");
+  const otherKey = [...storage.keys()].find(k => storage.get(k).includes("A 窗口未保存"));
+  assert.ok(otherKey);
+  DraftClock.stamp += 10000;
+  online = true;
+  const previous = { sketch:{primitives:[],floors:[]}, intent_text:"旧版草稿" };
+  const legacyKey = "ueh:studio:v1:" + workspace + ":1600000000000-old";
+  storage.set(legacyKey, JSON.stringify(previous));
+  const foreignKey = "ueh:studio:v2:other:1600000000000-first";
+  const foreign = JSON.stringify({state:"archive",at:1600000000000,entry:{...previous,intent_text:"另一工作区"}});
+  storage.set(foreignKey, foreign);
   for (let i = 0; i < 14; i++) {
     studio.sketch.primitives = [{ ...box, id: "burst_" + i }];
     studio.intentText = "burst_" + i;
     hooks.markSketchChanged(false);
     assert.ok(hooks.loadSampleSketch("empty"));
   }
-  const wsPrefix = "ueh:studio:v1:ws:";
-  const backupKeys = [...storage.keys()].filter(k => k.startsWith(wsPrefix));
-  assert.ok(backupKeys.length <= 11, "离线暂存槽应受 10 份上限约束，当前=" + backupKeys.length);
+  assert.equal(storage.get(legacyKey), JSON.stringify(previous), "不能自动清理旧版未知状态草稿");
+  assert.equal(storage.get(foreignKey), foreign, "不能清理另一工作区的历史");
+  assert.ok(storage.has(otherKey), "不能清理另一个窗口尚未保存的草稿");
+  const wsPrefix = "ueh:studio:v2:" + workspace + ":";
+  const records = () => [...storage.keys()].filter(k => k.startsWith(wsPrefix)).map(k => JSON.parse(storage.get(k)));
+  const archiveNames = () => records().filter(r => r.state === "archive")
+    .sort((a,b) => a.at-b.at).map(r => r.entry.intent_text);
+  const expected = Array.from({length:10}, (_,i) => "burst_" + (i+4));
+  assert.deepEqual(archiveNames(), expected, "必须恰好保留最近十份历史，顺序按归档时间");
+  assert.equal(records().filter(r => r.state === "pending").length, 2, "两窗各有一个在编槽");
+
+  // 模拟 A 未完成写入就退出，重开后通过菜单恢复，且不影响 B 的暂存。
+  const recovered = { sketch:{primitives:[]}, intent_text:"空白" };
+  const afterCrash = boot(server, recovered);
+  await tick();
+  const recoverRow = title => afterCrash.nodes["draft-list"].children.find(el => el.title === title);
+  assert.ok(!recoverRow("另一工作区"));
+  assert.ok(recoverRow(previous.intent_text), "旧版草稿仍可在菜单中找到");
+  recoverRow(other.intent_text).click();
+  await tick();
+  assert.equal(recovered.intent_text, other.intent_text);
+  assert.equal(db[0].intent_text, other.intent_text);
+  assert.ok(!storage.has(otherKey));
+  assert.equal(records().filter(r => r.state === "pending").length, 1);
+  assert.deepEqual(archiveNames(), expected);
+  recoverRow(previous.intent_text).click();
+  await tick();
+  assert.equal(recovered.intent_text, previous.intent_text);
+  assert.equal(db[0].intent_text, previous.intent_text);
+  assert.ok(!storage.has(legacyKey), "显式恢复并成功保存后可移除对应旧版副本");
+
+  // 已成功暂存，但切换时无法写入归档标记。保留原副本，也不能提前淘汰历史。
+  recovered.intent_text = "归档失败仍可恢复";
+  afterCrash.session.changed();
+  try {
+    localStorage.setItem = () => { throw new Error("quota"); };
+    assert.ok(afterCrash.session.beforeReplace());
+  } finally {
+    localStorage.setItem = write;
+  }
+  assert.ok(recoverRow(recovered.intent_text));
+  assert.ok(records().some(r => r.state === "pending" && r.entry.intent_text === recovered.intent_text));
+  assert.deepEqual(archiveNames(), expected);
 
   hooks.setDraftSession(null);
 
@@ -777,6 +973,8 @@ async function checkDrafts() {
 }
 
 (async function () {
+  await checkStateModule();
+  await setup();
   checkUndo();
   await checkApproval();
   await checkSync();

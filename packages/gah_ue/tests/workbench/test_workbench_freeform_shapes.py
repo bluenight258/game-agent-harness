@@ -741,15 +741,16 @@ def test_freeform_frontend_contract_ids_and_guards():
         "pointInPolygon2D",
         "commitFreeformEntity",
         "cancelPendingPolyClick",
-        "bakedPolygons",
         "draw_freeform",
         "draw_rect_shape",
         "draw_poly_click",
     ):
         assert symbol in js, f"studio.js 缺少自由造型符号: {symbol}"
+    viewport_js = (static_dir / "studio/viewport3d.mjs").read_text(encoding="utf-8")
+    assert "bakedPolygons" in viewport_js
 
     for forbidden in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "window.prompt", "window.confirm"):
-        assert forbidden not in js
+        assert forbidden not in js and forbidden not in viewport_js
 
     v04_marker = css.find("v0.4")
     assert v04_marker >= 0

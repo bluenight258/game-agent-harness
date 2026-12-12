@@ -10,9 +10,10 @@
     const save = $("btn-draft-save"), toggle = $("btn-draft-history");
     const menu = $("studio-draft-menu"), list = $("draft-list"), hint = $("draft-hint");
     const named = $("draft-named"), name = $("draft-name");
-    // 同一浏览器内的窗口使用独立暂存槽，不清除其它窗口尚未送达的编辑；单工作区保留最新 10 份防撑爆配额。
+    // 只有所属窗口明确归档的内容才参与轮转。旧版窗口也不能误清新版暂存。
     const MAX_LOCAL_BACKUPS = 10;
-    const prefix = "ueh:studio:v1:" + workspace + ":";
+    const legacyPrefix = "ueh:studio:v1:" + workspace + ":";
+    const prefix = "ueh:studio:v2:" + workspace + ":";
     const makeKey = () => prefix + Date.now() + "-" + Math.random().toString(36).slice(2);
     let localKey = null, history = [], pending = null, timer = null;
     // 刷新版本列表不能顺带批准本窗口用旧内容覆盖其他窗口的修改。
@@ -26,17 +27,22 @@
         const storage = window.localStorage;
         for (let i = 0; i < storage.length; i++) {
           const key = storage.key(i);
-          if (!key || key === localKey || !key.startsWith(prefix)) continue;
+          if (!key || key === localKey) continue;
+          const legacy = key.startsWith(legacyPrefix);
+          if (!legacy && !key.startsWith(prefix)) continue;
           try {
             const raw = storage.getItem(key);
-            const entry = JSON.parse(raw);
-            if (entry && entry.sketch && Array.isArray(entry.sketch.primitives)) {
-              result.push({ key, raw, entry });
+            const record = JSON.parse(raw);
+            // v1 没有状态，可能来自仍在编辑的旧窗口。允许手工恢复，绝不自动淘汰。
+            const entry = legacy ? record : record.entry;
+            const at = legacy ? Number(key.slice(legacyPrefix.length).split("-")[0]) : record.at;
+            if (entry?.sketch && Array.isArray(entry.sketch.primitives) && Number.isSafeInteger(at)) {
+              result.push({ key, raw, entry, at, archived: !legacy && record.state === "archive" });
             }
           } catch (_) { /* 忽略单个不可读的离线副本 */ }
         }
       } catch (_) { /* 禁止浏览器存储时仍可使用工作区草稿 */ }
-      return result.sort((a, b) => b.key.localeCompare(a.key));
+      return result.sort((a, b) => b.at - a.at || b.key.localeCompare(a.key));
     }
 
     function status(label, message) {
@@ -95,7 +101,7 @@
         new Date(entry.updated_at_utc).toLocaleString());
       if (conflict && history.length) showVersion(history[0]);
       local.forEach(item => row(item.entry, "浏览器暂存 " +
-        new Date(Number(item.key.slice(prefix.length).split("-")[0])).toLocaleString(), item));
+        new Date(item.at).toLocaleString(), item));
       history.slice(conflict ? 1 : 0).forEach(showVersion);
       if (!local.length && !history.length) list.textContent = "还没有草稿";
       named.replaceChildren();
@@ -179,21 +185,35 @@
       return false;
     }
 
-    function pruneBackups() {
-      const stale = backups().slice(MAX_LOCAL_BACKUPS);
-      stale.forEach(item => {
-        try { window.localStorage.removeItem(item.key); } catch (_) { /* 忽略淘汰异常 */ }
-      });
+    function archivePending() {
+      // 按切换顺序而非开始编辑的时间轮转。即使同一毫秒连切，也能确定最近十份。
+      const newest = backups().find(item => item.archived);
+      const at = Math.max(Date.now(), (newest?.at || 0) + 1);
+      try {
+        const storage = window.localStorage;
+        if (storage.getItem(localKey) !== pending.raw) return false;
+        // 同一键原子改状态，不先删旧值，也不要求有容纳整张画板第二份副本的空间。
+        const archived = JSON.stringify({ state: "archive", at, entry: pending.entry });
+        storage.setItem(localKey, archived);
+        if (storage.getItem(localKey) !== archived) return false;
+        pending.raw = archived;
+        return true;
+      } catch (_) {
+        return false; // 写入失败时先前的 pending 仍可恢复，不能连带删除其它历史。
+      }
     }
 
     function detachPending() {
       window.clearTimeout(timer);
       retryOnReconnect = false;
-      // 保留旧槽直至用户恢复并成功保存，避免新示例、预设或冲突版本覆盖最后一笔。
+      const archived = pending && archivePending();
       localKey = null;
       pending = null;
       last = null;
-      pruneBackups();
+      if (archived) {
+        // 写入后重新读取，计入此时其他窗口刚归档的内容。
+        backups().filter(item => item.archived).slice(MAX_LOCAL_BACKUPS).forEach(removeIfUnchanged);
+      }
     }
 
     function beforeReplace() {
@@ -205,11 +225,13 @@
     }
 
     function capture(force, backup) {
-      const entry = snapshot(), raw = JSON.stringify(entry);
-      if (!force && last === raw) return false;
-      last = raw;
+      const entry = snapshot(), signature = JSON.stringify(entry);
+      const unchanged = last === signature;
+      if (!force && unchanged) return false;
+      last = signature;
       if (!pending) localKey = makeKey();
-      pending = { entry, raw, key: localKey, backup: backup || (pending && pending.raw === raw && pending.backup) };
+      const raw = JSON.stringify({ state: "pending", at: Date.now(), entry });
+      pending = { entry, raw, key: localKey, backup: backup || (unchanged && pending?.backup) };
       try {
         window.localStorage.setItem(localKey, raw);
         pending.localOK = true;
@@ -220,11 +242,11 @@
       return true;
     }
 
-    function clearSaved(item) {
+    function removeIfUnchanged(item) {
       if (!item) return;
       try {
         if (window.localStorage.getItem(item.key) === item.raw) window.localStorage.removeItem(item.key);
-      } catch (_) { /* 工作区已经写入 */ }
+      } catch (_) { /* 清理失败时保留可恢复副本 */ }
     }
 
     async function flush(mode) {
@@ -248,8 +270,8 @@
         baseId = data.draft.id;
         conflict = false;
         history = [data.draft, ...history.filter(d => d.id !== baseId)].slice(0, 5);
-        clearSaved(sent.backup);
-        if (pending === sent || sent.key !== localKey) clearSaved(sent);
+        removeIfUnchanged(sent.backup);
+        if (pending === sent || sent.key !== localKey) removeIfUnchanged(sent);
         if (pending === sent) {
           pending = null;
           status("已保存", "最近一次保存于 " + new Date(data.draft.updated_at_utc).toLocaleString() +
