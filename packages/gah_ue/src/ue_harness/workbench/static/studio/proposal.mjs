@@ -1,4 +1,5 @@
 import { deepClone } from "./state.mjs";
+import { createSculptReview } from "./sculpt_review.mjs";
 
 function diffSketch(base, preview) {
   const addedIds = new Set(), modifiedItems = [], removedItems = [];
@@ -117,6 +118,7 @@ export function createProposal({ $, currentScope, getSketch, simulate, commit, r
     active.overlay = diffSketch(active.base, sk);
     const button = $("btn-proposal-accept-selected");
     if (button) button.disabled = !ops.length;
+    if (active.reviewButton) active.reviewButton.disabled = !ops.length;
     refresh();
   }
 
@@ -162,6 +164,17 @@ export function createProposal({ $, currentScope, getSketch, simulate, commit, r
         list.append(row);
       }
       appendSculptDetails(list, active.ops[0]?.fields?.kit_blueprint?.parts, active.generation);
+      if (active.review) {
+        const open = document.createElement("button");
+        open.type = "button";
+        open.className = "btn btn-secondary btn-xs";
+        open.textContent = "3D 对比";
+        open.onclick = () => {
+          if (owner===active && !invalidateIfStale() && selectedOps(false).length) owner.review.open();
+        };
+        list.append(open);
+        active.reviewButton = open;
+      }
       if (blocked.length) {
         const title = document.createElement("strong");
         title.textContent = "🔒 已拦截的锁定对象";
@@ -188,14 +201,33 @@ export function createProposal({ $, currentScope, getSketch, simulate, commit, r
   function presentProposal(patch, meta = {}) {
     onBeforePresent?.();
     if (active) discardProposal("已由新提案替换");
-    const { ops, proposal, generation } = deepClone(patch);
+    const { ops, proposal, generation, preview_geometry, member_ids } = deepClone(patch);
     active = { baseScope: currentScope(), base: deepClone(getSketch()), ops, proposal, generation, meta,
       selectedGroupIds: new Set(proposal.groups.map(g => g.group_id)) };
+    const owner = active;
+    if (preview_geometry && generation && ops.length===1 && proposal.groups.length===1 &&
+        ops[0]?.fields?.kit_blueprint && selectedOps(false).length) {
+      const host = owner.base.primitives.find(p => p.id===ops[0].id);
+      const revise = () => {
+        if (owner!==active || invalidateIfStale() || isBusy?.()) return;
+        discardProposal("已返回精修设置");
+        meta.onRevise();
+      };
+      owner.review = createSculptReview({
+        geometry:preview_geometry, generation, memberIds:member_ids || [ops[0].id],
+        name:host?.name || ops[0].id,
+        onAccept:() => { if (owner===active) acceptProposal("selected"); },
+        onDiscard:() => { if (owner===active) discardProposal(); },
+        onRevise:meta.onRevise && revise,
+      });
+    }
     renderPanel();
     recompute();
+    if (owner===active) owner.review?.open();
   }
 
   function clear() {
+    active?.review?.dispose();
     active = null;
     const panel = $("studio-proposal");
     if (panel) {

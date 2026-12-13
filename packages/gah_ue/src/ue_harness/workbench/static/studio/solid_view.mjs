@@ -141,6 +141,14 @@ function mesh(boxes) {
     const rgb = box.rgb.map(v => v / 255);
     const alpha = transparent ? box.alpha : box.slab ? -1 : 1;
     for (const face of box.worldFaces) {
+      if (box.worldNormals) {
+        // Smooth kit meshes have no painted quad edges along their tessellation.
+        for (const i of face.idx.length === 3 ? [0,1,2] : [0,1,2,0,2,3]) {
+          const vertex = face.idx[i];
+          output.push(...box.worldCorners[vertex], ...box.worldNormals[vertex], ...rgb, alpha, .5, .5, id);
+        }
+        continue;
+      }
       for (const i of [0,1,2,0,2,3]) {
         output.push(...box.worldCorners[face.idx[i]], face.nx, face.ny, face.nz, ...rgb, alpha, ...uv[i], id);
       }
@@ -206,6 +214,8 @@ function renderer(onContextRestored) {
     gl.enable(gl.DEPTH_TEST);
     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     let previous, counts;
+    // The comparison panes alternate two immutable scenes on a single WebGL context.
+    const comparisonMeshes = new WeakMap();
     canvas.addEventListener("webglcontextlost", ev => {
       ev.preventDefault();
       previous = null;
@@ -223,8 +233,9 @@ function renderer(onContextRestored) {
       if (canvas.height !== ctx.canvas.height) canvas.height = ctx.canvas.height;
       if (gl.drawingBufferWidth <= 0 || gl.drawingBufferHeight <= 0) return false;
       if (previous !== data) {
+        counts = comparisonMeshes.get(data) || mesh(data.bakedBoxes);
+        if (data.isSculptPreview) comparisonMeshes.set(data, counts);
         previous = data;
-        counts = mesh(data.bakedBoxes);
         gl.bufferData(gl.ARRAY_BUFFER,counts.buffer,gl.STATIC_DRAW);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, null);

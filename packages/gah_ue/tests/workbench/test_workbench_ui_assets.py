@@ -370,15 +370,16 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
             route = "/api/workbench/studio/incremental/" + suffix
             assert any(rule.rule == route and "POST" in rule.methods for rule in app.url_map.iter_rules())
             assert client.get(route).status_code == 405
-        # The renderer is loaded by viewport3d, so include transitive imports in the audit.
-        for module in [*modules, "solid_view.mjs"]:
+        # The viewport and proposal controller load the comparison renderers transitively.
+        render_modules = {"solid_view.mjs", "sculpt_review.mjs", "sculpt_view.mjs"}
+        for module in [*modules, *sorted(render_modules)]:
             response = client.get("/static/studio/" + module)
             assert response.status_code == 200, module
             assert response.mimetype in {"application/javascript", "text/javascript"}, module
             sources.append(response.data.decode("utf-8"))
         nested = set(re.findall(r'from "\./(\w+\.mjs)"', "\n".join(sources)))
-        assert "solid_view.mjs" in nested
-        assert nested <= set(modules) | {"solid_view.mjs"}
+        assert render_modules <= nested
+        assert nested <= set(modules) | render_modules
 
         resp_html = client.get("/")
         assert resp_html.status_code == 200

@@ -5,8 +5,12 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import socket
 import subprocess
 import sys
+import threading
+from types import SimpleNamespace
+import webbrowser
 
 import pytest
 
@@ -43,6 +47,7 @@ def test_root_doctor_reports_override_without_launching(tmp_path):
     data = json.loads(proc.stdout)
     assert Path(data["python"]).samefile(sys.executable)
     assert Path(data["editor"]) == editor and data["backend"] == "ue5_live"
+    assert data["project_exists"] and Path(data["project"]).is_file()
 
 
 @WIN
@@ -73,13 +78,107 @@ def test_missing_packages_offline_do_not_install(bootstrap, monkeypatch, tmp_pat
         bootstrap.main(["--self-check"])
 
 
-def test_sim_fallback_does_not_spawn_editor(bootstrap, monkeypatch):
-    from types import SimpleNamespace
-    monkeypatch.setitem(sys.modules, "launch_workbench", SimpleNamespace(main=lambda args: args))
-    monkeypatch.setattr(bootstrap, "find_editor_exe", lambda: None)
+@pytest.fixture
+def launcher(bootstrap, tmp_path, monkeypatch):
+    """Use real loopback services on temporary ports, with no external apps or user data."""
+    spec = importlib.util.spec_from_file_location("launch_workbench", PKG / "Scripts/harness/launch_workbench.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setitem(sys.modules, "launch_workbench", module)
+    monkeypatch.setattr(module, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(bootstrap, "UE", tmp_path)
+    monkeypatch.setattr(bootstrap, "missing_dependencies", lambda: [])
+    for name in ("HarnessSandbox", "NeonRangeDemo"):
+        path = tmp_path / f"ue5_project/{name}/{name}.uproject"
+        path.parent.mkdir(parents=True)
+        path.write_text("{}", encoding="utf-8")
+    editor = tmp_path / "UnrealEditor.exe"
+    editor.touch()
+    monkeypatch.setattr(bootstrap, "find_editor_exe", lambda: editor)
+    monkeypatch.setattr(module, "find_editor_exe", lambda: editor)
     monkeypatch.setattr(subprocess, "Popen", lambda *a, **kw: pytest.fail("unexpected process"))
-    args = bootstrap.start(["--with-editor"])
-    assert args[:2] == ["--backend", "sim"] and "--open-browser" in args
-    monkeypatch.setattr(bootstrap, "find_editor_exe", lambda: pytest.fail("forced sim"))
-    assert bootstrap.start(["--with-editor", "--sim"]) == args
-    assert bootstrap.start(["--with-editor", "--self-check"]) == ["--self-check"]
+    monkeypatch.setattr(module, "manage_ue5_window", lambda **kw: pytest.fail("unexpected UE action"))
+    opened = []
+    monkeypatch.setattr(webbrowser, "open", opened.append)
+    stop = threading.Event()
+    stop.set()
+    monkeypatch.setattr(module, "threading", SimpleNamespace(Lock=threading.Lock, Event=lambda: stop))
+    return SimpleNamespace(module=module, opened=opened, editor=editor)
+
+
+def test_doctor_reports_missing_project_and_start_falls_back(bootstrap, launcher, tmp_path, capsys):
+    project = tmp_path / "ue5_project/HarnessSandbox/HarnessSandbox.uproject"
+    project.unlink()
+    assert bootstrap.main(["--with-editor", "--doctor"]) == 0
+    diagnosis = json.loads(capsys.readouterr().out)
+    assert diagnosis["editor"] == str(launcher.editor)
+    assert diagnosis["project"] == str(project) and not diagnosis["project_exists"]
+    assert diagnosis["backend"] == "sim" and not launcher.opened
+    assert bootstrap.main(["--with-editor", "--port", "0", "--no-system-server"]) == 0
+    assert json.loads(capsys.readouterr().out)["backend"] == "sim"
+
+
+@pytest.mark.parametrize("flags", [[], ["--sim"], ["--backend", "sim"], ["--backend=sim"]])
+def test_sim_fallback_does_not_spawn_editor(bootstrap, launcher, monkeypatch, capsys, flags):
+    monkeypatch.setattr(launcher.module, "find_editor_exe",
+                        lambda: pytest.fail("forced sim") if flags else None)
+    assert bootstrap.main(["--with-editor", "--port", "0", "--no-system-server", *flags]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["backend"] == "sim"
+    assert launcher.opened == [data["ui_url"]]
+
+
+@pytest.mark.parametrize(("flags", "code"), [
+    (["-h"], 0), (["--help"], 0), (["--port", "-1"], 2), (["--system-port", "65536"], 2),
+    (["--sim", "--backend", "ue5_live"], 2), (["--unknown"], 2),
+])
+def test_argparse_exits_before_launch(bootstrap, launcher, flags, code):
+    with pytest.raises(SystemExit) as exc:
+        bootstrap.main(["--with-editor", *flags])
+    assert exc.value.code == code and not launcher.opened
+
+
+def test_self_checks_never_open_apps_even_when_editor_installed(bootstrap, launcher, capsys):
+    assert bootstrap.main(["--with-editor", "--self-check", "--port", "0", "--system-port", "0"]) == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["ok"] and summary["backend"] == "sim"
+    assert bootstrap.main(["--neon-demo", "--self-check"]) == 0
+    assert json.loads(capsys.readouterr().out)["project_exists"]
+    assert not launcher.opened
+
+
+def test_busy_workbench_port_blocks_editor_launch(bootstrap, launcher):
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        with pytest.raises(OSError):
+            bootstrap.main(["--with-editor", "--port", str(listener.getsockname()[1]), "--no-system-server"])
+    assert not launcher.opened
+
+
+@pytest.mark.parametrize("existing", ["none", "rc", "window"])
+def test_editor_starts_once_after_bind_or_reuses_existing_session(
+    bootstrap, launcher, existing, monkeypatch, capsys
+):
+    from ue_harness.workbench.ue_window import WindowInfo, manage_ue5_window
+
+    launched = []
+    windows = [WindowInfo(1, "HarnessSandbox - Unreal Editor", 2, "UnrealEditor.exe", (0, 0, 900, 600), False)]
+
+    def controlled_launch(**kwargs):
+        return manage_ue5_window(
+            **kwargs, _rc_probe_fn=lambda port: existing == "rc",
+            _enum_windows_fn=lambda: windows if existing == "window" else [],
+            _work_area_fn=lambda: (0, 0, 1200, 800), _focus_fn=lambda hwnd: True,
+            _popen_fn=lambda argv, **kw: launched.append(argv) or SimpleNamespace(pid=123),
+        )
+
+    monkeypatch.setattr(launcher.module, "manage_ue5_window", controlled_launch)
+    assert bootstrap.main(["--with-editor", "--port", "0", "--no-system-server"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["backend"] == "ue5_live" and launcher.opened == [data["ui_url"]]
+    if existing == "none":
+        assert len(launched) == 1 and Path(launched[0][0]) == launcher.editor
+        assert "-RCWebControlEnable" in launched[0]
+    else:
+        assert not launched

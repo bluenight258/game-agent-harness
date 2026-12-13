@@ -731,6 +731,7 @@ def _sculpt_blueprint(uid, size, style, prompt):
 
 
 def build_sculpt_patch(body, *, propose_sculpt=None):
+    from .sculpt_preview import build_sculpt_preview
     from .studio import StudioValidationError, compile_sketch_specs, kit_world_frame
     from .ueh_kit import compile_kit_blueprint
 
@@ -740,7 +741,8 @@ def build_sculpt_patch(body, *, propose_sculpt=None):
     raw_pm = body.get("proposal_mode", True)
     if type(raw_pm) is not bool or raw_pm is False:
         raise StudioValidationError("Sculpt requires proposal_mode=True", code="INVALID_PROPOSAL_MODE")
-    ctx = compile_sketch_specs(body)["sketch"]
+    specs = compile_sketch_specs(body)
+    ctx = specs["sketch"]
     members = [p for p in ctx["primitives"] if p["entity_uid"] == uid]
     if not members:
         raise StudioValidationError("Unknown target", code="NOT_FOUND")
@@ -761,7 +763,7 @@ def build_sculpt_patch(body, *, propose_sculpt=None):
                                               current=host.get("kit_blueprint"))
     else:
         raise StudioValidationError("请选择本地模板或工作台模型。", code="INVALID_SCULPT_GENERATOR")
-    compile_kit_blueprint(blueprint, target_entity_uid=uid, envelope=size, anchor=anchor)
+    compiled = compile_kit_blueprint(blueprint, target_entity_uid=uid, envelope=size, anchor=anchor)
     for p in ctx["primitives"] + ctx["strokes"]:
         if p.get("entity_uid") != uid:
             p["lock"] = "locked"
@@ -772,7 +774,8 @@ def build_sculpt_patch(body, *, propose_sculpt=None):
         raise StudioValidationError("Sculpt validation failed", code="INVALID_SCULPT",
                                     details={"blocked": patch["blocked_ops"]})
     patch.update(generation=generation, target_entity_uid=uid, member_ids=entity["member_ids"], envelope=size,
-                 anchor=anchor, lock=entity["lock"], current_kit_blueprint=host.get("kit_blueprint"))
+                 anchor=anchor, lock=entity["lock"], current_kit_blueprint=host.get("kit_blueprint"),
+                 preview_geometry=build_sculpt_preview(specs, compiled, members, anchor))
     if len(entity["member_ids"]) > 1:
         patch["proposal"]["groups"][0]["label"] += f" · 整组精修 {len(entity['member_ids'])} 个图元"
     return patch

@@ -1,5 +1,118 @@
 /* The editor and developer layouts share a single document and model.
    Keep the compact developer controls in app.css. */
+
+/* Linked, local-space preview for a single sculpt proposal. */
+dialog.sculpt-review {
+  color-scheme: dark;
+  width: min(1160px, 94vw); height: min(668px, 89vh); max-width: none; max-height: none;
+  margin: auto; padding: 0; border: 1px solid #424a52; border-radius: 16px; overflow: hidden;
+  background: #191d22; color: #e6edf3; box-shadow: 0 32px 100px #0009;
+  --sr-mint: #68e4c4; --sr-dim: #a2adb7; --sr-edge: #323a43;
+}
+dialog.sculpt-review[open] { display: flex; flex-direction: column; }
+dialog.sculpt-review::backdrop { background: #05090eaa; backdrop-filter: blur(4px); }
+.sculpt-review {
+  & header, & footer, & .sr-toolbar, & header section, & .sr-actions, & .sr-zoom, & .sr-switch {
+    display: flex; align-items: center; gap: 10px;
+  }
+  & header, & footer, & .sr-toolbar { justify-content: space-between; }
+  & header, & footer { flex: none; padding: 16px 22px; }
+  & header { border-bottom: 1px solid var(--sr-edge); }
+  & header section { min-width: 0; gap: 16px; }
+  & h2 { font-size: 17px; font-weight: 650; white-space: nowrap; margin: 0; color: inherit; }
+  & .sr-target {
+    border-left: 1px solid #45505a; padding-left: 16px; font-size: 13px; color: #b5c0cb;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  & button:not(.btn) {
+    border-radius: 6px; background: none; border: 0; color: #b3bfc9; cursor: pointer;
+    font: inherit; transition: background .13s, color .13s;
+  }
+  & button:not(.btn):hover { background: #ffffff0d; color: #fff; }
+  & button:focus-visible, & canvas:focus-visible { outline: 2px solid var(--sr-mint); outline-offset: -2px; }
+  & button.sr-close { font-size: 25px; line-height: 28px; width: 30px; height: 30px; padding: 0; }
+  & .sr-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) min(25%,252px); }
+  & .sr-viewer {
+    min-height: 0; display: flex; flex-direction: column; padding: 14px 16px 0; gap: 12px;
+    background: #13171b;
+  }
+  & .sr-switch, & .sr-zoom { padding: 3px; gap: 2px; background: #22282e; border-radius: 8px; }
+  & .sr-switch button, & .sr-zoom button { height: 28px; font-size: 12px; padding: 0 13px; }
+  & .sr-zoom button { padding: 0; width: 28px; font-size: 18px; }
+  & .sr-zoom button.sr-reset { width: 52px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  & .sr-zoom button:disabled { opacity: .4; }
+  & .sr-switch button[aria-pressed="true"] { background: #304b47; color: var(--sr-mint); }
+  & .sr-panes { display: flex; flex: 1; min-height: 0; gap: 10px; }
+  & figure {
+    display: block; position: relative; min-width: 0; flex: 1; margin: 0; border-radius: 10px;
+    background: radial-gradient(ellipse at 50% 52%,#2b353e,#1d252e 65%,#1a2027);
+    border: 1px solid #353d46; overflow: hidden;
+  }
+  & figure[hidden] { display: none; }
+  & figure:last-child { border-color: #3e615c; }
+  & figcaption {
+    pointer-events: none; position: absolute; top: 13px; left: 14px; display: flex; align-items: center;
+    gap: 8px; color: #d5dce3; font-size: 13px; font-weight: 550;
+  }
+  & figcaption span { color: var(--sr-dim); font-weight: 400; font-size: 12px; }
+  & figure:last-child figcaption { color: var(--sr-mint); }
+  & canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  & canvas:active { cursor: grabbing; }
+  & .sr-hint { color: var(--sr-dim); text-align: center; font-size: 12px; padding: 0 0 12px; }
+  & aside { min-height: 0; min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--sr-edge); }
+  & .sr-legend, & .sr-scope { display: grid; gap: 6px; padding: 18px 18px 10px; overflow-wrap: anywhere; }
+  & .sr-legend strong { font-size: 14px; }
+  & .sr-legend span, & small { font-size: 12px; color: var(--sr-dim); font-variant-numeric: tabular-nums; }
+  & .sr-parts { flex: 1; padding: 0 8px; overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+  & button.sr-part { display: flex; width: 100%; align-items: center; gap: 11px; padding: 11px; text-align: left; }
+  & button.sr-part[aria-pressed="true"] { background: #394033; box-shadow: inset 0 0 0 1px #f4c56777; }
+  & .sr-swatch { width: 19px; height: 19px; border: 1px solid #ffffff38; border-radius: 5px; flex: none; }
+  & .sr-part b { display: block; font-size: 13px; font-weight: 500; color: #edf0f3; margin-bottom: 4px; }
+  & .sr-key { margin-left: auto; font-size: 11px; font-variant-numeric: tabular-nums; color: #95a3af; }
+  & .sr-scope { font-size: 12px; padding: 14px 18px; border-top: 1px solid var(--sr-edge); background: #1d2329; }
+  & .sr-scope small { max-height: 3em; overflow-y: auto; }
+  & footer { border-top: 1px solid var(--sr-edge); }
+  & footer p { margin: 0; color: var(--sr-dim); font-size: 12px; }
+  & .sr-actions { flex: none; }
+  & .sr-actions .btn { font-size: 13px; border-radius: 8px; min-height: 35px; padding: 0 15px; }
+  & .sr-actions .btn-primary { background: var(--sr-mint); color: #0d2822; border-color: transparent; }
+  & .sr-actions .btn-primary:hover { background: #85efd3; }
+}
+@media (max-width: 880px) {
+  .sculpt-review {
+    & .sr-main { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; }
+    & .sr-legend { display: none; }
+    & aside { border-left: none; border-top: 1px solid var(--sr-edge); }
+    & .sr-parts { flex: none; display: flex; overflow-x: auto; }
+    & button.sr-part { flex: none; width: max-content; }
+    & .sr-scope { display: flex; gap: 12px; padding: 7px 14px; }
+    & .sr-scope strong { flex: none; }
+    & .sr-scope small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    & .sr-viewer { padding: 10px 10px 0; gap: 8px; }
+    & .sr-hint { padding-bottom: 8px; }
+    & .sr-switch button { padding: 0 7px; }
+    & header, & footer { padding: 10px 14px; }
+    & footer { flex-wrap: wrap; gap: 6px; }
+    & .sr-actions { margin-left: auto; gap: 6px; }
+    & .sr-actions .btn { padding: 0 9px; }
+  }
+}
+@media (max-width: 540px) {
+  .sculpt-review {
+    & .sr-panes { flex-direction: column; }
+    & .sr-zoom button.sr-reset { width: 38px; }
+    & .sr-toolbar { gap: 3px; }
+    & .sr-switch button { padding: 0 5px; }
+    & figcaption { top: 5px; left: 8px; }
+  }
+}
+@media (max-height: 520px) {
+  dialog.sculpt-review { height: 98vh; }
+  .sculpt-review {
+    & header, & footer { padding-block: 5px; }
+    & .sr-hint, & .sr-scope, & footer p { display: none; }
+  }
+}
 .line-icon {
   display: inline-block; width: 18px; height: 18px; flex: none; vertical-align: middle;
   fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;

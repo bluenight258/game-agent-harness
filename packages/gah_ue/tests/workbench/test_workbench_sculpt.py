@@ -108,8 +108,80 @@ def test_fused_sculpt_names_the_entire_group_and_respects_member_locks(scene):
     patch = post(client, "sculpt", entity_uid=UID, **data)["studio_patch"]
     assert set(patch["member_ids"]) == {"a", "b"}
     assert "整组精修 2 个图元" in patch["proposal"]["groups"][0]["label"]
+    before = patch["preview_geometry"]["before"]
+    assert [item["part_id"] for item in before] == ["a", "b"]
+    assert before[0]["location"] == pytest.approx([0, -2.5, 90])
+    assert before[1]["location"] == pytest.approx([0, 2.5, 90.2])  # whitebox Z bias
+    a.update(patch["ops"][0]["fields"])
+    next_patch = post(client, "sculpt", entity_uid=UID, style="cyber", **data)["studio_patch"]
+    assert next_patch["preview_geometry"]["before"] == patch["preview_geometry"]["after"]
     b["lock"] = "locked"
     assert post(client, "sculpt", 409, entity_uid=UID, **data)["code"] == "TARGET_LOCKED"
+
+
+@pytest.mark.parametrize("mode,shape,anchor,size,rotation", [
+    ("topdown_xy", "cylinder", [-45, 137, 46], [200, 240, 180], [0, 0, 18]),
+    ("elevation_xz", "box", [135, 17, 19], [240, 200, 180], [0, 18, 0]),
+])
+def test_sculpt_preview_uses_local_ue_mesh_transforms(scene, mode, shape, anchor, size, rotation):
+    runtime, client, data = scene
+    data["sketch"].update(mode=mode, origin_cm=[15, 17, 19])
+    data["sketch"]["primitives"][0].update(z_cm=27, color_hex="#FF00CC", angle_deg=18, shape_mode="circle")
+    patch = post(client, "sculpt", entity_uid=UID, style="scifi", preview_geometry={"after": []},
+                 **data)["studio_patch"]
+    assert patch["anchor"] == anchor
+    preview = patch["preview_geometry"]
+    assert preview["before"] == [dict(shape=shape, location=[0, 0, 90], rotation=rotation, size=size,
+                                      part_id="a", role="Station", color=[1, 0, .8])]
+    base, core, cap = preview["after"]
+    assert [base["part_id"], core["part_id"], cap["part_id"]] == ["base", "reactor", "cap"]
+    assert core["location"] == pytest.approx([0, 0, 95.4])
+    assert core["color"] == pytest.approx([0x13 / 255, 0x42 / 255, 0x57 / 255])
+    assert core["light"] is True and "light" not in base
+    assert cap["location"] == pytest.approx([0, 0, 171])
+    assert not runtime.get_sim_studio_actors("Sculpt")
+
+
+def test_sculpt_preview_reuses_whitebox_curve_and_semantic_colors(scene):
+    _, client, data = scene
+    data["params"].update(extrude_curved_walls=True, semantic_blockout_colors=True)
+    data["sketch"]["primitives"][0].update(kind="cover", shape_mode="polyline", color_hex="#5500FF",
+                                          points=[[0, 0], [90, 0], [90, 150]], thickness_cm=20)
+    patch = post(client, "sculpt", entity_uid=UID, **data)["studio_patch"]
+    parts = patch["preview_geometry"]["before"]
+    assert [p["shape"] for p in parts] == ["box", "box", "cylinder"]
+    assert len({p["part_id"] for p in parts}) == 3
+    assert parts[0]["location"] == [-75, 0, 90] and parts[0]["rotation"] == [0, 0, 90]
+    assert parts[-1]["size"] == [20, 20, 180] and parts[-1]["color"] == [.38, .12, .9]
+
+
+def test_existing_kit_preview_retains_all_rotation_axes_and_marks_point_light(scene):
+    _, client, data = scene
+    sphere = dict(part_id="lamp", shape="sphere", location=[4, -9, 10], size=[20, 20, 20],
+                  rotation=[15, 25, 35], light={"intensity": 50})
+    data["sketch"]["primitives"][0]["kit_blueprint"] = dict(version=1, entity_uid=UID, parts=[sphere])
+    patch = post(client, "sculpt", entity_uid=UID, **data)["studio_patch"]
+    lamp, = patch["preview_geometry"]["before"]
+    assert lamp["shape"] == "sphere" and lamp["light"] is True
+    assert lamp["rotation"] == pytest.approx([35, 15, 25])
+    assert lamp["location"] == pytest.approx([4, -9, 10])
+
+
+@pytest.mark.parametrize("options", [dict(spawn_custom_placeholders=False), dict(floor_scope="active")])
+def test_export_filters_do_not_hide_sculpt_preview(scene, options):
+    _, client, data = scene
+    data["params"].update(options)
+    data["sketch"].update(floors=[dict(id="F1", elevation_cm=0), dict(id="F2", elevation_cm=380)],
+                          active_floor_id="F1")
+    block = data["sketch"]["primitives"][0]
+    block.update(floor_id="F2", z_cm=30)
+    patch = post(client, "sculpt", entity_uid=UID, **data)["studio_patch"]
+    assert patch["anchor"][2] == 410
+    before, = patch["preview_geometry"]["before"]
+    assert before["part_id"] == "a" and before["location"] == [0, 0, 90]
+    block.update(patch["ops"][0]["fields"])
+    next_patch = post(client, "sculpt", entity_uid=UID, style="industrial", **data)["studio_patch"]
+    assert next_patch["preview_geometry"]["before"] == patch["preview_geometry"]["after"]
 
 
 def test_fallback_cannot_expand_target(scene):
@@ -133,6 +205,28 @@ KIT = dict(parts=[dict(part_id="plinth", shape="box", size=[120, 100, 12], locat
 
 def _completion(text):
     return SimpleNamespace(status_code=200, json=lambda: {"choices": [{"message": {"content": text}}]})
+
+
+def test_sculpt_preview_expands_parented_mirrored_frame_array(scene, monkeypatch):
+    runtime, client, data = scene
+    runtime.update_settings(dict(LOCAL, model="other-local"))
+    kit = dict(parts=[
+        dict(part_id="base", shape="box", size=[180, 160, 20], location=[0, 0, 10], rotation=[0, 90, 0]),
+        dict(part_id="gate", role="门框", shape="frame", parent="base", size=[30, 10, 40],
+             location=[30, -30, 30], array=dict(count=2, step=[0, 60, 0]), mirror="x",
+             material=dict(color="#FF0088", emissive=[1, 0, 0])),
+    ])
+    monkeypatch.setattr(requests.Session, "post", lambda *a, **kw: _completion(json.dumps(kit)))
+    patch = post(client, "sculpt", generator="model", entity_uid=UID, prompt="镜像门框", **data)["studio_patch"]
+    parts = patch["preview_geometry"]["after"]
+    assert len(parts) == len({p["part_id"] for p in parts}) == 17
+    assert parts[0]["color"] == [.7, .7, .7]
+    assert all(p["shape"] == "box" and p["role"] == "门框" and p["light"] for p in parts[1:])
+    assert parts[1]["location"] == pytest.approx([30, 16.5, 40])
+    assert parts[1]["rotation"] == [0, 0, 90] and parts[1]["size"] == [3, 10, 40]
+    data["sketch"]["primitives"][0].update(patch["ops"][0]["fields"])
+    again = post(client, "sculpt", entity_uid=UID, **data)["studio_patch"]
+    assert again["preview_geometry"]["before"] == parts
 
 
 def test_model_sculpt_local_provider_preview_and_apply(scene, monkeypatch):
@@ -177,6 +271,12 @@ def test_model_sculpt_local_provider_preview_and_apply(scene, monkeypatch):
     after = runtime.get_sim_studio_actors("Sculpt")
     assert [a for a in before if a["entity_uid"] == OTHER] == [a for a in after if a["entity_uid"] == OTHER]
     assert {a["part_id"] for a in after if a["entity_uid"] == UID} == {"plinth", "amber"}
+    meshes = {p["part_id"]: p for p in patch["preview_geometry"]["after"]}
+    assert set(meshes) == {"plinth", "amber"}
+    for actor in (a for a in after if a["entity_uid"] == UID):
+        mesh = meshes[actor["part_id"]]
+        assert actor["location"] == pytest.approx([x + o for x, o in zip(mesh["location"], patch["anchor"])])
+        assert actor["scale"] == pytest.approx([s / 100 for s in mesh["size"]])
     post(client, "sculpt", generator="model", entity_uid=UID, prompt="保留琥珀球", **data)
     context = json.loads(calls[1][1]["content"])
     assert context["current_parts"][1]["part_id"] == "amber"

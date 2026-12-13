@@ -17,8 +17,15 @@ if (typeof vm.SourceTextModule !== "function") {
 }
 const staticDir = path.resolve(__dirname, "../../src/ue_harness/workbench/static");
 const elements = {};
+const intervals = new Set();
+let nowMs = 0;
 const context = vm.createContext({
-  window: { setTimeout: () => 1, clearTimeout() {}, requestAnimationFrame() {} },
+  performance: {now: () => nowMs},
+  window: {
+    setTimeout: () => 1, clearTimeout() {}, requestAnimationFrame() {},
+    setInterval(fn) { intervals.add(fn); return fn; },
+    clearInterval(fn) { intervals.delete(fn); },
+  },
   document: {
     readyState: "loading", addEventListener() {}, getElementById: id => elements[id] || null,
     querySelectorAll: () => [],
@@ -500,6 +507,102 @@ function fakeElement() {
   };
 }
 
+async function checkSculptRetry(find, target) {
+  const fetch = context.fetch, present = hooks.proposal.presentProposal;
+  const selected = studio.selectedItem, uid = target.entity_uid;
+  const before = JSON.stringify(hooks.snapshotWorkspace());
+  const pending = [], revisions = [];
+  hooks.setApi((url, {body}) => new Promise(resolve => {
+    assert.equal(url, "/api/workbench/studio/sculpt");
+    const studio_patch = {target_entity_uid:uid, member_ids:[target.id], generation:{generator:body.generator}};
+    pending.push((ok = true) => resolve({ok, status:ok ? 200 : 502, data:{ok, studio_patch}}));
+  }));
+  hooks.proposal.presentProposal = (_, meta) => revisions.push(meta.onRevise);
+  const submit = () => find("btn-sculpt-submit").onclick();
+  const openModel = () => {
+    hooks.entityTools.openSculpt(target);
+    const generator = find("sculpt-generator");
+    generator.value = "model";
+    generator.onchange();
+    find("sculpt-style").value = "scifi";
+    find("sculpt-prompt-input").value = "  加灯和顶盖  ";
+  };
+  try {
+    openModel();
+    const late = submit();
+    assert.equal(intervals.size, 1);
+    assert.equal(find("sculpt-elapsed").textContent, "已等待 0 秒");
+    nowMs += 5700;
+    for (const tick of intervals) tick();
+    assert.equal(find("sculpt-elapsed").textContent, "已等待 5 秒");
+    find("btn-sculpt-cancel").onclick();
+    assert.equal(intervals.size, 0);
+    openModel();
+    const retry = submit();
+    pending[0]();
+    await late;
+    assert.equal(revisions.length, 0, "关闭后到达的结果不可覆盖新会话");
+    assert.equal(intervals.size, 1);
+    assert.ok(find("btn-sculpt-submit").disabled);
+    pending[1](false);
+    await retry;
+    assert.equal(intervals.size, 0);
+    assert.ok(find("sculpt-elapsed").hidden && !find("btn-sculpt-submit").disabled);
+    const success = submit();
+    pending[2]();
+    await success;
+    assert.equal(intervals.size, 0);
+    assert.ok(!hooks.entityTools.isOpen());
+    revisions[0]();
+    assert.equal(find("sculpt-generator").value, "model");
+    assert.equal(find("sculpt-style").value, "scifi");
+    assert.equal(find("sculpt-prompt-input").value, "  加灯和顶盖  ");
+    assert.equal(studio.selectedItem, selected);
+    assert.equal(pending.length, 3, "调整方案时不可自动发送模型请求");
+    assert.equal(JSON.stringify(hooks.snapshotWorkspace()), before, "调整指令不得写入草稿");
+
+    const stale = submit();
+    studio.selectedItem = null;
+    hooks.entityTools.invalidate();
+    assert.equal(intervals.size, 0);
+    pending[3]();
+    await stale;
+    assert.equal(revisions.length, 1);
+    revisions[0]();
+    assert.ok(!hooks.entityTools.isOpen());
+    studio.selectedItem = selected;
+    target.entity_uid = "another-entity";
+    revisions[0]();
+    assert.ok(!hooks.entityTools.isOpen());
+    target.entity_uid = uid;
+    studio.sketch.primitives.push({...target, id:"new-member"});
+    revisions[0]();
+    assert.ok(!hooks.entityTools.isOpen(), "融合成员改变后不得复用旧方案");
+    studio.sketch.primitives.pop();
+    studio.sketchRevision++;
+    revisions[0]();
+    assert.ok(!hooks.entityTools.isOpen());
+    studio.sketchRevision--;
+
+    hooks.entityTools.openSculpt(target);
+    assert.equal(find("sculpt-prompt-input").value, "");
+    find("sculpt-style").value = "cyber";
+    const local = submit();
+    assert.equal(intervals.size, 0, "本地模板不启动模型计时器");
+    pending[4]();
+    await local;
+    revisions[1]();
+    assert.equal(find("sculpt-generator").value, "template");
+    assert.equal(find("sculpt-style").value, "cyber");
+    assert.ok(find("sculpt-prompt-input").hidden);
+    assert.equal(pending.length, 5);
+  } finally {
+    hooks.entityTools.close();
+    hooks.proposal.presentProposal = present;
+    context.fetch = fetch;
+  }
+}
+
 async function checkInteractions() {
   const reset = elements["btn-ue-vp-reset"] = fakeElement();
   const expand = elements["btn-ue-vp-expand"] = fakeElement();
@@ -776,6 +879,7 @@ async function checkInteractions() {
     assert.equal(hooks.proposal.getPreviewSketch().primitives[0].kit_blueprint.entity_uid,uid);
     assert.ok(canvasKey("Backspace").defaultPrevented && studio.sketch.primitives[0] === target);
     hooks.proposal.discardProposal();
+    await checkSculptRetry(find, target);
     studio.sketch.primitives.push({...box,id:"neighbor",x:900});
     hooks.markSketchChanged(false);
     const before = JSON.stringify(studio.sketch.primitives);
@@ -1531,6 +1635,54 @@ async function checkDrafts() {
   await checkBatch3Hardening();
 }
 
+async function checkSculptGeometry() {
+  const {camera, partMesh, comparisonScenes, validPreview, rasterizeMeshes} = await import(
+    pathToFileURL(path.join(staticDir,"studio","sculpt_view.mjs")));
+  const box = {shape:"box", location:[4,0,3], size:[6,4,2], rotation:[0,0,90], color:[.3,.6,.9]};
+  const sphere = {...box,shape:"sphere",size:[6,6,6],rotation:[0,0,0],location:[0,0,7]};
+  assert.ok(validPreview([box,sphere]));
+  for (const bad of [{shape:"other"}, {size:[1,0,1]}, {color:[NaN,0,0]}, {rotation:null},
+    {location:[0,Infinity,0]}]) assert.ok(!validPreview([{...box,...bad}]));
+  assert.ok(!validPreview([]) && !validPreview(Array(513).fill(box)));
+  const near = (a,b) => a.forEach((v,i) => assert.ok(Math.abs(v-b[i]) < 1e-6));
+  // UE angles in the preview are roll, pitch, yaw. Rotation precedes translation.
+  near(partMesh(box).worldCorners[0],[6,-3,2]);
+  near(partMesh({...box,rotation:[0,90,0]}).worldCorners[0],[5,-2,0]);
+  near(partMesh({...box,rotation:[90,0,0]}).worldCorners[0],[1,-1,5]);
+  const pair = comparisonScenes([box],[sphere]);
+  near(pair.lo,[-3,-3,2]);
+  near(pair.hi,[6,3,10]);
+  const view = camera(pair,400,380,-1,.45,1);
+  assert.ok(view.scale>0 && view.distance>pair.span);
+  near(view.origin,[1.5,0,6]);
+  assert.equal(camera(pair,400,380,-1,.45,2).scale,2*view.scale);
+  // Regression for a narrow lower cylinder poking through a wide lid on the
+  // Canvas fallback. A depth test must be independent of submission order.
+  const stem = {...box, shape:"cylinder", color:[1,0,0], size:[60,60,50], location:[0,0,25]};
+  const lid = {...stem, color:[0,1,0], size:[100,100,10], location:[0,0,55]};
+  const stack = comparisonScenes([stem,lid],[lid,stem]);
+  const angled = camera(stack,180,180,-.96,.47,1);
+  const render = (scene,cam) => {
+    const image = {width:180,height:180,data:new Uint8ClampedArray(180*180*4)};
+    rasterizeMeshes(image,scene,cam,null);
+    return image.data;
+  };
+  const pixels=render(stack.scenes[0],angled);
+  assert.deepEqual(pixels,render(stack.scenes[1],angled));
+  assert.ok(pixels.some((v,i)=>v && i%4===0) && pixels.some((v,i)=>v && i%4===1));
+  const overhead=render(stack.scenes[0],camera(stack,180,180,0,Math.PI/2,1));
+  assert.ok(overhead.some((v,i)=>v && i%4===1));
+  assert.ok(!overhead.some((v,i)=>v && i%4===0), "上方顶盖必须遮住下方窄柱");
+  for (const shape of ["sphere","cylinder","cone"]) {
+    const mesh = partMesh({...sphere,shape,size:[8,6,2]});
+    assert.ok(mesh.worldNormals.every(n => Math.abs(Math.hypot(...n)-1)<1e-6));
+    for (const face of mesh.worldFaces) {
+      assert.ok(face.idx.every(i=>mesh.worldCorners[i]));
+      assert.ok([face.nx,face.ny,face.nz].every(Number.isFinite));
+    }
+  }
+}
+
 async function checkSolidViewGuards() {
   const { drawSolidView } = await import(pathToFileURL(path.join(staticDir, "studio", "solid_view.mjs")));
   const fakeCtx = { canvas: { width: 0, height: 0 }, drawImage() {} };
@@ -1555,5 +1707,6 @@ async function checkSolidViewGuards() {
   await checkDrafts();
   checkPreviewSelection();
   await checkSolidViewGuards();
+  await checkSculptGeometry();
   console.log("studio regression checks passed");
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,6 +1,7 @@
 """Dependency-free entry point for a downloaded source tree (Python 3.11+)."""
 from __future__ import annotations
 
+import argparse
 import importlib.metadata
 import importlib.util
 import json
@@ -66,25 +67,23 @@ def provision(args: list[str]) -> int:
 
 
 def start(args: list[str]) -> int:
-    # --self-check must never launch the editor or a visible browser.
-    editor_mode = "--with-editor" in args
-    simulate = "--sim" in args
-    args = [arg for arg in args if arg not in ("--with-editor", "--sim")]
-    if editor_mode and "--self-check" not in args and "--help" not in args:
-        editor = None if simulate else find_editor_exe()
-        project = UE / "ue5_project/HarnessSandbox/HarnessSandbox.uproject"
-        backend = "sim"
-        if editor and project.is_file():
-            print("启动 UE5 编辑器，请等待工程加载完成。", file=sys.stderr)
-            subprocess.Popen([str(editor), str(project), "-RCWebControlEnable", "-RCWebInterfaceEnable"])
-            backend = "ue5_live"
-        elif not simulate:
-            print("未找到匹配的 UE5 编辑器或工程，使用 Sim 仿真。可设置 GAH_UE_ROOT。", file=sys.stderr)
-        args = ["--backend", backend, "--headless-server", "--open-browser", *args]
-    elif not args and importlib.util.find_spec("PySide6") is None:
-        args = ["--headless-server", "--open-browser"]
+    # Let the HTTP launcher validate arguments and bind both ports before it starts UE.
+    if (not args or args == ["--sim"]) and importlib.util.find_spec("PySide6") is None:
+        args = ["--headless-server", "--open-browser", *args]
     from launch_workbench import main as launch
     return launch(args)
+
+
+def _diagnose(project: Path, missing: list[str]) -> bool:
+    editor = find_editor_exe()
+    available = project.is_file()
+    ready = editor is not None and available
+    print(json.dumps({"python": sys.executable, "version": sys.version.split()[0],
+                      "editor": str(editor) if editor else None,
+                      "project": str(project), "project_exists": available,
+                      "backend": "ue5_live" if ready else "sim",
+                      "missing": missing}, ensure_ascii=False))
+    return ready
 
 
 def main(args: list[str]) -> int:
@@ -94,21 +93,25 @@ def main(args: list[str]) -> int:
             raise RuntimeError("无法加载项目专用环境，请检查 Python 版本及安装权限。")
         if ENV_PYTHON.is_file():
             return provision(args)
-    if "--doctor" in args:
-        editor = find_editor_exe()
-        print(json.dumps({"python": sys.executable, "version": sys.version.split()[0],
-                          "editor": str(editor) if editor else None,
-                          "backend": "ue5_live" if editor else "sim",
-                          "missing": missing}, ensure_ascii=False))
-        return 0
     if "--neon-demo" in args:
-        editor = find_editor_exe()
+        parser = argparse.ArgumentParser(description="Launch NeonRangeDemo in UE 5.8.")
+        parser.add_argument("--editor", action="store_true")
+        parser.add_argument("--doctor", action="store_true")
+        parser.add_argument("--self-check", action="store_true")
+        demo = parser.parse_args([arg for arg in args if arg not in ("--neon-demo", "--with-editor")])
         project = UE / "ue5_project/NeonRangeDemo/NeonRangeDemo.uproject"
+        if demo.doctor or demo.self_check:
+            ready = _diagnose(project, missing)
+            return 0 if demo.doctor or ready else 1
+        editor = find_editor_exe()
         if not editor or not project.is_file():
             raise RuntimeError("未找到 UE5 或 NeonRangeDemo 工程，请检查 GAH_UE_ROOT。")
-        options = [] if "--editor" in args else [
+        options = [] if demo.editor else [
             "/Game/NeonRange/Maps/Lvl_NeonRange", "-game", "-ResX=1280", "-ResY=720", "-windowed"]
         subprocess.Popen([str(editor), str(project), *options, "-NoSplash"])
+        return 0
+    if "--doctor" in args:
+        _diagnose(UE / "ue5_project/HarnessSandbox/HarnessSandbox.uproject", missing)
         return 0
     if missing:
         if os.environ.get("GAH_NO_INSTALL") == "1":

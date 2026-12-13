@@ -21,12 +21,14 @@ for _p in (CORE_SRC_DIR, SRC_DIR):
         sys.path.insert(0, str(_p))
 
 from ue_harness.config import ALLOWED_LOOPBACK_HOST  # noqa: E402
+from ue_harness.installation import find_editor_exe  # noqa: E402
 from ue_harness.workbench import (  # noqa: E402
     WorkbenchChatEngine,
     WorkbenchRuntime,
     WorkbenchServer,
     ensure_system_tools_server,
 )
+from ue_harness.workbench.ue_window import manage_ue5_window  # noqa: E402
 from gah_core.readback import parse_readback_level  # noqa: E402
 
 
@@ -142,9 +144,13 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--backend",
         choices=("sim", "ue5_live"),
-        default="sim",
+        action="append",
         help="Initial UE5 engine adapter backend (default: sim).",
     )
+    parser.add_argument("--sim", dest="backend", action="append_const", const="sim",
+                        help="Use Sim without starting UE, including in the one-click launcher.")
+    parser.add_argument("--with-editor", action="store_true",
+                        help="Open the browser and start or reuse UE 5.8 if available.")
     parser.add_argument(
         "--headless-server",
         action="store_true",
@@ -175,11 +181,26 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         parser.error(f"--port must be in 0..65535, got {args.port!r}.")
     if not (0 <= args.system_port <= 65535):
         parser.error(f"--system-port must be in 0..65535, got {args.system_port!r}.")
+    if len(set(args.backend or ())) > 1:
+        parser.error("Conflicting backends. Choose sim or ue5_live.")
+    args.backend = args.backend[0] if args.backend else None
     return args
 
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
+
+    editor = None
+    project = REPO_ROOT / "ue5_project/HarnessSandbox/HarnessSandbox.uproject"
+    if args.with_editor and not args.self_check:
+        args.headless_server = args.open_browser = True
+        if args.backend != "sim":
+            editor = find_editor_exe() if project.is_file() else None
+            if editor:
+                args.backend = "ue5_live"
+            elif args.backend is None:
+                print("未找到匹配的 UE5 编辑器或工程，使用 Sim 仿真。可设置 GAH_UE_ROOT。", file=sys.stderr)
+    args.backend = args.backend or "sim"
 
     embedded_sys_srv: Any = None
     runtime: WorkbenchRuntime | None = None
@@ -264,6 +285,17 @@ def main(argv: list[str] | None = None) -> int:
             }
             print(json.dumps(summary, ensure_ascii=False), flush=True)
             return 0 if probe["ok"] else 1
+
+        # Bind first so a second click cannot spawn UE while the old workbench owns the port.
+        # Use the same window, Remote Control and launch cooldown checks as the browser UI.
+        if editor:
+            result = manage_ue5_window(
+                action="launch", workspace_root=REPO_ROOT,
+                editor_exe_override=str(editor), uproject_override=str(project),
+            )
+            if not result["ok"] and not result.get("ue_window_found"):
+                raise RuntimeError(result.get("error") or "启动 UE5 编辑器失败。")
+            print(result["message"], file=sys.stderr)
 
         startup_event = {
             "event": "workbench_started",
