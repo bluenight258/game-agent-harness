@@ -5,7 +5,25 @@ export function createSync({
   pushUndoSnapshot, updateHistoryButtons, preserveSelectionIfExists, markSketchChanged,
   scheduleRenderCanvas, triggerLiveViewportAutoRefresh, renderFloorBar, syncModeControls,
   renderSelectionBar, updateCursorStatus, updateExecuteMeta, updateCollabSummaryPill,
+  isPanelBusy,
 }) {
+  function countSelectedSyncItems(payload) {
+    const diff = (payload && payload.diff) || {};
+    const items = []
+      .concat(diff.modified || [])
+      .concat(diff.added || [])
+      .concat(diff.removed || []);
+    return items.filter(function (item) {
+      return studio.syncSelectedIds[item.id] !== false;
+    }).length;
+  }
+
+  function clearSyncDiff() {
+    if (!studio.lastSyncPayload) return false;
+    studio.lastSyncPayload = null;
+    renderSyncDiffPanel();
+    return true;
+  }
   function renderSyncDiffPanel() {
     const panel = $("studio-sync-diff-panel");
     if (!panel) return;
@@ -60,6 +78,8 @@ export function createSync({
         chk.checked = studio.syncSelectedIds[item.id] !== false;
         chk.addEventListener("change", function () {
           studio.syncSelectedIds[item.id] = Boolean(chk.checked);
+          const mBtn = $("btn-studio-sync-merge");
+          if (mBtn) mBtn.disabled = countSelectedSyncItems(studio.lastSyncPayload) === 0;
         });
         row.appendChild(chk);
 
@@ -81,7 +101,7 @@ export function createSync({
     const mergeBtn = el("button", "btn btn-primary btn-xs", "增量合并入画板");
     mergeBtn.type = "button";
     mergeBtn.id = "btn-studio-sync-merge";
-    mergeBtn.disabled = allItems.length === 0;
+    mergeBtn.disabled = allItems.length === 0 || countSelectedSyncItems(payload) === 0;
     mergeBtn.addEventListener("click", function () {
       applySyncToCanvas("merge");
     });
@@ -160,7 +180,6 @@ export function createSync({
       studio.selectedItem = null;
       studio.lastSyncPayload = null;
       renderSyncDiffPanel();
-      renderSelectionBar();
       renderFloorBar();
       syncModeControls();
       const sum = res.data.applied_summary || {};
@@ -170,6 +189,7 @@ export function createSync({
       });
       resetSyncScope();
       markSketchChanged(false, { keepUeFresh: complete });
+      renderSelectionBar();
       notify(
         mergeMode === "replace"
           ? "已全量同步 UE 场景至画板（共 " + (sum.total_primitives || 0) + " 图元，可 Ctrl+Z 撤销）。"
@@ -182,10 +202,12 @@ export function createSync({
               "，可 Ctrl+Z 撤销）。",
         "success"
       );
+    } catch (err) {
+      notify("应用同步异常：" + (err && err.message ? err.message : String(err)), "error");
     } finally {
       studio.syncApplying = false;
-      if (mergeBtn) mergeBtn.disabled = false;
-      if (replaceBtn) replaceBtn.disabled = false;
+      if (mergeBtn) mergeBtn.disabled = !studio.lastSyncPayload || countSelectedSyncItems(studio.lastSyncPayload) === 0;
+      if (replaceBtn) replaceBtn.disabled = !studio.lastSyncPayload?.synced_sketch;
       if (closeBtn) closeBtn.disabled = false;
     }
   }
@@ -320,7 +342,7 @@ export function createSync({
   function syncScope() {
     return JSON.stringify([
       studio.syncEpoch, canvasExecutionScope(), studio.syncIncludeUntagged, studio.execSeq,
-      studio.incrementalPlan?.plan_id || Boolean(studio.incrementalPlan),
+      studio.incrementalPlan?.plan?.plan_id || Boolean(studio.incrementalPlan),
     ]);
   }
 
@@ -355,9 +377,11 @@ export function createSync({
 
   async function pollUeLiveSyncOnce() {
     if (!studio.liveSyncEnabled) return;
-    // 标签页不可见、用户正在拖拽交互或执行直出期间自动避让，防止冲突与浪费资源
+    // 标签页不可见、工作台非激活、用户正在拖拽交互、面板打开或执行直出期间自动避让，防止冲突与浪费资源
+    const ws = $("view-workspace");
     if (
       (typeof document !== "undefined" && document.hidden) ||
+      (ws && !ws.classList.contains("active")) ||
       studio.interaction ||
       studio.executing ||
       studio.syncApplying || studio.syncLoading || studio.lastSyncPayload ||
@@ -383,7 +407,7 @@ export function createSync({
           prefix: prefix,
           last_fingerprint: studio.liveSyncFingerprint || "",
           include_untagged: Boolean(studio.syncIncludeUntagged),
-          auto_merge: !studio.ueDirty && !studio.incrementalPlan,
+          auto_merge: !studio.ueDirty && !studio.incrementalPlan && !isPanelBusy?.(),
           current_sketch: studio.sketch,
           origin_cm: (studio.sketch && studio.sketch.origin_cm) || [0, 0, 0],
         },
@@ -427,9 +451,10 @@ export function createSync({
         needRedraw = true;
       }
       // 可继续显示镜头和选中态。仅在当前快照被接受后推进几何指纹。
-      if (data.truncated || studio.ueDirty || studio.incrementalPlan) {
+      if (data.truncated || studio.ueDirty || studio.incrementalPlan || isPanelBusy?.()) {
         const reason = data.truncated
           ? (data.warnings || [])[0] || "场景回传不完整，暂停自动合并"
+          : isPanelBusy?.() ? "提案或实体面板已打开，自动合并已暂停"
           : studio.incrementalPlan ? "增量计划待确认，自动合并已暂停"
           : studio.vpFrameStale ? "画板有未同步修改，生成到 UE5 或手动回读后继续合并"
           : "已部分同步，视口继续刷新，自动合并已暂停";
@@ -463,12 +488,12 @@ export function createSync({
         });
 
         renderFloorBar();
+        markSketchChanged(true, { keepUeFresh: true });
         renderSelectionBar();
         updateExecuteMeta();
         updateHistoryButtons();
         updateCursorStatus();
         updateCollabSummaryPill();
-        markSketchChanged(true, { keepUeFresh: true });
         needRedraw = true;
 
         const counts = (data.diff && data.diff.counts) || {};
@@ -562,6 +587,8 @@ export function createSync({
         });
       renderSyncDiffPanel();
       notify("双向同步扫描完成：" + (diff.summary || "就绪"), "success");
+    } catch (err) {
+      notify("UE 场景同步异常：" + (err && err.message ? err.message : String(err)), "error");
     } finally {
       studio.syncLoading = false;
       if (vpBtn) vpBtn.disabled = wasDisabled;
@@ -573,7 +600,7 @@ export function createSync({
   }
 
   return {
-    controlUeWindow, scheduleAutoFocusUeCamera, focusUeCameraNow, resetSyncScope,
+    controlUeWindow, scheduleAutoFocusUeCamera, focusUeCameraNow, resetSyncScope, clearSyncDiff,
     stopUeLiveSyncLoop, pollUeLiveSyncOnce, startUeLiveSyncLoop, syncFromUE, applySyncToCanvas,
   };
 }

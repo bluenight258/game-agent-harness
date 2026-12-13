@@ -1,4 +1,5 @@
 import { finiteNumberOr } from "./state.mjs";
+import { drawSolidView } from "./solid_view.mjs";
 
 export function createViewport3D({
   studio, $, apiJson, invalidateCanvasRectCache, scheduleRenderCanvas, getActiveParams,
@@ -52,8 +53,8 @@ export function createViewport3D({
   }
 
   const VIEW3D_FLOOR_WALL_COLORS = [
-    [76, 102, 138],
-    [94, 114, 162],
+    [196, 210, 217],
+    [215, 222, 226],
     [114, 102, 162],
     [72, 126, 138],
     [134, 116, 94],
@@ -105,7 +106,7 @@ export function createViewport3D({
     });
     const fbFid = getFallbackFloorId(sk);
 
-    const pushBox = function (cx, cy, cz, sx, sy, sz, yawDeg, rgb, alpha, strokeCss) {
+    const pushBox = function (cx, cy, cz, sx, sy, sz, yawDeg, rgb, alpha, strokeCss, slab = false) {
       if (sx <= 1 || sy <= 1 || sz <= 1) return;
       boxes.push({
         cx: cx,
@@ -116,6 +117,7 @@ export function createViewport3D({
         sz: sz,
         yawRad: (Number(yawDeg || 0) * Math.PI) / 180,
         rgb: rgb,
+        slab,
         alpha: alpha === undefined ? 0.94 : alpha,
         stroke: strokeCss || "rgba(15, 23, 42, 0.55)",
       });
@@ -212,7 +214,7 @@ export function createViewport3D({
       const wallRgb = useSem
         ? VIEW3D_FLOOR_WALL_COLORS[flIdx % VIEW3D_FLOOR_WALL_COLORS.length]
         : [148, 163, 184];
-      const slabRgb = useSem ? [48, 58, 76] : [100, 116, 139];
+      const slabRgb = useSem ? [130, 148, 159] : [100, 116, 139];
 
       // 楼板（有围合外墙时紧贴外墙外皮，无围墙露天场景保留 200cm 托底余量）
       if (params.floor_enabled !== false && fl.has_slab !== false && (flPrims.length > 0 || visibleFloors.length === 1)) {
@@ -284,7 +286,8 @@ export function createViewport3D({
           0,
           slabRgb,
           0.86,
-          "rgba(56, 189, 248, 0.25)"
+          "rgba(138, 177, 187, 0.45)",
+          true
         );
       }
 
@@ -450,7 +453,7 @@ export function createViewport3D({
           const lz = Number(p.z_cm || 0);
           const ang = -Number(p.angle_deg || 0);
           const rad = (ang * Math.PI) / 180;
-          const stRgb = useSem ? [216, 154, 48] : [182, 164, 134];
+          const stRgb = useSem ? [240, 174, 100] : [182, 164, 134];
           if (p.style === "spiral") {
             const radius = Math.max(45, Math.min(sw, sd) * 0.45);
             const dir = p.clockwise !== false ? 1 : -1;
@@ -605,7 +608,7 @@ export function createViewport3D({
       p.floor_enabled ? 1 : 0,
       p.extrude_curved_walls ? 1 : 0,
       p.smart_custom_geometry ? 1 : 0,
-      p.include_custom_placeholders ? 1 : 0,
+      p.spawn_custom_placeholders === false ? 0 : 1,
     ].join("|");
     if (studio.cache3dData && studio.cache3dKey === key) {
       return studio.cache3dData;
@@ -658,6 +661,8 @@ export function createViewport3D({
         };
       }
       bakedBoxes.push({
+        rgb: b.rgb,
+        slab: b.slab,
         worldCorners: worldCorners,
         worldFaces: worldFaces,
         alpha: b.alpha,
@@ -715,8 +720,19 @@ export function createViewport3D({
       });
     }
 
-    const bcx = (minX + maxX) * 0.5;
-    const bcy = (minY + maxY) * 0.5;
+    // Radius bounds are conservative for rotation, but bias the pivot towards
+    // long walls. Use actual corners to keep asymmetric plans centered.
+    let left = Infinity, right = -Infinity, front = Infinity, back = -Infinity;
+    function include([x, y]) {
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      front = Math.min(front, y);
+      back = Math.max(back, y);
+    }
+    for (const b of bakedBoxes) b.worldCorners.forEach(include);
+    for (const p of bakedPolygons) p.botPts.forEach(include);
+    const bcx = Number.isFinite(left) ? (left + right) * .5 : 0;
+    const bcy = Number.isFinite(front) ? (front + back) * .5 : 0;
     const bcz = (minZ + maxZ) * 0.5;
     const span = Math.max(600, Math.hypot(maxX - minX, maxY - minY, maxZ - minZ));
     const gridSpan = Math.max(800, Math.ceil(Math.max(maxX - minX, maxY - minY) / 400) * 200);
@@ -743,7 +759,15 @@ export function createViewport3D({
   function drawPreview3DScene(ctx, width, height, sk, opts) {
     const pal = getCanvasPalette(false);
     ctx.save();
-    ctx.fillStyle = pal.bg;
+    const editor = Boolean(opts?.docked3d && document.body?.dataset?.layout === "studio" && !document.body.classList.contains("dev-mode"));
+    const radius = Math.max(width, height) * .77;
+    if (editor) {
+      const bg = ctx.createRadialGradient(width*.5, height*.44, 0, width*.5, height*.44, radius);
+      bg.addColorStop(0, "#2c343b");
+      bg.addColorStop(.66, "#1b2026");
+      bg.addColorStop(1, "#14181d");
+      ctx.fillStyle = bg;
+    } else ctx.fillStyle = pal.bgTop;
     ctx.fillRect(0, 0, width, height);
 
     const data = getCached3dPreviewData(sk);
@@ -763,9 +787,10 @@ export function createViewport3D({
     const cp = Math.cos(pitchRad), sp = Math.sin(pitchRad);
     const camDist = span * 2.4;
     const scaleFactor = opts && opts.docked3d ? 1.28 : 0.96;
-    const baseScale = ((Math.min(width, height) * scaleFactor) / span) * view.zoom;
+    const frame = editor ? Math.min(width * 1.54, Math.max(100, height - 64) * 2.05) : Math.min(width, height) * scaleFactor;
+    const baseScale = frame / span * view.zoom;
     const screenCx = width * 0.5 + view.panX;
-    const screenCy = height * 0.56 + view.panY;
+    const screenCy = (editor ? (height - 54) * .46 : height * .56) + view.panY;
 
     // 严格右手正交投影基（行列式 +1，彻底杜绝镜像）：
     // X=东, Y=北, Z=上；yaw=0, pitch=90° 正顶视时 +X 朝右、+Y 朝上，与 2D 画板完全同手性
@@ -792,10 +817,28 @@ export function createViewport3D({
     };
 
     // 地面参考网格线（合批为 1 次 beginPath + stroke）
-    ctx.strokeStyle = pal.gridMinor;
+    if (editor) {
+      const grid = ctx.createRadialGradient(screenCx, screenCy, 0, screenCx, screenCy, radius);
+      grid.addColorStop(0, "#8495a63a");
+      grid.addColorStop(.69, "#8495a619");
+      grid.addColorStop(1, "#8495a600");
+      ctx.strokeStyle = grid;
+      // UE X points north and Y points east on the drawing plane.
+      const arms = $("orbit-axis").children;
+      for (const [i, axis] of [1,0,2].entries()) {
+        const [line, dot, label] = arms[i].children;
+        const x = rightVec[axis]*32, y = -upVec[axis]*32;
+        line.setAttribute("x2", x);
+        line.setAttribute("y2", y);
+        dot.setAttribute("cx", x);
+        dot.setAttribute("cy", y);
+        label.setAttribute("x", x);
+        label.setAttribute("y", y);
+      }
+    } else ctx.strokeStyle = pal.gridMinor;
     ctx.lineWidth = 1;
-    const gridSpan = data.gridSpan;
     const gridStep = data.gridStep;
+    const gridSpan = editor ? Math.ceil(span * 1.24 / gridStep) * gridStep : data.gridSpan;
     ctx.beginPath();
     for (let g = -gridSpan; g <= gridSpan; g += gridStep) {
       const a1 = projectPt(bcx + g, bcy - gridSpan, minZ);
@@ -809,6 +852,17 @@ export function createViewport3D({
     }
     ctx.stroke();
 
+    const solid = editor && drawSolidView(ctx, data, {
+      width, height, right: rightVec, up: upVec, eye: viewDirWorld, origin: [bcx,bcy,bcz],
+      scale: baseScale, distance: camDist, cx: screenCx, cy: screenCy,
+    });
+    if (!solid) drawCanvasFaces(ctx, data, projectPt, viewDirWorld);
+    drawAnnotations(ctx, data, sk, projectPt, opts, width, height, pal);
+    ctx.restore();
+  }
+
+  function drawCanvasFaces(ctx, data, projectPt, [v0, v1, v2]) {
+    const { minZ, span } = data;
     // 投影预烘焙世界顶点并收集可见面（按深度画家排序）
     const faces = [];
     const bakedBoxes = data.bakedBoxes;
@@ -831,7 +885,7 @@ export function createViewport3D({
         const p3 = projCorners[fd.idx[3]];
         faces.push({
           pts: [p0, p1, p2, p3],
-          depth: (p0.depth + p1.depth + p2.depth + p3.depth) * 0.25,
+          depth: (p0.depth + p1.depth + p2.depth + p3.depth) * 0.25 - (b.slab && b.worldCorners[0][2] === minZ ? span : 0),
           fill: fd.fill,
           alpha: b.alpha,
           stroke: b.stroke,
@@ -895,7 +949,9 @@ export function createViewport3D({
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
+  }
 
+  function drawAnnotations(ctx, data, sk, projectPt, opts, width, height, pal) {
     if (proposal.hasActiveProposal()) {
       const elevation = sk.mode === "elevation_xz";
       const floors = getSortedFloors(sk), active = getActiveFloor(sk);
@@ -960,12 +1016,11 @@ export function createViewport3D({
       ctx.fillStyle = pal.hudBg;
       roundRectPath(ctx, width - hw - 12, height - 30, hw, 22, 6);
       ctx.fill();
-      ctx.fillStyle = pal.axisText;
+      ctx.fillStyle = pal.hudText;
       ctx.fillText(hint, width - hw - 4, height - 15);
     }
 
     update3dHudBadge();
-    ctx.restore();
   }
 
   function renderDocked3dPreviewCanvas() {
@@ -991,7 +1046,7 @@ export function createViewport3D({
       docked3d: true,
       view: {
         yawDeg: finiteNumberOr(orbit.yaw_deg, 43),
-        pitchDeg: -finiteNumberOr(orbit.pitch_deg, -24),
+        pitchDeg: vp.mode === "preset" && vp.preset === "iso_overview" ? 31 : -finiteNumberOr(orbit.pitch_deg, -24),
         zoom: Math.max(0.42, Math.min(2.6, 1300 / Math.max(240, finiteNumberOr(orbit.distance_cm, 1300)))),
         target: vp.mode === "orbit" ? orbit.target : null,
         panX: 0,
@@ -1003,6 +1058,7 @@ export function createViewport3D({
   function beginOrbit() {
     const vp = studio.liveVp;
     if (vp.mode !== "orbit") {
+      if (vp.preset === "iso_overview") vp.orbit.pitch_deg = -31;
       const center = getCached3dPreviewData(proposal.getPreviewSketch() || studio.sketch);
       const origin = studio.sketch.origin_cm || [0, 0, 0];
       vp.orbit.target = [center.bcy + origin[0], center.bcx + origin[1], center.bcz + origin[2]];
@@ -1104,9 +1160,9 @@ export function createViewport3D({
         method: "POST",
         body: payload,
       });
-      // 若请求在途期间用户发起了新拖拽/滚轮/预设切换或修改了画布，直接丢弃过期帧，绝不弹回旧视角
-      if (mySeq !== vp.frameSeq || !vp.open || vp.orbitDrag || studio.backendMode !== "ue5_live" ||
-          !studio.rcOnline || (studio.vpFrameStale && !opts.forceFetch)) {
+      // 若请求在途期间用户发起了新拖拽/滚轮/预设切换、打开了 AI 提案或修改了画布，直接丢弃过期帧，绝不弹回旧视角
+      if (mySeq !== vp.frameSeq || !vp.open || vp.orbitDrag || proposal.hasActiveProposal() ||
+          studio.backendMode !== "ue5_live" || !studio.rcOnline || (studio.vpFrameStale && !opts.forceFetch)) {
         return;
       }
       const data = (res && res.data) || {};
@@ -1457,7 +1513,8 @@ export function createViewport3D({
         );
       });
       const settleOrbit = function (delay) {
-        const live = !studio.vpFrameStale && studio.backendMode === "ue5_live" && studio.rcOnline;
+        const live = !studio.vpFrameStale && !proposal.hasActiveProposal() &&
+          studio.backendMode === "ue5_live" && studio.rcOnline;
         updateLiveViewportStatusBar(live ? "正在刷新 UE5 实景…" : "本地 3D 预览", "connected");
         if (live) scheduleLiveViewportHdRefine(delay);
       };

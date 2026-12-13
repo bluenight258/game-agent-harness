@@ -8,17 +8,20 @@ import { createIncremental } from "./studio/incremental.mjs";
 import { createViewport3D } from "./studio/viewport3d.mjs";
 import { createProposal, drawProposalDiff } from "./studio/proposal.mjs";
 import { createShortcuts } from "./studio/shortcuts.mjs";
+import { createWorkspace } from "./studio/workspace.mjs";
+import { editorSamples } from "./studio/templates.mjs";
 
 function startStudio() {
   const studio = createStudioState();
 
   // 这里只组装各模块，工厂不发起请求或注册监听。目录加载后才创建草稿会话。
   let draftSession = null;
+  let workspace = null;
   const {
     pushUndoSnapshot, updateHistoryButtons, syncSingleFloorHeightSlider, preserveSelectionIfExists,
     performUndo, performRedo, bindUndoToken, undoIfCurrent, snapshotWorkspace, workspaceUndoEntry,
   } = createHistory({
-    studio, $, notify, cancelPendingAutoExec, cancelPendingPolyClick, getActiveParams, normalizeClientSketch,
+    studio, $, notify, cancelPendingAutoExec, cancelPendingPolyClick, cancelActiveInteraction, getActiveParams, normalizeClientSketch,
     hideFloorDeleteConfirm, renderFloorBar, markSketchChanged, syncModeControls,
     loadWorkspaceEntry, renderSlidersPanel, renderSelectionBar, closeInlineLabelEditor,
     updateExecuteMeta, updateCollabSummaryPill,
@@ -27,6 +30,7 @@ function startStudio() {
   const proposal = createProposal({
     $, notify, currentScope: () => window.UE5Studio.getCollabScope(),
     getSketch: () => studio.sketch, simulate: runStudioOps,
+    isBusy: () => Boolean(studio.executing || studio.syncApplying || studio.interaction),
     commit: (ops, meta) => applyAiOpsToStudio(ops, meta, meta),
     refresh() {
       invalidate3dCache();
@@ -52,13 +56,14 @@ function startStudio() {
   });
 
   const {
-    controlUeWindow, scheduleAutoFocusUeCamera, focusUeCameraNow, resetSyncScope,
+    controlUeWindow, scheduleAutoFocusUeCamera, focusUeCameraNow, resetSyncScope, clearSyncDiff,
     stopUeLiveSyncLoop, pollUeLiveSyncOnce, startUeLiveSyncLoop, syncFromUE, applySyncToCanvas,
   } = createSync({
     studio, $, el, notify, apiJson, canvasExecutionScope, getActiveParams, normalizeClientSketch,
     pushUndoSnapshot, updateHistoryButtons, preserveSelectionIfExists, markSketchChanged,
     scheduleRenderCanvas, triggerLiveViewportAutoRefresh, renderFloorBar, syncModeControls,
     renderSelectionBar, updateCursorStatus, updateExecuteMeta, updateCollabSummaryPill,
+    isPanelBusy: () => Boolean(proposal.hasActiveProposal() || entityTools?.isOpen?.()),
   });
 
   const incremental = createIncremental({
@@ -68,16 +73,23 @@ function startStudio() {
     triggerLiveViewportAutoRefresh, cancelPendingAutoExec, executeRecipeToUe: executeFullRecipeToUe,
     resetSyncScope, renderSceneStatus, updateExecuteMeta, updateCollabSummaryPill, updateHandoffBanner,
     updateLiveViewportStatusBar, invalidateViewportRequests, scheduleAiExec, focusUeCameraNow,
-    captureViewportNow, bridge,
+    captureViewportNow, bridge, proposal,
   });
 
   const entityTools = createEntityTools({
-    studio, $, el, apiJson, notify, proposal, incremental, buildCompilePayload, canvasExecutionScope,
+    studio, $, el, apiJson, notify, proposal,
+    incremental: {
+      cancel: () => incremental.cancel(),
+      runIncrementalExecute: options => workspace
+        ? workspace.syncEntity(options, incremental.runIncrementalExecute)
+        : incremental.runIncrementalExecute(options),
+    },
+    buildCompilePayload, canvasExecutionScope,
     pushUndoSnapshot, preserveSelectionIfExists, renderSelectionBar, markSketchChanged, updateHistoryButtons,
   });
 
   const { bindCanvasShortcuts, bindGlobalShortcuts, handleEscape } = createShortcuts({
-    proposal, entityTools, cancelIncremental: incremental.cancel,
+    proposal, entityTools, cancelIncremental: incremental.cancel, clearSyncDiff, cancelActiveInteraction,
     studio, $, notify, getDraftSession: () => draftSession, setFxInteractiveBusy, scheduleRenderCanvas,
     cancelPendingPolyClick, commitFreeformEntity, markSketchChanged, deleteSketchEntity,
     findSelectedRecord, renderSelectionBar, closeInlineLabelEditor, setActiveTool, closeFloorPopover,
@@ -1039,6 +1051,40 @@ function startStudio() {
     }
   }
 
+  function cancelActiveInteraction() {
+    const it = studio.interaction;
+    if (!it) return false;
+    studio.interaction = null;
+    studio.activeSnapGuides = [];
+    setFxInteractiveBusy(false);
+    const canvas = $("studio-canvas");
+    if (canvas) canvas.classList.remove("tool-pan");
+    if (it.type === "draw_poly_click") {
+      scheduleRenderCanvas();
+      return true;
+    }
+    if (it.pushedUndo) {
+      if (it.type === "drag_item" && Array.isArray(it.clusterOrigItems) && it.clusterOrigItems.length >= 2) {
+        it.clusterOrigItems.forEach(function (entry) {
+          const pRef = (studio.sketch.primitives || []).find(function (x) { return x.id === entry.id; });
+          if (pRef) Object.assign(pRef, deepClone(entry.orig));
+        });
+      } else if (it.origItem) {
+        const target = it.primId
+          ? (studio.sketch.primitives || []).find(function (p) { return p.id === it.primId; })
+          : findSelectedRecord();
+        if (target) Object.assign(target, deepClone(it.origItem));
+      }
+      if (studio.undoStack.length > 0) {
+        studio.undoStack.pop();
+        updateHistoryButtons();
+      }
+      renderSelectionBar();
+    }
+    renderCanvas();
+    return true;
+  }
+
   /**
    * 将当前语义标签（或选中图元的语义属性）持久化保存到后端自定义标签库。
    * 后端接口不可用时自动降级到本地 localStorage，确保画图体验不断流。
@@ -1077,16 +1123,20 @@ function startStudio() {
       default_shape_mode: (overrideSpec && overrideSpec.default_shape_mode) ||
         (studio.shapeDrawMode === "circle" ? "circle" : "rect"),
     };
-    const res = await apiJson("/api/workbench/studio/tags", {
-      method: "POST",
-      body: payload,
-    });
-    if (res.ok && res.data && res.data.ok && Array.isArray(res.data.custom_tags)) {
-      studio.savedCustomTags = res.data.custom_tags;
-      saveSavedTagsLocal(studio.savedCustomTags);
-      renderCustomBar();
-      notify("已保存自定义标签「" + cleanName + "」到标签库，随时一键复用。", "success");
-      return;
+    try {
+      const res = await apiJson("/api/workbench/studio/tags", {
+        method: "POST",
+        body: payload,
+      });
+      if (res.ok && res.data && res.data.ok && Array.isArray(res.data.custom_tags)) {
+        studio.savedCustomTags = res.data.custom_tags;
+        saveSavedTagsLocal(studio.savedCustomTags);
+        renderCustomBar();
+        notify("已保存自定义标签「" + cleanName + "」到标签库，随时一键复用。", "success");
+        return;
+      }
+    } catch (_err) {
+      // 网络断开时自动走下方本地缓存降级
     }
     // 兜底：接口异常时降级写入本地缓存，避免丢失用户标签
     const fallbackId = "tag_local_" + Math.random().toString(36).slice(2, 10);
@@ -1106,15 +1156,19 @@ function startStudio() {
   async function deleteSavedCustomTag(tagId, tagName) {
     if (!tagId) return;
     if (!String(tagId).startsWith("tag_local_")) {
-      const res = await apiJson(`/api/workbench/studio/tags/${encodeURIComponent(tagId)}`, {
-        method: "DELETE",
-      });
-      if (res.ok && res.data && res.data.ok && Array.isArray(res.data.custom_tags)) {
-        studio.savedCustomTags = res.data.custom_tags;
-        saveSavedTagsLocal(studio.savedCustomTags);
-        renderCustomBar();
-        notify("已删除自定义标签「" + (tagName || tagId) + "」。", "info");
-        return;
+      try {
+        const res = await apiJson(`/api/workbench/studio/tags/${encodeURIComponent(tagId)}`, {
+          method: "DELETE",
+        });
+        if (res.ok && res.data && res.data.ok && Array.isArray(res.data.custom_tags)) {
+          studio.savedCustomTags = res.data.custom_tags;
+          saveSavedTagsLocal(studio.savedCustomTags);
+          renderCustomBar();
+          notify("已删除自定义标签「" + (tagName || tagId) + "」。", "info");
+          return;
+        }
+      } catch (_err) {
+        // 网络断开时仍从本地缓存移除，避免按钮失效
       }
     }
     studio.savedCustomTags = studio.savedCustomTags.filter(function (t) {
@@ -1841,6 +1895,7 @@ function startStudio() {
     reconcileEntityUids(studio.sketch);
     studio.sketchDirtySinceSave = true;
     studio.sketchRevision = (studio.sketchRevision || 0) + 1;
+    entityTools.invalidate();
     incremental.invalidate();
     invalidateProposal();
     cancelPendingAutoExec();
@@ -1879,7 +1934,8 @@ function startStudio() {
         studio.categories = Array.isArray(cat.categories) ? cat.categories : [];
         studio.blocks = Array.isArray(cat.blocks) ? cat.blocks : [];
         studio.recipes = Array.isArray(cat.recipes) ? cat.recipes : [];
-        studio.sampleSketches = Array.isArray(cat.sample_sketches) ? cat.sample_sketches : [];
+        const samples = Array.isArray(cat.sample_sketches) ? cat.sample_sketches : [];
+        studio.sampleSketches = workspace ? editorSamples(samples) : samples;
         studio.presets = Array.isArray(cat.presets) ? cat.presets : [];
         if (Array.isArray(cat.custom_tags)) {
           studio.savedCustomTags = cat.custom_tags;
@@ -1928,7 +1984,7 @@ function startStudio() {
         if (!hasSketchContent() && !studio.activePresetId && studio.undoStack.length === 0) {
           const defaultSample =
             studio.sampleSketches.find(function (s) {
-              return s.id === "neon_shooting_bay";
+              return s.id === (workspace ? "gallery" : "neon_shooting_bay");
             }) || studio.sampleSketches[0];
           if (defaultSample) {
             loadSampleSketch(defaultSample.id, { silent: true });
@@ -2126,10 +2182,13 @@ function startStudio() {
     }
     if (!opts.silent) {
       if (draftSession && !draftSession.beforeReplace()) return false;
-      pushUndoSnapshot();
+      pushUndoSnapshot(workspaceUndoEntry());
+      studio.activePresetId = "";
+      if ($("studio-preset-select")) $("studio-preset-select").value = "";
     }
     const nextSketch = {
       version: 1,
+      sample_id: sampleId,
       mode: sample.mode || "topdown_xy",
       grid_cm: finiteNumberOr(sample.grid_cm, 100),
       world_width_cm: finiteNumberOr(sample.world_width_cm, 2400),
@@ -2146,6 +2205,7 @@ function startStudio() {
     entityTools.close();
     proposal.discardProposal("已切换示例，提案失效");
     studio.sketch = normalizeClientSketch(nextSketch);
+    workspace?.onSample(sample);
     if (opts.silent) {
       reconcileEntityUids(studio.sketch);
       incremental.invalidate();
@@ -2163,7 +2223,7 @@ function startStudio() {
       cancelPendingAutoExec();
       markSketchChanged(false);
       const token = bindUndoToken();
-      notify("已载入示例草图：" + sample.title, "info", {
+      notify(sample.id === "empty" ? "已新建空白画板" : "已载入 " + sample.title, "info", {
         label: "立即撤销 Ctrl+Z",
         onClick: function () {
           undoIfCurrent(token);
@@ -2222,6 +2282,8 @@ function startStudio() {
         ev.preventDefault();
         doSave();
       } else if (ev.key === "Escape") {
+        ev.preventDefault();
+        ev.stopPropagation();
         hidePresetInlineBar();
       }
     });
@@ -3155,17 +3217,17 @@ function startStudio() {
     }
     return {
       isLight: false,
-      bgTop: "#070d1a",
-      bgBottom: "#040710",
-      gridMinor: "rgba(148, 179, 219, 0.09)",
-      gridMajor: "rgba(56, 189, 248, 0.22)",
-      axis: "rgba(56, 189, 248, 0.42)",
+      bgTop: "#1c2127",
+      bgBottom: "#161a1f",
+      gridMinor: "rgba(166, 181, 195, 0.085)",
+      gridMajor: "rgba(166, 181, 195, 0.16)",
+      axis: "rgba(100, 225, 189, 0.33)",
       groundLine: "#10b981",
       wallFill: "#cbd5e1",
-      wallStroke: "#38bdf8",
+      wallStroke: "#8fbdbe",
       doorColor: "#fbbf24",
-      pillarFill: "#818cf8",
-      coverFill: "#38bdf8",
+      pillarFill: "#9daac8",
+      coverFill: "#64e1bd",
       lightColor: "#fde047",
       spawnColor: "#34d399",
       targetColor: "#fb7185",
@@ -3471,21 +3533,21 @@ function startStudio() {
         ctx.fillText(
           hasLower
             ? "当前楼层 " + activeFl.id + " 为空白：可直接绘制，或点左上角楼层胶囊「复制下层墙/柱」"
-            : "当前楼层 " + activeFl.id + " 为空白：点击底部「墙/门 W · 语义块 R · 画笔 P」开始绘制",
+            : "当前楼层 " + activeFl.id + " 为空白，选择绘图工具开始绘制",
           w / 2,
           hintY
         );
       } else {
         ctx.fillText(
           isMinimalUi
-            ? "点击底部「墙/门 W · 语义块 R · 画笔 P」自由绘制，或顶栏切换示例场景"
+            ? "选择左侧工具开始绘制，或让 AI 帮你搭建场景"
             : "点击上方「墙/梁 · 门洞 · 柱子 · 掩体 · ★自定义 · 画笔」绘制，或右上角载入示例草图",
           w / 2,
           hintY
         );
       }
       ctx.font = "11px Consolas, monospace";
-      ctx.fillText("滚轮缩放 · 右键或空格拖拽平移 · Ctrl+Z 撤销 · 坐标数学向上为正 (cm)", w / 2, hintY + 22);
+      ctx.fillText("W 画墙　 P 画笔　 Ctrl+Z 撤销", w / 2, hintY + 22);
       ctx.restore();
     }
 
@@ -4598,6 +4660,12 @@ function startStudio() {
   function renderCanvas() {
     const canvas = $("studio-canvas");
     if (!canvas) return;
+    workspace?.update();
+    if (workspace?.isPreview()) {
+      updateCollabSummaryPill();
+      renderDocked3dPreviewCanvas();
+      return;
+    }
     const rect = getCachedCanvasRect(canvas, false);
     if (!rect || rect.width < 10 || rect.height < 10) {
       return;
@@ -5119,11 +5187,17 @@ function startStudio() {
       return;
     }
     const group = studio.selectedItem.group;
+    if (group === "primitive" && !rec.entity_uid) {
+      reconcileEntityUids(studio.sketch);
+    }
     const kind = group === "primitive" ? rec.kind : group;
     const actions = el("div", "studio-selection-actions");
     bar.replaceChildren();
     bar.classList.remove("hidden");
-    bar.appendChild(el("span", "mono-badge", (PRIMITIVE_KIND_LABELS[kind] || kind) + " · " + rec.id));
+    const name = PRIMITIVE_KIND_LABELS[kind] || kind;
+    const badge = el("span", "mono-badge", workspace?.isEditor() ? name : name + " · " + rec.id);
+    badge.title = rec.id;
+    bar.appendChild(badge);
 
     if (group === "primitive" && rec.kind === "custom") {
       bar.appendChild(el("span", "muted-note", "名称:"));
@@ -5773,11 +5847,26 @@ function startStudio() {
     delBtn.addEventListener("click", function () {
       deleteSketchEntity(group, rec.id);
     });
+    if (group === "primitive") {
+      const isLocked = rec.lock === "locked";
+      const lockBtn = el("button", "btn btn-ghost btn-xs", isLocked ? "🔒 已锁定" : "🔓 锁定");
+      lockBtn.id = "btn-sel-lock";
+      lockBtn.type = "button";
+      lockBtn.title = isLocked ? "点击解锁，允许 AI 与编辑改动此图元" : "锁定图元以防 AI 误改或误删";
+      lockBtn.addEventListener("click", function () {
+        pushUndoSnapshot();
+        rec.lock = rec.lock === "locked" ? "editable" : "locked";
+        markSketchChanged(false);
+        renderSelectionBar();
+      });
+      actions.appendChild(lockBtn);
+    }
     if (group === "primitive" && rec.entity_uid) {
-      for (const [id, label, open] of [
-        ["btn-sel-sculpt", "✨ 圈选精修", entityTools.openSculpt],
-        ["btn-sel-versions", "🕘 版本历史", entityTools.openVersions],
-      ]) {
+      const canSculpt = rec.kind === "custom" || rec.kind === "cover";
+      const entityBtns = [];
+      if (canSculpt) entityBtns.push(["btn-sel-sculpt", "✨ 圈选精修", entityTools.openSculpt]);
+      entityBtns.push(["btn-sel-versions", "🕘 版本历史", entityTools.openVersions]);
+      for (const [id, label, open] of entityBtns) {
         const button = el("button", "btn btn-xs", label);
         button.id = id;
         button.type = "button";
@@ -5931,6 +6020,7 @@ function startStudio() {
       btn.classList.toggle("active", btn.dataset.studioTool === studio.activeTool);
     });
     syncDockToolbarState();
+    workspace?.onTool(studio.activeTool);
     const canvas = $("studio-canvas");
     if (canvas) {
       canvas.classList.toggle("tool-select", studio.activeTool === "select");
@@ -6042,8 +6132,8 @@ function startStudio() {
       studio.sketch.primitives.push(recRect);
     }
     studio.selectedItem = { group: "primitive", id: nid };
-    renderSelectionBar();
     markSketchChanged(false);
+    renderSelectionBar();
   }
 
   function bindCanvasEvents() {
@@ -6486,8 +6576,8 @@ function startStudio() {
         });
       }
       studio.selectedItem = { group: "primitive", id: nid };
-      renderSelectionBar();
       markSketchChanged(false);
+      renderSelectionBar();
     });
 
     canvas.addEventListener("pointermove", function (ev) {
@@ -6860,8 +6950,8 @@ function startStudio() {
             tag: "",
           });
           studio.selectedItem = { group: "primitive", id: nid };
-          renderSelectionBar();
           markSketchChanged(false);
+          renderSelectionBar();
           return;
         }
       } else if (it.type === "draw_zone") {
@@ -6966,19 +7056,19 @@ function startStudio() {
         }
         return;
       } else if ((it.type === "resize_gizmo" || it.type === "rotate_gizmo") && it.pushedUndo) {
-        renderSelectionBar();
         markSketchChanged(false);
+        renderSelectionBar();
         return;
       } else if (it.type === "drag_item" && it.pushedUndo) {
-        renderSelectionBar();
         markSketchChanged(false);
+        renderSelectionBar();
         return;
       }
       renderCanvas();
     };
 
     canvas.addEventListener("pointerup", finishInteraction);
-    canvas.addEventListener("pointercancel", finishInteraction);
+    canvas.addEventListener("pointercancel", cancelActiveInteraction);
 
     bindCanvasShortcuts(canvas);
 
@@ -7341,6 +7431,7 @@ function startStudio() {
   }
 
   async function saveSketchPng(silent) {
+    const startRevision = studio.sketchRevision;
     const dataUrl = renderExportPngDataUrl();
     if (!dataUrl || !dataUrl.startsWith("data:image/png;base64,")) {
       notify("浏览器无法导出 PNG 画布。", "error");
@@ -7360,9 +7451,11 @@ function startStudio() {
       return null;
     }
     await ensureWorkspaceRoot();
-    studio.lastSavedSketch = res.data.sketch;
-    studio.lastSavedSketchPath = buildSketchLocalPath(res.data.sketch.filename);
-    studio.sketchDirtySinceSave = false;
+    if (studio.sketchRevision === startRevision) {
+      studio.lastSavedSketch = res.data.sketch;
+      studio.lastSavedSketchPath = buildSketchLocalPath(res.data.sketch.filename);
+      studio.sketchDirtySinceSave = false;
+    }
     if (!silent) {
       notify(
         "已保存高对比草图 PNG：" + res.data.sketch.filename + " (" + res.data.sketch.width + "×" + res.data.sketch.height + ")",
@@ -7713,6 +7806,10 @@ function startStudio() {
   }
 
   async function executeRecipeToUe() {
+    if (proposal.hasActiveProposal()) {
+      notify("请先应用或放弃 AI 提案后再同步。", "info");
+      return;
+    }
     if (studio.recipeId === "sketch_blockout") return incremental.runIncrementalExecute();
     return executeFullRecipeToUe();
   }
@@ -7728,6 +7825,7 @@ function startStudio() {
     if (btn) btn.disabled = true;
     if (topBtn) topBtn.disabled = true;
     if (topLbl) topLbl.textContent = "⏳ 生成中...";
+    let postSyncSucceeded = false;
 
     try {
       const res = await apiJson("/api/workbench/studio/execute", {
@@ -7745,6 +7843,7 @@ function startStudio() {
       }
 
       if (res.ok && body.ok && body.success) {
+        postSyncSucceeded = true;
         studio.lastHandoff = body.handoff || null;
         if (studio.lastHandoff) {
           studio.includeHandoff = true;
@@ -7768,7 +7867,10 @@ function startStudio() {
           statusBox.classList.add("pass");
           statusBox.textContent = msg;
         }
-        notify(msg, "success");
+        notify(workspace?.isEditor() && studio.recipeId === "sketch_blockout"
+          ? (body.backend_mode === "ue5_live" ? "已同步到 UE5" : "仿真完成") +
+            " · 新建 " + (h.created_count || 0) + " 个对象 · 清理 " + (h.removed_count || 0) + " 个"
+          : msg, "success");
         studio.execSeq = (studio.execSeq || 0) + 1;
         resetSyncScope();
         // 过期响应不得覆盖在途编辑，局部生成仍需保护未直出的内容。
@@ -7779,7 +7881,6 @@ function startStudio() {
           studio.acceptGeneration(getActiveParams());
           renderSceneStatus();
         }
-        await compileNow();
         triggerLiveViewportAutoRefresh();
         if (
           studio.cameraFollowEnabled &&
@@ -7787,13 +7888,6 @@ function startStudio() {
           studio.recipeId !== "neon_material_pack"
         ) {
           focusUeCameraNow({ silent: true, focusWhole: true });
-        }
-        if (
-          studio.autoCaptureAfterExec &&
-          studio.recipeId !== "collision_lod_audit" &&
-          studio.recipeId !== "neon_material_pack"
-        ) {
-          await captureViewportNow(true, true);
         }
       } else {
         const toolErr = (body.result && body.result.error) || body.error || "执行未通过护栏校验";
@@ -7807,11 +7901,6 @@ function startStudio() {
         }
         notify("直出未完成：" + errMsg, "error");
       }
-
-      const br = bridge();
-      if (br && typeof br.refreshTelemetry === "function") {
-        await br.refreshTelemetry();
-      }
     } catch (err) {
       if (statusBox) {
         statusBox.classList.remove("hidden", "pass");
@@ -7821,14 +7910,28 @@ function startStudio() {
       notify("直出请求异常：" + err.message, "error");
     } finally {
       studio.endExecution();
+      if (topLbl) topLbl.textContent = "⚡ 生成到 UE5";
       if (btn) btn.disabled = false;
       if (topBtn) topBtn.disabled = false;
-      if (topLbl) topLbl.textContent = "⚡ 生成到 UE5";
       if (studio.pendingAutoExec) {
         const scope = studio.pendingAutoExec;
         studio.pendingAutoExec = null;
         scheduleAiExec(scope, 120);
       }
+    }
+    if (postSyncSucceeded) {
+      Promise.resolve().then(() => compileNow()).catch(() => {});
+      if (
+        studio.autoCaptureAfterExec &&
+        studio.recipeId !== "collision_lod_audit" &&
+        studio.recipeId !== "neon_material_pack"
+      ) {
+        Promise.resolve().then(() => captureViewportNow(true, true)).catch(() => {});
+      }
+    }
+    const br = bridge();
+    if (br && typeof br.refreshTelemetry === "function") {
+      Promise.resolve().then(() => br.refreshTelemetry()).catch(() => {});
     }
   }
 
@@ -8314,7 +8417,7 @@ function startStudio() {
     const vpSyncBtn = $("btn-ue-vp-sync");
 
     if (topExecBtn) {
-      topExecBtn.addEventListener("click", executeRecipeToUe);
+      topExecBtn.addEventListener("click", () => workspace ? workspace.generate() : executeRecipeToUe());
     }
     if (topSampleSel) {
       topSampleSel.addEventListener("change", function () {
@@ -9198,6 +9301,13 @@ function startStudio() {
     normalizeClientSketch(studio.sketch);
     bindStaticControls();
     bindCanvasEvents();
+    if (document.body?.dataset?.layout === "studio") {
+      workspace = createWorkspace({
+        studio, $, notify, proposal, setDocked3dVisible, setActiveTool, switchSketchMode,
+        getActiveFloor, getActiveParams, getFloorEntityCounts, closeStudioPopovers,
+        executeRecipeToUe, invalidateCanvasRectCache, scheduleRenderCanvas, canvasExecutionScope,
+      });
+    }
     renderFloorBar();
     renderCustomBar();
     syncScopeControls();
@@ -9503,19 +9613,19 @@ function startStudio() {
     }
 
     renderFloorBar();
+    markSketchChanged(false);
     renderSelectionBar();
     updateExecuteMeta();
     updateHistoryButtons();
     updateCursorStatus();
     updateCollabSummaryPill();
-    markSketchChanged(false);
 
     const tip = (meta && meta.summary) || "AI 已同步修改画板（按 Ctrl+Z 可撤销）。";
-    notify(tip, "success");
+    if (!workspace?.isEditor()) notify(tip, "success");
     renderDocked3dPreviewCanvas();
     // UE5 实机在线且本轮 AI 未直接用 execute_python 精雕引擎时，450ms 后自动热推同步到 UE5
     const autoExec = studio.recipeId === "sketch_blockout" && studio.backendMode === "ue5_live" &&
-      studio.rcOnline && !skipAutoExec;
+      studio.rcOnline && !skipAutoExec && !workspace?.isEditor();
     if (autoExec) {
       const scope = canvasExecutionScope();
       if (studio.executing) studio.pendingAutoExec = scope;
@@ -9561,6 +9671,7 @@ function startStudio() {
       incremental.invalidate();
       invalidateProposal();
       studio.rcOnline = nextRc;
+      workspace?.backend();
       if (nextMode === "sim" || rcLost) {
         cancelPendingAutoExec();
       }

@@ -1,7 +1,7 @@
 import { deepClone, finiteNumberOr } from "./state.mjs";
 
 export function createHistory({
-  studio, $, notify, cancelPendingAutoExec, cancelPendingPolyClick, getActiveParams, normalizeClientSketch,
+  studio, $, notify, cancelPendingAutoExec, cancelPendingPolyClick, cancelActiveInteraction, getActiveParams, normalizeClientSketch,
   hideFloorDeleteConfirm, renderFloorBar, markSketchChanged, syncModeControls,
   loadWorkspaceEntry, renderSlidersPanel, renderSelectionBar, closeInlineLabelEditor,
   updateExecuteMeta, updateCollabSummaryPill,
@@ -105,23 +105,35 @@ export function createHistory({
     syncModeControls();
     syncSingleFloorHeightSlider();
     renderFloorBar();
+    markSketchChanged(false);
     renderSelectionBar();
     updateExecuteMeta();
     updateHistoryButtons();
     updateCollabSummaryPill();
-    markSketchChanged(false);
   }
 
   function performUndo() {
-    if (studio.interaction?.type === "draw_poly_click") {
-      cancelPendingPolyClick();
+    if (studio.executing || studio.syncApplying) return;
+    if (studio.interaction) {
+      if (studio.interaction.type === "draw_poly_click") {
+        cancelPendingPolyClick();
+      } else {
+        cancelActiveInteraction?.();
+      }
       return;
     }
     restoreHistory(studio.undoStack, studio.redoStack);
   }
 
   function performRedo() {
-    cancelPendingPolyClick();
+    if (studio.executing || studio.syncApplying) return;
+    if (studio.interaction) {
+      if (studio.interaction.type === "draw_poly_click") {
+        cancelPendingPolyClick();
+      } else {
+        return;
+      }
+    }
     restoreHistory(studio.redoStack, studio.undoStack);
   }
 

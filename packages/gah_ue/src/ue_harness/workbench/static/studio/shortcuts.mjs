@@ -1,7 +1,7 @@
 import { deepClone, makeUid } from "./state.mjs";
 
 export function createShortcuts({
-  proposal, entityTools, cancelIncremental,
+  proposal, entityTools, cancelIncremental, clearSyncDiff, cancelActiveInteraction,
   studio, $, notify, getDraftSession, setFxInteractiveBusy, scheduleRenderCanvas,
   cancelPendingPolyClick, commitFreeformEntity, markSketchChanged, deleteSketchEntity,
   findSelectedRecord, renderSelectionBar, closeInlineLabelEditor, setActiveTool, closeFloorPopover,
@@ -9,11 +9,29 @@ export function createShortcuts({
 }) {
   let consumedEscape = false;
 
+  function hasOpenTopbarPopover() {
+    for (const id of ["studio-draft-menu", "ue-conn-popover", "appearance-popover"]) {
+      const node = $(id);
+      if (node && !node.classList?.contains?.("hidden")) return true;
+    }
+    const opts = $("view-options");
+    if (opts && opts.hidden === false) return true;
+    const flBar = $("studio-floor-bar");
+    if (flBar && flBar.classList?.contains?.("is-popover-open")) return true;
+    const dlg = $("editor-dialog");
+    if (dlg && dlg.open) return true;
+    return false;
+  }
+
   function consumeIncrementalEscape(ev) {
     if (ev.key !== "Escape" || ev.defaultPrevented || ev.isComposing || ev.keyCode === 229) return false;
-    if (!entityTools.isOpen() && !studio.incrementalPlan && !(consumedEscape && ev.repeat)) return false;
+    const hasBottomOrInteraction = Boolean(
+      entityTools.isOpen() || studio.incrementalPlan || studio.lastSyncPayload || studio.interaction
+    );
+    if (!hasBottomOrInteraction && !(consumedEscape && ev.repeat)) return false;
     const ws = $("view-workspace");
     if ((ws && !ws.classList.contains("active")) || document.querySelector?.(".modal:not(.hidden)")) return false;
+    if (hasOpenTopbarPopover()) return false;
     ev.preventDefault();
     ev.stopImmediatePropagation?.();
     ev.stopPropagation?.();
@@ -91,8 +109,8 @@ export function createShortcuts({
             pushUndoSnapshot();
             studio.sketch.primitives.push(dup);
             studio.selectedItem = { group: "primitive", id: dup.id };
-            renderSelectionBar();
             markSketchChanged(false);
+            renderSelectionBar();
             notify("已复制选中图元（向右偏移 " + step + " cm）。", "info");
             return;
           }
@@ -122,24 +140,44 @@ export function createShortcuts({
         if (ev.key === "Escape") consumedEscape = false;
       }, true);
       document.addEventListener("keydown", function (ev) {
-        if (shortcutsBlocked(ev, "global")) return;
-
         const lowKey = String(ev.key || "").toLowerCase();
-        if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
-          if (lowKey === "s" && !ev.shiftKey && getDraftSession()) {
+        // 输入框内按 Ctrl+S 也直接触发保存草稿，避免触发浏览器“网页另存为”。
+        if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && lowKey === "s") {
+          if (ev.defaultPrevented || ev.isComposing || ev.keyCode === 229 || studio.pendingLabelWorld !== null) return;
+          const ws = $("view-workspace");
+          if (ws ? !ws.classList.contains("active") : true) return;
+          if (document.querySelector?.(".modal:not(.hidden)")) return;
+          if (getDraftSession()) {
             ev.preventDefault();
-            if (!studio.interaction && !ev.repeat) $("btn-draft-save").click();
+            ev.stopPropagation?.();
+            if (!studio.interaction && !ev.repeat) $("btn-draft-save")?.click?.();
             return;
           }
+        }
+        if (shortcutsBlocked(ev, "global")) return;
+
+        if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
           if (lowKey === "z") {
             ev.preventDefault();
+            ev.stopPropagation?.();
+            const selBar = $("studio-selection-bar");
+            const activeInSelBar = Boolean(selBar && document.activeElement && selBar.contains?.(document.activeElement));
             if (ev.shiftKey) performRedo();
             else performUndo();
+            if (activeInSelBar || (typeof document !== "undefined" && document.activeElement === document.body)) {
+              $("studio-canvas")?.focus?.({ preventScroll: true });
+            }
             return;
           }
           if (lowKey === "y") {
             ev.preventDefault();
+            ev.stopPropagation?.();
+            const selBar = $("studio-selection-bar");
+            const activeInSelBar = Boolean(selBar && document.activeElement && selBar.contains?.(document.activeElement));
             performRedo();
+            if (activeInSelBar || (typeof document !== "undefined" && document.activeElement === document.body)) {
+              $("studio-canvas")?.focus?.({ preventScroll: true });
+            }
             return;
           }
           return;
@@ -195,12 +233,20 @@ export function createShortcuts({
       return true;
     }
     if (proposal.hasActiveProposal()) return proposal.discardProposal();
+    if (studio.lastSyncPayload && typeof clearSyncDiff === "function") {
+      clearSyncDiff();
+      return true;
+    }
     if (studio.pendingLabelWorld !== null) {
       closeInlineLabelEditor();
       return true;
     }
-    if (studio.interaction && studio.interaction.type === "draw_poly_click") {
-      cancelPendingPolyClick();
+    if (studio.interaction) {
+      if (studio.interaction.type === "draw_poly_click") {
+        cancelPendingPolyClick();
+      } else {
+        cancelActiveInteraction?.();
+      }
       return true;
     }
     let closed = false;

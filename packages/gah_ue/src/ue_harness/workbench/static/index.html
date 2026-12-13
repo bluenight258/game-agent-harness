@@ -7,12 +7,13 @@
   <title>UE5 Agent Harness 桌面 AI 工作台</title>
   <link rel="icon" type="image/png" href="/static/workbench_icon.png" id="app-favicon" />
   <link rel="stylesheet" href="/static/app.css" />
+  <link rel="stylesheet" href="/static/workspace.css" />
   <script src="/static/fx.js" defer></script>
   <script src="/static/app.js" defer></script>
   <script src="/static/studio_drafts.js" defer></script>
   <script type="module" src="/static/studio.js"></script>
 </head>
-<body>
+<body data-layout="studio" data-view="orbit">
   <!-- 多层纯离线动态视觉氛围层（零外链、GPU 合成、支持降级与省电档） -->
   <div class="ambient-stage" aria-hidden="true">
     <div class="ambient-aurora">
@@ -32,6 +33,12 @@
   <div class="app-root">
     <!-- 顶部精密遥测状态栏 -->
     <header class="topbar">
+      <div class="editor-only wordmark">
+        <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="currentColor">
+          <path d="M16 1 30 9 16 17 2 9Z M2 13 8 16.4V20L14 23.5V30L2 23Z M30 13V23L18 30V19.8Z"/>
+        </svg>
+        <strong>Harness</strong><span>UE5</span>
+      </div>
       <div class="topbar-brand">
         <div class="brand-emblem-wrap" title="UE5 Agent Harness · 五层确定性安全护栏核心">
           <span class="brand-emblem-ring" aria-hidden="true"></span>
@@ -117,7 +124,13 @@
 
         <!-- 极简主操作组：示例切换 · 一键生成到 UE5 · 3D分屏开关 -->
         <div class="topbar-primary-ops">
-          <select id="top-sample-quick" class="select-input compact top-sample-quick" aria-label="快捷载入示例场景" title="快速载入内置关卡示例或切换项目"></select>
+          <label class="scene-picker">
+            <span class="editor-only" data-icon="file"></span>
+            <span class="editor-only" id="scene-title">选择场景</span>
+            <span class="editor-only" data-icon="down"></span>
+            <select id="top-sample-quick" class="select-input compact top-sample-quick" aria-label="新建或切换场景" title="新建或切换示例，切换后可撤销"></select>
+          </label>
+          <div class="editor-only history-actions" id="history-actions"></div>
           <div class="studio-draft-tools" id="studio-draft-tools">
             <button type="button" class="btn btn-secondary btn-sm" id="btn-draft-save" title="立即保存当前草稿">保存</button>
             <button type="button" class="btn btn-ghost btn-sm" id="btn-draft-history" aria-expanded="false" aria-controls="studio-draft-menu">草稿 ▾</button>
@@ -141,7 +154,8 @@
             title="一键将画板白盒与语义结构实时生成到 UE 5.8.4 并刷新右侧 3D 视口"
           >
             <span id="top-sync-dirty-dot" class="top-sync-dirty-dot hidden" aria-hidden="true"></span>
-            <span id="btn-top-sync-ue-label">⚡ 生成到 UE5</span>
+            <span class="editor-only" data-icon="play"></span>
+            <span id="btn-top-sync-ue-label">仿真生成</span>
           </button>
           <button
             id="btn-toggle-3d-pane"
@@ -159,6 +173,7 @@
         </div>
 
         <div class="topbar-actions">
+          <button type="button" class="editor-only icon-btn" id="toggle-assistant" title="展开 AI 助手" aria-label="展开 AI 助手" aria-controls="collab-chat-pane" aria-expanded="true" data-icon="panel"></button>
           <button id="btn-open-palette" type="button" class="btn btn-cmd btn-sm dev-only" title="打开全局命令面板 (Ctrl+K)">
             <svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true">
               <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" />
@@ -414,6 +429,11 @@
       <main class="main-stage">
         <!-- 视图 1（合并默认首页）：上方创作工坊大画板 + 横向拉帘子 + 下方 AI 即时协作对话区 -->
         <section id="view-workspace" class="view-pane active collab-workspace" aria-label="创作与 AI 协作工作台">
+          <aside class="editor-only tool-rail" aria-label="画板工具">
+            <div id="rail-tools"></div>
+            <button type="button" id="rail-export" data-icon="export" title="下载当前平面图 PNG">导出</button>
+            <button type="button" id="rail-help" class="icon-btn" data-icon="help" title="操作与快捷键" aria-label="操作与快捷键"></button>
+          </aside>
           <!-- 上半区：扩大版创作工坊画板 -->
           <div id="collab-studio-pane" class="collab-studio-pane">
             <div id="view-studio" class="studio-embedded" aria-label="创作工坊">
@@ -522,6 +542,26 @@
 
                 <!-- 中栏：超大双轨交互画板 Canvas -->
                 <div class="panel studio-col-center spotlight-surface">
+                  <div class="editor-only view-strip">
+                    <div id="floor-control"></div>
+                    <div class="view-switch" role="group" aria-label="工作区视图">
+                      <button type="button" data-view-mode="plan" data-icon="plan" aria-pressed="false">2D 编辑</button>
+                      <button type="button" data-view-mode="orbit" data-icon="cube" aria-pressed="true">3D 预览</button>
+                      <button type="button" data-view-mode="split" data-icon="split" aria-pressed="false">分屏</button>
+                    </div>
+                    <div class="view-actions">
+                      <button type="button" class="icon-btn" id="scene-options" data-icon="sliders" aria-expanded="false" aria-controls="view-options" aria-label="视图选项" title="网格、吸附与视图选项"></button>
+                      <button type="button" class="icon-btn" id="fit-scene" data-icon="fit" title="居中并适配视图" aria-label="居中并适配视图"></button>
+                    </div>
+                    <section id="view-options" class="options-pop" hidden aria-label="视图选项">
+                      <strong>平面编辑</strong>
+                      <div id="grid-options"></div>
+                      <strong>3D 预览</strong>
+                      <div id="preview-options"></div>
+                      <div id="engine-options"></div>
+                      <button type="button" class="btn btn-ghost" id="clear-scene">清空画板…</button>
+                    </section>
+                  </div>
                   <div id="studio-canvas-toolbar" class="studio-canvas-toolbar" role="toolbar" aria-label="画板绘图与编辑工具栏">
                     <div class="studio-tool-group" role="group" aria-label="结构白盒图元工具">
                       <button type="button" class="studio-tool-btn active" data-studio-tool="select" title="选择与拖拽移动图元">选择</button>
@@ -757,9 +797,9 @@
 
                       <div class="ue-live-vp-toolbar" role="toolbar" aria-label="视口视角与刷新控制">
                         <div class="ue-live-vp-btn-group">
-                          <button type="button" class="btn btn-ghost btn-xs ue-vp-preset-btn active" data-ue-vp-preset="iso_overview" title="3/4 等轴俯瞰全景">3/4</button>
+                          <button type="button" class="btn btn-ghost btn-xs ue-vp-preset-btn active" data-ue-vp-preset="iso_overview" title="3/4 等轴俯瞰全景">全景</button>
                           <button type="button" class="btn btn-ghost btn-xs ue-vp-preset-btn" data-ue-vp-preset="topdown_check" title="正顶视俯拍校验">顶视</button>
-                          <button type="button" class="btn btn-ghost btn-xs ue-vp-preset-btn" data-ue-vp-preset="entry_pov" title="入口人视透视">人视</button>
+                          <button type="button" class="btn btn-ghost btn-xs ue-vp-preset-btn" data-ue-vp-preset="entry_pov" title="本地低角度预览，连接 UE5 后使用入口机位">低角度</button>
                           <button type="button" class="btn btn-ghost btn-xs ue-vp-preset-btn" data-ue-vp-preset="current" title="直接跟随 UE5 编辑器当前视口相机">UE镜头</button>
                         </div>
                         <div class="ue-live-vp-btn-group">
@@ -777,6 +817,13 @@
                       </div>
 
                       <div id="ue-live-vp-stage" class="ue-live-vp-stage" tabindex="0" aria-label="可丝滑拖动旋转的 3D 视口画面">
+                        <div class="editor-only axis-widget" aria-hidden="true">
+                          <svg viewBox="-45 -45 90 90" id="orbit-axis">
+                            <g color="#ef8984"><line/><circle r="8"/><text>X</text></g>
+                            <g color="#86d994"><line/><circle r="8"/><text>Y</text></g>
+                            <g color="#80afff"><line/><circle r="8"/><text>Z</text></g>
+                          </svg>
+                        </div>
                         <!-- 底层常驻 60fps 本地 3D Canvas（拖动瞬间零延迟跟手旋转） -->
                         <canvas id="studio-live-3d-canvas" class="ue-live-vp-canvas" aria-hidden="true"></canvas>
                         <!-- 上层无缝叠盖 UE 5.8.4 真光影 1280×720 高清渲染帧 -->
@@ -801,6 +848,11 @@
                     </section>
                   </div>
 
+                  <footer class="editor-only stage-info">
+                    <span id="scene-count"></span>
+                    <span id="mouse-guide"></span>
+                    <span id="view-source"></span>
+                  </footer>
                   <section id="studio-proposal" aria-label="AI 画板提案" hidden>
                     <div id="proposal-counts"></div>
                     <div id="proposal-groups"></div>
@@ -975,6 +1027,11 @@
           <!-- 下半区：合并后的 AI 即时协作对话工作台 -->
           <div id="collab-chat-pane" class="collab-chat-pane">
             <div id="view-chat" class="chat-embedded" aria-label="AI 对话工作台">
+              <header class="editor-only assistant-head">
+                <strong data-icon="spark">AI 助手</strong>
+                <button type="button" class="icon-btn" id="assistant-clear" data-icon="trash" title="清空会话" aria-label="清空会话"></button>
+                <button type="button" class="icon-btn" id="assistant-hide" data-icon="panel" title="收起 AI 助手" aria-label="收起 AI 助手"></button>
+              </header>
               <div class="collab-chat-toolbar">
                 <div class="toolbar-left">
                   <span id="chat-provider-badge" class="provider-badge">Mock 免 Key 演练 · mock-ue5-harness</span>
@@ -1064,16 +1121,28 @@
               </div>
 
               <form id="chat-composer" class="chat-composer collab-chat-composer conic-focus">
+                <div class="editor-only context-line">
+                  <span id="assistant-context">已关联画板</span>
+                  <label class="mode-field">
+                    <select id="assistant-mode" aria-label="AI 改图方式">
+                      <option value="preview">先预览</option>
+                      <option value="apply">直接改图</option>
+                      <option value="chat">不改画板</option>
+                    </select>
+                    <span data-icon="down"></span>
+                  </label>
+                </div>
                 <div id="chat-attachment-strip" class="chat-attachment-strip hidden" aria-label="已挂载草图附件"></div>
                 <div class="collab-composer-row">
                   <textarea
                     id="chat-input"
                     class="chat-input collab-chat-input"
                     rows="1"
-                    placeholder="直接说你想画什么或怎么改（如：做个赛博射击靶场 / 把左边掩体加高点），Enter 发送，Shift+Enter 换行..."
+                    aria-label="发送给 AI 助手" placeholder="描述你想调整的地方…"
                   ></textarea>
                   <span id="chat-char-count" class="char-counter">0 字符</span>
-                  <button id="btn-chat-send" type="submit" class="btn btn-primary btn-glow btn-sm">发送</button>
+                  <button class="editor-only" id="model-button" type="button" data-icon="model" title="模型设置"><span id="model-name">模型设置</span><span data-icon="down"></span></button>
+                  <button id="btn-chat-send" type="submit" class="btn btn-primary btn-glow btn-sm" title="发送 (Enter)" aria-label="发送">发送</button>
                 </div>
                 <div class="composer-footer collab-composer-footer">
                   <div class="composer-meta">
@@ -1439,5 +1508,25 @@
     <button id="btn-close-toast" type="button" class="toast-close" aria-label="关闭提示">×</button>
     <span id="toast-progress" class="toast-progress" aria-hidden="true"></span>
   </div>
+  <template id="assistant-welcome">
+    <div class="assistant-welcome editor-only">
+      <span class="welcome-art" data-icon="spark"></span>
+      <h2>想怎么调整场景？</h2>
+      <p id="welcome-hint">描述改动，我会先在画板上预览。<br />确认后再应用到场景。</p>
+      <div class="suggestions">
+        <button type="button" data-icon="columns" data-suggest="在中央加 4 根对称柱子">在中央加四根柱子</button>
+        <button type="button" data-icon="light" data-suggest="在左边加一盏灯">在左侧加一盏灯</button>
+        <button type="button" data-icon="lock" data-suggest="锁定全部墙体">锁定全部墙体</button>
+      </div>
+    </div>
+  </template>
+  <dialog id="editor-dialog" class="editor-dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title"></h2>
+    <div id="dialog-body"></div>
+    <form method="dialog">
+      <button class="btn btn-secondary" value="cancel">取消</button>
+      <button class="btn btn-primary" value="confirm" id="dialog-confirm">确定</button>
+    </form>
+  </dialog>
 </body>
 </html>

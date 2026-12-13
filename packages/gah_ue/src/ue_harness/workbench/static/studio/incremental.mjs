@@ -20,6 +20,7 @@ export function createIncremental({
   syncModeControls, renderSelectionBar, triggerLiveViewportAutoRefresh, cancelPendingAutoExec,
   executeRecipeToUe, resetSyncScope, renderSceneStatus, updateExecuteMeta, updateCollabSummaryPill,
   updateHandoffBanner, invalidateViewportRequests, scheduleAiExec, focusUeCameraNow, captureViewportNow, bridge,
+  proposal,
 }) {
   const scope = () => JSON.stringify([canvasExecutionScope(), studio.sketch]);
   const panel = () => $("studio-incremental-panel");
@@ -58,8 +59,20 @@ export function createIncremental({
     const res = await apiJson(url, { method: "POST", body });
     const data = res.data || {};
     if (!res.ok || !data.ok) {
-      if (data.code === "STALE_PLAN" || res.status === 409) {
+      if (data.code === "VERSION_HEAD_CONFLICT") {
+        throw new Error("版本历史已更新，请重新打开版本面板后再恢复。");
+      }
+      if (data.code === "TARGET_SCOPE_VIOLATION") {
+        throw new Error("当前修改会影响相邻或关联对象，无法单实体局部同步，请执行全量同步。");
+      }
+      if (data.code === "FALLBACK_CONFIRMATION_REQUIRED") {
+        throw new Error("本次同步需要重建关联结构，请先勾选确认后再执行。");
+      }
+      if (data.code === "STALE_PLAN") {
         throw new Error("计划已过期，画板或场景可能已变更。请重新生成。");
+      }
+      if (res.status === 409) {
+        throw new Error(data.error || "场景状态存在冲突，请重新检查后再同步。");
       }
       if (data.code === "INCOMPLETE_PROBE" || res.status === 422) {
         throw new Error("场景回读不完整，已暂停同步。请检查连接或缩小生成范围后重试。");
@@ -158,8 +171,8 @@ export function createIncremental({
     studio.sketch = next;
     studio.selectedItem = preserveSelectionIfExists(studio.selectedItem);
     syncModeControls();
-    renderSelectionBar();
     markSketchChanged(false, { keepUeFresh: true });
+    renderSelectionBar();
   }
 
   async function apply(plan, startScope, resolutions, confirm, { targetUid, restoreMeta }) {
@@ -193,8 +206,7 @@ export function createIncremental({
       " 项" + (skipped ? " · 跳过 " + skipped + " 项" : "") + (studio.ueDirty ? " · 已暂停自动合并" : ""));
     triggerLiveViewportAutoRefresh();
     if (studio.cameraFollowEnabled) focusUeCameraNow({ silent: true, focusWhole: true });
-    if (studio.autoCaptureAfterExec) await captureViewportNow(true, true);
-    await bridge()?.refreshTelemetry?.();
+    return "post_sync";
   }
 
   async function execute(task) {
@@ -204,23 +216,29 @@ export function createIncremental({
     const label = $("btn-top-sync-ue-label");
     buttons.forEach(b => { b.disabled = true; });
     if (label) label.textContent = "正在同步…";
-    let full = false;
+    let outcome = false;
     try {
-      full = await task();
+      outcome = await task();
     } catch (err) {
       cancel();
       status("增量同步未完成：" + err.message, true);
     } finally {
       studio.endExecution();
-      buttons.forEach(b => { b.disabled = false; });
       if (label) label.textContent = "⚡ 生成到 UE5";
+      buttons.forEach(b => { b.disabled = false; });
       if (studio.pendingAutoExec) {
         const next = studio.pendingAutoExec;
         studio.pendingAutoExec = null;
         scheduleAiExec(next, 120);
       }
     }
-    if (full === true) return executeRecipeToUe();
+    if (outcome === "post_sync") {
+      if (studio.autoCaptureAfterExec) {
+        Promise.resolve().then(() => captureViewportNow(true, true)).catch(() => {});
+      }
+      Promise.resolve().then(() => bridge()?.refreshTelemetry?.()).catch(() => {});
+    }
+    if (outcome === true) return executeRecipeToUe();
   }
 
   function applyPending() {
@@ -234,7 +252,11 @@ export function createIncremental({
 
   function runIncrementalExecute({ targetUid, restoreMeta } = {}) {
     const options = { targetUid, restoreMeta };
-    if (studio.executing || studio.interaction) return;
+    if (studio.executing || studio.interaction || studio.syncApplying || studio.syncLoading) return;
+    if (proposal?.hasActiveProposal?.()) {
+      notify("请先应用或放弃 AI 提案后再同步。", "info");
+      return;
+    }
     invalidate();
     if (studio.incrementalPlan) {
       panel()?.scrollIntoView?.({ block: "nearest" });
@@ -260,7 +282,14 @@ export function createIncremental({
         throw new Error("计划信息不完整，请重新生成。");
       }
       if (plan.conflicts.length || plan.fallbacks.length) showPreview(plan, startScope, options);
-      else await apply(plan, startScope, {}, false, options);
+      else if (!restoreMeta && Array.isArray(plan.actions) && plan.actions.length > 0 &&
+               plan.actions.every(a => a.action === "noop")) {
+        studio.acceptGeneration(getActiveParams());
+        renderSceneStatus();
+        updateExecuteMeta();
+        status("增量同步完成：画板与场景完全一致，无变更已跳过。");
+        return "post_sync";
+      } else return await apply(plan, startScope, {}, false, options);
     });
   }
 

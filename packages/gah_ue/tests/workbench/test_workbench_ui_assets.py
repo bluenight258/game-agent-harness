@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from html.parser import HTMLParser
+import json
 from pathlib import Path
 import re
+import subprocess
 
 from ue_harness.workbench import WorkbenchRuntime, create_workbench_app
 
@@ -85,13 +87,16 @@ def test_ui_assets_served_with_zero_external_cdn_links(tmp_path: Path) -> None:
         resp_css = client.get("/static/app.css")
         assert resp_css.status_code == 200
         assert "text/css" in resp_css.content_type
+        editor_css = client.get("/static/workspace.css")
+        assert editor_css.status_code == 200
+        assert "text/css" in editor_css.content_type
 
         resp_js = client.get("/static/app.js")
         assert resp_js.status_code == 200
         assert "javascript" in resp_js.content_type
 
     html_text = resp_html.data.decode("utf-8")
-    css_text = resp_css.data.decode("utf-8")
+    css_text = (resp_css.data + editor_css.data).decode("utf-8")
     js_text = resp_js.data.decode("utf-8")
 
     # 严格禁止任何 CDN / 外网字体 / 外网样式脚本图片 URL
@@ -125,6 +130,9 @@ def test_ui_assets_served_with_zero_external_cdn_links(tmp_path: Path) -> None:
 
     # 校验顶部栏、合并后的 3 大核心视图、默认折叠五层护栏、双拉帘子、审批控件与模型设置弹窗关键 ID
     required_ids = {
+        "scene-title", "floor-control", "rail-tools", "history-actions",
+        "view-options", "fit-scene", "assistant-mode", "assistant-hide", "toggle-assistant",
+        "assistant-welcome", "editor-dialog", "model-button",
         "btn-backend-sim",
         "btn-backend-live",
         "port-8765",
@@ -354,18 +362,23 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
         entry = resp_studio.data.decode("utf-8")
         modules = re.findall(r'from "\./studio/(\w+\.mjs)"', entry)
         assert sorted(modules) == [
-            "entity_tools.mjs", "history.mjs", "incremental.mjs", "proposal.mjs", "shortcuts.mjs", "state.mjs", "sync.mjs", "viewport3d.mjs",
+            "entity_tools.mjs", "history.mjs", "incremental.mjs", "proposal.mjs", "shortcuts.mjs",
+            "state.mjs", "sync.mjs", "templates.mjs", "viewport3d.mjs", "workspace.mjs",
         ]
         sources = [entry]
         for suffix in ("plan", "apply"):
             route = "/api/workbench/studio/incremental/" + suffix
             assert any(rule.rule == route and "POST" in rule.methods for rule in app.url_map.iter_rules())
             assert client.get(route).status_code == 405
-        for module in modules:
+        # The renderer is loaded by viewport3d, so include transitive imports in the audit.
+        for module in [*modules, "solid_view.mjs"]:
             response = client.get("/static/studio/" + module)
             assert response.status_code == 200, module
             assert response.mimetype in {"application/javascript", "text/javascript"}, module
             sources.append(response.data.decode("utf-8"))
+        nested = set(re.findall(r'from "\./(\w+\.mjs)"', "\n".join(sources)))
+        assert "solid_view.mjs" in nested
+        assert nested <= set(modules) | {"solid_view.mjs"}
 
         resp_html = client.get("/")
         assert resp_html.status_code == 200
@@ -525,6 +538,28 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
     assert "studio-embedded" in parser.classes_by_id.get("view-studio", set())
     assert "chat-embedded" in parser.classes_by_id.get("view-chat", set())
     assert "is-left-collapsed" in parser.classes_by_id.get("studio-grid", set())
+
+
+def test_workspace_gallery_is_an_editable_engine_sketch() -> None:
+    """Compile the actual local starting scene with the same path as a user drawing."""
+    from ue_harness.workbench.studio import compile_studio_bundle, normalize_sketch_document
+
+    result = subprocess.run(
+        ["node", "--input-type=module", "-e",
+         'import {editorSamples} from "./studio/templates.mjs";'
+         'console.log(JSON.stringify(editorSamples([{id:"existing"}])));'],
+        cwd=STATIC_DIR, stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", check=True, timeout=15,
+    )
+    gallery, blank, existing = json.loads(result.stdout)
+    assert gallery["id"] == "gallery"
+    assert blank["id"] == "empty" and not blank.get("primitives")
+    assert existing == {"id": "existing"}
+    sketch, warnings = normalize_sketch_document(gallery)
+    assert not warnings
+    assert {p["floor_id"] for p in sketch["primitives"]} == {"F1", "F2"}
+    assert len({p["id"] for p in sketch["primitives"]}) == len(sketch["primitives"])
+    compiled = compile_studio_bundle({"recipe_id": "sketch_blockout", "sketch": sketch})
+    assert compiled["ast_check"]["passed"] and compiled["estimated_actor_count"] > 0
 
 
 def test_qtwebengine_anti_flicker_flags_and_compositor_guards() -> None:

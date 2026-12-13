@@ -544,7 +544,7 @@
     }
     state.backendMode = snap.backend_mode || "sim";
     state.workbenchPort = snap.workbench_port || 8766;
-    state.systemToolsPort = snap.system_tools_port || 8765;
+    state.systemToolsPort = snap.system_tools_port !== undefined ? Number(snap.system_tools_port) : 8765;
     state.settings = snap.settings || state.settings;
     state.tokenStats = snap.token_stats || state.tokenStats;
     state.pendingApprovals = Array.isArray(snap.pending_approvals) ? snap.pending_approvals : [];
@@ -581,13 +581,12 @@
           ? "UE5 可连接"
           : isBooting
             ? "等待 UE5 启动..."
-            : "离线预览";
+            : "本地仿真";
     }
-    if (rcOnline && state.backendMode === "sim" && !state.autoLiveAttempted && !state.switchingBackend) {
-      state.autoLiveAttempted = true;
-      switchBackend("ue5_live", { silent: true });
-    }
-    updatePortChip("port-8765", portsObj.system_tools, "8765 系统通道");
+    updatePortChip("port-8765", portsObj.system_tools, (state.systemToolsPort || 8765) + " 系统通道");
+    const mcpPortChip = $("port-8766");
+    const mcpPortLbl = mcpPortChip?.querySelector?.(".port-label");
+    if (mcpPortLbl) mcpPortLbl.textContent = state.workbenchPort + " MCP网关";
     updatePortChip(
       "port-8766",
       {
@@ -597,7 +596,7 @@
         http_status: 200,
         latency_ms: 0.2,
       },
-      "8766 工作台 & MCP 网关"
+      state.workbenchPort + " 工作台 & MCP 网关"
     );
     const wsInfo = portsObj.remote_control_ws;
     const wsExtra = wsInfo ? "30020 WS: " + (wsInfo.reachable ? "在线" : "未连接") : "";
@@ -674,6 +673,11 @@
       if (provBadge) {
         provBadge.textContent = providerDisplayName(state.settings.provider) + " · " + (state.settings.model || "");
       }
+      const model = $("model-name");
+      if (model) {
+        model.textContent = state.settings.provider === "mock_demo" ? "本地演示" : state.settings.model || providerDisplayName(state.settings.provider);
+        model.parentElement.title = "模型设置 · " + (provBadge?.textContent || model.textContent);
+      }
     }
 
     // 待审批数量红点、内联审批卡与背景情绪光温
@@ -727,6 +731,7 @@
   let workbenchDisconnected = false;
   function markWorkbenchDisconnected() {
     workbenchDisconnected = true;
+    document.body?.setAttribute?.("data-disconnected", "");
     const pill = $("btn-ue-conn-pill");
     if (pill) pill.classList.remove("is-live");
     const dot = $("ue-conn-pill-dot");
@@ -742,6 +747,7 @@
       if (res.ok && res.data && res.data.ok) {
         const reconnected = workbenchDisconnected;
         workbenchDisconnected = false;
+        document.body?.removeAttribute?.("data-disconnected");
         applyStateSnapshot(res.data);
         if (reconnected) window.UE5Studio?.onWorkbenchReconnect?.();
       } else {
@@ -752,12 +758,8 @@
     }
   }
 
-  async function switchBackend(targetMode, opts) {
+  async function switchBackend(targetMode) {
     if (state.switchingBackend) return;
-    const silent = Boolean(opts && opts.silent);
-    if (!silent) {
-      state.autoLiveAttempted = true;
-    }
     state.switchingBackend = true;
     const simBtn = $("btn-backend-sim");
     const liveBtn = $("btn-backend-live");
@@ -769,17 +771,11 @@
         body: { mode: targetMode, force: false },
       });
       if (!res.ok || !res.data || !res.data.ok) {
-        if (silent) {
-          state.autoLiveAttempted = false;
-        } else {
-          const errObj = (res.data && res.data.error) || {};
-          const msg =
-            typeof errObj === "string"
-              ? errObj
-              : errObj.message || "无法连接到 127.0.0.1 UE 5.8.4 实机端口 (30010/8000)";
-          showToast("后端切换失败（仍保持 " + state.backendMode + "）：" + msg, "error");
-        }
-      } else if (!silent) {
+        const errObj = (res.data && res.data.error) || {};
+        const msg = typeof errObj === "string" ? errObj
+          : errObj.message || "无法连接到 127.0.0.1 UE 5.8.4 实机端口 (30010/8000)";
+        showToast("后端切换失败（仍保持 " + state.backendMode + "）：" + msg, "error");
+      } else {
         showToast(
           "已切换至 " + (targetMode === "ue5_live" ? "UE 5.8.4 实机" : "Sim 仿真") + " 模式。",
           "success"
@@ -788,11 +784,7 @@
       await refreshState();
       await pollEvents();
     } catch (err) {
-      if (silent) {
-        state.autoLiveAttempted = false;
-      } else {
-        showToast("后端切换异常：" + err.message, "error");
-      }
+      showToast("后端切换异常：" + err.message, "error");
     } finally {
       state.switchingBackend = false;
       if (simBtn) simBtn.disabled = false;
@@ -1053,14 +1045,12 @@
     const info = el("div", "ai-patch-info");
     const applied = Number(patch.applied_count ?? (Array.isArray(patch.ops) ? patch.ops.length : 0));
     const blocked = Number(patch.blocked_count || (Array.isArray(patch.blocked_ops) ? patch.blocked_ops.length : 0));
-    info.appendChild(
-      el(
-        "div",
-        "ai-patch-title",
-        (applied ? "画板实时协作已同步" : "画板未改动") + "（生效 " + applied + " 项" + (blocked > 0 ? " · 锁拦截 " + blocked + " 项" : "") + "）"
-      )
-    );
-    if (patch.summary) {
+    const brief = document.body?.dataset?.layout === "studio" && !document.body.classList.contains("dev-mode");
+    const count = patch.ops?.length || 0;
+    const title = patch.pendingPreview ? count + " 项改动待确认" :
+      applied ? "已应用 " + applied + " 项改动" : "画板未改动";
+    info.appendChild(el("div", "ai-patch-title", title + (blocked ? " · 已拦截 " + blocked + " 项" : "")));
+    if (patch.summary && (!brief || !applied)) {
       info.appendChild(el("div", "ai-patch-detail", String(patch.summary)));
     }
     if (blocked > 0 && Array.isArray(patch.blocked_ops)) {
@@ -1083,6 +1073,11 @@
           patch.undoToken = null;
           undoBtn.disabled = true;
           undoBtn.textContent = undone ? "已撤销 ✓" : "撤销已失效";
+          if (undone) {
+            patch.applied_count = 0;
+            patch.summary = "已撤销本次改动。";
+            renderChatMessages();
+          }
         }
       });
       card.appendChild(undoBtn);
@@ -1213,6 +1208,8 @@
 
     if (state.chatRecords.length === 0) {
       box.appendChild(buildWelcomeHero());
+      const template = $("assistant-welcome");
+      if (template?.content) box.appendChild(template.content.cloneNode(true));
       return;
     }
 
@@ -1224,11 +1221,11 @@
       const author = el("span", "bubble-author");
       const isDevMode = document.body.classList.contains("dev-mode");
       author.appendChild(el("span", "avatar-chip", isUser ? (isDevMode ? "DEV" : "ME") : "UE5"));
-      author.appendChild(el("span", "", isUser ? (isDevMode ? "开发者" : "我") : "UE5 Harness 助手"));
+      author.appendChild(el("span", "", isUser ? (isDevMode ? "开发者" : "我") : "AI 助手"));
       header.appendChild(author);
 
       const hRight = el("span", "bubble-header-right");
-      if (rec.status) {
+      if (rec.status && (isDevMode || rec.status !== "completed")) {
         hRight.appendChild(el("span", "mono-badge", rec.status));
       }
       const copyBtn = el("button", "bubble-copy-btn", "复制");
@@ -1244,7 +1241,14 @@
       header.appendChild(hRight);
       bubble.appendChild(header);
 
-      bubble.appendChild(el("div", "bubble-content", rec.content || ""));
+      const content = el("div", "bubble-content", rec.content || "");
+      const autoReply = /^(画板提案待确认|已根据指令同步修改画板|已完成\*\*画板即时协作修改)/.test(rec.content || "");
+      if (!isUser && !isDevMode && autoReply) {
+        const details = el("details", "patch-details");
+        const hint = rec.studio_patch ? "原始回复" : "历史改图记录";
+        details.append(el("summary", "", hint), content);
+        bubble.appendChild(details);
+      } else bubble.appendChild(content);
 
       if (Array.isArray(rec.attachments) && rec.attachments.length > 0) {
         const attRow = el("div", "chat-bubble-attachments");
@@ -1416,7 +1420,10 @@
     if (state.retryText && input && input.value !== state.retryText) {
       state.retryText = "";
       const btn = $("btn-chat-send");
-      if (btn && !state.chatBusy) btn.textContent = "发送";
+      if (btn && !state.chatBusy) {
+        btn.textContent = "发送";
+        btn.setAttribute?.("aria-label", "发送");
+      }
     }
     if (input && counter) {
       counter.textContent = (input.value || "").length + " 字符";
@@ -1434,7 +1441,9 @@
 
     if (sendBtn) {
       sendBtn.disabled = busy;
-      sendBtn.textContent = busy ? "执行中..." : (state.retryText && input && input.value === state.retryText ? "重试" : "发送");
+      const label = busy ? "执行中..." : (state.retryText && input && input.value === state.retryText ? "重试" : "发送");
+      sendBtn.setAttribute?.("aria-label", label);
+      sendBtn.textContent = label;
     }
     if (input) {
       input.disabled = busy;
@@ -1489,11 +1498,11 @@
       return t && t.success && t.tool_name === "execute_python";
     });
     if (patch.proposal_mode === true) {
-      const card = { ...patch, applied_count: 0, summary: "提案待确认，请在画板选择要接受的改动。" };
+      const card = { ...patch, applied_count: 0, pendingPreview: true, summary: "在画板下方勾选要保留的改动。" };
       port.presentAiProposal(patch, {
         skipAutoExec,
         onFinish(result, summary) {
-          Object.assign(card, { summary, applied_count: result.applied,
+          Object.assign(card, { summary, pendingPreview: false, applied_count: result.applied,
             undoToken: result.undoToken, autoExec: result.autoExec });
           renderChatMessages();
         },
@@ -2556,6 +2565,11 @@
     const healthNode = $("system-health-summary");
     const logPre = $("system-logs-tail");
     if (!healthNode || !logPre) {
+      return;
+    }
+    if (!state.systemToolsPort) {
+      healthNode.textContent = "系统通道已关闭（system_tools_port=0）";
+      logPre.textContent = "当前运行实例未启用 SystemToolsServer 辅助日志环。";
       return;
     }
     try {

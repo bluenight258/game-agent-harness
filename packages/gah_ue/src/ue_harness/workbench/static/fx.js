@@ -398,6 +398,7 @@
   function renderAmbientFrame(nowMs) {
     ambient.rafId = 0;
     if (!ambient.ctx || !ambient.canvas) return;
+    if (!document.body.classList.contains("dev-mode")) return;
     if (document.hidden || fxState.fxTier === "minimal") {
       ambient.ctx.clearRect(0, 0, ambient.width, ambient.height);
       return;
@@ -1445,6 +1446,8 @@
 
     document.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape" && !pop.classList.contains("hidden")) {
+        ev.preventDefault();
+        ev.stopPropagation();
         pop.classList.add("hidden");
         btn.setAttribute("aria-expanded", "false");
       }
@@ -1488,6 +1491,7 @@
     if (snd) snd.checked = savedSound;
 
     bindAppearancePopover();
+    document.getElementById("btn-dev-mode-toggle")?.addEventListener("click", scheduleAmbientFrame);
     initSpotlightAndTilt();
     initRipples();
 

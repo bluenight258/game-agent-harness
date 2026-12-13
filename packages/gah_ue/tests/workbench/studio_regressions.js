@@ -1219,6 +1219,71 @@ async function checkDrafts() {
     assert.ok(left>=12 && left+350<=width-12);
     assert.equal(parseFloat(panel.style.maxHeight),700-top-12);
   }
+  // 409 错误码区分、全 noop 跳过 /apply、拖拽中 Esc/Ctrl+Z 回滚与非白模隐藏精修按钮。
+  async function checkBatch3Hardening() {
+    const planUrl = "/api/workbench/studio/incremental/plan";
+    const applyUrl = "/api/workbench/studio/incremental/apply";
+    const uid = "f449d119-7c7d-46b2-9a1b-25a5b22b4b99";
+    const savedPrims = structuredClone(studio.sketch.primitives);
+    const savedSel = studio.selectedItem ? structuredClone(studio.selectedItem) : null;
+    studio.sketch.primitives = [{ id: "p_b3", kind: "pillar", floor_id: "F1", entity_uid: uid, x: 50, y: 60, height_cm: 360, radius_cm: 30 }];
+    hooks.markSketchChanged(false);
+
+    // 1. 全 noop 计划直接跳过 /apply，避免无变更空增版本
+    const calls = [];
+    hooks.setApi(async (url, opts) => {
+      calls.push({ url, ...opts });
+      return { ok: true, status: 200, data: { ok: true, plan_id: "p_noop", base_revision: 3, mode: "incremental",
+        actions: [{ entity_uid: uid, action: "noop" }], conflicts: [], fallbacks: [], summary: { noop: 1 } } };
+    }, { incremental: true });
+    await hooks.executeRecipeToUe();
+    assert.deepEqual(calls.map(c => c.url), [planUrl], "全 noop 计划不应再调用 /incremental/apply");
+    assert.ok(!studio.ueDirty && !studio.executing);
+
+    // 2. 409 按后端 code 给出准确中文提示，不再把 VERSION_HEAD_CONFLICT 误翻成计划过期
+    for (const [code, expectWord] of [
+      ["VERSION_HEAD_CONFLICT", "版本历史已更新"],
+      ["TARGET_SCOPE_VIOLATION", "单实体局部同步"],
+    ]) {
+      hooks.setApi(async (url) => {
+        if (url === planUrl) {
+          return { ok: true, status: 200, data: { ok: true, plan_id: "p_409", base_revision: 3, mode: "incremental",
+            actions: [{ entity_uid: uid, action: "update" }], conflicts: [], fallbacks: [], summary: { update: 1 } } };
+        }
+        return { ok: false, status: 409, data: { ok: false, code, error: code } };
+      }, { incremental: true });
+      await hooks.executeRecipeToUe();
+      assert.ok(context.window.lastToast.message.includes(expectWord), code + " -> " + context.window.lastToast.message);
+      assert.equal(studio.executing, false);
+    }
+
+    // 3. 拖拽中途按 Ctrl+Z / Esc 必须回滚原坐标，不得弹出上一笔已提交的历史
+    const undoBefore = studio.undoStack.length;
+    hooks.pushUndoSnapshot();
+    studio.sketch.primitives[0].x = 123;
+    studio.selectedItem = { group: "primitive", id: "p_b3" };
+    studio.interaction = {
+      type: "drag_item",
+      origItem: { ...studio.sketch.primitives[0], x: 50, y: 60 },
+      pushedUndo: true,
+    };
+    hooks.performUndo();
+    assert.equal(studio.interaction, null);
+    assert.equal(studio.sketch.primitives[0].x, 50, "拖拽中途按 Ctrl+Z 应回滚本次未提交拖拽");
+    assert.equal(studio.undoStack.length, undoBefore, "不得误弹出更早的历史栈");
+
+    // 4. 同步差异审查面板按 Esc 先关闭面板，不清空当前选中项
+    studio.lastSyncPayload = { synced_sketch: studio.sketch, diff: { counts: { modified: 1 }, modified: [{ id: "p_b3" }] } };
+    assert.equal(port.handleEscape(), true);
+    assert.equal(studio.lastSyncPayload, null);
+    assert.equal(studio.selectedItem?.id, "p_b3");
+
+    studio.sketch.primitives = savedPrims;
+    studio.selectedItem = savedSel;
+    hooks.markSketchChanged(false);
+  }
+
+  await checkBatch3Hardening();
 }
 
 (async function () {

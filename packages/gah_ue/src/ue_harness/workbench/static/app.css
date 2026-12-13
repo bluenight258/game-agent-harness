@@ -1423,7 +1423,7 @@ html[data-backend="ue5_live"] #backend-switch .seg-slider {
   top: auto;
   left: auto;
   transform: none;
-  z-index: 110;
+  z-index: 220;
   min-width: 280px;
   max-width: min(560px, calc(100vw - 36px));
   display: flex;
@@ -7296,7 +7296,11 @@ body:not(.dev-mode) .studio-sel-num {
   .studio-3d-pane {
     flex: 1 1 50%;
     min-width: 0;
+    min-height: 0;
     max-width: 100%;
+  }
+  .ue-live-vp-stage {
+    min-height: 0;
   }
 }
 
@@ -7545,20 +7549,21 @@ body:not(.dev-mode) .studio-sel-num {
 .studio-selection-actions {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 5px;
+  margin-left: auto;
 }
 body:not(.dev-mode) #studio-selection-bar {
-  scroll-padding-inline-end: 128px;
+  flex-wrap: wrap;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 body:not(.dev-mode) .studio-selection-actions {
-  position: sticky;
-  right: 0;
-  z-index: 1;
+  position: static;
   margin-left: auto;
-  padding-left: 6px;
-  background: var(--bg-surface-solid);
-  box-shadow: -8px 0 8px var(--bg-surface-solid);
-  border-radius: var(--radius-sm);
+  padding-left: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .entity-panel {

@@ -64,17 +64,17 @@ export function drawProposalDiff(ctx, overlay, project, elevation, threeD = fals
   ctx.restore();
 }
 
-export function createProposal({ $, currentScope, getSketch, simulate, commit, refresh, notify }) {
+export function createProposal({ $, currentScope, getSketch, simulate, commit, refresh, notify, isBusy }) {
   let active = null;
   const getPreviewSketch = () => active?.previewSketch || null;
   const getOverlayData = () => active?.overlay || null;
   const hasActiveProposal = () => !!active;
 
   function selectedOps(all) {
-    const { groups } = active.proposal;
+    const groups = Array.isArray(active?.proposal?.groups) ? active.proposal.groups : [];
     const indices = new Set(groups.filter(g => all || active.selectedGroupIds.has(g.group_id))
-      .flatMap(g => g.op_indices));
-    return active.ops.filter((_, index) => indices.has(index));
+      .flatMap(g => g.op_indices || []));
+    return (active?.ops || []).filter((_, index) => indices.has(index));
   }
 
   function recompute() {
@@ -91,46 +91,64 @@ export function createProposal({ $, currentScope, getSketch, simulate, commit, r
   function renderPanel() {
     const panel = $("studio-proposal");
     if (!panel) return;
-    const { counts, groups, blocked } = active.proposal;
+    const counts = active.proposal?.counts || {};
+    const groups = Array.isArray(active.proposal?.groups) ? active.proposal.groups : [];
+    const blocked = Array.isArray(active.proposal?.blocked) ? active.proposal.blocked : [];
     const badges = $("proposal-counts");
-    badges.replaceChildren();
-    for (const [label, count] of [["🟢 新增", counts.added], ["🟡 修改", counts.modified],
-      ["🔴 删除", counts.removed], ["🔒 已拦截锁定", counts.blocked]]) {
-      const badge = document.createElement("span");
-      badge.textContent = label + " " + count;
-      badges.append(badge);
-    }
-    const list = $("proposal-groups");
-    list.replaceChildren();
-    const owner = active;
-    for (const group of groups) {
-      const row = document.createElement("label");
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.checked = true;
-      input.onchange = () => {
-        if (owner !== active || invalidateIfStale()) return;
-        if (input.checked) active.selectedGroupIds.add(group.group_id);
-        else active.selectedGroupIds.delete(group.group_id);
-        recompute();
-      };
-      row.append(input, group.label + " · " + group.summary);
-      list.append(row);
-    }
-    if (blocked.length) {
-      const title = document.createElement("strong");
-      title.textContent = "🔒 已拦截的锁定对象";
-      list.append(title);
-      for (const item of blocked) {
-        const row = document.createElement("div");
-        row.textContent = (item.label || item.target_id) + " · " + item.reason;
-        list.append(row);
+    if (badges) {
+      badges.replaceChildren();
+      for (const [label, count] of [["新增", counts.added], ["修改", counts.modified],
+        ["删除", counts.removed], ["已拦截", counts.blocked]]) {
+        if (!count) continue;
+        const badge = document.createElement("span");
+        badge.textContent = label + " " + count;
+        badges.append(badge);
       }
     }
-    $("btn-proposal-accept-all").disabled = !selectedOps(true).length;
-    $("btn-proposal-accept-all").onclick = () => acceptProposal("all");
-    $("btn-proposal-accept-selected").onclick = () => acceptProposal("selected");
-    $("btn-proposal-discard").onclick = () => discardProposal();
+    const list = $("proposal-groups");
+    if (list) {
+      list.replaceChildren();
+      const owner = active;
+      for (const [index, group] of groups.entries()) {
+        const row = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = true;
+        input.onchange = () => {
+          if (owner !== active || invalidateIfStale()) return;
+          if (input.checked) active.selectedGroupIds.add(group.group_id);
+          else active.selectedGroupIds.delete(group.group_id);
+          recompute();
+        };
+        const title = String(group.label || group.summary || group.group_id || "").replace(/ · ai_\w+$/, "");
+        const op = active.ops[(group.op_indices || [])[0]];
+        const target = op?.primitive || active.base.primitives.find(p => p.id === op?.id);
+        const pos = Number.isFinite(target?.x) && Number.isFinite(target?.y)
+          ? " (" + Math.round(target.x) + ", " + Math.round(target.y) + ")" : "";
+        row.title = group.summary || group.label || "";
+        row.append(input, (index + 1) + ". " + title + pos);
+        list.append(row);
+      }
+      if (blocked.length) {
+        const title = document.createElement("strong");
+        title.textContent = "🔒 已拦截的锁定对象";
+        list.append(title);
+        for (const item of blocked) {
+          const row = document.createElement("div");
+          row.textContent = (item.label || item.target_id) + " · " + item.reason;
+          list.append(row);
+        }
+      }
+    }
+    const acceptAllBtn = $("btn-proposal-accept-all");
+    if (acceptAllBtn) {
+      acceptAllBtn.disabled = !selectedOps(true).length;
+      acceptAllBtn.onclick = () => acceptProposal("all");
+    }
+    const acceptSelBtn = $("btn-proposal-accept-selected");
+    if (acceptSelBtn) acceptSelBtn.onclick = () => acceptProposal("selected");
+    const discardBtn = $("btn-proposal-discard");
+    if (discardBtn) discardBtn.onclick = () => discardProposal();
     panel.hidden = false;
   }
 
@@ -171,6 +189,10 @@ export function createProposal({ $, currentScope, getSketch, simulate, commit, r
 
   function acceptProposal(mode) {
     if (!active || invalidateIfStale()) return;
+    if (isBusy?.()) {
+      notify("当前正在绘制或同步场景，请稍后再应用提案。", "info");
+      return;
+    }
     const ops = selectedOps(mode === "all");
     if (!ops.length) return;
     const { meta } = active;
