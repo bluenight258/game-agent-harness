@@ -4551,6 +4551,10 @@ def _ast_contains_banned_api(
         states: list[_ScanState],
         cap: int = 32,
     ) -> list[_ScanState]:
+        # A single path cannot have duplicates. Avoid serializing its entire
+        # deferred call history after every straight-line statement.
+        if len(states) <= 1:
+            return states.copy()
         deduped: list[_ScanState] = []
         seen: set[tuple[Any, ...]] = set()
         for st_env, st_defs, st_exprs, st_calls in states:

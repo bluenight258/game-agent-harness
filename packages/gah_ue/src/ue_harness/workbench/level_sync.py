@@ -146,18 +146,16 @@ def actor_visual_record(actor):
         "light_temperature", "light_temperature_k", "semantic_name", "semantic_attributes",
         "floor_id", "members", "entity_uid", "role",
     )
-    rec = {}
-    for field in fields:
-        digits = 4
-        if field in ("location", "rotation", "bounds_origin", "bounds_extent", "size", "light_intensity"):
-            digits = 2
-        rec[field] = _visual_value(actor.get(field), digits)
+    if any(str(t).startswith("UEH_Part_") for t in actor.get("tags", [])):
+        # Keep existing non-kit snapshots byte-compatible with v0.6b.
+        fields += ("material", "attenuation_radius")
+    two_decimals = ("location", "rotation", "bounds_origin", "bounds_extent", "size", "light_intensity")
+    rec = {
+        field: _visual_value(actor.get(field), 2 if field in two_decimals else 4)
+        for field in fields
+    }
     rec["tags"] = sorted(str(t) for t in actor.get("tags", []) if str(t).startswith("UEH_")
                          and not str(t).startswith("UEH_Timestamp_"))
-    if any(t.startswith("UEH_Part_") for t in rec["tags"]):
-        # Keep existing non-kit snapshots byte-compatible with v0.6b.
-        for field in ("material", "attenuation_radius"):
-            rec[field] = _visual_value(actor.get(field))
     return rec
 
 
