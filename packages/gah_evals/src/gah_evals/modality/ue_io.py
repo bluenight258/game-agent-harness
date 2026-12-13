@@ -338,8 +338,9 @@ def _infer_untagged_role(
     if "Camera" in cls_name:
         return "camera"
 
-    low = f"{label} {elem_id}".lower()
-    if _wall_detail(low, extent_m):
+    raw_name = f"{label} {elem_id}"
+    low = raw_name.lower()
+    if _wall_detail(raw_name, extent_m):
         return "prop"
     ex, ey, ez = extent_m
     long_xz = max(ex, ez)
@@ -567,6 +568,10 @@ def observed_from_ue_dump(
 
         if role == "wall" and _wall_detail(f"{label} {elem_id}", extent_m, role):
             role = "prop"
+        tag_lock = _extract_prefixed_tag(tags, "UEH_Lock_").lower()
+        rec_lock = str(rec.get("lock") or "").strip().lower()
+        explicit_lock = tag_lock in ("locked", "protected") or rec_lock in ("locked", "protected")
+        node_path = str(rec.get("actor_path") or label or elem_id)
         observed.append(
             ObservedElement(
                 id=elem_id,
@@ -575,6 +580,9 @@ def observed_from_ue_dump(
                 position_m=position_m,
                 extent_m=extent_m,
                 yaw_deg=yaw_deg,
+                node_path=node_path,
+                explicit_id=bool(tag_id),
+                explicit_lock=explicit_lock,
             )
         )
 

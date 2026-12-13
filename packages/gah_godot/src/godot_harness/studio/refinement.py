@@ -131,12 +131,14 @@ def audit_locked_geometry_invariants(
                                        "CSGBox3D", "CSGCylinder3D", "CSGCombiner3D"},
                 n.get("lock") in ("locked", "protected"))
 
+    name_counts: dict[str, int] = {}
     for rn in sorted(refined_nodes, key=priority):
         hid = str(rn.get("harness_id") or "").strip()
         name = str(rn.get("name") or "").strip()
         if hid:
             by_id[hid] = rn
         if name:
+            name_counts[name.lower()] = name_counts.get(name.lower(), 0) + 1
             parent = rn.get("parent")
             if parent and parent != ".":
                 by_name[f"{parent}/{name}"] = rn
@@ -156,6 +158,8 @@ def audit_locked_geometry_invariants(
         parent = base.get("parent")
         key = f"{parent}/{b_name}" if parent and parent != "." else b_name
         found = by_id.get(b_hid) or by_name.get(key) or by_lower.get(key.lower())
+        if found is None and parent and parent != "." and name_counts.get(b_name.lower(), 0) == 1:
+            found = by_name.get(b_name) or by_lower.get(b_name.lower())
         if found and b_hid and found.get("harness_id") not in (None, "", b_hid):
             found = None
         if found is None:

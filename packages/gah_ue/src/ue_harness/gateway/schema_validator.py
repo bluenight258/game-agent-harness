@@ -1638,6 +1638,17 @@ def _eval_ast_seq_item(node: ast.AST, env: dict[str, Any]) -> tuple[bool, Any]:
     set_val = _eval_ast_set_expr(node, env)
     if set_val is not None:
         return True, set_val
+    if isinstance(node, ast.Lambda):
+        closure = {
+            k: v
+            for k, v in env.items()
+            if not k.startswith("__fn_") and k != "__ifexp_overrides__"
+        }
+        return True, _AstLambda(node, closure)
+    if isinstance(node, ast.Name) and node.id in env:
+        val = env[node.id]
+        if isinstance(val, (_AstInstance, _AstLambda)):
+            return True, val
     return False, None
 
 
@@ -2971,6 +2982,19 @@ def _ast_contains_banned_api(
             found_attr, attr_val = _resolve_class_attr(node, env)
             if found_attr and isinstance(attr_val, (_AstInstance, _AstLambda)):
                 return True, attr_val
+        if isinstance(node, ast.Subscript):
+            seq_val = _eval_ast_seq_expr(node.value, env)
+            if seq_val is not None:
+                idx = _eval_ast_int_expr(node.slice, env)
+                if idx is not None and -len(seq_val) <= idx < len(seq_val):
+                    return True, seq_val[idx]
+            dict_val = _eval_ast_dict_expr(node.value, env)
+            if dict_val is not None:
+                k_val: Any = _eval_ast_str_expr(node.slice, env)
+                if k_val is None:
+                    k_val = _eval_ast_int_expr(node.slice, env)
+                if k_val is not None and k_val in dict_val:
+                    return True, dict_val[k_val]
         if isinstance(node, ast.Call):
             if (
                 isinstance(node.func, ast.Attribute)
@@ -4520,11 +4544,56 @@ def _ast_contains_banned_api(
             out["__fn_budget__"] = [64]
         return out
 
+    _defined_fn_names: set[str] = {
+        sub.name
+        for sub in ast.walk(tree)
+        if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef))
+    }
+
     def _collect_lambdas(node: ast.AST) -> list[ast.Lambda]:
         return [sub for sub in ast.walk(node) if isinstance(sub, ast.Lambda)]
 
     def _collect_calls(node: ast.AST) -> list[ast.Call]:
-        return [sub for sub in ast.walk(node) if isinstance(sub, ast.Call)]
+        if not _defined_fn_names:
+            return []
+        return [
+            sub
+            for sub in ast.walk(node)
+            if isinstance(sub, ast.Call)
+            and (
+                (isinstance(sub.func, ast.Name) and sub.func.id in _defined_fn_names)
+                or (isinstance(sub.func, ast.Attribute) and sub.func.attr in _defined_fn_names)
+            )
+        ]
+
+    _BANNED_ENV_SUPER = "editorlevellibrary_editor_level_library"
+    _BANNED_ENV_SUPER_B = _BANNED_ENV_SUPER.encode("ascii")
+
+    def _val_has_banned_hint(val: Any) -> bool:
+        if isinstance(val, str):
+            low = val.lower()
+            return bool(low) and (
+                "editorlevellibrary" in low
+                or "editor_level_library" in low
+                or (len(low) >= 2 and low in _BANNED_ENV_SUPER)
+            )
+        if isinstance(val, (bytes, bytearray)):
+            low_b = bytes(val).lower()
+            return bool(low_b) and (
+                b"editorlevellibrary" in low_b
+                or b"editor_level_library" in low_b
+                or (len(low_b) >= 2 and low_b in _BANNED_ENV_SUPER_B)
+            )
+        if isinstance(val, (tuple, list, set, frozenset)):
+            return any(_val_has_banned_hint(item) for item in val)
+        if isinstance(val, dict):
+            return any(
+                _val_has_banned_hint(k) or _val_has_banned_hint(vv)
+                for k, vv in val.items()
+            )
+        if isinstance(val, _AstLambda):
+            return True
+        return False
 
     def _state_key(
         st_env: dict[str, Any],
@@ -4556,14 +4625,18 @@ def _ast_contains_banned_api(
         if len(states) <= 1:
             return states.copy()
         deduped: list[_ScanState] = []
+        overflow: list[_ScanState] = []
         seen: set[tuple[Any, ...]] = set()
         for st_env, st_defs, st_exprs, st_calls in states:
             key = _state_key(st_env, st_defs, st_exprs, st_calls)
             if key not in seen:
                 seen.add(key)
-                deduped.append((st_env, st_defs, st_exprs, st_calls))
-                if len(deduped) >= cap:
-                    break
+                if len(deduped) < cap:
+                    deduped.append((st_env, st_defs, st_exprs, st_calls))
+                else:
+                    overflow.append((st_env, st_defs, st_exprs, st_calls))
+        if overflow and deduped:
+            deduped[-1] = _merge_states([deduped[-1], *overflow])
         return deduped
 
     def _merge_states(states: list[_ScanState]) -> _ScanState:
@@ -4575,7 +4648,14 @@ def _ast_contains_banned_api(
         seen_exprs: set[tuple[int, tuple[tuple[str, str], ...]]] = set()
         seen_calls: set[tuple[int, tuple[tuple[str, str], ...]]] = set()
         for st_env, st_defs, st_exprs, st_calls in states:
-            merged_env.update(st_env)
+            for k, v in st_env.items():
+                if (
+                    k in merged_env
+                    and _val_has_banned_hint(merged_env[k])
+                    and not _val_has_banned_hint(v)
+                ):
+                    continue
+                merged_env[k] = v
             for fn, denv in st_defs:
                 dk = (id(fn), tuple(sorted((k, repr(v)) for k, v in denv.items())))
                 if dk not in seen_defs:

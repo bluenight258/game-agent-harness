@@ -236,6 +236,7 @@ def scene_spec_from_godot_tscn(
 ) -> SceneSpec:
     """结合人工白模 `.tscn` 文本与外部元数据映射，构建引擎无关的 `SceneSpec`。"""
     detailed_nodes = _parse_tscn_nodes_detailed(tscn_text)
+    tree_xfs = {n["path"]: n["global_xf"] for n in _parse_tscn_scene_tree(tscn_text)}
     def path_of(n: dict[str, Any]) -> str:
         parent, name = n["parent"], n["name"]
         return "." if parent == "" else (name if parent == "." else f"{parent}/{name}")
@@ -261,14 +262,15 @@ def scene_spec_from_godot_tscn(
     elements: list[ElementSpec] = []
     for node in candidates:
         size = node["size"]
+        node_path = path_of(node)
         hid = str(node.get("harness_id") or "").strip()
         name = str(node.get("name") or "").strip()
         if hid:
             elem_id = hid
             if names[name] > 1:
-                name = path_of(node)
+                name = node_path
         elif names[name] > 1:
-            elem_id = path_of(node)
+            elem_id = node_path
             name = elem_id
         elif name in lock_by_id or name in role_by_id:
             elem_id = name
@@ -288,15 +290,23 @@ def scene_spec_from_godot_tscn(
         if elem_id in extra_params:
             merged_params.update(dict(extra_params[elem_id]))
 
+        gxf = tree_xfs.get(node_path)
+        if gxf is not None:
+            pos_m = (float(gxf[9]), float(gxf[10]), float(gxf[11]))
+            yaw_deg = float(math.degrees(math.atan2(gxf[6], gxf[8])))
+        else:
+            pos_m = (float(node["pos"][0]), float(node["pos"][1]), float(node["pos"][2]))
+            yaw_deg = float(node.get("yaw_deg") or 0.0)
+
         elements.append(
             ElementSpec(
                 id=elem_id,
                 role=role_str,
                 kind=kind_str,
                 lock=cast(LockLevel, lock_str),
-                position_m=(float(node["pos"][0]), float(node["pos"][1]), float(node["pos"][2])),
+                position_m=pos_m,
                 extent_m=(float(size[0]), float(size[1]), float(size[2])),
-                yaw_deg=float(node.get("yaw_deg") or 0.0),
+                yaw_deg=yaw_deg,
                 params=merged_params,
             )
         )

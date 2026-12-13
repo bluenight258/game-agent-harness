@@ -90,3 +90,56 @@ size = Vector3(8,3,1)
     gt = scene_spec_from_godot_tscn(text, scene_id="yard", title="yard",
                                     lock_by_id={}, role_by_id={}, landmark_ids=[], ray_checks=[])
     assert [e.id for e in gt.elements] == ["A/Wall", "B/Wall", "floor"]
+
+
+def test_ue_camelcase_wall_cap_and_explicit_metadata():
+    from gah_evals.modality.ue_io import observed_from_ue_dump
+
+    obs = observed_from_ue_dump({
+        "actors": [
+            {
+                "actor_label": "NorthWallCap",
+                "actor_path": "/Game/NorthWallCap",
+                "class_name": "StaticMeshActor",
+                "location_cm": [0, 0, 320],
+                "rotation_deg": [0, 0, 0],
+                "bounds_extent_cm": [500, 20, 12],
+                "tags": [],
+            },
+            {
+                "actor_label": "LockedWall",
+                "actor_path": "/Game/LockedWall",
+                "class_name": "StaticMeshActor",
+                "location_cm": [0, 0, 180],
+                "rotation_deg": [0, 0, 0],
+                "bounds_extent_cm": [500, 15, 180],
+                "tags": ["UEH_Id_w_north", "UEH_Lock_locked", "UEH_Role_wall"],
+            },
+        ]
+    })
+    assert obs[0].role == "prop"
+    assert obs[1].explicit_id is True
+    assert obs[1].explicit_lock is True
+    assert obs[1].node_path == "/Game/LockedWall"
+
+
+def test_godot_parent_transform_aligned_between_gt_and_observed():
+    from gah_evals.modality.godot_io import observed_from_godot_tscn, scene_spec_from_godot_tscn
+
+    tscn = """[gd_scene format=3]
+[node name="Root" type="Node3D"]
+[node name="Wing" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -5)
+[node name="WallNorth" type="CSGBox3D" parent="Wing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.5, 0)
+size = Vector3(6, 3, 0.3)
+metadata/harness_id = "w_north"
+metadata/harness_lock = "locked"
+metadata/harness_role = "wall"
+"""
+    gt = scene_spec_from_godot_tscn(
+        tscn, scene_id="s", title="t", lock_by_id={}, role_by_id={}, landmark_ids=[], ray_checks=[]
+    )
+    obs = observed_from_godot_tscn(tscn)
+    assert gt.elements[0].position_m == (12.0, 1.5, -5.0)
+    assert obs[0].position_m == (12.0, 1.5, -5.0)
