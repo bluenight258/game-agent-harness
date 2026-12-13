@@ -33,14 +33,17 @@ function el(tag, classes = "", textContent = "") {
 }
 
 const timers = new Set();
-function fixture() {
-  const base = {part_id:"base", shape:"box", size:[60,50,10], location:[0,0,5], color:[0,0,0]};
-  const part = {part_id:"column", shape:"cylinder", color:[0.2,0.4,0.6],
+function fixture(rotation = [0,0,0]) {
+  const base = {part_id:"base", shape:"box", size:[60,50,10], location:[0,0,5], rotation:[0,0,0], color:[0,0,0]};
+  const part = {part_id:"column", shape:"cylinder", color:[0.2,0.4,0.6], rotation,
     size:[18.123456789,16.456789,9.87654321], location:[0.123456789,2.98765,14.938271605]};
-  const kit = {entity_uid:"A", host_id:"h", member_ids:["h","m"], parts:[base,part]};
-  const other = {entity_uid:"B", host_id:"b", member_ids:["b"], parts:[base]};
-  const blueprint = k => ({version:1, entity_uid:k.entity_uid, parts:k.parts.map(({color,...p}) =>
-    structuredClone({...p, material:{color}}))});
+  const kit = {entity_uid:"A", host_id:"h", member_ids:["h","m"], anchor:[325,-80,120], parts:[base,part]};
+  const other = {entity_uid:"B", host_id:"b", member_ids:["b"], anchor:[0,0,0], parts:[base]};
+  // The server exposes scene angles in XYZ order, but stores pitch, yaw, roll.
+  const blueprint = k => ({version:1, entity_uid:k.entity_uid, parts:k.parts.map(({color,rotation,...p}) => {
+    const [roll,pitch,yaw] = rotation;
+    return structuredClone({...p, rotation:[pitch,yaw,roll], material:{color}});
+  })});
   const host = {id:"h", entity_uid:"A", kit_blueprint:blueprint(kit)};
   const member = {id:"m", entity_uid:"A"};
   const sketch = {primitives:[host,member,{id:"b",entity_uid:"B",kit_blueprint:blueprint(other)}]};
@@ -115,7 +118,260 @@ function fixture() {
     }
     return {changes,next,reply};
   }
-  return {studio,editor,sketch,kit,other,part,ref,host,member,proposal,commits,syncs,pick,get,input,button,visible,request};
+  function noRequest() {
+    assert.equal(timers.size, 0, "Unexpected validation timer");
+    assert.equal(calls.length, 0, "Unexpected immediate validation request");
+  }
+  return {studio,editor,sketch,kit,other,part,ref,host,member,proposal,commits,syncs,
+    pick,get,input,button,visible,request,noRequest};
+}
+
+async function checkTransforms() {
+  const f = fixture([0.12345678, -6.7777777, 0]);
+  const {editor,kit,sketch,button,get,visible,request,noRequest} = f;
+  const original = structuredClone({kit,sketch});
+  assert.equal(editor.getTransform(), null);
+  assert.equal(editor.beginTransform(), false);
+  f.pick();
+  const expected = {};
+  for (const [tool, key, axis, value] of [
+    ["move", "location", 0, -7.25],
+    ["scale", "size", 1, 23.5],
+    ["rotate", "rotation", 2, 42.125],
+  ]) {
+    button(tool).click();
+    const target = editor.getTransform();
+    assert.equal(target.mode, key);
+    assert.deepEqual(target.anchor, kit.anchor);
+    assert.deepEqual(target.part, visible().parts[1]);
+    assert.ok(editor.beginTransform());
+    for (const n of [value + 1, value]) {
+      const xyz = [...original.kit.parts[1][key]];
+      xyz[axis] = n;
+      expected[key] = xyz;
+      editor.updateTransform(key, [...xyz]);
+      assert.equal(Number(get("kit-" + key + "-" + "xyz"[axis]).value), n);
+      for (const [name, vector] of Object.entries(expected)) {
+        assert.deepEqual(editor.getTransform().part[name], vector);
+        assert.deepEqual(visible().parts[1][name], vector);
+      }
+      assert.deepEqual(visible().parts[0], original.kit.parts[0]);
+      assert.ok(button("apply").disabled, "A live drag has not been validated yet");
+      noRequest();
+    }
+    editor.endTransform();
+    const sent = request();
+    assert.deepEqual(sent.changes, expected, "Do not round untouched axes or lose previous edits");
+    assert.ok(button("apply").disabled);
+    await sent.reply();
+    assert.deepEqual(editor.getTransform().part, sent.next.parts[1]);
+    assert.deepEqual({kit,sketch}, original);
+    assert.equal(f.commits.length, 0);
+    noRequest();
+  }
+  const apply = button("apply");
+  apply.click();
+  apply.click();
+  assert.equal(f.commits.length, 1);
+  assert.equal(f.commits[0].meta.skipAutoExec, true);
+  const updated = f.host.kit_blueprint.parts[1];
+  assert.deepEqual(updated.location, expected.location);
+  assert.deepEqual(updated.size, expected.size);
+  const [roll,pitch,yaw] = expected.rotation;
+  assert.deepEqual(updated.rotation, [pitch,yaw,roll]);
+  assert.deepEqual(editor.getTransform().part.rotation, expected.rotation);
+  assert.equal(editor.isDirty(), false);
+  assert.deepEqual(f.syncs, []);
+  noRequest();
+}
+
+async function checkTransformCancellation() {
+  const {editor,kit,part,pick,get,button,input,request,visible,noRequest,commits} = fixture();
+  pick();
+  button("rotate").click();
+  assert.ok(editor.beginTransform());
+  editor.updateTransform("rotation", [0,0,33]);
+  editor.endTransform(true);
+  assert.equal(editor.cancelTransform(), false);
+  assert.equal(editor.isDirty(), false);
+  assert.equal(Number(get("kit-rotation-z").value), 0);
+  assert.deepEqual(visible(), kit);
+  noRequest();
+
+  input("rotation-z", -25.5);
+  input("color", "#ffcc00");
+  const pending = request();
+  assert.deepEqual(pending.changes, {rotation:[0,0,-25.5],color:"#ffcc00"});
+  await pending.reply();
+  const saved = structuredClone(visible());
+  const previous = get("kit-size-x").value;
+  button("scale").click();
+  assert.ok(editor.beginTransform());
+  editor.updateTransform("size", [45,...part.size.slice(1)]);
+  assert.equal(visible().parts[1].size[0], 45);
+  assert.deepEqual(visible().parts[1].color, saved.parts[1].color);
+  input("color", "#123456"); // A second input device must not leak a color past Escape.
+  assert.equal(editor.cancelTransform(), true);
+  assert.equal(editor.cancelTransform(), false);
+  assert.equal(get("kit-size-x").value, previous);
+  assert.equal(get("kit-color").value, "#ffcc00");
+  assert.equal(Number(get("kit-rotation-z").value), -25.5);
+  assert.deepEqual(visible(), saved, "Cancel must restore the validated, unapplied preview");
+  assert.ok(editor.isDirty() && !button("apply").disabled && button("sync").disabled);
+  noRequest();
+  button("reset").click();
+  assert.equal(editor.isDirty(), false);
+  assert.deepEqual(visible(), kit);
+  assert.equal(Number(get("kit-rotation-z").value), 0);
+  assert.equal(get("kit-color").value, "#336699");
+  assert.equal(commits.length, 0);
+  noRequest();
+}
+
+async function checkTransformRace() {
+  const {editor,kit,part,pick,button,get,request,visible,noRequest,commits} = fixture();
+  pick();
+  button("move").click();
+  const move = x => {
+    assert.ok(editor.beginTransform());
+    editor.updateTransform("location", [x,...part.location.slice(1)]);
+  };
+  move(1);
+  editor.endTransform();
+  const first = request();
+  move(2);
+  await first.reply();
+  assert.equal(visible().parts[1].location[0], 2);
+  assert.ok(button("apply").disabled);
+  noRequest();
+  editor.endTransform();
+  const second = request();
+  move(3);
+  editor.endTransform();
+  const third = request();
+  await third.reply();
+  await second.reply({error:"KIT_OUT_OF_BOUNDS"});
+  assert.equal(visible().parts[1].location[0], 3);
+  assert.ok(!button("apply").disabled && !get("kit-edit-status").classList.contains("is-error"));
+  move(4);
+  editor.endTransform();
+  const interrupted = request();
+  move(5);
+  assert.ok(editor.cancelTransform());
+  assert.equal(visible().parts[1].location[0], 4);
+  assert.ok(button("apply").disabled);
+  const resumed = request();
+  assert.deepEqual(resumed.changes, interrupted.changes);
+  await interrupted.reply({error:"KIT_OUT_OF_BOUNDS"});
+  assert.equal(visible().parts[1].location[0], 4);
+  await resumed.reply();
+  assert.ok(!button("apply").disabled);
+  move(6);
+  editor.close();
+  editor.endTransform();
+  assert.equal(editor.getTransform(), null);
+  assert.deepEqual(visible(), kit);
+  assert.equal(commits.length, 0);
+  noRequest();
+}
+
+async function checkRejectedDrag(hasPreview) {
+  const {editor,host,part,pick,button,input,get,visible,request,noRequest,commits,syncs} = fixture();
+  pick();
+  const original = structuredClone(host);
+  if (hasPreview) {
+    input("color", "#112233");
+    input("rotation-z", 15);
+    await request().reply();
+  }
+  const prior = structuredClone(visible());
+  const previousX = get("kit-location-x").value;
+  const apply = button("apply");
+  const queuedClick = apply.onclick;
+  assert.equal(apply.disabled, !hasPreview);
+  assert.ok(editor.beginTransform());
+  editor.updateTransform("location", [500,...part.location.slice(1)]);
+  assert.equal(visible().parts[1].location[0], 500);
+  assert.ok(apply.disabled);
+  queuedClick(); // A queued handler must also be safe if it bypasses the disabled button.
+  button("reset").onclick();
+  button("sync").onclick();
+  assert.ok(editor.isDirty() && button("sync").disabled);
+  assert.deepEqual(syncs, []);
+  assert.equal(visible().parts[1].location[0], 500);
+  assert.equal(commits.length, 0);
+  editor.endTransform();
+  const pending = request();
+  queuedClick();
+  assert.equal(commits.length, 0);
+  await pending.reply({error:"KIT_OUT_OF_BOUNDS"});
+  assert.ok(get("kit-edit-status").classList.contains("is-error"));
+  assert.deepEqual(visible(), prior);
+  assert.deepEqual(editor.getTransform().part, prior.parts[1]);
+  assert.equal(get("kit-location-x").value, previousX);
+  assert.equal(editor.isDirty(), hasPreview);
+  assert.equal(button("sync").disabled, hasPreview);
+  assert.equal(apply.disabled, !hasPreview);
+  assert.deepEqual(host, original);
+  noRequest();
+  if (hasPreview) {
+    apply.click();
+    assert.equal(commits.length, 1);
+    assert.deepEqual(host.kit_blueprint.parts[1].location, original.kit_blueprint.parts[1].location);
+    assert.deepEqual(host.kit_blueprint.parts[1].material.color, [17/255,34/255,51/255]);
+    assert.deepEqual(editor.getTransform().part.rotation, [0,0,15]);
+  }
+}
+
+async function checkConsecutiveRejectedDrags() {
+  const f = fixture();
+  f.pick();
+  f.input("color", "#00ff00");
+  await f.request().reply();
+  const validated = structuredClone(f.visible());
+  const originalX = f.get("kit-location-x").value;
+  const drag = x => {
+    assert.ok(f.editor.beginTransform());
+    f.editor.updateTransform("location", [x,...f.part.location.slice(1)]);
+    f.editor.endTransform();
+    return f.request();
+  };
+  const first = drag(400);
+  const last = drag(500);
+  await first.reply({error:"KIT_OUT_OF_BOUNDS"});
+  assert.equal(f.visible().parts[1].location[0], 500);
+  await last.reply({error:"KIT_OUT_OF_BOUNDS"});
+  f.noRequest(); // X=400 never passed validation and must not be retried as a fallback.
+  assert.deepEqual(f.visible(), validated);
+  assert.equal(f.get("kit-location-x").value, originalX);
+  assert.equal(f.get("kit-color").value, "#00ff00");
+  assert.ok(f.editor.isDirty() && !f.button("apply").disabled);
+  f.button("apply").click();
+  assert.equal(f.commits.length, 1);
+  assert.deepEqual(f.host.kit_blueprint.parts[1].location, f.part.location);
+  assert.deepEqual(f.host.kit_blueprint.parts[1].material.color, [0,1,0]);
+}
+
+async function checkExpandedTransform() {
+  const f = fixture();
+  f.pick();
+  f.input("location-x", 11);
+  await f.request().reply({expanded:true});
+  const checkDisplayedPart = x => {
+    const shown = f.visible().parts[1];
+    assert.equal(shown.location[0], x);
+    assert.equal(f.editor.getSelectedPart().part_id, shown.part_id);
+    assert.deepEqual(f.editor.getTransform().part, shown);
+  };
+  checkDisplayedPart(11);
+  assert.ok(f.editor.beginTransform());
+  checkDisplayedPart(11); // Before the first pointermove the gizmo still belongs to the visible piece.
+  f.editor.updateTransform("location", [13,...f.part.location.slice(1)]);
+  checkDisplayedPart(13);
+  assert.ok(f.editor.cancelTransform());
+  checkDisplayedPart(11);
+  assert.equal(f.editor.getSelectedPart().part_id, "piece1");
+  f.noRequest();
 }
 
 const original = {setTimeout, clearTimeout};
@@ -267,8 +523,15 @@ try {
     assert.equal(f.visible(), f.kit);
     assert.equal(f.commits.length, 0);
   }
+  await checkTransforms();
+  await checkTransformCancellation();
+  await checkTransformRace();
+  await checkRejectedDrag(false);
+  await checkRejectedDrag(true);
+  await checkConsecutiveRejectedDrags();
+  await checkExpandedTransform();
   assert.equal(timers.size, 0);
-  console.log("Kit editor precision, isolated preview, commit, reset and stale-response checks passed");
+  console.log("Kit editor transforms, precision, isolated preview, commit, reset and stale-response checks passed");
 } finally {
   Object.assign(globalThis, original);
 }

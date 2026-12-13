@@ -6,6 +6,7 @@ import { createSync } from "./studio/sync.mjs";
 import { createEntityTools } from "./studio/entity_tools.mjs";
 import { createIncremental } from "./studio/incremental.mjs";
 import { createKitEditor } from "./studio/kit_editor.mjs";
+import { createKitGizmo } from "./studio/kit_gizmo.mjs";
 import { createViewport3D } from "./studio/viewport3d.mjs";
 import { createProposal, drawProposalDiff } from "./studio/proposal.mjs";
 import { createShortcuts } from "./studio/shortcuts.mjs";
@@ -24,6 +25,7 @@ function startStudio() {
   let draftSession = null;
   let workspace = null;
   let kitEditor = null;
+  const kitGizmo = createKitGizmo(() => kitEditor, scheduleRenderCanvas);
   const {
     pushUndoSnapshot, updateHistoryButtons, syncSingleFloorHeightSlider, preserveSelectionIfExists,
     performUndo, performRedo, bindUndoToken, undoIfCurrent, snapshotWorkspace, workspaceUndoEntry,
@@ -70,6 +72,7 @@ function startStudio() {
     getSelectedPart: () => kitEditor?.getSelectedPart(),
     forceLocalParts: () => kitEditor?.forceLocalParts(),
     focusKitUid: () => kitEditor?.focusKitUid(),
+    kitGizmo,
   });
 
   const {
@@ -106,6 +109,7 @@ function startStudio() {
   });
 
   kitEditor = createKitEditor({
+    onReset: () => kitGizmo.reset(),
     studio, $, el, apiJson, notify, visibility, proposal, buildCompilePayload, canvasExecutionScope,
     renderSelectionBar, selectPreviewItem, compileNow,
     redraw() {
@@ -122,7 +126,7 @@ function startStudio() {
   });
 
   const { bindCanvasShortcuts, bindGlobalShortcuts, handleEscape } = createShortcuts({
-    kitEditor, newEntityUid,
+    kitEditor, kitGizmo, newEntityUid,
     objectTools: () => objects, visibility,
     proposal, entityTools, cancelIncremental: incremental.cancel, clearSyncDiff, cancelActiveInteraction,
     studio, $, notify, getDraftSession: () => draftSession, setFxInteractiveBusy, scheduleRenderCanvas,
@@ -8195,6 +8199,7 @@ function startStudio() {
       notify("直出请求异常：" + err.message, "error");
     } finally {
       studio.endExecution();
+      if (kitEditor.isOpen()) scheduleRenderCanvas();
       if (topLbl) topLbl.textContent = "⚡ 生成到 UE5";
       if (btn) btn.disabled = false;
       if (topBtn) topBtn.disabled = false;
@@ -9446,6 +9451,7 @@ function startStudio() {
 
     bindViewportEvents();
     kitEditor.bind();
+    window.addEventListener("blur", kitGizmo.cancel);
     bindWorkspaceToolbar();
     bindGlobalShortcuts();
 

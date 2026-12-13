@@ -9,12 +9,18 @@ const issues = {
   KIT_FLOATING: "有部件失去支撑，请检查高度和位置。",
   TARGET_LOCKED: "请先解锁所属物体。",
 };
+const tools = [
+  ["location", "move", "移动", "W", "相对物体底部中心 · UE 世界轴"],
+  ["rotation", "rotate", "旋转", "E", "绕部件中心旋转 · X 横滚 / Y 俯仰 / Z 偏航"],
+  ["size", "scale", "缩放", "R", "沿部件局部轴缩放 · 中心位置不变"],
+];
+const pretty = n => String(Number(n.toFixed(4)));
 
 export function createKitEditor({
   studio, $, el, apiJson, notify, visibility, proposal, buildCompilePayload, canvasExecutionScope,
-  redraw, renderSelectionBar, selectPreviewItem, compileNow, beforeEdit, applyOps, syncEntity,
+  redraw, renderSelectionBar, selectPreviewItem, compileNow, beforeEdit, applyOps, syncEntity, onReset,
 }) {
-  let kits = [], active = null, local = true;
+  let kits = [], active = null, local = true, mode = "location";
   const frames = new WeakMap();
   // An edit outside the kit should not flash the old placeholder while
   // waiting for the next full compile. Track only inputs to its world frame.
@@ -38,7 +44,7 @@ export function createKitEditor({
   }
   function getSceneKits(sketch) {
     const preview = sketch === proposal.getPreviewSketch() ? proposal.getPreviewKit() :
-      sketch === studio.sketch ? active?.preview?.kit : null;
+      sketch === studio.sketch ? active?.live || active?.preview?.kit : null;
     return preview ? replaceKit(kits, preview) : kits;
   }
   function updateMode() {
@@ -62,6 +68,7 @@ export function createKitEditor({
     if (!active) return false;
     clearTimeout(active.timer);
     active = null;
+    onReset?.();
     redraw();
     return true;
   }
@@ -120,6 +127,31 @@ export function createKitEditor({
     });
   }
 
+  function getTransform() {
+    const s = active;
+    if (!s?.panel || !local || busy() || !current(s)) return null;
+    const part = s.live?.parts.find(p => p.part_id === s.part.part_id) ||
+      s.preview?.kit.parts.find(p => p.part_id === s.preview.patch.edited_part_id) || s.part;
+    return {part, anchor:s.kit.anchor, mode, ref:s.ref};
+  }
+  function setMode(next) {
+    if (!active || active.drag || !tools.some(([key]) => key === next)) return;
+    mode = next;
+    active.showMode();
+    redraw();
+  }
+  function endTransform(cancelled = false) {
+    const s = active;
+    if (!s?.drag) return false;
+    const drag = s.drag;
+    s.drag = null;
+    if (!current(s)) return close();
+    s.lockInputs(false);
+    if (cancelled || !drag.moved || busy()) s.rollback(drag);
+    else s.validate(drag);
+    return true;
+  }
+
   function render(bar, rec) {
     if (active && (rec?.id !== active.kit.host_id || !current(active))) reset();
     const s = active;
@@ -135,6 +167,7 @@ export function createKitEditor({
     message.setAttribute("role", "status");
     function status(text, error = false) {
       message.classList.toggle("is-error", error);
+      message.title = text;
       message.textContent = text;
     }
     function button(id, label, click) {
@@ -175,28 +208,47 @@ export function createKitEditor({
     updateFocus();
     heads.append(el("b", "kit-tag", "部件"), picker, color, focus);
     panel.append(heads);
-    const fields = {};
-    for (const [key, label] of [["size", "尺寸"], ["location", "位置"]]) {
-      const group = el("div", "kit-group");
-      group.append(el("span", "kit-unit", label + " cm"));
-      group.title = key === "location" ? "相对物体底部中心的位置，使用 UE 坐标轴" : "旋转前的部件尺寸";
+    const fields = {}, switches = {}, groups = {};
+    const modes = el("div", "kit-group kit-modes");
+    modes.setAttribute("role", "group");
+    modes.setAttribute("aria-label", "三轴操纵器");
+    const metrics = el("div", "kit-metrics");
+    panel.append(modes);
+    for (const [key, id, title, shortcut, description] of tools) {
+      const toggle = switches[key] = button(id, title, () => setMode(key));
+      toggle.title = description + "（" + shortcut + "）";
+      toggle.setAttribute("aria-keyshortcuts", shortcut);
+      toggle.append(el("kbd", "", shortcut));
+      modes.append(toggle);
+      const label = key === "location" ? "位置" : key === "size" ? "尺寸" : "旋转";
+      const group = groups[key] = el("div", "kit-group kit-values");
+      group.append(el("span", "kit-unit", label + (key === "rotation" ? " °" : " cm")));
+      group.title = description;
       fields[key] = ["X", "Y", "Z"].map(axis => {
-        const item = el("label", "kit-axis", axis);
+        const item = el("label", "kit-axis axis-" + axis.toLowerCase(), axis);
         const input = el("input", "text-input studio-sel-num");
         input.type = "number";
         input.id = "kit-" + key + "-" + axis.toLowerCase();
-        input.setAttribute("aria-label", "部件" + label + " " + axis + "（厘米）");
+        input.setAttribute("aria-label", "部件" + label + " " + axis + (key === "rotation" ? "（度）" : "（厘米）"));
+        input.addEventListener("focus", () => setMode(key));
         input.step = "any";
         if (key === "size") input.min = "0.1";
         item.append(input);
         group.append(item);
         return input;
       });
-      panel.append(group);
+      metrics.append(group);
     }
+    s.showMode = () => {
+      for (const key of Object.keys(fields)) {
+        switches[key].setAttribute("aria-pressed", String(key === mode));
+        groups[key].classList.toggle("is-current", key === mode);
+      }
+    };
+    s.showMode();
     const revert = button("reset", "还原", () => restore());
     const apply = button("apply", "应用到画板", () => {
-      if (busy() || !current(s) || !s.preview) return;
+      if (busy() || !current(s) || !s.preview || s.drag) return;
       const {patch, kit:next} = s.preview;
       const focused = s.focused;
       const result = commit(patch.ops, {summary:"部件已更新，可撤销。", skipAutoExec:true}, next);
@@ -207,46 +259,105 @@ export function createKitEditor({
     });
     apply.classList.add("sel-primary-action");
     const sync = button("sync", "同步此物体", () => {
-      if (!busy() && current(s) && !s.dirty) syncEntity(kit.entity_uid);
+      if (!busy() && current(s) && !s.dirty && !s.drag) syncEntity(kit.entity_uid);
     });
     sync.hidden = studio.backendMode !== "ue5_live";
     const exit = button("exit", "返回整体", close);
     exit.title = "退出部件编辑，舍弃未应用的预览（Esc）";
     actions.append(revert, apply, sync, exit);
     s.status = status;
-    panel.append(actions, message);
+    metrics.append(message);
+    panel.append(actions, metrics);
 
-    function invalidate() {
+    function invalidate(keepLive = false) {
       clearTimeout(s.timer);
       s.seq++;
       apply.disabled = true;
-      if (s.preview) {
-        s.preview = null;
-        redraw();
-      }
+      const redrawMesh = s.preview || s.live;
+      s.preview = null;
+      if (!keepLive) s.live = null;
+      if (redrawMesh) redraw();
     }
     function restore() {
+      if (s.drag) return;
       invalidate();
       for (const key of Object.keys(fields)) fields[key].forEach((input,i) => {
-        input.value = String(Number(part[key][i].toFixed(4)));
+        input.value = pretty(part[key][i]);
         input.defaultValue = input.value;
       });
       color.value = hex(part.color);
       s.dirty = sync.disabled = false;
       revert.disabled = true;
-      status("位置相对物体底部中心 · UE 坐标轴");
+      status("拖动彩轴 · Shift 吸附");
+      s.valid = snapshot();
     }
-    function inputChanged() {
-      if (!current(s)) return;
-      invalidate();
+    const inputs = Object.values(fields).flat();
+    function snapshot() {
+      return {values:inputs.map(node => node.value), color:color.value, preview:s.preview,
+        live:s.live, text:message.textContent, dirty:s.dirty};
+    }
+    s.lockInputs = locked => {
+      for (const el of [...inputs, ...Object.values(switches), picker, color, focus, revert]) el.disabled = locked;
+    };
+    s.begin = () => {
+      const target = getTransform();
+      if (!target || s.drag) return false;
+      // Snapshot the uncommitted inspector too. Escape must preserve earlier
+      // changes even when another request was still in flight at pointerdown.
+      s.drag = {...snapshot(), start:target.part, moved:false};
+      s.lockInputs(true);
+      if (s.preview) {
+        const currentPart = {...target.part, part_id:part.part_id};
+        s.live = {...kit, parts:kit.parts.map(p => p === part ? currentPart : p)};
+      }
+      invalidate(true);
+      s.dirty = sync.disabled = true;
+      return true;
+    };
+    s.move = (key, xyz) => {
+      const drag = s.drag;
+      if (!drag || key !== mode || !current(s) || busy() || xyz.length !== 3 ||
+          !xyz.every(n => Number.isFinite(n) && (key !== "size" || n >= 0.1))) return false;
+      drag.moved = xyz.some((v,i) => v !== drag.start[key][i]);
+      fields[key].forEach((input,i) => {
+        if (xyz[i] !== drag.start[key][i]) input.value = pretty(xyz[i]);
+        else input.value = drag.values[inputs.indexOf(input)];
+      });
+      // Keep the source part ID until validation resolves any procedural
+      // split. This provisional mesh is never included in a compile payload.
+      const tentative = {...drag.start, part_id:part.part_id, [key]:xyz.slice()};
+      s.live = {...kit, parts:kit.parts.map(p => p === part ? tentative : p)};
+      status("松开校验 · Esc 取消拖动");
+      redraw();
+      return true;
+    };
+    s.rollback = drag => {
+      inputs.forEach((node,i) => { node.value = drag.values[i]; });
+      color.value = drag.color;
+      s.live = drag.live;
+      s.preview = drag.preview;
+      s.dirty = sync.disabled = drag.dirty;
+      revert.disabled = !s.dirty;
+      apply.disabled = !s.preview;
+      status(drag.text);
+      redraw();
+      if (s.dirty && !s.preview) inputChanged(drag.live ? drag : null);
+    };
+    function inputChanged(drag = null) {
+      if (!current(s) || s.drag) return;
+      invalidate(Boolean(drag));
       s.dirty = sync.disabled = true;
       revert.disabled = false;
+      function reject(reason) {
+        if (drag) s.rollback(s.valid);
+        status(drag ? "已回退。" + reason : reason, true);
+      }
       const changes = {};
       for (const [key, inputs] of Object.entries(fields)) {
         // Retain full compiler precision on axes that were not touched.
         const values = inputs.map((input, i) => input.value === input.defaultValue ? part[key][i] : input.valueAsNumber);
         if (values.some(v => !Number.isFinite(v) || (key === "size" && v < 0.1))) {
-          return status("请输入完整数值，尺寸至少为 0.1 cm。", true);
+          return reject("请输入完整数值，尺寸至少为 0.1 cm。");
         }
         if (values.some((v,i) => v !== part[key][i])) changes[key] = values;
       }
@@ -260,7 +371,7 @@ export function createKitEditor({
           const {ok, data} = await apiJson("/api/workbench/studio/kit/edit", {method:"POST",
             body:{...buildCompilePayload(), entity_uid:kit.entity_uid, part_id:part.part_id, changes}});
           if (!current(s) || seq !== s.seq) return;
-          if (!ok || !data?.ok) return status(issues[data?.code] || data?.error || "未能预览，请检查修改。", true);
+          if (!ok || !data?.ok) return reject(issues[data?.code] || data?.error || "未能预览，请检查修改。");
           const patch = data.studio_patch, next = data.scene_kits?.[0], op = patch?.ops?.[0];
           if (patch?.target_entity_uid !== kit.entity_uid || op?.id !== kit.host_id ||
               (!patch.expanded_parts && patch.edited_part_id !== part.part_id) ||
@@ -269,17 +380,20 @@ export function createKitEditor({
               op.fields?.kit_blueprint?.entity_uid !== kit.entity_uid ||
               next?.entity_uid !== kit.entity_uid || next.host_id !== kit.host_id || !available(next) ||
               !next.parts.some(p => p.part_id === patch.edited_part_id)) {
-            return status("预览与当前物体不匹配，请重新选择。", true);
+            return reject("预览与当前物体不匹配，请重新选择。");
           }
+          s.live = null;
           s.preview = {kit:next, patch};
           apply.disabled = false;
           status(patch.expanded_parts ? "预览中 · 应用后关联结构将拆为独立部件" : "预览中 · 尚未应用到画板");
+          s.valid = snapshot();
           redraw();
         } catch (err) {
-          if (current(s) && seq === s.seq) status("预览失败：" + err.message, true);
+          if (current(s) && seq === s.seq) reject("预览失败：" + err.message);
         }
-      }, 150);
+      }, drag ? 0 : 150);
     }
+    s.validate = inputChanged;
     panel.addEventListener("input", ev => { if (ev.target !== picker) inputChanged(); });
     restore();
     bar.replaceChildren(panel);
@@ -305,8 +419,11 @@ export function createKitEditor({
     document.querySelector?.('[data-view-mode="plan"]')?.addEventListener("click", close);
   }
   return {getSceneKits, compiled, changed, commit, open, select, render, close, bind,
+    getTransform, setMode, beginTransform:() => active?.begin?.() || false,
+    updateTransform:(key,xyz) => active?.move?.(key,xyz) || false, endTransform,
+    cancelTransform:() => endTransform(true),
     isOpen:() => Boolean(active), isDirty:() => Boolean(active?.dirty), forceLocalParts:() => local,
     focusKitUid:() => active?.focused ? active.kit.entity_uid : null,
-    getSelectedPart:() => active?.preview ?
+    getSelectedPart:() => active?.preview && !active.live ?
       {entity_uid:active.kit.entity_uid, part_id:active.preview.patch.edited_part_id} : active?.ref || null};
 }

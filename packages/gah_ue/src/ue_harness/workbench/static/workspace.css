@@ -554,17 +554,36 @@ body:not(.dev-mode):not(.engine-ready) #btn-kit-mode { display: none; }
 #studio-selection-bar.kit-editing {
   & .kit-inspector {
     width: 100%; min-width: 0; display: flex; align-items: center; flex-wrap: wrap;
-    gap: 8px 16px; font-variant-numeric: tabular-nums; font-size: 12px;
+    gap: 7px 14px; font-variant-numeric: tabular-nums; font-size: 12px;
   }
   & .kit-group, & .kit-axis { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   & .kit-tag { color: var(--mint, #91efcf); font-size: 13px; }
   & #kit-part { width: clamp(125px, 13vw, 220px); height: 29px; padding: 3px 6px; }
   & #kit-color { cursor: pointer; padding: 1px; }
-  & .kit-axis { gap: 3px; color: var(--dim); }
-  & .kit-axis input { width: clamp(52px, 4.6vw, 80px); padding: 3px 4px; }
+  & .kit-modes { border-radius: 7px; background: #101419; padding: 2px; gap: 2px; }
+  & .kit-modes .btn {
+    color: #c1c9d0; height: 26px; padding: 2px 8px; border-color: transparent;
+    background: transparent; display: inline-flex; align-items: center; gap: 6px;
+  }
+  & .kit-modes kbd { color: #96a1ad; font: 600 10px system-ui; }
+  & .kit-modes .btn[aria-pressed="true"] { background: #23483f; color: #a4ffe0; border-color: #366357; }
+  & .kit-modes .btn[aria-pressed="true"] kbd { color: var(--mint, #91efcf); }
+  & .kit-metrics { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 7px 13px; }
+  & .kit-values { gap: 5px; }
+  & .kit-unit { color: var(--dim, #ccd2d8); }
+  & .is-current .kit-unit { color: var(--mint, #91efcf); }
+  & .kit-axis { gap: 3px; font: 600 11px system-ui; }
+  & .axis-x { color: #ff8885; }
+  & .axis-y { color: #78e4aa; }
+  & .axis-z { color: #84bcff; }
+  & .kit-axis input { width: clamp(48px, 4.1vw, 76px); padding: 3px 4px; font-weight: 400; }
+  & .kit-axis input:disabled { opacity: 1; color: var(--ink, #dee3ed); }
   & .kit-axis input::-webkit-inner-spin-button { appearance: none; }
-  & .kit-actions { flex-wrap: wrap; }
-  & .kit-hint { color: var(--dim, #c5cdd3); line-height: 1.45; overflow-wrap: anywhere; }
+  & .kit-actions { flex-wrap: wrap; margin-left: auto; }
+  & .kit-hint {
+    flex: 1 1 125px; min-width: 0; color: var(--dim, #c5cdd3);
+    line-height: 14px; max-height: 28px; overflow: auto; overflow-wrap: anywhere;
+  }
   & .kit-hint.is-error { color: #ffa59d; }
   & #btn-kit-apply:enabled { color: #0b2420; background: var(--mint, #91efcf); border-color: transparent; font-weight: 600; }
 }

@@ -4,8 +4,9 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import asdict, replace
 from itertools import count
+from math import remainder
 
-from .geometry import (_add, _angles, _compose, _matrix, _rotate, _sub,
+from .geometry import (XYZ, _add, _angles, _compose, _matrix, _rotate, _sub,
                        instance_id, part_aabb, penetration, segment_count, source_part_id)
 from .spec import StudioValidationError, fail, normalize_kit_blueprint
 from .validators import _EPS, _GROUND_CM, validate_kit_blueprint
@@ -28,9 +29,10 @@ def _edit_source(raw, target, changes):
     parts = {p["part_id"]: p for p in raw["parts"]}
     item = parts[target.part_id]
     _set_appearance(item, changes)
-    if "location" not in changes:
+    if "location" not in changes and "rotation" not in changes:
         return
-    delta = _sub(changes["location"], target.location)
+    delta = _sub(changes.get("location", target.location), target.location)
+    desired = _matrix(changes["rotation"]) if "rotation" in changes else None
     chain = []
     parent = target.parent
     while parent:
@@ -38,16 +40,30 @@ def _edit_source(raw, target, changes):
         parent = parts[parent]["parent"]
     parent_delta = delta
     for rotation in reversed(chain):
-        parent_delta = _rotate(_inverse(rotation), parent_delta)
+        inverse = _inverse(rotation)
+        parent_delta = _rotate(inverse, parent_delta)
+        if desired:
+            desired = _compose(inverse, desired)
     item["location"] = _add(item["location"], parent_delta)
-    # Only direct children need compensation. Their descendants then keep their
-    # old world frames, including radial arrays whose pivot moves with the child.
-    local = _rotate(_inverse(item["rotation"]), parent_delta)
+    # Transform each old child frame by inverse(new parent) * old parent.
+    # The child's entire subtree then retains its original world transform.
+    old_rotation = item["rotation"]
+    if desired:
+        item["rotation"] = _angles(desired)
+    inverse = _inverse(item["rotation"])
+    basis = _compose(inverse, _matrix(old_rotation)) if desired else XYZ
+    offset = _rotate(inverse, parent_delta)
     for child in parts.values():
-        if child["parent"] == target.part_id:
-            child["location"] = _sub(child["location"], local)
-            if child["array"] and child["array"]["type"] == "radial":
-                child["array"]["center"] = _sub(child["array"]["center"], local)
+        if child["parent"] != target.part_id:
+            continue
+        child["location"] = _sub(_rotate(basis, child["location"]), offset)
+        if desired:
+            child["rotation"] = _angles(_compose(basis, _matrix(child["rotation"])))
+        array = child["array"]
+        if array and array["type"] == "radial":
+            array["center"] = _sub(_rotate(basis, array["center"]), offset)
+        elif array and desired:
+            array["step"] = _rotate(basis, array["step"])
 
 
 def _contacts(a, b):
@@ -100,7 +116,7 @@ def _detach(raw, target, changes, world, root):
     available = (f"piece{i}" for i in count(1) if f"piece{i}" not in taken)
     for pid, part in world.items():
         if pid == target.part_id:
-            part = replace(part, **{k: tuple(changes[k]) for k in ("size", "location") if k in changes})
+            part = replace(part, **{k: tuple(changes[k]) for k in ("size", "location", "rotation") if k in changes})
         groups[instance_id(part)].append(part)
         if source_part_id(pid) in affected:
             selected.append(part)
@@ -138,6 +154,12 @@ def edit_kit_mesh(blueprint, uid, envelope, part_id, changes):
     raw = dict(version=1, entity_uid=uid, parts=[asdict(p) for p in bp.parts])
     sources = {part.part_id: part for part in bp.parts}
     source = sources[source_part_id(part_id)]
+    if "rotation" in changes:
+        # Equivalent turns (including ±180°) must not split an untouched array.
+        rotation = _angles(_matrix(changes["rotation"]))
+        if all(abs(remainder(v, 360)) <= _EPS for v in _sub(rotation, target.rotation)):
+            rotation = target.rotation
+        changes = dict(changes, rotation=rotation)
     changes = {k: v for k, v in changes.items() if k == "color"
                or any(abs(delta) > _EPS for delta in _sub(v, getattr(target, k)))}
     if not changes:
@@ -152,8 +174,19 @@ def edit_kit_mesh(blueprint, uid, envelope, part_id, changes):
     # since a regular child can inherit its parent's mirror too.
     root = source
     detach = bool(source.array or source.mirror or segment_count(source) > 1)
-    if "location" in changes and any(p.parent == part_id and p.mirror for p in bp.parts):
-        detach = True
+    if "location" in changes or "rotation" in changes:
+        turn = _compose(_inverse(changes["rotation"]), _matrix(target.rotation)) if "rotation" in changes else None
+        for child in bp.parts:
+            if child.parent != part_id:
+                continue
+            if child.mirror:
+                detach = True
+            # A radial generator can only spin about a local X/Y/Z axis.
+            # Keep it when that axis is unchanged, otherwise bake its instances.
+            if turn and child.array and child.array.type == "radial":
+                axis = "xyz".index(child.array.axis)
+                if any(abs(v) > 1e-10 for v in _sub(turn[axis], XYZ[axis])):
+                    detach = True
     while source.parent:
         source = sources[source.parent]
         if source.mirror or source.array:

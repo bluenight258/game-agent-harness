@@ -1,7 +1,7 @@
 import { deepClone, makeUid } from "./state.mjs";
 
 export function createShortcuts({
-  objectTools, visibility, kitEditor, newEntityUid,
+  objectTools, visibility, kitEditor, kitGizmo, newEntityUid,
   proposal, entityTools, cancelIncremental, clearSyncDiff, cancelActiveInteraction,
   studio, $, notify, getDraftSession, setFxInteractiveBusy, scheduleRenderCanvas,
   cancelPendingPolyClick, commitFreeformEntity, markSketchChanged, deleteSketchEntity,
@@ -29,6 +29,13 @@ export function createShortcuts({
     const menuOpen = objectTools?.()?.isMenuOpen?.();
     if (ev.key !== "Escape") {
       const command = (ev.ctrlKey || ev.metaKey) && String(ev.key || "").toLowerCase();
+      if (!menuOpen && kitGizmo?.dragging()) {
+        if (["Shift", "Control", "Alt", "Meta"].includes(ev.key)) return false;
+        ev.preventDefault();
+        ev.stopImmediatePropagation?.();
+        if (command === "z" && !ev.repeat) kitGizmo.cancel();
+        return true;
+      }
       // In part mode the underlying selection is a whole entity. Never route
       // destructive commands to it. Keep native field editing intact.
       if (!menuOpen && !(kitEditor?.isOpen() && (ev.key === "Delete" ||
@@ -184,6 +191,12 @@ export function createShortcuts({
         }
         if (shortcutsBlocked(ev, "global")) return;
         if (hasOpenTopbarPopover()) return;
+        if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && !ev.shiftKey && kitEditor?.isOpen() &&
+            ["w","e","r"].includes(lowKey)) {
+          if (!ev.repeat) kitEditor.setMode({w:"location", e:"rotation", r:"size"}[lowKey]);
+          ev.preventDefault();
+          return;
+        }
 
         if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
           if (lowKey === "z") {
@@ -262,6 +275,7 @@ export function createShortcuts({
   }
 
   function handleEscape() {
+    if (kitGizmo?.cancel()) return true;
     // 严格按自顶向下视觉层级逐层关闭：先瞬态浮层与进行中的交互，再业务面板/提案，最后清空选中
     if (objectTools?.()?.isMenuOpen?.()) {
       objectTools().closeMenu();

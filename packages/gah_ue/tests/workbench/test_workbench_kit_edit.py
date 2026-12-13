@@ -8,6 +8,7 @@ from ue_harness.workbench import WorkbenchRuntime, create_workbench_app
 from ue_harness.workbench.studio import compile_studio_bundle
 from ue_harness.workbench.studio_kit_edit import build_kit_edit
 from ue_harness.workbench.ueh_kit import StudioValidationError
+from ue_harness.workbench.ueh_kit.geometry import _matrix
 
 API = "/api/workbench/studio/"
 UID, OTHER = str(UUID(int=12)), str(UUID(int=34))
@@ -93,6 +94,53 @@ def test_edit_rotated_parent_compensates_child_and_is_read_only(client):
     assert changed["light"] and changed["color"] == pytest.approx([0, 1, 136 / 255])
 
 
+def _assert_orientation(actual, expected):
+    # Gimbal lock or wrapping at ±180° can change Euler angles for the same pose.
+    def axes(rpy):
+        roll, pitch, yaw = rpy
+        return _matrix([pitch, yaw, roll])
+
+    for a, b in zip(axes(actual), axes(expected), strict=True):
+        assert a == pytest.approx(b, abs=1e-9)
+
+
+def test_absolute_rotation_through_parent_and_child_preserves_descendant_poses(client):
+    web, runtime = client
+    data = scene(block([
+        dict(part_id="base", shape="sphere", size=[40]*3, location=[0, 0, 20], rotation=[0, 90, 0]),
+        dict(part_id="pivot", shape="sphere", parent="base", size=[40]*3, location=[0, 0, 40],
+             rotation=[0, 30, 0], light=dict(intensity=15)),
+        dict(part_id="top", shape="box", parent="pivot", size=[20]*3, location=[0, 0, 30]),
+    ]))
+    expected = {"base": [0, 0, 90], "pivot": [0, 0, 120], "top": [0, 0, 120]}
+    for pid, rpy in (("base", [17, 33, -54]), ("pivot", [-38, 72, 119]), ("base", [80, 90, -120])):
+        response = web.post(API+"kit/edit", json=dict(data, entity_uid=UID, part_id=pid, changes=dict(rotation=rpy)))
+        assert response.status_code == 200, response.json
+        patch = response.json["studio_patch"]
+        assert not patch["expanded_parts"] and patch["edited_part_id"] == pid
+        data["sketch"]["primitives"][0].update(patch["ops"][0]["fields"])
+        assert web.post(API+"compile", json=data).json["scene_kits"] == response.json["scene_kits"]
+        expected[pid] = rpy
+        parts = response.json["scene_kits"][0]["parts"]
+        for part, z in zip(parts, [20, 60, 90], strict=True):
+            assert part["location"] == pytest.approx([0, 0, z], abs=1e-8)
+            _assert_orientation(part["rotation"], expected[part["part_id"]])
+        assert parts[1]["light"] is True
+    assert not runtime.get_sim_studio_actors("Inspect")
+
+
+def test_one_edit_combines_world_rotation_translation_scale_and_color():
+    data = scene(block())
+    change = dict(location=[4, 23, 50], size=[44, 42, 60], color="#00FF88", rotation=[0, 0, -40])
+    result = edited(data, "column", **change)
+    base, changed, cap = result["scene_kits"][0]["parts"]
+    assert changed["location"] == pytest.approx(change["location"])
+    assert changed["size"] == change["size"] and changed["rotation"] == change["rotation"]
+    assert changed["color"] == pytest.approx([0, 1, 136 / 255])
+    assert base["rotation"] == [0, 0, 90] and cap["rotation"] == [0, 0, 120]
+    assert cap["location"] == pytest.approx([0, 20, 90])
+
+
 def test_fused_kit_on_nonprimary_host_obeys_whole_group_lock(client):
     web, _ = client
     host = dict(block(), no_merge=False, entity_primary=False)
@@ -112,6 +160,8 @@ def test_fused_kit_on_nonprimary_host_obeys_whole_group_lock(client):
 @pytest.mark.parametrize("changes", [
     {}, {"scale": [1, 1, 1]}, {"color": "#EEE"}, {"color": [1, 0, 0]}, {"size": [0, 2, 3]},
     {"size": [1, True, 3]}, {"location": [0, 1]}, {"location": [0, 0, float("nan")]},
+    {"rotation": "0,15,0"}, {"rotation": [0, 0]}, {"rotation": [True, 0, 0]},
+    {"rotation": [0, float("inf"), 0]}, {"rotation": [0, 0, 1e10]},
     {"material": {"color": "#FFFFFF"}}, {"allow_embed": True},
 ])
 def test_edit_restricts_fields_and_numbers(client, changes):
@@ -150,7 +200,55 @@ def test_moving_base_keeps_radial_children_in_place_without_breaking_array():
         assert a["rotation"] == b["rotation"] and a["part_id"] == b["part_id"]
 
 
-@pytest.mark.parametrize("target", ["stand", "cap", "cap__mx"])
+@pytest.mark.parametrize("rotation,detached", [([0, 0, 70], False), ([0, 30, 0], True)])
+def test_rotating_parent_never_sweeps_radial_array(rotation, detached):
+    data = scene(block([
+        dict(part_id="base", shape="sphere", size=[80]*3, location=[0, 0, 40]),
+        dict(part_id="fin", shape="sphere", parent="base", size=[20]*3, location=[50, 0, 0],
+             array=dict(type="radial", count=4)),
+    ]))
+    before = compile_studio_bundle(data)["scene_kits"][0]["parts"]
+    result = edited(data, "base", rotation=rotation)
+    assert result["studio_patch"]["expanded_parts"] is detached
+    base, *children = result["scene_kits"][0]["parts"]
+    assert base["rotation"] == pytest.approx(rotation)
+    for old, new in zip(before[1:], children, strict=True):
+        assert old["location"] == pytest.approx(new["location"])
+        _assert_orientation(old["rotation"], new["rotation"])
+
+
+def test_rotating_parent_compensates_linear_step_and_child_orientation():
+    data = scene(block([
+        block()["kit_blueprint"]["parts"][0],
+        dict(part_id="fin", shape="box", parent="base", size=[12, 16, 30], location=[-30, 0, 25],
+             array=dict(type="linear", step=[30, 0, 0], count=3)),
+    ]))
+    before = compile_studio_bundle(data)["scene_kits"][0]["parts"]
+    result = edited(data, "base", rotation=[0, 0, 5], location=[2, 0, 10])
+    assert not result["studio_patch"]["expanded_parts"]
+    for old, new in zip(before[1:], result["scene_kits"][0]["parts"][1:], strict=True):
+        assert old["part_id"] == new["part_id"]
+        assert old["location"] == pytest.approx(new["location"])
+        _assert_orientation(old["rotation"], new["rotation"])
+
+
+@pytest.mark.parametrize("size,z,rotation,code", [
+    ([20, 20, 60], 30, [0, 90, 0], "KIT_FLOATING"),
+    ([20, 80, 20], 10, [0, 0, 90], "KIT_INTERSECTION"),
+    ([20, 80, 20], 10, [90, 0, 0], "KIT_OUT_OF_BOUNDS"),
+])
+def test_rotation_keeps_contact_collision_and_envelope_checks(size, z, rotation, code):
+    data = scene(block([
+        dict(part_id="pivot", shape="box", size=size, location=[0, 0, z]),
+        dict(part_id="neighbor", shape="box", size=[20]*3, location=[30, 0, 10]),
+    ]))
+    original = deepcopy(data)
+    with pytest.raises(StudioValidationError) as exc:
+        edited(data, "pivot", rotation=rotation)
+    assert exc.value.code == code and data == original
+
+
+@pytest.mark.parametrize("target", ["stand", "stand__mx", "cap", "cap__mx"])
 def test_edit_isolates_the_first_mirror_copy_and_inherited_mirror(target):
     data = scene(block([
         dict(part_id="stand", shape="box", size=[60, 40, 20], location=[40, 0, 10], mirror="x"),
@@ -158,14 +256,24 @@ def test_edit_isolates_the_first_mirror_copy_and_inherited_mirror(target):
     ]))
     original = deepcopy(data)
     before = compile_studio_bundle(data)["scene_kits"][0]["parts"]
-    result = edited(data, target, color="#FF0000")
+    result = edited(data, target, color="#FF0000", rotation=[0, 0, 35])
     assert data == original and result["studio_patch"]["expanded_parts"]
     for a, b in zip(before, result["scene_kits"][0]["parts"], strict=True):
         assert a["location"] == b["location"] and a["size"] == b["size"]
         if a["part_id"] == target:
             assert b["color"] == [1, 0, 0] and b["part_id"] == result["studio_patch"]["edited_part_id"]
+            assert b["rotation"] == [0, 0, 35]
         else:
             assert a["color"] == b["color"]
+            _assert_orientation(a["rotation"], b["rotation"])
+
+
+def test_equivalent_turn_does_not_break_an_array():
+    data = scene(block([dict(part_id="tile", shape="box", location=[-20, 0, 10], size=[20]*3,
+                             rotation=[0, 180, 0], array=dict(count=2, step=[40, 0, 0]))]))
+    result = edited(data, "tile__l000", rotation=[0, 0, -180])
+    assert not result["studio_patch"]["expanded_parts"]
+    assert result["scene_kits"] == compile_studio_bundle(data)["scene_kits"]
 
 
 def test_edit_one_segment_of_a_parented_mirrored_frame_array():
@@ -176,7 +284,7 @@ def test_edit_one_segment_of_a_parented_mirrored_frame_array():
     ]))
     before = compile_studio_bundle(data)["scene_kits"][0]["parts"]
     target = before[6]["part_id"]
-    result = edited(data, target, color="#FF0000", size=[24, 8, 3])
+    result = edited(data, target, color="#FF0000", size=[24, 8, 3], rotation=[180, 0, 90])
     patch = result["studio_patch"]
     assert patch["expanded_parts"]
     data["sketch"]["primitives"][0].update(patch["ops"][0]["fields"])
@@ -185,7 +293,8 @@ def test_edit_one_segment_of_a_parented_mirrored_frame_array():
     for a, b in zip(before, after, strict=True):
         assert a["location"] == pytest.approx(b["location"])
         assert b["size"] == ([24, 8, 3] if a["part_id"] == target else a["size"])
-        assert a["rotation"] == pytest.approx(b["rotation"]) and a["role"] == b["role"]
+        _assert_orientation(b["rotation"], [180, 0, 90] if a["part_id"] == target else a["rotation"])
+        assert a["role"] == b["role"]
         assert b["color"] == ([1, 0, 0] if a["part_id"] == target else a["color"])
     assert after[6]["part_id"] == patch["edited_part_id"]
     assert edited(data, patch["edited_part_id"], color="#11AA22")["studio_patch"]["expanded_parts"] is False

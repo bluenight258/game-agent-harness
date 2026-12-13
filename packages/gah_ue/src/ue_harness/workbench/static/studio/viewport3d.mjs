@@ -76,11 +76,30 @@ export function createViewport3D({
   sanitizeHexColor, getSortedFloors, getFallbackFloorId, getActiveFloor, belongsToFloor,
   simplifyPoints2D, computePointsBounds, getCanvasPalette, roundRectPath, renderCanvas,
   executeRecipeToUe, proposal, drawProposalDiff, pointInPolygon2D, findSelectedRecord, selectPreviewItem, notify, visibility,
-  getSceneKits, getSelectedPart, forceLocalParts, focusKitUid,
+  getSceneKits, getSelectedPart, forceLocalParts, focusKitUid, kitGizmo,
 }) {
   // The legacy and docked canvases can show the same model through different cameras.
   const frames = new WeakMap();
   let focus = null, showingParts = false;
+  let gizmoCanvas = null, gizmoPointer = null;
+  function clearGizmo() {
+    gizmoCanvas = null;
+    kitGizmo?.clear();
+  }
+
+  function endGizmo(ev) {
+    if (!gizmoPointer || gizmoPointer.id !== ev.pointerId) return false;
+    const {canvas,stage,id} = gizmoPointer;
+    // Clear ownership before releasePointerCapture can emit lostpointercapture.
+    gizmoPointer = null;
+    try {
+      kitGizmo.pointerEnd(ev,canvas);
+    } finally {
+      if (stage.hasPointerCapture?.(id)) stage.releasePointerCapture(id);
+    }
+    return true;
+  }
+
   function localParts() {
     if (!forceLocalParts?.()) return false;
     const cache = studio.cache3dData;
@@ -914,28 +933,37 @@ export function createViewport3D({
     const detail = uid && data.kitBounds.get(uid);
     if (opts?.docked3d) {
       if (!detail) focus = null;
-      else if (focus?.uid !== uid || focus.sketch !== sk || !view.target) {
-        focus = {uid, sketch:sk, target:target.slice()};
+      else if (focus?.uid !== uid || focus.sketch !== sk) {
+        // Edits change both the Kit bounds and the whole scene's extents.
+        // Frame once on entry, then only user pan, zoom and orbit move the eye.
+        focus = {uid, sketch:sk, bounds:detail, target:null, span:data.span,
+          minZ:data.minZ, gridStep:data.gridStep, gridSpan:data.gridSpan};
       }
       if (focus) {
-        for (let i=0; i<3; i++) target[i] += detail.center[i] - focus.target[i];
+        if (!view.target) focus.target = null;
+        else if (!focus.target) focus.target = target.slice();
+        for (let i=0; i<3; i++) {
+          const pan = focus.target ? target[i]-focus.target[i] : 0;
+          target[i] = focus.bounds.center[i] + pan;
+        }
       }
     }
-    const [bcx,bcy,bcz] = target;
-    const minZ = data.minZ;
-    const span = data.span;
+    const dragCamera = opts?.docked3d && gizmoPointer && kitGizmo?.dragging() ? gizmoPointer.camera : null;
+    const [bcx,bcy,bcz] = dragCamera?.origin || target;
+    const framing = detail ? focus : data;
+    const {minZ,span,gridStep} = framing;
 
     const yawRad = (view.yawDeg * Math.PI) / 180;
     const pitchRad = (view.pitchDeg * Math.PI) / 180;
     const cy = Math.cos(yawRad), sy = Math.sin(yawRad);
     const cp = Math.cos(pitchRad), sp = Math.sin(pitchRad);
-    const camDist = span * 2.4;
+    const camDist = dragCamera?.distance ?? span * 2.4;
     const scaleFactor = opts && opts.docked3d ? 1.28 : 0.96;
     const frame = editor ? Math.min(width * 1.54, Math.max(100, height - 64) * 2.05) : Math.min(width, height) * scaleFactor;
     // Keep the whole scene inside the near/far planes during a close-up.
-    const baseScale = detail
-      ? Math.min(width*.82,height*.74) / Math.max(1,detail.span) * view.zoom
-      : frame / span * view.zoom;
+    const baseScale = dragCamera?.scale ?? (detail
+      ? Math.min(width*.82,height*.74) / Math.max(1,focus.bounds.span) * view.zoom
+      : frame / span * view.zoom);
     const screenCx = width * 0.5 + view.panX;
     const screenCy = (editor ? (height - 54) * .46 : height * .56) + view.panY;
 
@@ -993,8 +1021,7 @@ export function createViewport3D({
       }
     } else ctx.strokeStyle = pal.gridMinor;
     ctx.lineWidth = 1;
-    const gridStep = data.gridStep;
-    const gridSpan = editor ? Math.ceil(span * 1.24 / gridStep) * gridStep : data.gridSpan;
+    const gridSpan = editor ? Math.ceil(span * 1.24 / gridStep) * gridStep : framing.gridSpan;
     ctx.beginPath();
     for (let g = -gridSpan; g <= gridSpan; g += gridStep) {
       const a1 = projectPt(bcx + g, bcy - gridSpan, minZ);
@@ -1060,6 +1087,17 @@ export function createViewport3D({
         line(top);
         bot.forEach((p,i) => line([p,top[i]]));
       }
+    }
+    if (opts?.docked3d && kitGizmo) {
+      if (selectedMesh && selectedMesh.owner === selected && !selectedMesh.ghost &&
+          sk === studio.sketch && !studio.liveVp.ueFrameFresh && !studio.executing &&
+          !studio.syncApplying && !studio.interaction && !visibility.mode(selected) &&
+          !sk.primitives.some(p => p.entity_uid === part.entity_uid && p.lock === "locked")) {
+        // The context already has the DPR transform. Keep both drawing and hit
+        // tests in camera CSS pixels, with no second device-pixel scaling.
+        gizmoCanvas = ctx.canvas;
+        kitGizmo.draw(ctx,camera,sk);
+      } else clearGizmo();
     }
     if (ctx.canvas) frames.set(ctx.canvas, { data, camera, faces, markers });
     ctx.restore();
@@ -1294,12 +1332,12 @@ export function createViewport3D({
 
   function renderDocked3dPreviewCanvas() {
     const vp = studio.liveVp;
-    if (!vp || !vp.open) return;
+    if (!vp || !vp.open) return clearGizmo();
     keepPartsVisible();
     const canvas = $("studio-live-3d-canvas");
-    if (!canvas) return;
+    if (!canvas) return clearGizmo();
     const rect = canvas.getBoundingClientRect();
-    if (!rect || rect.width < 20 || rect.height < 20) return;
+    if (!rect || rect.width < 20 || rect.height < 20) return clearGizmo();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const tw = Math.round(rect.width * dpr);
     const th = Math.round(rect.height * dpr);
@@ -1308,7 +1346,7 @@ export function createViewport3D({
       canvas.height = th;
     }
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!ctx) return clearGizmo();
     const orbit = vp.orbit;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawPreview3DScene(ctx, rect.width, rect.height, proposal.getPreviewSketch() || studio.sketch, {
@@ -1330,7 +1368,9 @@ export function createViewport3D({
     if (vp.mode !== "orbit") {
       if (vp.preset === "iso_overview") vp.orbit.pitch_deg = -31;
       const center = getCached3dPreviewData(proposal.getPreviewSketch() || studio.sketch);
-      vp.orbit.target = uePoint(center.sketch,[center.bcx,center.bcy,center.bcz]);
+      const pivot = [center.bcx,center.bcy,center.bcz];
+      vp.orbit.target = uePoint(center.sketch,pivot);
+      if (focus?.sketch === center.sketch) focus.target = pivot;
     }
     vp.mode = "orbit";
   }
@@ -1455,6 +1495,7 @@ export function createViewport3D({
         }
         imgEl.src = data.data_url;
         vp.ueFrameFresh = true;
+        clearGizmo();
         imgEl.classList.remove("hidden");
       }
 
@@ -1560,7 +1601,11 @@ export function createViewport3D({
     const split = $("studio-stage-split");
     const toggleBtn = $("btn-toggle-3d-pane");
     studio.liveVp.open = Boolean(visible);
-    if (!studio.liveVp.open) invalidateViewportRequests();
+    if (!studio.liveVp.open) {
+      if (gizmoPointer) endGizmo({type:"pointercancel", pointerId:gizmoPointer.id});
+      clearGizmo();
+      invalidateViewportRequests();
+    }
     if (split) {
       split.classList.toggle("is-3d-hidden", !studio.liveVp.open);
       if (!studio.liveVp.open) {
@@ -1728,17 +1773,37 @@ export function createViewport3D({
 
     // 镜头移动时用本地预览，松手后按帧状态刷新，局部直出仍禁止自动合并。
     if (stage) {
+      const overControls = ev => ev.target?.closest?.("button, a, input, select, #ue-live-vp-dirty-banner");
+      function consume(ev) {
+        ev.preventDefault?.();
+        ev.stopPropagation?.();
+      }
       stage.addEventListener("contextmenu", function (ev) {
         ev.preventDefault();
       });
       stage.addEventListener("pointerdown", function (ev) {
+        if (kitGizmo?.dragging()) return consume(ev);
+        // Esc or a window blur can cancel the editor drag before pointerup.
+        // Its release must never fall through to a click on the underlying mesh.
+        if (gizmoPointer) endGizmo({type:"pointercancel",pointerId:gizmoPointer.id});
         if (studio.liveVp.orbitDrag || (ev.button !== 0 && ev.button !== 2)) return;
         // 点击舞台内覆盖层按钮（如待同步横幅中的「⚡ 同步到 UE5」）时严禁被 3D 拖转接管吞掉 click
-        if (ev.target && typeof ev.target.closest === "function" && ev.target.closest("button, a, input, select, #ue-live-vp-dirty-banner")) {
-          return;
-        }
+        if (overControls(ev)) return;
         ev.preventDefault();
         stage.focus({ preventScroll: true });
+        // Shift snaps the handle if hit, otherwise it still pans. Alt always
+        // reaches the overlap picker, even directly under an axis.
+        const canvas = gizmoCanvas;
+        if (canvas && !studio.liveVp.ueFrameFresh && ev.button === 0 && !ev.altKey &&
+            kitGizmo.pointerDown(ev,canvas)) {
+          gizmoPointer = {stage,canvas,id:ev.pointerId,camera:frames.get(canvas)?.camera};
+          invalidateViewportRequests();
+          ev.stopPropagation?.();
+          try { stage.setPointerCapture(ev.pointerId); }
+          catch { endGizmo({type:"pointercancel",pointerId:ev.pointerId}); }
+          return;
+        }
+        kitGizmo?.leave();
         // A click must keep the preset, camera and last rendered frame intact.
         studio.liveVp.orbitDrag = {
           pointerId: ev.pointerId,
@@ -1750,8 +1815,26 @@ export function createViewport3D({
         try { stage.setPointerCapture(ev.pointerId); } catch (_e) { /* 忽略 */ }
       });
       stage.addEventListener("pointermove", function (ev) {
+        // A blurred window may never receive the matching pointerup. Restore
+        // hover on return without treating that abandoned gesture as a click.
+        if (gizmoPointer && !kitGizmo.dragging() && !ev.buttons) {
+          endGizmo({type:"pointercancel",pointerId:gizmoPointer.id});
+        }
+        if (gizmoPointer) {
+          if (gizmoPointer.id === ev.pointerId && kitGizmo.dragging()) {
+            kitGizmo.pointerMove(ev,gizmoPointer.canvas);
+          }
+          return consume(ev);
+        }
         const od = studio.liveVp.orbitDrag;
-        if (!od || od.pointerId !== ev.pointerId) return;
+        if (!od) {
+          if (gizmoCanvas && !studio.liveVp.ueFrameFresh) {
+            if (ev.altKey || overControls(ev)) kitGizmo.leave();
+            else if (kitGizmo.pointerMove(ev,gizmoCanvas)) consume(ev);
+          }
+          return;
+        }
+        if (od.pointerId !== ev.pointerId) return;
         const dx = ev.clientX - od.startX;
         const dy = ev.clientY - od.startY;
         if (!od.dragging) {
@@ -1801,6 +1884,7 @@ export function createViewport3D({
         if (live) scheduleLiveViewportHdRefine(delay);
       };
       const finishOrbitDrag = function (ev) {
+        if (endGizmo(ev) || kitGizmo?.dragging()) return consume(ev);
         const od = studio.liveVp.orbitDrag;
         if (!od || od.pointerId !== ev.pointerId) return;
         studio.liveVp.orbitDrag = null;
@@ -1822,10 +1906,12 @@ export function createViewport3D({
       stage.addEventListener("pointerup", finishOrbitDrag);
       stage.addEventListener("pointercancel", finishOrbitDrag);
       stage.addEventListener("lostpointercapture", finishOrbitDrag);
+      stage.addEventListener("pointerleave", () => kitGizmo?.leave());
 
       stage.addEventListener(
         "wheel",
         function (ev) {
+          if (kitGizmo?.dragging()) return consume(ev);
           ev.preventDefault();
           invalidateViewportRequests();
           beginOrbit();

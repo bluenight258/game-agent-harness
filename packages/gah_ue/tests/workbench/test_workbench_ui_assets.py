@@ -362,7 +362,8 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
         entry = resp_studio.data.decode("utf-8")
         modules = re.findall(r'from "\./studio/(\w+\.mjs)"', entry)
         assert sorted(modules) == [
-            "entity_tools.mjs", "history.mjs", "incremental.mjs", "kit_editor.mjs", "objects.mjs", "proposal.mjs", "shortcuts.mjs",
+            "entity_tools.mjs", "history.mjs", "incremental.mjs", "kit_editor.mjs", "kit_gizmo.mjs",
+            "objects.mjs", "proposal.mjs", "shortcuts.mjs",
             "state.mjs", "sync.mjs", "templates.mjs", "viewport3d.mjs", "visibility.mjs", "workspace.mjs",
         ]
         sources = [entry]

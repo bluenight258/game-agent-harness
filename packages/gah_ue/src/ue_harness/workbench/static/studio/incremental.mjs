@@ -17,7 +17,7 @@ const count = values => Array.isArray(values) ? values.length : Number(values) |
 export function createIncremental({
   studio, $, el, notify, apiJson, canvasExecutionScope, getActiveParams, buildCompilePayload,
   pushUndoSnapshot, normalizeClientSketch, preserveSelectionIfExists, markSketchChanged,
-  syncModeControls, renderSelectionBar, triggerLiveViewportAutoRefresh, cancelPendingAutoExec,
+  syncModeControls, renderSelectionBar, scheduleRenderCanvas, triggerLiveViewportAutoRefresh, cancelPendingAutoExec,
   executeRecipeToUe, resetSyncScope, renderSceneStatus, updateExecuteMeta, updateCollabSummaryPill,
   updateHandoffBanner, invalidateViewportRequests, scheduleAiExec, focusUeCameraNow, captureViewportNow, bridge,
   proposal,
@@ -224,6 +224,9 @@ export function createIncremental({
       status("增量同步未完成：" + err.message, true);
     } finally {
       studio.endExecution();
+      // Frames drawn during the write suppress the handles. Repaint when
+      // the editor becomes interactive, including after a failed request.
+      scheduleRenderCanvas?.();
       if (label) label.textContent = "⚡ 生成到 UE5";
       buttons.forEach(b => { b.disabled = false; });
       if (studio.pendingAutoExec) {

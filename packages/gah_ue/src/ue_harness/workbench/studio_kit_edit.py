@@ -12,16 +12,16 @@ from .ueh_kit.edit import edit_kit_mesh
 
 
 def _check_changes(changes):
-    if not isinstance(changes, dict) or not changes or changes.keys() - {"size", "location", "color"}:
-        raise StudioValidationError("请只提交要修改的尺寸、位置或颜色。", code="INVALID_KIT_EDIT")
-    for key in ("location", "size"):
+    if not isinstance(changes, dict) or not changes or changes.keys() - {"size", "location", "rotation", "color"}:
+        raise StudioValidationError("请只提交要修改的尺寸、位置、旋转或颜色。", code="INVALID_KIT_EDIT")
+    for key in ("location", "size", "rotation"):
         if key not in changes:
             continue
         values = changes[key]
         lo = .1 if key == "size" else -1e9
         if (not isinstance(values, list) or len(values) != 3
                 or not all(type(v) in (int, float) and lo <= v <= 1e9 for v in values)):
-            raise StudioValidationError("位置和尺寸需提供三个有限数值，尺寸不得小于 0.1 cm。",
+            raise StudioValidationError("位置、旋转和尺寸需提供三个有限数值，尺寸不得小于 0.1 cm。",
                                         code="INVALID_KIT_EDIT", details={"field": key})
     if "color" in changes and (not isinstance(changes["color"], str)
                                or not re.fullmatch(r"#[a-fA-F0-9]{6}", changes["color"])):
@@ -38,6 +38,10 @@ def build_kit_edit(body):
         raise StudioValidationError("部件编辑只允许生成提案。", code="INVALID_PROPOSAL_MODE")
     changes = body.get("changes")
     _check_changes(changes)
+    if "rotation" in changes:
+        # Scene meshes expose RPY. The Kit compiler expects UE's pitch, yaw, roll.
+        roll, pitch, yaw = changes["rotation"]
+        changes = dict(changes, rotation=(pitch, yaw, roll))
     sketch = compile_sketch_specs(body)["sketch"]
     host = next((p for p in sketch["primitives"] if p["entity_uid"] == uid and "kit_blueprint" in p), None)
     if host is None:

@@ -14,8 +14,8 @@ const ctx = {canvas, save:noop,restore:noop,setTransform:noop,fillRect:noop,begi
   putImageData:img=>{pixels=img.data;}};
 canvas.getContext=()=>ctx;
 const environment={document:globalThis.document,window:globalThis.window};
-globalThis.document={body:{dataset:{}},createElement:()=>({getContext:()=>null})};
-globalThis.window={devicePixelRatio:1,clearTimeout};
+globalThis.document={body:{dataset:{}},querySelectorAll:()=>[],createElement:()=>({getContext:()=>null})};
+globalThis.window={devicePixelRatio:1,clearTimeout,requestAnimationFrame:fn=>fn()};
 
 try {
   const host={kind:"custom",id:"host",entity_uid:"A",x:70,y:30,width_cm:220,depth_cm:150,height_cm:250,floor_id:"one"};
@@ -31,10 +31,54 @@ try {
     liveVp:{open:true,mode:"orbit",frameSeq:0,orbit:{yaw_deg:0,pitch_deg:-90,distance_cm:1300,target:[1030,-730,340]}}};
   const visibility=createVisibility(studio);
   const image={hidden:false,classList:{add(){image.hidden=true;},remove(){image.hidden=false;}}};
-let picked, selected, focus, force=true, floorEnabled=false, requestCount=0, resolveRequest;
+  let picked, selected, focus, force=true, floorEnabled=false, requestCount=0, resolveRequest;
+  const events={}, captures=new Set(), ends=[];
+  const stage={
+    addEventListener:(type,fn)=>{events[type]=fn;},focus:noop,classList:{add:noop,remove:noop},
+    setPointerCapture:id=>captures.add(id), hasPointerCapture:id=>captures.has(id),
+    releasePointerCapture(id) {
+      captures.delete(id);
+      events.lostpointercapture({type:"lostpointercapture",pointerId:id});
+    },
+  };
+  const send=(type,options={})=>{
+    const event={type,pointerId:7,button:0,clientX:250,clientY:224,
+      preventDefault(){this.prevented=true;},stopPropagation(){this.stopped=true;},...options};
+    events[type](event);
+    return event;
+  };
+  let gizmoCamera=null, dragging=null, hovers=0, leaves=0, moves=0;
+  const kitGizmo={
+    draw(context,camera,sk) {
+      assert.equal(context,ctx);
+      assert.equal(sk,sketch);
+      gizmoCamera=camera;
+    },
+    clear(){gizmoCamera=null;},
+    dragging:()=>dragging!==null,
+    pointerDown(ev,target) {
+      assert.equal(target,canvas);
+      if (!gizmoCamera || ev.clientX!==250) return false;
+      dragging=ev.pointerId;
+      return true;
+    },
+    pointerMove(ev,target) {
+      assert.equal(target,canvas);
+      if (dragging===null) hovers++;
+      else { assert.equal(ev.pointerId,dragging); moves++; }
+      return true;
+    },
+    pointerEnd(ev,target) {
+      assert.equal(target,canvas);
+      if (dragging!==null) ends.push(ev.type);
+      dragging=null;
+    },
+    leave(){leaves++;},
+  };
   const viewport = createViewport3D({
-    studio,visibility,$:id=>({"studio-live-3d-canvas":canvas,"ue-live-vp-img":image})[id],
-  getActiveParams:()=>({floor_enabled:floorEnabled}),getSortedFloors:s=>s.floors,getFallbackFloorId:()=>"one",
+    studio,visibility,kitGizmo,invalidateCanvasRectCache:noop,renderCanvas:noop,
+    $:id=>({"studio-live-3d-canvas":canvas,"ue-live-vp-img":image,"ue-live-vp-stage":stage})[id],
+    getActiveParams:()=>({floor_enabled:floorEnabled}),getSortedFloors:s=>s.floors,getFallbackFloorId:()=>"one",
     getActiveFloor:s=>s.floors.find(f=>f.id===s.active_floor_id),belongsToFloor:(p,id)=>p.floor_id===id,
     sanitizeHexColor:(_,fallback)=>fallback,getCanvasPalette:()=>({}),simplifyPoints2D:pts=>pts,
     proposal:{hasActiveProposal:()=>false,getPreviewSketch:()=>null},findSelectedRecord:()=>selected ? host : null,
@@ -42,6 +86,7 @@ let picked, selected, focus, force=true, floorEnabled=false, requestCount=0, res
     getSelectedPart:()=>selected,forceLocalParts:()=>force,focusKitUid:()=>focus,
     apiJson:()=>{requestCount++; return new Promise(resolve=>{resolveRequest=resolve;});},
   });
+  viewport.bindViewportEvents();
   const render=()=>viewport.renderDocked3dPreviewCanvas();
   const pixel=(x,y)=>Array.from(pixels.slice((y*width+x)*4,(y*width+x+1)*4));
   function pick(x=250,y=224,alt=false) { picked=null; viewport.pickPreviewAt(canvas,x,y,alt); return picked; }
@@ -180,8 +225,90 @@ let picked, selected, focus, force=true, floorEnabled=false, requestCount=0, res
   render();
   assert.equal(pick(190,224).owner,base,"orbit pan still moves a close-up");
   studio.liveVp.orbit.target[1]-=70;
+  selected={entity_uid:"A",part_id:"post"};
+  render();
+  assert.equal(gizmoCamera.width,width);
+  assert.equal(gizmoCamera.height,height);
+  assert(send("pointermove").stopped && hovers===1);
+  send("pointerleave");
+  assert.equal(leaves,1);
+  const orbitBefore=JSON.stringify(studio.liveVp.orbit);
+  const cameraBefore=gizmoCamera;
+  picked=null;
+  assert(send("pointerdown",{shiftKey:true,pointerType:"touch"}).stopped);
+  assert(captures.has(7) && !studio.liveVp.orbitDrag,"Shift snaps on a handle instead of panning");
+  assert(send("pointerdown",{pointerId:9}).stopped);
+  send("pointermove",{pointerId:9});
+  send("pointerup",{pointerId:9});
+  assert.equal(moves,0);
+  assert.equal(dragging,7);
+  assert(send("wheel",{deltaY:10}).prevented);
+  send("pointermove",{clientX:300});
+  assert.equal(moves,1);
+  kit.parts[1]={...post,location:[0,920,180],size:[100,120,190]};
+  viewport.invalidate3dCache();
+  render();
+  assert.deepEqual(gizmoCamera,cameraBefore,"gizmo drag must not move the camera");
+  send("pointerup",{clientX:300});
+  assert(!captures.size && dragging===null);
+  assert.deepEqual(ends,["pointerup"],"lost capture after release must not submit twice");
+  render();
+  assert.deepEqual(gizmoCamera,cameraBefore,"the edited preview must keep the original close-up bounds");
+  assert.equal(JSON.stringify(studio.liveVp.orbit),orbitBefore);
+  kit.parts[1]=post;
+  viewport.invalidate3dCache();
+  render();
+  for (const end of ["pointercancel","lostpointercapture"]) {
+    send("pointerdown");
+    send(end);
+    send("pointerup");
+    assert.equal(ends.at(-1),end);
+    assert(!captures.size && !studio.liveVp.orbitDrag);
+  }
+  send("pointerdown");
+  dragging=null; // Esc or blur is handled by the gizmo, then the browser releases the pointer.
+  send("pointerup");
+  assert.equal(picked,null,"a cancelled or released gizmo must not click through");
+  send("pointerdown");
+  dragging=null; // A blur can also lose the pointerup entirely.
+  const previousHovers=hovers;
+  send("pointermove",{buttons:0});
+  assert(!captures.size && hovers===previousHovers+1,"hover recovers after a missing release");
+  assert.equal(picked,null);
+  send("pointerdown",{shiftKey:true,clientX:150});
+  assert.equal(studio.liveVp.orbitDrag.mode,"pan","Shift pans away from handles");
+  send("pointerup",{clientX:150});
+  send("pointerdown",{altKey:true});
+  send("pointerup",{altKey:true});
+  assert(picked.event.altKey && !picked.event.kitPart,"Alt retains the existing overlap menu");
+  for (const mode of ["hide","ghost","cut"]) {
+    visibility.apply(mode,[host],235);
+    render();
+    assert.equal(gizmoCamera,null,"a hidden part cannot leave an active handle");
+    visibility.reset();
+  }
+  member.lock="locked";
+  render();
+  assert.equal(gizmoCamera,null,"a locked member makes the whole group read-only");
+  delete member.lock;
+  studio.liveVp.mode="preset";
+  render();
+  const presetBefore=gizmoCamera;
+  kit.parts[1]={...post,location:[0,950,100]};
+  viewport.invalidate3dCache();
+  render();
+  assert.deepEqual(gizmoCamera,presetBefore,"preset focus cannot reframe on a tentative edit");
+  viewport.beginOrbit();
+  studio.liveVp.orbit.target[1]+=10;
+  render();
+  assert.equal(gizmoCamera.origin[0],presetBefore.origin[0]+10,"first pan delta survives preset-to-orbit transition");
+  kit.parts[1]=post;
+  viewport.invalidate3dCache();
+  studio.liveVp.orbit.target=[1030,-730,340];
+  selected=null;
   focus=null;
   render();
+  assert.equal(gizmoCamera,null);
   assert.equal(pick().owner,host);
 
   const elevation={...sketch,mode:"elevation_xz"};
@@ -214,7 +341,21 @@ let picked, selected, focus, force=true, floorEnabled=false, requestCount=0, res
   resolveRequest({ok:true,data:{ok:true,data_url:"data:image/png;base64,AAAA"}});
   await pending;
   assert(image.hidden && !studio.liveVp.ueFrameFresh,"late UE still cannot obscure selectable parts");
-  console.log("Kit scene projection, clipping, depth, visibility, focus and picking passed");
+  selected={entity_uid:"A",part_id:"orb"};
+  render();
+  assert(gizmoCamera);
+  force=false;
+  const photo=viewport.requestLiveViewportFrame("hd");
+  resolveRequest({ok:true,data:{ok:true,data_url:"data:image/png;base64,AAAA"}});
+  await photo;
+  assert(!image.hidden && studio.liveVp.ueFrameFresh);
+  assert.equal(gizmoCamera,null,"the real UE photo has no local gizmo hit targets");
+  force=true;
+  render();
+  send("pointerdown");
+  viewport.setDocked3dVisible(false);
+  assert(!captures.size && !gizmoCamera && ends.at(-1)==="pointercancel");
+  console.log("Kit scene projection, depth, visibility, picking and gizmo gestures passed");
 } finally {
   for (const [name,value] of Object.entries(environment)) {
     if (value===undefined) delete globalThis[name];

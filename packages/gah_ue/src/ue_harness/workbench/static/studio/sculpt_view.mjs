@@ -14,15 +14,19 @@ export function validPreview(parts) {
 
 // The server has resolved parent offsets, mirrors and arrays in UE space.
 // Transform positions and inverse-scale normals before applying roll, pitch, yaw.
-export function partMesh(part, segments = 32) {
-  const [r, p, y] = part.rotation.map(deg => deg * rad);
+export function partOrientation(rotation) {
+  const [r, p, y] = rotation.map(deg => deg * rad);
   const [cr, cp, cy] = [Math.cos(r), Math.cos(p), Math.cos(y)];
   const [sr, sp, sy] = [Math.sin(r), Math.sin(p), Math.sin(y)];
-  function orient([a,b,c]) {
+  return function orient([a,b,c]) {
     const u = b*cr + c*sr, v = c*cr - b*sr;
     const w = a*cp - v*sp;
     return [w*cy - u*sy, w*sy + u*cy, a*sp + v*cp];
-  }
+  };
+}
+
+export function partMesh(part, segments = 32) {
+  const orient = partOrientation(part.rotation);
   const vertices = [], normals = [], faces = [];
   function point(xyz, normal) {
     const offset = orient(xyz.map((x,i) => x * part.size[i] / 2));
