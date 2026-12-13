@@ -860,6 +860,22 @@ def _clean_single_line_text(raw: Any, *, field_name: str, max_len: int = 240) ->
     return result.replace("~", "～")
 
 
+def _restore_editor_metadata(sketch: dict[str, Any], source: Mapping[str, Any]) -> None:
+    """Keep editor-only names, folders and annotation locks out of compiler inputs."""
+    for collection in ("primitives", "strokes", "zones", "labels"):
+        items = source.get(collection)
+        if not isinstance(items, (list, tuple)):
+            continue
+        by_id = {str(item.get("id")): item for item in items if isinstance(item, Mapping)}
+        for item in sketch[collection]:
+            original = by_id.get(item["id"], {})
+            for key in ("editor_name", "editor_group"):
+                if original.get(key):
+                    item[key] = _clean_single_line_text(original[key], field_name=key, max_len=48)
+            if collection != "primitives" and original.get("lock") == "locked":
+                item["lock"] = "locked"
+
+
 def _require_finite_float(
     val: Any,
     name: str,
@@ -2386,8 +2402,10 @@ def summarize_sketch(sketch: dict[str, Any]) -> dict[str, Any]:
                     z_top = y_base + float(prim["height_cm"])
                 else:
                     z_top = y_base
+            elif k in ("stair", "cover"):
+                z_top = fl_elev + float(prim.get("z_cm", 0.0)) + float(prim["height_cm"])
             else:
-                z_top = fl_elev + float(prim.get("z_cm", 0.0)) + float(prim.get("height_cm", 0.0)) if k == "stair" else fl_elev + float(prim.get("height_cm", prim.get("z_cm", 0.0)))
+                z_top = fl_elev + float(prim.get("height_cm", prim.get("z_cm", 0.0)))
             max_z = max(max_z, float(z_top))
             pt_row: dict[str, Any] = {
                 "id": prim["id"],
@@ -2402,7 +2420,7 @@ def summarize_sketch(sketch: dict[str, Any]) -> dict[str, Any]:
                 cov_ue = (
                     [round(ox + prim["x"], 1), round(oy, 1), round(oz + max(0.0, float(prim["y"])), 1)]
                     if is_elev
-                    else [round(ox + prim["y"], 1), round(oy + prim["x"], 1), round(oz + fl_elev, 1)]
+                    else [round(ox + prim["y"], 1), round(oy + prim["x"], 1), round(oz + fl_elev + float(prim.get("z_cm", 0)), 1)]
                 )
                 cov_info: dict[str, Any] = {
                     "id": prim["id"],
@@ -3854,7 +3872,7 @@ def _compile_sketch_blockout_actors(
                     continue
                 ux = ox + float(prim["y"])
                 uy = oy + float(prim["x"])
-                extra = ([prim["tag"]] if prim.get("tag") else []) + fl_tags
+                extra = ([prim["tag"]] if prim.get("tag") and not prim["tag"].startswith("UEH_ZBias_") else []) + fl_tags
                 if pk == "pillar":
                     if prim.get("copied_from"):
                         extra.append("UEH_CopiedFrom_" + str(prim["copied_from"]))
@@ -3888,6 +3906,7 @@ def _compile_sketch_blockout_actors(
                         cov_extra.extend(_entity_tags(prim, ent_obj))
                         if ent_obj.get("member_count", 1) > 1:
                             anti_zfight = round(ent_midx * 0.2, 2)
+                            cov_extra.append(f"UEH_ZBias_{anti_zfight:.2f}")
                     cov_col = str(prim.get("color_hex") or "#10b981")
                     want_gs_freeform = bool(use_bool_walls or extrude_curved)
                     if cov_sm == "polygon" and isinstance(prim.get("points"), list) and len(prim["points"]) >= 3:
@@ -4066,6 +4085,7 @@ def _compile_sketch_blockout_actors(
                         cust_tags.extend(_entity_tags(prim, ent_obj))
                         if ent_obj.get("member_count", 1) > 1:
                             anti_zfight = round(ent_midx * 0.2, 2)
+                            cust_tags.append(f"UEH_ZBias_{anti_zfight:.2f}")
                             clabel = f"{clabel}_p{ent_midx + 1}"
                     want_gs_freeform = bool(use_bool_walls or extrude_curved)
                     h = float(prim["height_cm"])
@@ -5945,17 +5965,7 @@ class StudioStore:
             sketch_doc: dict[str, Any] | None = None
             if data.get("sketch") is not None:
                 sketch_doc, _warnings = normalize_sketch_document(data["sketch"])
-                # Editor names and folders are draft/preset metadata only. Do not
-                # change semantic fusion, compiled geometry or actor identities.
-                for collection in ("primitives", "strokes", "zones", "labels"):
-                    by_id = {str(item.get("id")): item for item in data["sketch"].get(collection, [])}
-                    for item in sketch_doc[collection]:
-                        source = by_id.get(item["id"], {})
-                        for key in ("editor_name", "editor_group"):
-                            if source.get(key):
-                                item[key] = _clean_single_line_text(source[key], field_name=key, max_len=48)
-                        if collection != "primitives" and source.get("lock") == "locked":
-                            item["lock"] = "locked"
+                _restore_editor_metadata(sketch_doc, data["sketch"])
 
             enabled_ids = data.get("enabled_block_ids")
             if enabled_ids is not None:

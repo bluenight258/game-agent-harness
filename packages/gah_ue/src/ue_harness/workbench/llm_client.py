@@ -22,7 +22,7 @@ import uuid
 import requests
 
 from gah_core.vision.encode import encode_capture_for_llm
-from ue_harness.workbench.runtime import VALID_PROVIDERS, compute_tool_token_stats
+from ue_harness.workbench.runtime import VALID_PROVIDERS, compute_tool_token_stats, resolve_settings_key
 from ue_harness.gateway.risk_gate import READ_PREFIXES, READ_TOOLS
 from ue_harness.workbench.studio_collab import (
     build_studio_collab_system_appendix,
@@ -635,13 +635,14 @@ class OpenAICompatProvider:
         headers: dict[str, str],
         payload: dict[str, Any],
         api_key: str,
+        timeout_s: int = _EXTERNAL_HTTP_TIMEOUT_S,
     ) -> dict[str, Any]:
         try:
             resp = sess.post(
                 chat_url,
                 headers=headers,
                 json=payload,
-                timeout=_EXTERNAL_HTTP_TIMEOUT_S,
+                timeout=timeout_s,
             )
         except requests.RequestException as exc:
             raise LLMProviderError(
@@ -728,9 +729,14 @@ class OpenAICompatProvider:
         if meta_tools:
             payload["tools"] = self._format_tools(meta_tools)
             payload["tool_choice"] = "auto"
+        if settings.get("max_output_tokens"):
+            payload["max_tokens"] = settings["max_output_tokens"]
+        if settings.get("json_mode") and _is_loopback_http_url(chat_url):
+            payload["response_format"] = settings.get("sculpt_format") or {"type": "json_object"}
 
         with _http_session_for_url(chat_url, session) as sess:
-            data = self._post_chat(sess, chat_url, headers, payload, api_key)
+            data = self._post_chat(sess, chat_url, headers, payload, api_key,
+                                   timeout_s=settings.get("timeout_s", _EXTERNAL_HTTP_TIMEOUT_S))
 
         choices = data.get("choices")
         if not isinstance(choices, list) or not choices:
@@ -813,6 +819,8 @@ class OpenAICompatProvider:
                     ) from exc
 
                 if resp.status_code in (404, 405):
+                    if settings.get("list_models_only"):
+                        raise LLMProviderError("此服务未提供模型列表，请手动填写名称。")
                     # 部分兼容代理未暴露 /models，回退最小 chat/completions 探活
                     raw_model = str(settings.get("model") or "").strip()
                     model = (
@@ -847,10 +855,19 @@ class OpenAICompatProvider:
                     )
 
                 model_count = None
+                local_models = {}
                 try:
                     body = resp.json()
                     if isinstance(body, dict) and isinstance(body.get("data"), list):
                         model_count = len(body["data"])
+                        if _is_loopback_http_url(models_url):
+                            # Only offer model IDs from the selected local server, never remote account metadata.
+                            ids = (row.get("id") for row in body["data"] if isinstance(row, dict))
+                            local_models["local_model_ids"] = list(dict.fromkeys(
+                                name for name in ids if isinstance(name, str)
+                                and re.fullmatch(r"[\w./:-]{1,160}", name)
+                                and _scrub_secret(name, api_key) == name
+                            ))[:128]
                 except Exception:
                     model_count = None
 
@@ -860,6 +877,7 @@ class OpenAICompatProvider:
                     "provider": "openai_compat",
                     "endpoint": models_url,
                     "model_count": model_count,
+                    **local_models,
                     "message": "OpenAI 兼容接口连接成功。",
                 }
 
@@ -1025,13 +1043,14 @@ class GeminiRestProvider:
         endpoint: str,
         payload: dict[str, Any],
         api_key: str,
+        timeout_s: int = _EXTERNAL_HTTP_TIMEOUT_S,
     ) -> dict[str, Any]:
         try:
             resp = sess.post(
                 endpoint,
                 headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
                 json=payload,
-                timeout=_EXTERNAL_HTTP_TIMEOUT_S,
+                timeout=timeout_s,
             )
         except requests.RequestException as exc:
             raise LLMProviderError(
@@ -1085,9 +1104,14 @@ class GeminiRestProvider:
         payload = self._build_payload(
             messages, meta_tools, settings, sketches_root=effective_root
         )
+        if settings.get("max_output_tokens"):
+            payload["generationConfig"]["maxOutputTokens"] = settings["max_output_tokens"]
+        if settings.get("json_mode"):
+            payload["generationConfig"]["responseMimeType"] = "application/json"
 
         with _http_session_for_url(endpoint, session) as sess:
-            data = self._post_generate(sess, endpoint, payload, api_key)
+            data = self._post_generate(sess, endpoint, payload, api_key,
+                                       timeout_s=settings.get("timeout_s", _EXTERNAL_HTTP_TIMEOUT_S))
 
         candidates = data.get("candidates")
         if not isinstance(candidates, list) or not candidates:
@@ -1785,6 +1809,47 @@ class WorkbenchChatEngine:
         if provider_name not in self._providers:
             raise LLMProviderError(f"不支持的模型协议：{provider_name!r}。")
         return self._providers[provider_name]
+
+    def propose_sculpt(self, **target: Any) -> tuple[dict, dict]:
+        """One target, one settings snapshot, no chat history, MCP tools or editor writes."""
+        from .sculpt_model import generate_kit, layer_response_format
+        from .studio import StudioValidationError
+
+        settings = self.runtime.get_settings(masked=False)
+        provider = settings["provider"]
+        if provider not in ("openai_compat", "gemini"):
+            raise StudioValidationError("请先在模型设置中选择 OpenAI 兼容或 Gemini，或改用本地模板。",
+                                        code="SCULPT_MODEL_REQUIRED")
+        local = provider == "openai_compat" and _is_loopback_http_url(settings["base_url"])
+        secret = settings["api_key"].strip()
+        if not local and not secret:
+            raise StudioValidationError("请先在模型设置中填写 API Key，或改用本地模板。",
+                                        code="SCULPT_MODEL_REQUIRED")
+        client = self._get_provider(provider)
+        # Local, non-streaming CPU inference can take several minutes to return the first byte.
+        settings.update(max_output_tokens=1536 if local else 3072, timeout_s=480 if local else 90, json_mode=True)
+        layered = local and settings["model"].lower().split(":")[0] == "deepseek-r1"
+        if layered:
+            settings["sculpt_format"] = layer_response_format()
+
+        def complete(messages):
+            try:
+                turn = client.complete(messages, [], settings)
+            except LLMProviderError as exc:
+                # Never reflect upstream bodies, headers or provider-specific URLs.
+                raise StudioValidationError("模型调用失败，请在设置中测试连接或改用本地模板。",
+                                            code="SCULPT_PROVIDER_ERROR") from exc
+            if turn.tool_calls or (secret and secret in turn.assistant_text):
+                raise StudioValidationError("模型回复含有不允许的内容，未生成提案。",
+                                            code="SCULPT_UNSAFE_REPLY")
+            return turn.assistant_text
+
+        blueprint, attempts = generate_kit(complete, layered=layered, **target)
+        model = settings["model"]
+        if not model or model == "mock-ue5-harness":
+            model = _DEFAULT_GEMINI_MODEL if provider == "gemini" else _DEFAULT_OPENAI_MODEL
+        return blueprint, dict(generator="model", provider=provider, model=_scrub_secret(model, secret),
+                               attempts=attempts)
 
     @staticmethod
     def _build_outbound_messages(
@@ -2773,26 +2838,8 @@ class WorkbenchChatEngine:
         base = self.runtime.get_settings(masked=False)
         merged = dict(base)
         if isinstance(settings_override, dict):
-            override_has_key = "api_key" in settings_override and settings_override.get("api_key") is not None
-            override_base = settings_override.get("base_url")
-            override_provider = settings_override.get("provider")
-            base_url_changed = (
-                override_base is not None
-                and str(override_base).strip() != str(base.get("base_url") or "").strip()
-            )
-            provider_changed = (
-                override_provider is not None
-                and str(override_provider).strip() != str(base.get("provider") or "").strip()
-            )
-            if (base_url_changed or provider_changed) and not override_has_key:
-                # 防止切换 base_url/provider 测试连接时把已落盘密钥外泄到新地址
-                merged["api_key"] = ""
-            for k, v in settings_override.items():
-                if k == "api_key":
-                    if v is not None:
-                        merged["api_key"] = str(v)
-                elif v is not None:
-                    merged[k] = v
+            merged.update({k: v for k, v in settings_override.items() if v is not None})
+            merged["api_key"] = str(resolve_settings_key(base, settings_override))
 
         provider_name = str(merged.get("provider") or "mock_demo")
         api_key = str(merged.get("api_key") or "")

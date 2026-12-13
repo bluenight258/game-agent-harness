@@ -47,6 +47,7 @@ const studioHooks = `
     loadSampleSketch, updateCursorStatus, updateCollabSummaryPill, visibility, hitTestSketch,
     runStudioOps, deleteSketchEntity,
     setDraftSession(session) { draftSession = session; },
+    setObjectTools(tools) { objects = tools; },
     pollUeLiveSyncOnce, stopUeLiveSyncLoop, requestLiveViewportFrame,
     beginOrbit, renderDocked3dPreviewCanvas, syncFromUE, applySyncToCanvas, executeRecipeToUe,
   };
@@ -295,6 +296,32 @@ async function checkExecScope() {
   assert.equal(studio.executing, false);
   assert.equal(studio.ueDirty, false);
   assert.equal(studio.vpFrameStale, false);
+
+  // 命令执行成功后回读失败，不能继续使用先前的实景、接力信息或自动重试。
+  const status = elements["studio-exec-status"] = fakeElement();
+  const prompt = elements["studio-preview-prompt"] = {textContent:"旧接力"};
+  studio.lastHandoff = {studio_tag:"old"};
+  studio.includeHandoff = true;
+  const before = JSON.stringify(studio.sketch);
+  const why = "生成命令已执行，回读核对失败。对象数量不符。";
+  const job = deferResponse();
+  const pending = hooks.executeRecipeToUe();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(job.payload.include_handoff, true);
+  studio.pendingAutoExec = "retry";
+  job.finish({ok:false, success:false, result:{success:true}, readback:{verified:false,error:why},
+    compiled:{prompt:"旧接力"}});
+  await pending;
+  assert.ok(status.classList.contains("fail") && status.textContent.includes(why));
+  assert.equal(context.window.lastToast.kind, "error");
+  assert.ok(context.window.lastToast.message.includes(why));
+  assert.ok(studio.ueDirty && studio.vpFrameStale && !studio.executing);
+  assert.equal(studio.lastHandoff, null);
+  assert.ok(!studio.includeHandoff && !studio.lastCompiled && !prompt.textContent);
+  assert.ok(!studio.autoExecAfterAiTimer && !studio.pendingAutoExec);
+  assert.equal(JSON.stringify(studio.sketch), before);
+  delete elements["studio-exec-status"];
+  delete elements["studio-preview-prompt"];
 }
 
 async function checkIncremental() {
@@ -483,7 +510,10 @@ async function checkInteractions() {
   const ws = elements["view-workspace"] = fakeElement();
   ws.classList.add("active");
   const doc = context.document;
-  doc.addEventListener = (key, fn) => { doc[key] = fn; };
+  doc.addEventListener = (key, fn, capture) => {
+    if (key === "keydown" && capture) doc.captureKeydown = fn;
+    else doc[key] = fn;
+  };
   context.window.addEventListener = () => {};
   hooks.bindViewportEvents();
   hooks.bindGlobalShortcuts();
@@ -586,6 +616,54 @@ async function checkInteractions() {
     doc.keydown(ev);
     return ev;
   }
+  // Alt+单击展开候选时，悬停只预览，原先的选中项仍在菜单下方。
+  {
+    const selected = studio.selectedItem = {group:"primitive", id:studio.sketch.primitives[0].id};
+    const preview = hooks.visibility.peek = studio.sketch.primitives[1];
+    const before = JSON.stringify(studio.sketch);
+    let open = true;
+    hooks.setObjectTools({
+      isMenuOpen: () => open,
+      closeMenu() { open = false; hooks.visibility.peek = null; },
+      invalidate() { assert.fail("重叠菜单打开时不应编辑场景"); },
+      shortcut() { assert.fail("重叠菜单打开时不应改变可见性"); },
+    });
+    function menuKey(key, target, extra = {}) {
+      const e = { ...evt, key, target, defaultPrevented:false,
+        stopImmediatePropagation() { this.stopped = true; }, ...extra };
+      doc.captureKeydown(e);
+      if (!e.stopped && target === canvas) canvas.keydown(e);
+      if (!e.stopped) doc.keydown(e);
+      if (!e.stopped) chat.documentKeydown(e);
+      return e;
+    }
+    for (const target of [stage, canvas, fakeElement()]) {
+      for (const key of ["Delete", "Backspace", "h", "i", "e", "w", "f", " "]) {
+        menuKey(key, target, {code:key === " " ? "Space" : ""});
+      }
+      for (const key of ["d", "z", "y", "s", "k"]) {
+        assert.ok(menuKey(key, target, {ctrlKey:true}).defaultPrevented, key);
+      }
+      assert.equal(JSON.stringify(studio.sketch), before);
+      assert.equal(studio.selectedItem, selected);
+      assert.equal(hooks.visibility.peek, preview);
+      assert.ok(open && !studio.spaceDown);
+      assert.equal(saved, 1);
+    }
+    const input = {closest: () => true};
+    assert.ok(!menuKey("Backspace", input).defaultPrevented);
+    assert.ok(!menuKey("z", input, {ctrlKey:true}).defaultPrevented);
+    assert.ok(menuKey("s", input, {ctrlKey:true}).defaultPrevented);
+    assert.equal(saved, 1);
+    assert.ok(!menuKey("Enter", fakeElement()).defaultPrevented);
+    assert.ok(menuKey("Escape", stage).defaultPrevented);
+    assert.ok(!open && !hooks.visibility.peek);
+    menuKey("Escape", stage, {repeat:true});
+    assert.equal(studio.selectedItem, selected);
+    doc.keyup({key:"Escape"});
+    hooks.setObjectTools(null);
+    studio.selectedItem = null;
+  }
   const pendingLine = () => ({ type:"draw_poly_click", targetKind:"stroke", points:[[0,0],[100,100]] });
   delete elements["view-workspace"];
   canvasKey(" ", { code:"Space" });
@@ -638,7 +716,7 @@ async function checkInteractions() {
         {group_id:"add", label:"新增", summary:"掩体", op_indices:[2]},
       ] },
     };
-    const node = () => ({ children:[], append(...items) { this.children.push(...items); },
+    const node = () => ({ children:[], style:{}, append(...items) { this.children.push(...items); },
       replaceChildren() { this.children = []; } });
     const ids = ["studio-proposal","proposal-counts","proposal-groups","btn-proposal-accept-all",
       "btn-proposal-accept-selected","btn-proposal-discard"];
@@ -657,7 +735,9 @@ async function checkInteractions() {
     hooks.setApi(async (url, {body}) => {
       requests.push({url,body});
       const data = url.endsWith("/sculpt") ? {studio_patch:{...patch,target_entity_uid:uid,
-        ops:[{op:"update_primitive",id:"box",fields:{kit_blueprint:{entity_uid:uid}}}],
+        generation:{generator:body.generator, model:"local-test", attempts:2},
+        ops:[{op:"update_primitive",id:"box",fields:{kit_blueprint:{entity_uid:uid,
+          parts:[{part_id:"b",shape:"box",size:[10,10,10],material:{color:[0,0.5,1]}}]}}}],
         proposal:{...patch.proposal,groups:[{...patch.proposal.groups[0],op_indices:[0]}]}}}
         : url.includes("compare_to") ? {diff:{added_member_ids:[],removed_member_ids:[],
           geometry_changes:{box:{}},attribute_changes:{}}}
@@ -668,13 +748,33 @@ async function checkInteractions() {
       return {ok:true,status:200,data:{ok:true,...data}};
     }, {incremental:true});
     hooks.entityTools.openSculpt(target);
+    assert.equal(find("sculpt-generator").value, "template");
+    assert.equal(find("sculpt-prompt-input").hidden, true);
+    assert.ok(canvasKey("Delete").defaultPrevented && studio.sketch.primitives[0] === target);
     const esc = canvasKey("Escape",{stopPropagation(){this.stopped=true;}});
     assert.ok(esc.stopped && sculpt.hidden && studio.selectedItem.id === "box");
     hooks.entityTools.openSculpt(target);
-    find("sculpt-prompt-input").value = "加灯";
+    const generator = find("sculpt-generator");
+    generator.value = "model";
+    generator.onchange();
+    assert.equal(find("sculpt-prompt-input").hidden, false);
     await find("btn-sculpt-submit").onclick();
+    assert.equal(requests.length, 0, "缺少指令和风格时不应请求模型");
+    find("sculpt-prompt-input").value = "加灯";
+    const submitSculpt = find("btn-sculpt-submit");
+    await Promise.all([submitSculpt.onclick(), submitSculpt.onclick()]);
+    assert.equal(requests.length, 1, "重复点击不能并发请求模型");
     assert.equal(requests[0].body.proposal_mode,true);
+    assert.equal(requests[0].body.generator, "model");
+    assert.equal(requests[0].body.prompt, "加灯");
+    assert.equal(requests[0].body.style, "");
+    const details = elements["proposal-groups"].children.find(n => n.className === "sculpt-details");
+    assert.match(details.children[0].textContent, /local-test · 已纠错 · 查看 1 个部件/);
+    const [chip, caption] = details.children[1].children[0].children;
+    assert.equal(chip.style.backgroundColor, "#0080ff");
+    assert.match(caption.textContent, /长方体 · 10 × 10 × 10 cm/);
     assert.equal(hooks.proposal.getPreviewSketch().primitives[0].kit_blueprint.entity_uid,uid);
+    assert.ok(canvasKey("Backspace").defaultPrevented && studio.sketch.primitives[0] === target);
     hooks.proposal.discardProposal();
     studio.sketch.primitives.push({...box,id:"neighbor",x:900});
     hooks.markSketchChanged(false);

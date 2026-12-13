@@ -1130,9 +1130,12 @@ def create_workbench_app(
         if error:
             return error
         try:
-            return jsonify(ok=True, studio_patch=build_sculpt_patch(body)), 200
+            patch = build_sculpt_patch(body, propose_sculpt=engine.propose_sculpt)
+            return jsonify(ok=True, studio_patch=patch), 200
         except StudioValidationError as exc:
             response, status = _studio_error_response(exc)
+            if exc.code in {"SCULPT_PROVIDER_ERROR", "SCULPT_UNSAFE_REPLY", "SCULPT_INVALID_REPLY"}:
+                return response, 502
             return response, 409 if exc.code == "TARGET_LOCKED" else status
 
     @app.post("/api/workbench/studio/kit/validate")
@@ -1492,14 +1495,23 @@ def create_workbench_app(
                 clean_floor_tag=clean_ftag,
             )
         version_warnings = []
+        readback = None
         if ok_flag and compiled.get("recipe_id") == "sketch_blockout":
             try:
                 store, probe, base = _sync_context(runtime, compile_input)
                 snapshot = refresh_snapshot(store, compile_input, probe, expected_revision=base["revision"])
             except (StudioValidationError, OSError) as exc:
-                # The tool already succeeded. Never invent a baseline from the requested sketch.
-                compiled.setdefault("warnings", []).append(f"增量基准未更新：{exc}")
+                # The write may have taken effect. Keep its raw result, but do not mark
+                # the canvas synced or advertise a verified scene to the next model.
+                ok_flag = False
+                readback = {"verified": False, "code": getattr(exc, "code", "SNAPSHOT_IO_FAILED"),
+                            "error": f"生成命令已执行，回读核对或增量基准更新失败，请先检查场景再重试。{exc}"}
+                compiled.setdefault("warnings", []).append(readback["error"])
             else:
+                actor_count = sum(len(pair["ue"]["actors"]) for pair in snapshot["last_applied_snapshot"].values()
+                                  if pair.get("ue"))
+                readback = {"verified": True, "world": store.key["world"], "floor_id": store.key["floor_id"],
+                            "actor_count": actor_count, "revision": snapshot["revision"]}
                 versions = EntityVersionStore(runtime.studio_store, **store.key)
                 for uid, pair in snapshot["last_applied_snapshot"].items():
                     members = pair["canvas"]["spec"]["members"]
@@ -1509,6 +1521,9 @@ def create_workbench_app(
                         except (StudioValidationError, OSError) as exc:
                             version_warnings.append(f"{uid}: {exc}")
         handoff = _build_studio_handoff(compiled, res) if ok_flag else None
+        if handoff and readback:
+            # The estimate counts static fallbacks even when a dynamic mesh replaced them.
+            handoff["created_count"] = readback["actor_count"]
         return (
             jsonify(
                 {
@@ -1518,6 +1533,9 @@ def create_workbench_app(
                     "result": res,
                     "compiled": compiled,
                     "handoff": handoff,
+                    "readback": readback,
+                    **({"code": readback["code"], "error": readback["error"]}
+                       if readback and not readback["verified"] else {}),
                     "version_warnings": version_warnings,
                 }
             ),

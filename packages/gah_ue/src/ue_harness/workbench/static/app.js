@@ -30,7 +30,7 @@
     ollama: {
       provider: "openai_compat",
       base_url: "http://127.0.0.1:11434/v1",
-      model: "qwen2.5:14b",
+      model: "",
     },
     gemini: {
       provider: "gemini",
@@ -3383,6 +3383,7 @@
     if (!settings) {
       return;
     }
+    $("local-model-options").replaceChildren();
     $("setting-provider").value = settings.provider || "mock_demo";
     $("setting-base-url").value = settings.base_url || "";
     $("setting-model").value = settings.model || "";
@@ -3398,7 +3399,7 @@
     const keyStatus = $("setting-key-status");
     if (settings.has_api_key && settings.api_key_masked) {
       keyStatus.textContent =
-        "已保存密钥：" + settings.api_key_masked + "（留空则保持现有密钥不变）";
+        "已保存密钥：" + settings.api_key_masked + "（仅限原服务和地址）";
     } else {
       keyStatus.textContent = "当前未保存 API Key（Mock 模式无需密钥）";
     }
@@ -3443,17 +3444,38 @@
     return payload;
   }
 
-  async function testSettingsConnection() {
+  let settingsProbe = 0;
+  async function testSettingsConnection({ discover = false } = {}) {
+    const probe = ++settingsProbe;
+    const body = collectSettingsPayload();
+    if (discover) {
+      body.api_key = "";
+      body.list_models_only = true;
+    }
     const btn = $("btn-test-settings");
     btn.disabled = true;
     btn.textContent = "测试中...";
     try {
       const res = await apiRequest("/api/workbench/settings/test", {
         method: "POST",
-        body: collectSettingsPayload(),
+        body,
       });
+      if (probe !== settingsProbe || body.base_url !== $("setting-base-url").value.trim() ||
+          body.provider !== $("setting-provider").value) return;
       const data = res.data || {};
       const ok = Boolean(data.ok || data.success);
+      if (ok && Array.isArray(data.local_model_ids)) {
+        const ids = data.local_model_ids;
+        const model = $("setting-model");
+        $("local-model-options").replaceChildren(...ids.map(id => new Option(id, id)));
+        if (!ids.length) return showSettingsFeedback("本地服务已连接，未找到可用模型。", false);
+        if (ids.length === 1 && !model.value.trim()) model.value = ids[0];
+        if (ids.includes(model.value.trim())) {
+          return showSettingsFeedback("本地服务已连接，已找到模型 " + model.value.trim() + "。", true);
+        }
+        return showSettingsFeedback("已连接，请在模型名称中选择本机已安装的模型。", false);
+      }
+      if (discover && !ok) return showSettingsFeedback("未连接到本机 Ollama。启动 Ollama 后请点击「测试连接」。", false);
       showSettingsFeedback(
         data.message || data.error || (ok ? "连接测试成功。" : "连接测试失败。"),
         ok
@@ -3461,12 +3483,18 @@
     } catch (err) {
       showSettingsFeedback("连接测试请求失败：" + err.message, false);
     } finally {
-      btn.disabled = false;
-      btn.textContent = "测试连接";
+      if (probe === settingsProbe) {
+        btn.disabled = false;
+        btn.textContent = "测试连接";
+      }
     }
   }
 
   async function saveSettings() {
+    if ($("setting-provider").value === "openai_compat" &&
+        $("setting-base-url").value.trim() === PROVIDER_PRESETS.ollama.base_url && !$("setting-model").value.trim()) {
+      return showSettingsFeedback("请选择或输入本机 Ollama 模型名称。", false);
+    }
     const btn = $("btn-save-settings");
     btn.disabled = true;
     btn.textContent = "保存中...";
@@ -4191,6 +4219,13 @@
     $("btn-close-settings-x").addEventListener("click", closeSettingsModal);
     $("btn-test-settings").addEventListener("click", testSettingsConnection);
     $("btn-save-settings").addEventListener("click", saveSettings);
+    for (const id of ["setting-provider", "setting-base-url"]) {
+      $(id).addEventListener("input", () => {
+        $("setting-api-key").value = "";
+        $("local-model-options").replaceChildren();
+        $("settings-feedback").classList.add("hidden");
+      });
+    }
 
     document.querySelectorAll(".preset-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -4198,9 +4233,19 @@
         if (!preset) {
           return;
         }
+        $("setting-api-key").value = "";
+        $("local-model-options").replaceChildren();
+        $("settings-feedback").classList.add("hidden");
+        const previous = collectSettingsPayload();
         $("setting-provider").value = preset.provider;
         $("setting-base-url").value = preset.base_url;
         $("setting-model").value = preset.model;
+        if (btn.dataset.preset === "ollama") {
+          if (previous.provider === preset.provider && previous.base_url === preset.base_url) {
+            $("setting-model").value = previous.model;
+          }
+          testSettingsConnection({ discover: true });
+        }
       });
     });
   }

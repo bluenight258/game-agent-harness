@@ -196,6 +196,19 @@ PYTHONPATH=src python3 Scripts/harness/launch_workbench.py --headless-server
 2. 打开 **`创作工坊`**（`Alt+5`），加载 **`三层中庭堡垒（B1/1F/2F · 真楼梯与开洞）`**，在工具栏体验新增的 **`窗洞`** 与拱门样式，勾选右栏 **`布尔楼板`** / **`布尔门窗`** / **`弧形挤压`** / **`语义着色`**，并点击 **`3D 实时预览`** 自由拖拽旋转检查三层空间结构。
 3. 点击 **`直出白盒到 UE5`** 写入仿真/实机场景后，点击顶栏 **`从 UE 同步`**（可勾选 **`含外部`**）弹出结构化 Diff 审查面板，勾选变更项即可 **`增量合并入画板`**（支持 `Ctrl+Z` 一键撤销）。
 
+#### 圈选精修
+
+选中未锁定的自定义建筑或掩体，打开 **圈选精修**。默认使用本地模板，生成提案不会请求模型。
+
+1. 如需自定义指令，在 **模型设置** 中配置 OpenAI 兼容服务或 Gemini。使用本机 Ollama 时，先启动 Ollama，再点 **Ollama 本地**。工作台从 `http://127.0.0.1:11434/v1` 读取模型列表。只有一个模型时自动填入，有多个时在模型名称框中选择，然后保存。可留空 API Key。更换服务或地址后留空保存会清除旧密钥。
+2. 选择 **工作台大模型**，输入指令，例如“做一个天文展台，方形底座高 25 厘米，青玉色圆柱高 60 厘米，顶部放一颗直径 70 厘米的金色球体”。工作台向配置的模型发送指令、风格、目标尺寸及现有部件参数。请只选用获准接收这些信息的服务。
+3. 点击 **生成精修提案**。模型只提交部件 JSON，校验失败时最多再请求一次。若仍失败，可以修改指令或手动切换到本地模板。关闭面板会忽略迟到的回复，已发出的模型请求仍可能计费。
+4. 展开 **查看部件** 核对来源、颜色和尺寸。若多个图元已融合，精修作用于面板标出的整组。画板显示目标轮廓，放弃提案不会写入场景。接受提案后，实机模式还会提示 **确认同步**。首次使用请先将完整场景同步到 UE5，建立增量基准。
+
+本机 `deepseek-r1` 模型使用结构化输出，支持 1–8 个长方体、圆柱、球或圆锥。模型指定尺寸、颜色及支撑关系，工作台计算接触面并校验几何。建议在提示中标注厘米尺寸和十六进制色值。实际造型以 UE 视口为准。
+
+脚本调用 `POST /api/workbench/studio/sculpt` 时，在画板编译请求中加上 `entity_uid`、`generator: "model"`、`proposal_mode: true` 及 `prompt` 或 `style`。省略 `generator` 时沿用本地模板。响应中的 `studio_patch.generation` 记录生成方式和调用次数。
+
 ### 4. 运行测试、消融复现与 10 项实机/仿真基准
 ```powershell
 $env:PYTHONPATH = "src"
@@ -225,6 +238,22 @@ python -m ue_harness.skill_validator --root . --format json
 ---
 
 ## 实机联调与外部 MCP 接入
+
+### 工作台端到端复验
+
+在独立的 HarnessSandbox 测试副本中打开未保存的临时关卡，退出 PIE，等待本机 Remote Control 就绪。以下脚本从前端读取光庭回廊模板，需安装 Node.js。在 `packages/gah_ue` 目录运行，将 `$project` 改成已打开的工程副本路径。
+
+```powershell
+$project = 'C:\Temp\IsolatedUE\HarnessSandbox.uproject'
+$out = Join-Path $env:TEMP ("studio-check-" + [guid]::NewGuid())
+& "$env:LOCALAPPDATA\Python\bin\python.exe" .\evals\run_live_studio_roundtrip.py --project $project --results-dir $out --model deepseek-r1:14b
+```
+
+省略 `--model` 可单独验证画板修改、实机生成、反向合并与再次生成。指定模型时还会生成并自动接受一次测试提案，比较选中实体以外所有 Actor 的路径和视觉记录。脚本使用临时工作台与随机前缀，结束时清理测试 Actor，并核对关卡原有 Actor 路径。它不保存关卡或材质，测试结束后关闭副本即可。结果目录包括 `report.json`、各阶段的 Actor 快照和实机 PNG。
+
+检查 `/studio/execute` 的草图执行结果时，请同时检查顶层 `ok` 与 `readback.verified`。如果执行命令已成功但回读失败，先检查 UE 现场，避免重复写入。画板差异清单保留 5 厘米和 2 度容差，复验脚本会额外比较重建前后的变换、网格、材质和标签。
+
+### 连接配置
 
 - **UE 5.8 示例工程**：`ue5_project/HarnessSandbox/`（最小冒烟沙盒）与 `ue5_project/NeonRangeDemo/`（完整 C++ 霓虹靶场第一人称射击游戏 + `Lvl_NeonRange.umap`）。
 - **启用内置插件**：在 UE 5.8 编辑器启用官方 `Python Editor Script Plugin` 与 `Web Remote Control`（启动参数可加 `-RCWebControlEnable -RCWebInterfaceEnable`，默认监听 `127.0.0.1:30010`；`GeometryScripting` 在 UE 5.8 默认随引擎挂载，若关闭则自动降级为 `StaticMeshActor` 复合体）。

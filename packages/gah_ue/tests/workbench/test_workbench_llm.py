@@ -42,6 +42,24 @@ class _FakeResponse:
         return copy.deepcopy(self._json_data)
 
 
+def test_connection_offers_only_local_model_names(monkeypatch):
+    def get(*args, **kwargs):
+        return _FakeResponse(200, {"data": [
+            {"id": "deepseek-r1:14b"}, {"id": "deepseek-r1:14b"}, {"id": "repo/model-v2"},
+            {"id": "test-secret"}, {"id": "<untrusted>"}, None, {},
+        ]})
+
+    monkeypatch.setattr(requests.Session, "get", get)
+    provider = OpenAICompatProvider()
+    local = provider.test_connection({"base_url": "http://127.0.0.1:11434/v1", "api_key": "test-secret"})
+    assert local["local_model_ids"] == ["deepseek-r1:14b", "repo/model-v2"]
+    remote = provider.test_connection({"base_url": "https://example.invalid/v1", "api_key": "test-secret"})
+    assert remote["ok"] and "local_model_ids" not in remote
+    monkeypatch.setattr(requests.Session, "get", lambda *a, **kw: _FakeResponse(404))
+    monkeypatch.setattr(requests.Session, "post", lambda *a, **kw: pytest.fail("Discovery must never invoke chat"))
+    assert not provider.test_connection({"base_url": "http://127.0.0.1:11434/v1", "list_models_only": True})["ok"]
+
+
 def test_mock_demo_spawn_pillars_runs_real_harness_tx(tmp_path: Path) -> None:
     with WorkbenchRuntime(tmp_path) as runtime:
         engine = WorkbenchChatEngine(runtime)

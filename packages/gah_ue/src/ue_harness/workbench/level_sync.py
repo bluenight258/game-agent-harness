@@ -24,10 +24,18 @@ from ue_harness.workbench.semantic_fusion import valid_entity_uid
 from ue_harness.workbench.studio import (
     STUDIO_LIMITS,
     StudioValidationError,
+    _compile_sketch_kits,
     _require_finite_float,
+    _restore_editor_metadata,
     normalize_sketch_document,
 )
-from ue_harness.workbench.studio_geometry import project_opening_onto_wall
+from ue_harness.workbench.studio_geometry import (
+    build_curved_wall_fallback_actors,
+    build_freeform_polygon_fallback_actors,
+    build_smart_custom_actors,
+    project_opening_onto_wall,
+)
+from ue_harness.workbench.studio_geometry_script import compile_curved_wall_spec, compile_freeform_polygon_spec
 
 if TYPE_CHECKING:
     from ue_harness.workbench.runtime import WorkbenchRuntime
@@ -758,44 +766,68 @@ def _classify_untagged_actor(
     }
 
 
-def _group_canvas_bbox_center(
+def _project_compound_translation(
+    base: Mapping[str, Any],
     group: Sequence[Mapping[str, Any]],
+    *,
+    floor_id: str,
+    floor_z: float,
     ox: float,
     oy: float,
-    fl_z: float,
-) -> tuple[float, float]:
-    """计算一组 UE Actor 在画板 XY 平面上的外接包围盒中心（优先 bounds_extent，缺失时按 scale 推算半轴）。"""
-    xs_lo: list[float] = []
-    xs_hi: list[float] = []
-    ys_lo: list[float] = []
-    ys_hi: list[float] = []
-    for g in group:
-        origin = g.get("bounds_origin") or g.get("location") or [ox, oy, fl_z]
-        ext = g.get("bounds_extent")
-        if (
-            isinstance(ext, (list, tuple))
-            and len(ext) >= 2
-            and (abs(float(ext[0])) > 1e-3 or abs(float(ext[1])) > 1e-3)
-        ):
-            hx_ue = abs(float(ext[0]))
-            hy_ue = abs(float(ext[1]))
-        else:
-            scl = g.get("scale") or [1.0, 1.0, 1.0]
-            rot = g.get("rotation") or [0.0, 0.0, 0.0]
-            yaw = math.radians(float(rot[1]))
-            ca = abs(math.cos(yaw))
-            sa = abs(math.sin(yaw))
-            sx = abs(float(scl[0])) * 50.0
-            sy = abs(float(scl[1])) * 50.0
-            hx_ue = sx * ca + sy * sa
-            hy_ue = sx * sa + sy * ca
-        cx = float(origin[1]) - oy
-        cy = float(origin[0]) - ox
-        xs_lo.append(cx - hy_ue)
-        xs_hi.append(cx + hy_ue)
-        ys_lo.append(cy - hx_ue)
-        ys_hi.append(cy + hx_ue)
-    return ((min(xs_lo) + max(xs_hi)) * 0.5, (min(ys_lo) + max(ys_hi)) * 0.5)
+    world_width_cm: float,
+    require_complete: bool,
+) -> dict[str, Any]:
+    """Compare against the emitted pivots, which can differ from a sketch's bounding-box centre."""
+    frame = dict(floor_id=floor_id, floor_z=floor_z, ox=ox, oy=oy, extra_tags=[])
+    pid = base["id"]
+    shape = base.get("shape_mode")
+    dynamic = group[0].get("actor_class", group[0].get("class_name")) == "DynamicMeshActor"
+    spec = None
+    if shape == "polygon":
+        frame.update(height_cm=base["height_cm"], z_offset_cm=base.get("z_cm", 0))
+        parts, points = build_freeform_polygon_fallback_actors(pid, base["points"], **frame)
+        if dynamic:
+            spec = compile_freeform_polygon_spec(pid, points, **frame)
+    elif shape == "polyline":
+        frame.update(min_height_cm=10.0, z_offset_cm=base.get("z_cm", 0))
+        parts, points = build_curved_wall_fallback_actors(
+            base, world_width_cm=world_width_cm, default_thickness_cm=base["thickness_cm"],
+            default_height_cm=base["height_cm"], **frame,
+        )
+        if dynamic:
+            spec = compile_curved_wall_spec(
+                pid, points, thickness_cm=base["thickness_cm"], height_cm=base["height_cm"], **frame,
+            )
+    else:
+        parts, _ = build_smart_custom_actors(base, base_label=pid, **frame)
+    expected = [spec["origin"]] if spec else [a["location"] for a in parts]
+    result = dict(copy.deepcopy(base), floor_id=floor_id)
+    if len(group) != len(expected):
+        if require_complete:
+            raise StudioValidationError(f"复合图元 {pid} 的部件数不一致。", code="SYNC_TRUNCATED")
+        return result
+
+    # The actor enumeration order can change on each rebuild. Only project a
+    # common translation, never drag the whole shape when just one part moved.
+    deltas = []
+    for axis in range(3):
+        observed = sorted(float(a["location"][axis]) for a in group)
+        authored = sorted(loc[axis] for loc in expected)
+        shifts = [a - b for a, b in zip(observed, authored)]
+        if max(shifts) - min(shifts) > 0.05:
+            if require_complete:
+                raise StudioValidationError(f"复合图元 {pid} 的部件位移不一致。", code="SYNC_TRUNCATED")
+            return result
+        deltas.append(_r(sum(shifts) / len(shifts)))
+    dy, dx, dz = deltas
+    if dx or dy:
+        result["x"] = _r(base["x"] + dx)
+        result["y"] = _r(base["y"] + dy)
+        if "points" in base:
+            result["points"] = [[_r(x + dx), _r(y + dy)] for x, y in base["points"]]
+    if dz:
+        result["z_cm"] = _r(base.get("z_cm", 0.0) + dz)
+    return result
 
 
 def reconstruct_sketch_from_actors(
@@ -806,12 +838,22 @@ def reconstruct_sketch_from_actors(
     prefix: str = "Arena",
     require_complete: bool = False,
     preserve_locked: bool = False,
+    floor_scope: str = "all",
+    spawn_custom_placeholders: bool = True,
 ) -> tuple[dict[str, Any], list[str]]:
     """根据 UE5/Sim 场景 Actor 快照重建标准化多层画板草图，返回 `(normalized_sketch, warnings)`。"""
     warnings: list[str] = []
     norm_base: dict[str, Any] | None = None
     if base_sketch is not None:
         norm_base, _ = normalize_sketch_document(base_sketch)
+    if floor_scope not in ("active", "all") or not isinstance(spawn_custom_placeholders, bool):
+        raise StudioValidationError("无效的回读范围或自定义占位块开关。", code="INVALID_PARAMS")
+    if floor_scope == "active" and not norm_base:
+        raise StudioValidationError("仅回读当前楼层时需要当前画板。", code="INVALID_PARAMS")
+    active_floor = norm_base["active_floor_id"] if floor_scope == "active" else None
+    if active_floor:
+        scene_actors = [a for a in scene_actors
+                        if _extract_prefixed_tag(a.get("tags") or [], "UEH_Floor_") in ("", active_floor)]
 
     if origin_cm is not None and len(origin_cm) == 3:
         ox, oy, oz = [float(v) for v in origin_cm]
@@ -862,9 +904,17 @@ def reconstruct_sketch_from_actors(
         floor_map[fl_obj["id"]] = fl_obj
 
     base_prim_by_id: dict[str, dict[str, Any]] = {}
+    legacy_z_bias: dict[str, float] = {}
     if norm_base is not None:
+        # Old scenes did not record the renderer's per-member anti-z-fighting bias.
+        member_counts: dict[str, int] = {}
         for p in norm_base.get("primitives", []):
             base_prim_by_id[str(p["id"])] = copy.deepcopy(p)
+            if p["kind"] in ("cover", "custom"):
+                uid = p["entity_uid"]
+                index = member_counts.get(uid, 0)
+                legacy_z_bias[p["id"]] = round(index * 0.2, 2)
+                member_counts[uid] = index + 1
 
     # 2. 按溯源标签分组聚合
     pid_groups: dict[str, list[dict[str, Any]]] = {}
@@ -914,23 +964,36 @@ def reconstruct_sketch_from_actors(
             )
         return True
 
-    # 自动合并时先保留锁定图元（包括场景已删除的图元），让附属门窗也参照原墙体。
-    if preserve_locked:
-        for pid, base in base_prim_by_id.items():
-            if base.get("lock") == "locked":
-                primitives.append(base)
-                seen_pids.add(pid)
-                if base["kind"] == "wall":
-                    reconstructed_walls[pid] = base
+    # Objects outside the generated scope have no corresponding actor to delete.
+    for pid, base in base_prim_by_id.items():
+        if ((preserve_locked and base.get("lock") == "locked")
+                or (active_floor and base["floor_id"] != active_floor)
+                or (not spawn_custom_placeholders and base["kind"] == "custom" and "kit_blueprint" not in base)):
+            primitives.append(base)
+            seen_pids.add(pid)
+            if base["kind"] == "wall":
+                reconstructed_walls[pid] = base
 
     # A kit's first mesh describes neither its envelope nor the other fused
     # members. Keep the authored design; individual UE edits live in base.ue.
-    kit_uids = {
-        _extract_prefixed_tag(a["tags"], "UEH_EntityUid_") for a in scene_actors
-        if _extract_prefixed_tag(a.get("tags") or [], "UEH_Part_")
-    }
+    kit_parts: dict[str, list[str]] = {}
+    for actor in scene_actors:
+        tags = actor.get("tags") or []
+        part = _extract_prefixed_tag(tags, "UEH_Part_")
+        if part:
+            kit_parts.setdefault(_extract_prefixed_tag(tags, "UEH_EntityUid_"), []).append(part)
+    if kit_parts and norm_base:
+        expected: dict[str, list[str]] = {}
+        for spec in _compile_sketch_kits(norm_base, floor=active_floor):
+            expected.setdefault(spec["entity_uid"], []).append(spec["part_id"])
+        for uid, parts in kit_parts.items():
+            if uid in expected and sorted(parts) != sorted(expected[uid]):
+                message = f"精修实体 {uid} 的部件与画板蓝图不一致，已停止覆盖画板。"
+                if require_complete:
+                    raise StudioValidationError(message, code="SYNC_TRUNCATED")
+                warnings.append(message)
     for pid, base in base_prim_by_id.items():
-        if pid not in seen_pids and base.get("entity_uid") and base["entity_uid"] in kit_uids:
+        if pid not in seen_pids and base.get("entity_uid") and base["entity_uid"] in kit_parts:
             primitives.append(base)
             seen_pids.add(pid)
 
@@ -956,6 +1019,13 @@ def reconstruct_sketch_from_actors(
         if fid_tag not in floor_map:
             fid_tag = floors[0]["id"]
         fl_z = oz + float(floor_map[fid_tag]["elevation_cm"])
+        z_bias = 0.0
+        if kind_tag in ("custom", "cover"):
+            bias_tag = _extract_prefixed_tag(tags, "UEH_ZBias_")
+            if re.fullmatch(r"\d{1,3}\.\d{2}", bias_tag):
+                z_bias = float(bias_tag)
+            elif base_prim and _extract_prefixed_tag(tags, "UEH_EntityUid_") == base_prim["entity_uid"]:
+                z_bias = legacy_z_bias.get(pid, 0.0)
 
         prim_out: dict[str, Any] | None = None
 
@@ -982,54 +1052,41 @@ def reconstruct_sketch_from_actors(
                 "tag": str((base_prim or {}).get("tag") or ""),
             }
 
+        elif (kind_tag in ("cover", "custom") and base_prim and base_prim["kind"] == kind_tag
+              and (base_prim.get("shape_mode") in ("polygon", "polyline")
+                   or _extract_prefixed_tag(tags, "UEH_Smart_"))):
+            prim_out = _project_compound_translation(
+                base_prim, group, floor_id=fid_tag, floor_z=fl_z + z_bias, ox=ox, oy=oy,
+                world_width_cm=norm_base["world_width_cm"], require_complete=require_complete,
+            )
+
         elif kind_tag == "cover":
-            if (
-                base_prim is not None
-                and base_prim.get("kind") == "cover"
-                and str(base_prim.get("shape_mode") or "rect") in ("polyline", "polygon")
-                and isinstance(base_prim.get("points"), list)
-                and len(base_prim["points"]) >= 2
-            ):
-                b_pts = base_prim["points"]
-                if len(group) == 1:
-                    loc = first.get("location") or [ox, oy, fl_z + 60.0]
-                    new_cx = float(loc[1]) - oy
-                    new_cy = float(loc[0]) - ox
-                    old_cx = sum(float(p[0]) for p in b_pts) / float(len(b_pts))
-                    old_cy = sum(float(p[1]) for p in b_pts) / float(len(b_pts))
-                else:
-                    new_cx, new_cy = _group_canvas_bbox_center(group, ox, oy, fl_z)
-                    old_cx = (min(float(p[0]) for p in b_pts) + max(float(p[0]) for p in b_pts)) * 0.5
-                    old_cy = (min(float(p[1]) for p in b_pts) + max(float(p[1]) for p in b_pts)) * 0.5
-                dx = new_cx - old_cx
-                dy = new_cy - old_cy
-                prim_out = copy.deepcopy(base_prim)
-                prim_out["floor_id"] = fid_tag
-                if abs(dx) > 2.0 or abs(dy) > 2.0:
-                    prim_out["x"] = _r(float(base_prim.get("x", old_cx)) + dx)
-                    prim_out["y"] = _r(float(base_prim.get("y", old_cy)) + dy)
-                    prim_out["points"] = [[_r(float(p[0]) + dx), _r(float(p[1]) + dy)] for p in b_pts]
-            else:
-                loc = first.get("location") or [ox, oy, fl_z + 60.0]
-                rot = first.get("rotation") or [0.0, 0.0, 0.0]
-                scl = first.get("scale") or [0.5, 1.8, 1.15]
-                prim_out = {
-                    "id": pid,
-                    "kind": "cover",
-                    "floor_id": fid_tag,
-                    "x": _r(float(loc[1]) - oy),
-                    "y": _r(float(loc[0]) - ox),
-                    "width_cm": _r(max(10.0, min(2000.0, abs(float(scl[1])) * 100.0))),
-                    "depth_cm": _r(max(10.0, min(2000.0, abs(float(scl[0])) * 100.0))),
-                    "height_cm": _r(max(10.0, min(2000.0, abs(float(scl[2])) * 100.0))),
-                    "angle_deg": _r(float(rot[1])),
-                    "tag": str((base_prim or {}).get("tag") or ""),
-                }
-                lbl_tag = _extract_prefixed_tag(tags, "UEH_Label_") or str((base_prim or {}).get("name") or "")
-                if lbl_tag:
-                    prim_out["name"] = lbl_tag[:64]
-                if base_prim and base_prim.get("color_hex"):
-                    prim_out["color_hex"] = str(base_prim["color_hex"])
+            loc = first.get("location") or [ox, oy, fl_z + 60.0]
+            rot = first.get("rotation") or [0.0, 0.0, 0.0]
+            scl = first.get("scale") or [0.5, 1.8, 1.15]
+            h_cm = min(2000.0, abs(float(scl[2])) * 100.0)
+            z_cm = _r(float(loc[2]) - h_cm * 0.5 - fl_z - z_bias)
+            prim_out = {
+                "id": pid,
+                "kind": "cover",
+                "floor_id": fid_tag,
+                "x": _r(float(loc[1]) - oy),
+                "y": _r(float(loc[0]) - ox),
+                "width_cm": _r(min(2000.0, abs(float(scl[1])) * 100.0)),
+                "depth_cm": _r(min(2000.0, abs(float(scl[0])) * 100.0)),
+                "height_cm": _r(h_cm),
+                "angle_deg": _r(float(rot[1])),
+                "tag": str((base_prim or {}).get("tag") or ""),
+            }
+            if z_cm or "z_cm" in (base_prim or {}):
+                prim_out["z_cm"] = z_cm
+            if base_prim and base_prim.get("note"):
+                prim_out["note"] = base_prim["note"]
+            lbl_tag = _extract_prefixed_tag(tags, "UEH_Label_") or str((base_prim or {}).get("name") or "")
+            if lbl_tag:
+                prim_out["name"] = lbl_tag[:64]
+            if base_prim and base_prim.get("color_hex"):
+                prim_out["color_hex"] = str(base_prim["color_hex"])
 
         elif kind_tag == "light":
             loc = first.get("location") or [ox, oy, fl_z + 320.0]
@@ -1176,38 +1233,11 @@ def reconstruct_sketch_from_actors(
             ys = [float((g.get("location") or [ox, oy, fl_z])[0]) - ox for g in group]
             cname_tag = _extract_prefixed_tag(tags, "UEH_Custom_") or _extract_prefixed_tag(tags, "UEH_Label_")
             cname = cname_tag or str((base_prim or {}).get("name") or first.get("label") or pid)[:64]
-            if (
-                base_prim is not None
-                and base_prim.get("kind") == "custom"
-                and str(base_prim.get("shape_mode") or "rect") in ("polyline", "polygon")
-                and isinstance(base_prim.get("points"), list)
-                and len(base_prim["points"]) >= 2
-            ):
-                b_pts = base_prim["points"]
-                if len(group) == 1:
-                    loc = first.get("location") or [ox, oy, fl_z + 60.0]
-                    new_cx = float(loc[1]) - oy
-                    new_cy = float(loc[0]) - ox
-                    old_cx = sum(float(p[0]) for p in b_pts) / float(len(b_pts))
-                    old_cy = sum(float(p[1]) for p in b_pts) / float(len(b_pts))
-                else:
-                    new_cx, new_cy = _group_canvas_bbox_center(group, ox, oy, fl_z)
-                    old_cx = (min(float(p[0]) for p in b_pts) + max(float(p[0]) for p in b_pts)) * 0.5
-                    old_cy = (min(float(p[1]) for p in b_pts) + max(float(p[1]) for p in b_pts)) * 0.5
-                dx = new_cx - old_cx
-                dy = new_cy - old_cy
-                prim_out = copy.deepcopy(base_prim)
-                prim_out["floor_id"] = fid_tag
-                prim_out["name"] = cname
-                if abs(dx) > 2.0 or abs(dy) > 2.0:
-                    prim_out["x"] = _r(float(base_prim.get("x", old_cx)) + dx)
-                    prim_out["y"] = _r(float(base_prim.get("y", old_cy)) + dy)
-                    prim_out["points"] = [[_r(float(p[0]) + dx), _r(float(p[1]) + dy)] for p in b_pts]
-            elif len(group) == 1:
+            if len(group) == 1:
                 loc = first.get("location") or [ox, oy, fl_z + 60.0]
                 rot = first.get("rotation") or [0.0, 0.0, 0.0]
                 scl = first.get("scale") or [1.2, 1.2, 1.2]
-                h_cm = max(10.0, min(5000.0, abs(float(scl[2])) * 100.0))
+                h_cm = min(5000.0, abs(float(scl[2])) * 100.0)
                 prim_out = {
                     "id": pid,
                     "kind": "custom",
@@ -1216,9 +1246,9 @@ def reconstruct_sketch_from_actors(
                     "note": str((base_prim or {}).get("note") or ""),
                     "x": _r(float(loc[1]) - oy),
                     "y": _r(float(loc[0]) - ox),
-                    "z_cm": _r(float(loc[2]) - h_cm * 0.5 - fl_z),
-                    "width_cm": _r(max(10.0, min(5000.0, abs(float(scl[1])) * 100.0))),
-                    "depth_cm": _r(max(10.0, min(5000.0, abs(float(scl[0])) * 100.0))),
+                    "z_cm": _r(float(loc[2]) - h_cm * 0.5 - fl_z - z_bias),
+                    "width_cm": _r(min(5000.0, abs(float(scl[1])) * 100.0)),
+                    "depth_cm": _r(min(5000.0, abs(float(scl[0])) * 100.0)),
                     "height_cm": _r(h_cm),
                     "angle_deg": _r(float(rot[1])),
                     "color_hex": str((base_prim or {}).get("color_hex") or "#f59e0b"),
@@ -1244,6 +1274,10 @@ def reconstruct_sketch_from_actors(
                 prim_out["y"] = _r(sum(ys) / float(len(ys)))
 
         if prim_out is not None:
+            if kind_tag in ("cover", "custom") and len(group) == 1 and "points" not in prim_out:
+                mesh = first.get("mesh_path") or ""
+                if "Cylinder" in str(mesh) or (not mesh and (base_prim or {}).get("shape_mode") == "circle"):
+                    prim_out["shape_mode"] = "circle"
             if first.get("is_studio"):
                 uid = valid_entity_uid(_extract_prefixed_tag(tags, "UEH_EntityUid_"))
                 if uid:
@@ -1322,6 +1356,8 @@ def reconstruct_sketch_from_actors(
         loc = ext_act.get("location") or [ox, oy, oz]
         ext = ext_act.get("bounds_extent") or [0.0, 0.0, 0.0]
         fid_ext = _resolve_nearest_floor_id(float(loc[2]) - float(ext[2]) - oz, floors)
+        if active_floor and fid_ext != active_floor:
+            continue
         fl_z_ext = oz + float(floor_map[fid_ext]["elevation_cm"])
         classified = _classify_untagged_actor(
             ext_act, floor_id=fid_ext, floor_z=fl_z_ext, ox=ox, oy=oy
@@ -1358,6 +1394,10 @@ def reconstruct_sketch_from_actors(
                 if field in base:
                     prim[field] = base[field]
 
+    # UE's enumeration order is independent of editor order. Fusion ordinals and
+    # renderer offsets must remain stable across a replace followed by a rebuild.
+    order = {pid: idx for idx, pid in enumerate(base_prim_by_id)}
+    primitives.sort(key=lambda item: order.get(item["id"], len(order)))
     raw_sketch: dict[str, Any] = {
         "version": 1,
         "mode": "topdown_xy",
@@ -1373,7 +1413,11 @@ def reconstruct_sketch_from_actors(
         "zones": copy.deepcopy((norm_base or {}).get("zones") or []),
         "labels": copy.deepcopy((norm_base or {}).get("labels") or []),
     }
+    if norm_base and norm_base.get("canvas_id"):
+        raw_sketch["canvas_id"] = norm_base["canvas_id"]
     norm_out, norm_warn = normalize_sketch_document(raw_sketch)
+    if base_sketch:
+        _restore_editor_metadata(norm_out, base_sketch)
     warnings.extend(norm_warn)
     return (norm_out, warnings)
 
@@ -1421,10 +1465,12 @@ def _describe_prim_changes(
         dy = float(after.get("y", 0.0)) - float(before.get("y", 0.0))
         if math.hypot(dx, dy) > pos_tol_cm:
             changes.append(f"移动 ({dx:+.0f}, {dy:+.0f}) cm")
-        if "z_cm" in before and "z_cm" in after:
-            dz = float(after["z_cm"]) - float(before["z_cm"])
+        if kind == "cover" or ("z_cm" in before and "z_cm" in after):
+            dz = float(after.get("z_cm", 0.0)) - float(before.get("z_cm", 0.0))
             if abs(dz) > pos_tol_cm:
                 changes.append(f"高度 Z {dz:+.0f} cm")
+        if kind in ("cover", "custom") and before.get("shape_mode", "rect") != after.get("shape_mode", "rect"):
+            changes.append(f"形状 {before.get('shape_mode', 'rect')} → {after.get('shape_mode', 'rect')}")
         for dim_key, dim_lbl in (
             ("width_cm", "宽"),
             ("depth_cm", "深"),
@@ -1540,7 +1586,7 @@ def compute_sketch_diff(
     summary = (
         f"新增 {len(added)} · 修改 {len(modified)} · 删除 {len(removed)} · 未变 {unchanged}"
         if has_changes
-        else f"画板与 UE 场景完全一致（{unchanged} 个图元无偏差）"
+        else f"{unchanged} 个图元未发现可合并的差异（位置容差 {pos_tol_cm:g} cm，角度容差 {angle_tol_deg:g}°）"
     )
     return {
         "has_changes": has_changes,
@@ -1582,6 +1628,9 @@ def merge_synced_sketch(
 
     norm_sync, _ = normalize_sketch_document(synced_sketch)
     if mode == "replace" or current_sketch is None:
+        _restore_editor_metadata(norm_sync, synced_sketch)
+        if current_sketch:
+            _restore_editor_metadata(norm_sync, current_sketch)
         return (
             norm_sync,
             {
@@ -1651,6 +1700,8 @@ def merge_synced_sketch(
 
     merged["primitives"] = [prims_by_id[pid] for pid in order_ids if pid in prims_by_id and pid not in removed_ids]
     norm_merged, _ = normalize_sketch_document(merged)
+    _restore_editor_metadata(norm_merged, synced_sketch)
+    _restore_editor_metadata(norm_merged, current_sketch)
     return (
         norm_merged,
         {
@@ -1900,6 +1951,8 @@ def sync_studio_from_runtime(
         origin_cm=origin_cm,
         prefix=prefix,
         require_complete=True,
+        floor_scope=payload.get("floor_scope", "all"),
+        spawn_custom_placeholders=payload.get("spawn_custom_placeholders", True),
     )
     diff = compute_sketch_diff(current_sketch, synced_sketch)
 

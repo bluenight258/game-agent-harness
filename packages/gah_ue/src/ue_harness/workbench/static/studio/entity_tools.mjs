@@ -65,6 +65,7 @@ export function createEntityTools({
           return notify("画板已变化或正在同步，请稍后重新打开。", "info");
         }
         if (!ok || !data?.ok) {
+          if (data?.code?.startsWith("SCULPT_")) return notify(data.error, "error");
           const errors = {
             TARGET_LOCKED:"目标实体已锁定，请先解锁。",
             INVALID_TARGET:"请选择自定义建筑或掩体进行精修。",
@@ -95,9 +96,27 @@ export function createEntityTools({
     const opened = open(rec, $("studio-sculpt-panel"));
     if (!opened) return;
     const {uid,row,input,request} = opened;
+    const members = studio.sketch.primitives.filter(p => p.entity_uid === uid).map(p => p.id);
+    if (members.length > 1) {
+      const warning = el("div", "entity-row", "这个实体由 " + members.length + " 个图元融合，精修将改变整组外观。");
+      warning.title = members.join("、");
+      $("studio-sculpt-panel").append(warning);
+    }
+    const generator = el("select", "select-input compact");
+    generator.id = "sculpt-generator";
+    generator.title = "精修方式";
+    for (const [value, label] of [["template", "本地模板"], ["model", "工作台大模型"]]) {
+      const option = el("option", "", label);
+      option.value = value;
+      generator.append(option);
+    }
+    generator.value = "template";
     const style = el("select", "select-input compact");
     style.id = "sculpt-style";
     style.title = "精修风格";
+    const custom = el("option", "", "按指令设计");
+    custom.value = "";
+    style.append(custom);
     for (const [value,label] of Object.entries({
       wasteland:"废土工业风", scifi:"科幻能源站", cyber:"赛博霓虹", industrial:"工业设施",
     })) {
@@ -105,24 +124,58 @@ export function createEntityTools({
       option.value = value;
       style.append(option);
     }
-    style.value = "wasteland";
     input.id = "sculpt-prompt-input";
+    input.maxLength = 1500;
     input.placeholder = "精修指令，例如增加外露管线和警示灯";
-    const submit = () => request("/api/workbench/studio/sculpt", {
-      ...buildCompilePayload(), entity_uid:uid, style:style.value, prompt:input.value.trim(), proposal_mode:true,
-    }, ({studio_patch:patch}) => {
-      if (patch.target_entity_uid !== uid) throw new Error("精修目标不匹配");
-      close();
-      proposal.presentProposal(patch, {
-        skipAutoExec:true,
-        onFinish(result) {
-          if (result.applied) return incremental.runIncrementalExecute({targetUid:uid});
-        },
-      });
-    });
-    row.append(style, input, button("btn-sculpt-submit", "生成精修提案", submit, "btn-primary"),
-      button("btn-sculpt-cancel", "取消", close, "btn-ghost"));
-    input.focus?.();
+    const info = el("div", "entity-row");
+    info.setAttribute?.("role", "status");
+    const submitButton = button("btn-sculpt-submit", "生成精修提案", submit, "btn-primary");
+    const settings = button("btn-sculpt-settings", "模型设置", () => $("btn-open-settings")?.click(), "btn-ghost");
+    function describe() {
+      const model = generator.value === "model";
+      info.textContent = model
+        ? "向当前模型发送指令、风格、目标尺寸和已有部件参数。校验失败时会重试一次，确认后才应用。"
+        : "使用预设造型，无需联网。切换到工作台大模型可输入自定义指令。";
+    }
+    generator.onchange = () => {
+      const model = generator.value === "model";
+      custom.disabled = input.hidden = !model;
+      style.value = model ? "" : "wasteland";
+      describe();
+      if (model) input.focus?.();
+    };
+    async function submit() {
+      if (submitButton.disabled) return;
+      const source = generator.value;
+      const prompt = source === "model" ? input.value.trim() : "";
+      if (!prompt && !style.value) return notify("请输入精修指令或选择一种风格。", "info");
+      generator.disabled = style.disabled = input.disabled = submitButton.disabled = true;
+      if (source === "model") info.textContent = "模型正在生成和校验提案，可能需要几分钟。关闭面板后将忽略结果。";
+      try {
+        await request("/api/workbench/studio/sculpt", {
+          ...buildCompilePayload(), entity_uid:uid, generator:source, style:style.value, prompt, proposal_mode:true,
+        }, ({studio_patch:patch}) => {
+          if (patch.target_entity_uid !== uid) throw new Error("精修目标不匹配");
+          if (patch.member_ids && (patch.member_ids.length !== members.length ||
+              members.some(id => !patch.member_ids.includes(id)))) throw new Error("融合范围已变化，请检查图元后重试。");
+          if (source === "model" && patch.generation?.generator !== source) throw new Error("未收到大模型提案，请检查服务版本。");
+          close();
+          proposal.presentProposal(patch, {
+            skipAutoExec:true,
+            onFinish(result) {
+              if (result.applied) return incremental.runIncrementalExecute({targetUid:uid});
+            },
+          });
+        });
+      } finally {
+        generator.disabled = style.disabled = input.disabled = submitButton.disabled = false;
+        describe();
+      }
+    }
+    row.append(generator, style, input, submitButton, settings, button("btn-sculpt-cancel", "关闭", close, "btn-ghost"));
+    $("studio-sculpt-panel").append(info);
+    generator.onchange();
+    generator.focus?.();
   }
   function openVersions(rec) {
     const panel = $("studio-versions-panel");

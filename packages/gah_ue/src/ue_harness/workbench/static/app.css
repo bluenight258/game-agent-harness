@@ -7617,6 +7617,17 @@ body:not(.dev-mode) .studio-selection-actions {
 #proposal-groups input { margin-right: 6px; accent-color: var(--accent-primary); }
 #proposal-groups strong { display: block; border-top: 1px solid var(--border-strong); padding-top: 4px; }
 #proposal-groups div { color: var(--text-secondary); padding-left: 1em; }
+.sculpt-details { align-self: center; min-width: 0; }
+.sculpt-details[open] { flex-basis: 100%; }
+.sculpt-details summary { cursor: pointer; padding: 5px 2px; }
+.sculpt-details ul {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 6px 14px; margin: 4px 0; padding: 0;
+}
+.sculpt-details li { display: flex; align-items: center; gap: 7px; }
+.sculpt-details li span:first-child {
+  flex: 0 0 12px; height: 12px; border: 1px solid var(--border-strong); border-radius: 3px;
+}
 .proposal-actions { justify-content: flex-end; }
 @media (max-width: 640px) {
   .proposal-actions button { flex: 1 1 auto; }

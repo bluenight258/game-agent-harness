@@ -335,6 +335,32 @@ def _expected_actors(plan: Mapping[str, Any], after: dict, sim: bool) -> dict:
     return expected
 
 
+def _verify_kit_material(actor: dict, spec: dict) -> None:
+    """A successful spawn can still leave UE's default material on a Kit mesh."""
+    slots = actor["material_slots"]
+    slot = slots[0] if slots and isinstance(slots[0], Mapping) else {}
+    material = spec["material"]
+    path = slot.get("parent_path" if material["dynamic"] else "asset_path")
+    if not isinstance(path, str) or path.split(".")[0] != spec["material_slots"][0]["asset_path"]:
+        _fail("Missing or unexpected Kit material")
+    params = slot.get("parameters")
+    if not isinstance(params, Mapping):
+        _fail("Missing Kit material parameters")
+    expected_params = dict(BaseColor=material["color"], Metallic=[material["metallic"]],
+                           Roughness=[material["roughness"]],
+                           EmissiveColor=[c * material["emissive_strength"] for c in material["emissive"]])
+    if material.get("opacity", 1) < 1:
+        expected_params["Opacity"] = [material["opacity"]]
+    for key, expected in expected_params.items():
+        value = params.get(key)
+        actual = value if isinstance(value, (tuple, list)) else [value]
+        if len(actual) < len(expected) or any(
+            type(v) not in (float, int) or not math.isclose(v, e, rel_tol=1e-5, abs_tol=1e-4)
+            for v, e in zip(actual, expected)
+        ):
+            _fail("Unexpected Kit material " + key)
+
+
 def _verify_rebuild(expected: dict, group: dict | None, sim: bool) -> None:
     if not group or not expected:
         _fail("Missing rebuilt actor")
@@ -352,6 +378,12 @@ def _verify_rebuild(expected: dict, group: dict | None, sim: bool) -> None:
         if (actor["actor_class"] != spec["actor_class"]
                 or _tag(actor["tags"], "UEH_Floor_") != spec["floor_id"]):
             _fail("Unexpected rebuilt actor class or floor")
+        # A correct transform with the wrong source tag would corrupt the next
+        # reverse sync, even though the entity UID and role still matched.
+        for prefix in ("UEH_Pid_", "UEH_Kind_"):
+            if {t for t in actor["tags"] if t.startswith(prefix)} != {
+                    t for t in spec["tags"] if t.startswith(prefix)}:
+                _fail("Unexpected rebuilt actor " + prefix + " tag")
         for field, tolerance in (("location", 0.02), ("scale", 0.0002)):
             if any(abs(a - b) > tolerance for a, b in zip(actor[field], spec[field])):
                 _fail("Unexpected rebuilt actor " + field)
@@ -364,6 +396,8 @@ def _verify_rebuild(expected: dict, group: dict | None, sim: bool) -> None:
             _fail("Unexpected rebuilt actor rotation")
         if spec["mesh_path"] and actor["mesh_path"].split(".")[0] != spec["mesh_path"].split(".")[0]:
             _fail("Unexpected rebuilt mesh")
+        if spec.get("part_id") and spec.get("material"):
+            _verify_kit_material(actor, spec)
         if spec["actor_class"] == "PointLight":
             for field in ("light_intensity", "color_temp_k"):
                 if spec[field] != "unknown" and (type(actor[field]) not in (int, float)

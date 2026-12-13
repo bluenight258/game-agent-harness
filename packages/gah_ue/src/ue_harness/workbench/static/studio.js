@@ -8045,12 +8045,30 @@ function startStudio() {
     let postSyncSucceeded = false;
 
     try {
+      const payload = buildCompilePayload();
       const res = await apiJson("/api/workbench/studio/execute", {
         method: "POST",
-        body: buildCompilePayload(),
+        body: payload,
       });
       const body = res.data || {};
-      if (body.compiled) {
+      const unverified = body.readback?.verified === false;
+      if (unverified && payload.canvas_id === studio.sketch.canvas_id &&
+          (!body.backend_mode || body.backend_mode === studio.backendMode)) {
+        // 命令可能已写入场景。暂停自动重试和回传，旧截图、接力和提示词不再可信。
+        cancelPendingAutoExec();
+        studio.execSeq++;
+        resetSyncScope();
+        invalidateViewportRequests();
+        studio.markLocalEdit();
+        renderSceneStatus();
+        studio.lastHandoff = null;
+        studio.includeHandoff = false;
+        updateHandoffBanner();
+        studio.compileSeq++;
+        studio.lastCompiled = null;
+        const prompt = $("studio-preview-prompt");
+        if (prompt) prompt.textContent = "";
+      } else if (!unverified && body.compiled) {
         studio.lastCompiled = body.compiled;
         renderCompiledBundle(body.compiled);
       }
@@ -8059,7 +8077,7 @@ function startStudio() {
         statusBox.classList.remove("hidden", "pass", "fail");
       }
 
-      if (res.ok && body.ok && body.success) {
+      if (res.ok && body.ok && body.success && !unverified) {
         postSyncSucceeded = true;
         studio.lastHandoff = body.handoff || null;
         if (studio.lastHandoff) {
@@ -8107,14 +8125,16 @@ function startStudio() {
           focusUeCameraNow({ silent: true, focusWhole: true });
         }
       } else {
-        const toolErr = (body.result && body.result.error) || body.error || "执行未通过护栏校验";
+        const toolErr = unverified
+          ? body.readback.error || body.error || "生成命令已执行，回读核对失败。请先检查场景再重试。"
+          : body.result?.error || body.error || "执行未通过护栏校验";
         const errMsg =
           typeof toolErr === "string"
             ? toolErr
             : (toolErr.code ? toolErr.code + ": " : "") + (toolErr.message || JSON.stringify(toolErr));
         if (statusBox) {
           statusBox.classList.add("fail");
-          statusBox.textContent = "直出被拦截或失败：" + errMsg;
+          statusBox.textContent = (unverified ? "直出未完成：" : "直出被拦截或失败：") + errMsg;
         }
         notify("直出未完成：" + errMsg, "error");
       }

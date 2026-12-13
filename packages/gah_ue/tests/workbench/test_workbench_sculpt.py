@@ -4,6 +4,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
+import requests
 
 from ue_harness.workbench import WorkbenchRuntime, create_workbench_app
 from ue_harness.workbench.incremental_sync import compute_entity_visual_hash
@@ -99,6 +100,18 @@ def test_single_uid(scene):
     assert visual(UID) != before[0] and visual(OTHER) == before[1]
 
 
+def test_fused_sculpt_names_the_entire_group_and_respects_member_locks(scene):
+    _, client, data = scene
+    a, b = data["sketch"]["primitives"]
+    a.update(no_merge=False, entity_primary=True)
+    b.update(name=a["name"], no_merge=False)
+    patch = post(client, "sculpt", entity_uid=UID, **data)["studio_patch"]
+    assert set(patch["member_ids"]) == {"a", "b"}
+    assert "整组精修 2 个图元" in patch["proposal"]["groups"][0]["label"]
+    b["lock"] = "locked"
+    assert post(client, "sculpt", 409, entity_uid=UID, **data)["code"] == "TARGET_LOCKED"
+
+
 def test_fallback_cannot_expand_target(scene):
     runtime, client, data = scene
     post(client, "execute", **data)
@@ -110,3 +123,184 @@ def test_fallback_cannot_expand_target(scene):
                  plan_id=plan["plan_id"], base_revision=plan["base_revision"])
     assert error["code"] == "TARGET_SCOPE_VIOLATION"
     assert runtime.get_sim_studio_actors("Sculpt") == before
+
+
+LOCAL = dict(provider="openai_compat", base_url="http://127.0.0.1:11434/v1", model="deepseek-r1:14b")
+KIT = dict(parts=[dict(part_id="plinth", shape="box", size=[120, 100, 12], location=[0, 0, 6]),
+                  dict(part_id="amber", parent="plinth", shape="sphere", size=[50, 50, 50],
+                       location=[0, 0, 31], material=dict(color="#BE8531"))])
+
+
+def _completion(text):
+    return SimpleNamespace(status_code=200, json=lambda: {"choices": [{"message": {"content": text}}]})
+
+
+def test_model_sculpt_local_provider_preview_and_apply(scene, monkeypatch):
+    runtime, client, data = scene
+    config = dict(LOCAL, model="other-local")
+    runtime.update_settings(config)
+    post(client, "execute", **data)
+    before = runtime.get_sim_studio_actors("Sculpt")
+    target = data["sketch"]["primitives"][0]
+    prompt = "橙色的球形陈列品"
+    calls = []
+
+    def respond(session, url, *, headers, json, timeout):
+        assert not session.trust_env and "Authorization" not in headers
+        assert url == LOCAL["base_url"] + "/chat/completions"
+        assert json["model"] == config["model"] and 0 < json["max_tokens"] <= 4096
+        assert 60 < timeout <= 480 and "tools" not in json
+        assert json["response_format"] == {"type": "json_object"}
+        calls.append(json["messages"])
+        return _completion(deepseek_reply)
+
+    deepseek_reply = "<think>private</think>\n```json\n" + json.dumps(KIT) + "\n```"
+    monkeypatch.setattr(requests.Session, "post", respond)
+    # Configuring a provider must never opt a caller into sending model requests.
+    local_patch = post(client, "sculpt", entity_uid=UID, **data)["studio_patch"]
+    assert not calls and local_patch["generation"] == {"generator": "template", "attempts": 0}
+    patch = post(client, "sculpt", entity_uid=UID, generator="model", prompt=prompt, style="industrial",
+                 provider="gemini", api_key="ignored", base_url="https://ignored.invalid", **data)["studio_patch"]
+    assert len(calls) == 1 and [m["role"] for m in calls[0]] == ["system", "user"]
+    assert json.loads(calls[0][1]["content"]) == dict(prompt=prompt, style="industrial", envelope_cm=[200, 240, 180])
+    assert patch["generation"] == dict(generator="model", provider="openai_compat", model=config["model"], attempts=1)
+    assert len(patch["proposal"]["groups"]) == 1 and patch["target_entity_uid"] == UID
+    assert patch["ops"] == [dict(op="update_primitive", id="a", fields={
+        "kit_blueprint": dict(version=1, entity_uid=UID, **KIT)})]
+    assert "private" not in json.dumps(patch) and runtime.get_sim_studio_actors("Sculpt") == before
+
+    target.update(patch["ops"][0]["fields"])
+    plan = post(client, "incremental/plan", target_uid=UID, **data)
+    result = post(client, "incremental/apply", target_uid=UID,
+                  plan_id=plan["plan_id"], base_revision=plan["base_revision"])
+    assert result["applied"] == [UID]
+    after = runtime.get_sim_studio_actors("Sculpt")
+    assert [a for a in before if a["entity_uid"] == OTHER] == [a for a in after if a["entity_uid"] == OTHER]
+    assert {a["part_id"] for a in after if a["entity_uid"] == UID} == {"plinth", "amber"}
+    post(client, "sculpt", generator="model", entity_uid=UID, prompt="保留琥珀球", **data)
+    context = json.loads(calls[1][1]["content"])
+    assert context["current_parts"][1]["part_id"] == "amber"
+    assert all(secret not in str(context) for secret in [UID, OTHER, "Station", "prefix", "anchor"])
+
+
+@pytest.mark.parametrize("shape,wrong_size", [
+    ("box", [100, 100, 800]),
+    ("cylinder", [190, 60, 60]),
+    ("cone", [50, 40, 70]),
+    ("sphere", [70, 70, 60]),
+])
+def test_local_r1_constrained_output_and_supports(scene, monkeypatch, shape, wrong_size):
+    runtime, client, data = scene
+    runtime.update_settings(LOCAL)
+    layers = [
+        dict(shape="box", color="#333333", size=[160, 120, 20]),
+        dict(shape="cylinder", color="#258090", size=[70, 70, 60]),
+        dict(shape="sphere", color="#FA9300", size=[30, 30, 30], glow="#FA9300"),
+    ]
+    replies = iter([{"layers": [dict(layers[0], shape=shape, size=wrong_size)]}, {"layers": layers}])
+
+    def send(*args, **kwargs):
+        fmt = kwargs["json"]["response_format"]
+        assert fmt["type"] == "json_schema"
+        assert fmt["json_schema"]["schema"]["required"] == ["layers"]
+        return _completion(json.dumps(next(replies)))
+
+    monkeypatch.setattr(requests.Session, "post", send)
+    patch = post(client, "sculpt", generator="model", entity_uid=UID, prompt="叠放一个金球", **data)["studio_patch"]
+    assert patch["generation"]["attempts"] == 2
+    kit = patch["ops"][0]["fields"]["kit_blueprint"]
+    assert kit["parts"][2]["parent"] == "layer_1"
+    compiled = compile_kit_blueprint(kit, target_entity_uid=UID, envelope=(200, 240, 180))
+    assert [a["location"][2] for a in compiled["actors"]] == [10, 50, 95]
+
+
+def test_gemini_sculpt_corrects_invalid_geometry_once(scene, monkeypatch):
+    runtime, client, data = scene
+    secret = "mock-private-value"
+    runtime.update_settings(dict(provider="gemini", model="gemini-test", api_key=secret))
+    calls = []
+    replies = iter([json.dumps({"parts": [dict(KIT["parts"][0], location=[500, 0, 6])]}), json.dumps(KIT)])
+
+    def respond(session, url, *, headers, json, timeout):
+        assert headers["x-goog-api-key"] == secret and secret not in str(json)
+        assert "tools" not in json and json["generationConfig"]["responseMimeType"] == "application/json"
+        assert 0 < json["generationConfig"]["maxOutputTokens"] <= 4096
+        calls.append(json)
+        return SimpleNamespace(status_code=200, json=lambda: {
+            "candidates": [{"content": {"parts": [{"text": next(replies)}]}}]})
+
+    monkeypatch.setattr(requests.Session, "post", respond)
+    patch = post(client, "sculpt", generator="model", entity_uid=UID, style="scifi", **data)["studio_patch"]
+    assert len(calls) == patch["generation"]["attempts"] == 2
+    assert "KIT_OUT_OF_BOUNDS" in str(calls[1]["contents"][-1])
+    assert secret not in str(patch)
+
+
+@pytest.mark.parametrize("model", ["other-local", "deepseek-r1:14b"])
+@pytest.mark.parametrize("reply", [
+    "not json", '{"parts":[],"parts":[]}', json.dumps(dict(**KIT, entity_uid=OTHER)),
+    json.dumps(dict(**KIT, studio_ops=[dict(op="delete_primitive", id="b")])),
+    json.dumps(dict(parts=[dict(KIT["parts"][0], array={"count": 100000})])),
+    json.dumps({"layers": [{"shape": "box", "size": [100, 100, 20], "color": "#000000", "uid": OTHER}]}),
+    json.dumps({"layers": [{"shape": "box", "size": [True, 100, 20], "color": "#000000"}]}),
+])
+def test_invalid_model_output_never_falls_back_or_writes(scene, monkeypatch, model, reply):
+    runtime, client, data = scene
+    runtime.update_settings(dict(LOCAL, model=model))
+    calls = []
+    monkeypatch.setattr(requests.Session, "post", lambda *a, **kw: calls.append(kw) or _completion(reply))
+    result = post(client, "sculpt", 502, generator="model", entity_uid=UID, style="cyber", **data)
+    assert len(calls) == 2 and result["code"] == "SCULPT_INVALID_REPLY"
+    assert "studio_patch" not in result and not runtime.get_sim_studio_actors("Sculpt")
+
+
+def test_model_validation_precedes_requests_and_errors_never_expose_key(scene, monkeypatch):
+    runtime, client, data = scene
+    calls = []
+    secret = "mock-private-value"
+
+    def reject(*args, **kwargs):
+        calls.append(kwargs)
+        raise requests.Timeout("upstream " + secret)
+
+    monkeypatch.setattr(requests.Session, "post", reject)
+    data.update(generator="model", entity_uid=UID)
+    assert post(client, "sculpt", 400, **data)["code"] == "SCULPT_MODEL_REQUIRED"
+    runtime.update_settings(dict(provider="openai_compat", api_key=secret))
+    assert post(client, "sculpt", 400, **data)["code"] == "INVALID_SCULPT_PROMPT"
+    assert post(client, "sculpt", 400, prompt="a"*1501, **data)["code"] == "INVALID_SCULPT_PROMPT"
+    assert post(client, "sculpt", 400, proposal_mode=False, **data)["code"] == "INVALID_PROPOSAL_MODE"
+    data["sketch"]["primitives"][0]["lock"] = "locked"
+    assert post(client, "sculpt", 409, prompt="加灯", **data)["code"] == "TARGET_LOCKED"
+    assert not calls
+    data["sketch"]["primitives"][0].pop("lock")
+    result = post(client, "sculpt", 502, prompt="加灯", **data)
+    assert result["code"] == "SCULPT_PROVIDER_ERROR" and secret not in str(result) and len(calls) == 1
+    malicious = {"choices": [{"message": {"content": json.dumps(KIT), "tool_calls": [
+        {"function": {"name": "call_tool", "arguments": "{}"}}]}}]}
+    monkeypatch.setattr(requests.Session, "post",
+                        lambda *a, **kw: SimpleNamespace(status_code=200, json=lambda: malicious))
+    assert post(client, "sculpt", 502, prompt="加灯", **data)["code"] == "SCULPT_UNSAFE_REPLY"
+    assert not runtime.get_sim_studio_actors("Sculpt")
+
+
+def test_save_and_test_connection_isolate_provider_credentials(scene, monkeypatch):
+    runtime, client, _ = scene
+    url = "/api/workbench/settings"
+    secret = "mock-private-value"
+    runtime.update_settings(dict(provider="openai_compat", base_url="https://example.invalid/v1", api_key=secret))
+    assert client.post(url, json={"model": "other"}).json["settings"]["has_api_key"]
+    calls = []
+
+    def get(session, endpoint, **kwargs):
+        calls.append(kwargs)
+        assert not session.trust_env and "Authorization" not in kwargs["headers"]
+        return SimpleNamespace(status_code=200, json=lambda: dict(data=[]))
+
+    monkeypatch.setattr(requests.Session, "get", get)
+    assert client.post(url + "/test", json=LOCAL).json["ok"] and len(calls) == 1
+    assert runtime.get_settings(masked=False)["api_key"] == secret
+    assert not client.post(url, json=LOCAL).json["settings"]["has_api_key"]
+    assert runtime.get_settings(masked=False)["api_key"] == ""
+    runtime.update_settings({"api_key": secret})
+    assert not client.post(url, json={"provider": "gemini"}).json["settings"]["has_api_key"]

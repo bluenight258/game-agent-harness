@@ -68,7 +68,7 @@ export function createSync({
     }
 
     if (allItems.length === 0) {
-      panel.appendChild(el("div", "muted-note", diff.summary || "画板与场景完全一致，无需合并。"));
+      panel.appendChild(el("div", "muted-note", diff.summary || "未发现可合并的差异。"));
     } else {
       const list = el("div", "studio-sync-diff-list");
       allItems.forEach(function (item) {
@@ -416,6 +416,8 @@ export function createSync({
         method: "POST",
         body: {
           prefix: prefix,
+          floor_scope: params.floor_scope || "all",
+          spawn_custom_placeholders: params.spawn_custom_placeholders !== false,
           last_fingerprint: studio.liveSyncFingerprint || "",
           include_untagged: Boolean(studio.syncIncludeUntagged),
           auto_merge: !studio.ueDirty && !studio.incrementalPlan && !isPanelBusy?.(),
@@ -577,6 +579,8 @@ export function createSync({
         method: "POST",
         body: {
           prefix: prefix,
+          floor_scope: params.floor_scope || "all",
+          spawn_custom_placeholders: params.spawn_custom_placeholders !== false,
           include_untagged: Boolean(studio.syncIncludeUntagged),
           current_sketch: studio.sketch,
           origin_cm: studio.sketch.origin_cm || [0, 0, 0],

@@ -715,6 +715,8 @@ def poll_ue_live_link(
             synced_sketch, warnings = reconstruct_sketch_from_actors(
                 scene_actors, base_sketch=current_sketch, origin_cm=origin_cm,
                 prefix=prefix, require_complete=True, preserve_locked=auto_merge,
+                floor_scope=payload.get("floor_scope", "all"),
+                spawn_custom_placeholders=payload.get("spawn_custom_placeholders", True),
             )
         except StudioValidationError as exc:
             if exc.code != "SYNC_TRUNCATED":

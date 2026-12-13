@@ -730,7 +730,7 @@ def _sculpt_blueprint(uid, size, style, prompt):
     return dict(version=1, entity_uid=uid, parts=parts)
 
 
-def build_sculpt_patch(body):
+def build_sculpt_patch(body, *, propose_sculpt=None):
     from .studio import StudioValidationError, compile_sketch_specs, kit_world_frame
     from .ueh_kit import compile_kit_blueprint
 
@@ -751,7 +751,16 @@ def build_sculpt_patch(body):
         raise StudioValidationError("目标实体已锁定", code="TARGET_LOCKED")
     host = next((p for p in members if "kit_blueprint" in p), members[0])
     size, anchor = kit_world_frame(ctx, entity, host)
-    blueprint = _sculpt_blueprint(uid, size, str(body.get("style", "")), str(body.get("prompt", "")))
+    style, prompt = body.get("style", ""), body.get("prompt", "")
+    generator = body.get("generator", "template")
+    if generator == "template":
+        blueprint = _sculpt_blueprint(uid, size, str(style), str(prompt))
+        generation = dict(generator="template", attempts=0)
+    elif generator == "model" and propose_sculpt:
+        blueprint, generation = propose_sculpt(uid=uid, size=size, style=style, prompt=prompt,
+                                              current=host.get("kit_blueprint"))
+    else:
+        raise StudioValidationError("请选择本地模板或工作台模型。", code="INVALID_SCULPT_GENERATOR")
     compile_kit_blueprint(blueprint, target_entity_uid=uid, envelope=size, anchor=anchor)
     for p in ctx["primitives"] + ctx["strokes"]:
         if p.get("entity_uid") != uid:
@@ -762,8 +771,10 @@ def build_sculpt_patch(body):
     if patch["ops"] != [op]:
         raise StudioValidationError("Sculpt validation failed", code="INVALID_SCULPT",
                                     details={"blocked": patch["blocked_ops"]})
-    patch.update(target_entity_uid=uid, member_ids=entity["member_ids"], envelope=size,
+    patch.update(generation=generation, target_entity_uid=uid, member_ids=entity["member_ids"], envelope=size,
                  anchor=anchor, lock=entity["lock"], current_kit_blueprint=host.get("kit_blueprint"))
+    if len(entity["member_ids"]) > 1:
+        patch["proposal"]["groups"][0]["label"] += f" · 整组精修 {len(entity['member_ids'])} 个图元"
     return patch
 
 

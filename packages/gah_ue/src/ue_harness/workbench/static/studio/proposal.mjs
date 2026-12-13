@@ -64,6 +64,38 @@ export function drawProposalDiff(ctx, overlay, project, elevation, threeD = fals
   ctx.restore();
 }
 
+function appendSculptDetails(list, parts, generation) {
+  if (!generation || !parts?.length) return;
+  const names = {box:"长方体", cylinder:"圆柱", sphere:"球体", cone:"圆锥", pipe:"管", ring:"环", arch:"拱", frame:"框"};
+  const details = document.createElement("details");
+  details.className = "sculpt-details";
+  const title = document.createElement("summary");
+  const model = generation.generator === "model" ? generation.model : "本地模板";
+  const retry = generation.attempts > 1 ? " · 已纠错" : "";
+  title.textContent = model + retry + " · 查看 " + parts.length + " 个部件";
+  details.append(title);
+  const items = document.createElement("ul");
+  for (const part of parts) {
+    const row = document.createElement("li");
+    const chip = document.createElement("span");
+    const rgb = part.material?.color;
+    const color = Array.isArray(rgb)
+      ? "#" + rgb.map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("")
+      : rgb || "#b3b3b3";
+    chip.style.backgroundColor = color;
+    chip.title = color;
+    const label = document.createElement("span");
+    const size = part.size?.map(v => Number(v.toFixed(1))).join(" × ");
+    label.textContent = [part.role || part.part_id, names[part.shape], size && size + " cm",
+      part.light && "带灯", part.array && "阵列 × " + part.array.count, part.mirror && "镜像"]
+      .filter(Boolean).join(" · ");
+    row.append(chip, label);
+    items.append(row);
+  }
+  details.append(items);
+  list.append(details);
+}
+
 export function createProposal({ $, currentScope, getSketch, simulate, commit, refresh, notify, isBusy, onBeforePresent }) {
   let active = null;
   const getPreviewSketch = () => active?.previewSketch || null;
@@ -129,6 +161,7 @@ export function createProposal({ $, currentScope, getSketch, simulate, commit, r
         row.append(input, (index + 1) + ". " + title + pos);
         list.append(row);
       }
+      appendSculptDetails(list, active.ops[0]?.fields?.kit_blueprint?.parts, active.generation);
       if (blocked.length) {
         const title = document.createElement("strong");
         title.textContent = "🔒 已拦截的锁定对象";
@@ -155,8 +188,8 @@ export function createProposal({ $, currentScope, getSketch, simulate, commit, r
   function presentProposal(patch, meta = {}) {
     onBeforePresent?.();
     if (active) discardProposal("已由新提案替换");
-    const { ops, proposal } = deepClone(patch);
-    active = { baseScope: currentScope(), base: deepClone(getSketch()), ops, proposal, meta,
+    const { ops, proposal, generation } = deepClone(patch);
+    active = { baseScope: currentScope(), base: deepClone(getSketch()), ops, proposal, generation, meta,
       selectedGroupIds: new Set(proposal.groups.map(g => g.group_id)) };
     renderPanel();
     recompute();

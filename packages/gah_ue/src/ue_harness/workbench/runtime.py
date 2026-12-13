@@ -325,6 +325,16 @@ def compute_tool_token_stats() -> dict[str, Any]:
     }
 
 
+def resolve_settings_key(base: Mapping[str, Any], patch: Mapping[str, Any]) -> str:
+    """An omitted key may only be reused by the same provider and endpoint."""
+    if patch.get("api_key") is not None:
+        return patch["api_key"]
+    for field in ("provider", "base_url"):
+        if patch.get(field) is not None and str(patch[field]).strip() != base[field]:
+            return ""
+    return base["api_key"]
+
+
 @dataclass
 class WorkbenchSettings:
     """Workbench 大模型与运行时配置（对外序列化严禁回显明文 api_key）。"""
@@ -1199,15 +1209,10 @@ class WorkbenchRuntime:
 
         with self._lock:
             cur = self._settings
-            new_api_key = (
-                patch["api_key"]
-                if "api_key" in patch and patch["api_key"] is not None
-                else cur.api_key
-            )
             updated = WorkbenchSettings(
                 provider=patch.get("provider", cur.provider),
                 base_url=patch.get("base_url", cur.base_url),
-                api_key=new_api_key,
+                api_key=resolve_settings_key(cur.to_storage_dict(), patch),
                 model=patch.get("model", cur.model),
                 temperature=patch.get("temperature", cur.temperature),
                 max_tool_rounds=patch.get("max_tool_rounds", cur.max_tool_rounds),
