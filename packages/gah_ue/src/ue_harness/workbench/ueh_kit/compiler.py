@@ -49,7 +49,7 @@ def compile_kit_blueprint(raw, *, target_entity_uid, envelope, budget=None, anch
     if scope is None:
         scope = sha256(_encode([prefix, floor_id])).hexdigest()
     for key, value in (("prefix", prefix), ("floor_id", floor_id), ("scope", scope)):
-        if not isinstance(value, str) or not re.fullmatch(r"[\w-]{1,128}", value):
+        if not isinstance(value, str) or not re.fullmatch(r"[\w-]{1,128}", value) or "editorlevellibrary" in value.lower():
             _reject(key, value)
     if (not isinstance(anchor, (list, tuple)) or len(anchor) != 3
             or any(type(x) not in (int, float) or not -1e12 <= x <= 1e12 for x in anchor)):
@@ -104,33 +104,57 @@ def build_kit_spawn_script(compiled_kit):
 
 
 KIT_MATERIAL_SCRIPT = '''_mel = unreal.MaterialEditingLibrary
+_kit_mat_cache = {}
 
 def _kit_material(spec):
     name = spec["material_name"]
+    if name in _kit_mat_cache:
+        return _kit_mat_cache[name]
     path = "/Game/UEH_Kits"
-    if unreal.EditorAssetLibrary.does_asset_exist(path + "/" + name):
-        return unreal.EditorAssetLibrary.load_asset(path + "/" + name)
+    full_path = path + "/" + name
+    if unreal.EditorAssetLibrary.does_asset_exist(full_path):
+        loaded = unreal.EditorAssetLibrary.load_asset(full_path)
+        _kit_mat_cache[name] = loaded
+        return loaded
+    try:
+        _ue_sub = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+        if _ue_sub is not None and _ue_sub.get_game_world() is not None:
+            return None
+    except Exception:
+        pass
     mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
         name, path, unreal.Material, unreal.MaterialFactoryNew())
+    if mat is None:
+        return None
     mat.modify()
     m = spec["material"]
     prop = unreal.MaterialProperty
-    values = [(prop.MP_BASE_COLOR, m["color"]), (prop.MP_METALLIC, m["metallic"]),
-              (prop.MP_ROUGHNESS, m["roughness"]),
-              (prop.MP_EMISSIVE_COLOR, [x*m["emissive_strength"] for x in m["emissive"]])]
+    values = [
+        ("BaseColor", prop.MP_BASE_COLOR, m["color"]),
+        ("Metallic", prop.MP_METALLIC, m["metallic"]),
+        ("Roughness", prop.MP_ROUGHNESS, m["roughness"]),
+        ("EmissiveColor", prop.MP_EMISSIVE_COLOR, [x * m["emissive_strength"] for x in m["emissive"]]),
+    ]
     if m["opacity"] < 1:
         mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
-        values.append((prop.MP_OPACITY, m["opacity"]))
-    for i, (pin, value) in enumerate(values):
+        try:
+            mat.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
+        except Exception:
+            pass
+        values.append(("Opacity", prop.MP_OPACITY, m["opacity"]))
+    for i, (pname, pin, value) in enumerate(values):
         if isinstance(value, list):
-            node = _mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -300, i*150)
+            node = _mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -300, i * 150)
             value = unreal.LinearColor(*value, 1.0)
         else:
-            node = _mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -300, i*150)
-        node.set_editor_property("parameter_name", "KitParam" + str(i))
+            node = _mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -300, i * 150)
+        if node is None:
+            continue
+        node.set_editor_property("parameter_name", pname)
         node.set_editor_property("default_value", value)
         _mel.connect_material_property(node, "", pin)
     _mel.recompile_material(mat)
+    _kit_mat_cache[name] = mat
     return mat
 
 '''
@@ -149,22 +173,32 @@ _sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
         actor = _sub.spawn_actor_from_class(
             unreal.PointLight if light else unreal.StaticMeshActor,
             unreal.Vector(*s["location"]), unreal.Rotator(pitch=pitch, yaw=yaw, roll=roll))
+        if actor is None:
+            continue
         actor.modify()
         actor.set_actor_label(s["label"])
         actor.tags = s["tags"]
         if light:
             comp = actor.get_component_by_class(unreal.PointLightComponent)
+            if comp is None:
+                continue
             comp.modify()
             comp.set_intensity_units(unreal.LightUnits.CANDELAS)
             comp.set_intensity(s["intensity_cd"])
             comp.set_light_color(unreal.LinearColor(*s["color_rgb"], 1.0))
             comp.set_attenuation_radius(s["attenuation_radius"])
         else:
-            comp = actor.static_mesh_component
+            comp = getattr(actor, "static_mesh_component", None)
+            if comp is None:
+                continue
             comp.modify()
-            comp.set_static_mesh(unreal.EditorAssetLibrary.load_asset(s["mesh_path"]))
+            mesh = unreal.EditorAssetLibrary.load_asset(s["mesh_path"])
+            if mesh is not None:
+                comp.set_static_mesh(mesh)
             actor.set_actor_scale3d(unreal.Vector(*s["scale"]))
-            comp.set_material(0, _kit_material(s))
-            if s["material"]["dynamic"]:
-                comp.create_dynamic_material_instance(0)
+            mat = _kit_material(s)
+            if mat is not None:
+                comp.set_material(0, mat)
+                if s["material"]["dynamic"]:
+                    comp.create_dynamic_material_instance(0, mat)
 '''

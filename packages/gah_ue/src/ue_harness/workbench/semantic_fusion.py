@@ -139,7 +139,7 @@ def _primitive_2d_footprint(prim: Mapping[str, Any]) -> dict[str, Any]:
         for k in range(16):
             theta = 2.0 * math.pi * k / 16.0
             lx, ly = rx * math.cos(theta), ry * math.sin(theta)
-            pts.append((cx + lx * cos_a - ly * sin_a, cy + lx * sin_a + ly * cos_a))
+            pts.append((cx + lx * cos_a + ly * sin_a, cy - lx * sin_a + ly * cos_a))
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
         return {
@@ -164,7 +164,7 @@ def _primitive_2d_footprint(prim: Mapping[str, Any]) -> dict[str, Any]:
     cos_a, sin_a = math.cos(ang), math.sin(ang)
     hw, hd = w * 0.5, d * 0.5
     local_corners = ((-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd))
-    pts = [(cx + lx * cos_a - ly * sin_a, cy + lx * sin_a + ly * cos_a) for lx, ly in local_corners]
+    pts = [(cx + lx * cos_a + ly * sin_a, cy - lx * sin_a + ly * cos_a) for lx, ly in local_corners]
     xs = [p[0] for p in pts]
     ys = [p[1] for p in pts]
     return {

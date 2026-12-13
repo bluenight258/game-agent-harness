@@ -203,8 +203,12 @@ def build_ue_lookdev_refine_script(
             raise ValueError("Targeted lookdev requires a valid UUID and scope_hash")
         target_tags = ["UEH_EntityUid_" + uid, "UEH_Scope_" + scope_hash]
         package += "/" + scope_hash + "/" + uid.replace("-", "")
+    import math as _math
     ox, oy, oz = [float(v) for v in (origin_cm if len(origin_cm) == 3 else (0.0, 0.0, 0.0))]
     ar, ag, ab = [float(v) for v in (accent_color_rgb if len(accent_color_rgb) == 3 else (0.12, 1.95, 2.55))]
+    zh = float(zone_half_xy_cm)
+    if not all(_math.isfinite(x) for x in (ox, oy, oz, ar, ag, ab, zh)):
+        raise ValueError("Lookdev numeric parameters must be finite.")
 
     specs_payload: dict[str, dict[str, Any]] = {}
     for mat_name, spec in PROCEDURAL_MATERIAL_SPECS.items():
@@ -231,7 +235,7 @@ def build_ue_lookdev_refine_script(
         "target_tags": target_tags,
         "materials": specs_payload,
     }
-    b64 = base64.b64encode(json.dumps(cfg, ensure_ascii=False, sort_keys=True).encode("utf-8")).decode("ascii")
+    b64 = base64.b64encode(json.dumps(cfg, ensure_ascii=False, sort_keys=True, allow_nan=False).encode("utf-8")).decode("ascii")
 
     return f'''# UE5 Agent Harness Procedural Lookdev & Sculpted Refinement (AST-safe, UE 5.8 EditorActorSubsystem, no disk save)
 import base64
@@ -607,7 +611,7 @@ def _sculpt_sandbag_segment(pfx, idx, actor, mat_sandbag, mat_floor, ref_tag):
                 (bx, by, z_bag),
                 ((bag_len_cm * 1.12) / 100.0, (bag_depth_cm * taper) / 100.0, bag_thick_z / 100.0),
                 mat_sandbag,
-                [ref_tag, "UEH_SculptedPart", "UEH_SculptedCover", "UEH_Role_sandbag"],
+                [ref_tag, "UEH_SculptedPart", "UEH_SculptedCover"],
                 rot_pyr=(0.0, bag_yaw + wobble_yaw, 0.0),
             )
             spawned += 1
@@ -862,8 +866,8 @@ with unreal.ScopedEditorTransaction("UEH Procedural Lookdev & Sculpted Refinemen
                     _details_spawned += 1
                 _protected_detailed += 1
 
-    # 4. 自适应分层冷暖布光 + 屋檐青蓝霓虹导引条（使用 Candela 物理单位局部 PointLight）
-    if _REFINE_LIGHTS and (not _TARGET_TAGS or _zone_actors):
+    # 4. 自适应分层冷暖布光 + 屋檐青蓝霓虹导引条（仅全场景模式执行，定点单实体绝不越界全屋刷灯）
+    if _REFINE_LIGHTS and not _TARGET_TAGS:
         _cx_b = 0.5 * (_bmin_x + _bmax_x)
         _cy_b = 0.5 * (_bmin_y + _bmax_y)
         _span_x = max(600.0, _bmax_x - _bmin_x)

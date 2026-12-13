@@ -737,15 +737,18 @@ def build_sculpt_patch(body):
     uid = valid_entity_uid(body.get("entity_uid"))
     if not uid:
         raise StudioValidationError("Invalid entity_uid", code="INVALID_UID")
+    raw_pm = body.get("proposal_mode", True)
+    if type(raw_pm) is not bool or raw_pm is False:
+        raise StudioValidationError("Sculpt requires proposal_mode=True", code="INVALID_PROPOSAL_MODE")
     ctx = compile_sketch_specs(body)["sketch"]
     members = [p for p in ctx["primitives"] if p["entity_uid"] == uid]
     if not members:
         raise StudioValidationError("Unknown target", code="NOT_FOUND")
-    if any(p.get("lock") == "locked" for p in members):
-        raise StudioValidationError("目标实体已锁定", code="TARGET_LOCKED")
     entity = next((e for e in cluster_semantic_entities(ctx) if e["entity_uid"] == uid), None)
     if not entity:
         raise StudioValidationError("Expected a custom or cover entity", code="INVALID_TARGET")
+    if any(p.get("lock") == "locked" for p in members):
+        raise StudioValidationError("目标实体已锁定", code="TARGET_LOCKED")
     host = next((p for p in members if "kit_blueprint" in p), members[0])
     size, anchor = kit_world_frame(ctx, entity, host)
     blueprint = _sculpt_blueprint(uid, size, str(body.get("style", "")), str(body.get("prompt", "")))
@@ -753,7 +756,7 @@ def build_sculpt_patch(body):
     for p in ctx["primitives"] + ctx["strokes"]:
         if p.get("entity_uid") != uid:
             p["lock"] = "locked"
-    ctx["proposal_mode"] = body.get("proposal_mode", True) is not False
+    ctx["proposal_mode"] = True
     op = dict(op="update_primitive", id=host["id"], fields=dict(kit_blueprint=blueprint))
     patch = validate_and_filter_studio_ops([op], ctx)
     if patch["ops"] != [op]:
@@ -809,6 +812,7 @@ def validate_and_filter_studio_ops(
             return False
         return True
 
+    initially_locked = {tid for tid, p in prim_by_id.items() if p.get("lock") == "locked"}
     for raw_op in list(raw_ops)[:MAX_OPS_PER_TURN]:
         if not isinstance(raw_op, Mapping):
             continue
@@ -821,7 +825,7 @@ def validate_and_filter_studio_ops(
             norm = _normalize_primitive_payload(prim_src, studio_context)
             if norm is None:
                 continue
-            if studio_context.get("proposal_mode") and prim_by_id.get(norm["id"], {}).get("lock") == "locked":
+            if prim_by_id.get(norm["id"], {}).get("lock") == "locked" or norm["id"] in initially_locked:
                 blocked_ops.append(dict(op=op_type, id=norm["id"], reason="禁止覆盖锁定图元"))
                 continue
             if "kit_blueprint" in prim_src:
@@ -843,7 +847,7 @@ def validate_and_filter_studio_ops(
             abs_y = _finite_float(raw_op.get("y"), 0.0) if "y" in raw_op else None
             for tid in target_ids:
                 prim = prim_by_id[tid]
-                if prim.get("lock") == "locked":
+                if prim.get("lock") == "locked" or tid in initially_locked:
                     blocked_ops.append(
                         {"op": "move_primitive", "id": tid, "reason": "目标图元已设为 locked 锁定保护，禁止移动"}
                     )
@@ -896,7 +900,7 @@ def validate_and_filter_studio_ops(
                 continue
             for tid in target_ids:
                 prim = prim_by_id[tid]
-                if prim.get("lock") == "locked":
+                if prim.get("lock") == "locked" or tid in initially_locked:
                     blocked_ops.append(
                         {"op": "update_primitive", "id": tid, "reason": "目标图元已设为 locked 锁定保护，禁止修改属性"}
                     )
@@ -913,7 +917,7 @@ def validate_and_filter_studio_ops(
             target_ids = _resolve_target_ids(raw_op, prim_by_id, studio_context)
             for tid in target_ids:
                 prim = prim_by_id[tid]
-                if prim.get("lock") == "locked":
+                if prim.get("lock") == "locked" or tid in initially_locked:
                     blocked_ops.append(
                         {"op": "delete_primitive", "id": tid, "reason": "目标图元已设为 locked 锁定保护，禁止删除"}
                     )

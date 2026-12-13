@@ -30,7 +30,7 @@ from ue_harness.workbench.runtime import WorkbenchRuntime
 from ue_harness.workbench.entity_versions import EntityVersionStore
 from ue_harness.workbench.semantic_fusion import valid_entity_uid
 from ue_harness.workbench.incremental_sync import (
-    IncrementalSyncStore, build_incremental_plan, refresh_snapshot, resolve_plan,
+    IncrementalSyncStore, _canvas, build_incremental_plan, refresh_snapshot, resolve_plan,
 )
 from ue_harness.workbench.studio import (
     StudioValidationError, _run_ast_and_schema_guard, build_incremental_script,
@@ -66,10 +66,16 @@ def _validate_port(port: Any, owner: str) -> int:
     return port
 
 
+def _simple_content_type():
+    return request.mimetype in {"text/plain", "application/x-www-form-urlencoded", "multipart/form-data"}
+
+
 def _read_json_dict(
     *, allow_empty: bool = False
 ) -> tuple[dict[str, Any] | None, tuple[Response, int] | None]:
     """读取并校验请求体为 JSON 对象，失败时返回标准化 400 响应。"""
+    if _simple_content_type():
+        return None, (jsonify(ok=False, error="Expected JSON content type"), 415)
     if allow_empty and not request.data.strip():
         return {}, None
     parsed = request.get_json(force=True, silent=True)
@@ -225,7 +231,10 @@ def _incremental_probe(runtime: WorkbenchRuntime, prefix: str) -> dict[str, Any]
             return {"ok": True, "world": "sim", "backend_mode": "sim", "prefix": prefix,
                     "truncated": len(actors) > 512, "matched_actor_count": len(actors), "actors": actors}
         script = build_ue_level_sync_probe_script(prefix, max_actors=512, require_world=True)
-        result = runtime.execute_internal_viewport_python(script, timeout_s=20.0)
+        try:
+            result = runtime.execute_internal_viewport_python(script, timeout_s=20.0, prefer_rc_direct=True)
+        except TypeError:
+            result = runtime.execute_internal_viewport_python(script, timeout_s=20.0)
         snap = _extract_sync_snapshot(result) if result.get("success") is True else None
         if snap and isinstance(snap.get("world"), str) and snap["world"].strip():
             return {**snap, "backend_mode": runtime.backend_mode}
@@ -267,7 +276,7 @@ def _apply_studio_uids(runtime: WorkbenchRuntime, plan: dict[str, Any]) -> list[
     return sorted(deletes + rebuilds)
 
 
-def _ue_wins_patch(plan: dict[str, Any]) -> dict[str, Any]:
+def _ue_wins_patch(plan: dict[str, Any], base: dict[str, Any]) -> dict[str, Any]:
     """Only project explicitly accepted UE edits. Unrepresentable material data remains in base.ue."""
     from ue_harness.workbench.level_sync import reconstruct_sketch_from_actors
 
@@ -276,6 +285,11 @@ def _ue_wins_patch(plan: dict[str, Any]) -> dict[str, Any]:
         return {}
     actors = [actor for uid in accepted for actor in plan["ue"].get(uid, {}).get("actors", [])]
     sketch = plan["specs"]["sketch"]
+    previous = base["last_applied_snapshot"]
+    members = [p for uid in sorted(accepted)
+               for p in (previous.get(uid, {}).get("canvas") or plan["canvas"].get(uid) or {})
+               .get("spec", {}).get("members", [])]
+    sketch = dict(sketch, primitives=members)
     synced, _ = reconstruct_sketch_from_actors(
         actors, base_sketch=sketch, prefix=plan["scope"]["prefix"], require_complete=True,
     )
@@ -300,6 +314,31 @@ def create_workbench_app(
 
     app = Flask("ue_harness.workbench", static_folder=None)
     app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
+
+    app.config["SERVER_NAME"] = ALLOWED_LOOPBACK_HOST
+
+    @app.before_request
+    def guard_loopback():
+        host, sep, port = request.headers.get("Host", "").partition(":")
+        if (host != ALLOWED_LOOPBACK_HOST and not (app.testing and host == "localhost")) or (
+            sep and not (port.isascii() and port.isdecimal() and len(port) <= 5 and 0 < int(port) <= 65535)
+        ):
+            return jsonify(ok=False, error="Invalid Host"), 403
+        if request.method not in {"GET", "HEAD", "OPTIONS"} or request.path == "/mcp":
+            origin = request.headers.get("Origin")
+            if (request.headers.get("Sec-Fetch-Site", "").strip().lower() == "cross-site"
+                    or (origin is not None and origin != f"http://{request.host}")):
+                return jsonify(ok=False, error="Cross-site request denied"), 403
+        if request.path == "/mcp" and _simple_content_type():
+            return jsonify(ok=False, error="Expected JSON content type"), 415
+        return None
+
+    @app.errorhandler(OSError)
+    @app.errorhandler(500)
+    def internal_error(exc):
+        if isinstance(exc, OSError):
+            app.logger.exception("Workbench I/O failure")
+        return jsonify(ok=False, success=False, code="INTERNAL_ERROR", error="Internal server error"), 500
 
     @app.errorhandler(413)
     def handle_request_entity_too_large(_exc: Any) -> tuple[Response, int]:
@@ -1197,10 +1236,22 @@ def create_workbench_app(
                 versions, sketch = version_input(uid, body)
                 members = [p for p in sketch["primitives"] if p["entity_uid"] == uid.lower()]
                 record = versions.save_manual_snapshot(uid, members=members, label=body.get("label", ""),
-                                                       source=body.get("source"))
+                                                       source={"type": "manual"})
                 return jsonify(ok=True, entity_uid=uid, version=record), 200
         except StudioValidationError as exc:
             return _sync_error(exc)
+
+    def normalized_restore_members(uid, body, sketch, patch):
+        others = [p for p in sketch["primitives"] if p["entity_uid"] != uid]
+        # Recompile the merged canvas so historical kits pass today's ownership,
+        # geometry and batch checks before returning a preview.
+        merged = dict(body["sketch"], primitives=others + patch["upsert"])
+        checked = compile_sketch_specs(dict(body, sketch=merged))["sketch"]
+        members = sorted((p for p in checked["primitives"] if p["entity_uid"] == uid),
+                         key=lambda p: p["id"])
+        if {p["id"] for p in members} != {p["id"] for p in patch["upsert"]}:
+            raise StudioValidationError("Restore changes entity ownership", code="MEMBER_ID_CONFLICT")
+        return members
 
     @app.post(entity_path + "/restore")
     def api_restore_entity(uid):
@@ -1213,15 +1264,7 @@ def create_workbench_app(
                 uid = uid.lower()
                 meta = dict(version_id=body.get("version_id"), expected_head=body.get("expected_head"))
                 patch = versions.build_restore_patch(uid, current_sketch=sketch, **meta)
-                others = [p for p in sketch["primitives"] if p["entity_uid"] != uid]
-                # Recompile the merged canvas so historical kits pass today's ownership,
-                # geometry and batch checks before returning a preview.
-                merged = dict(body["sketch"], primitives=others + patch["upsert"])
-                checked = compile_sketch_specs(dict(body, sketch=merged))["sketch"]
-                members = sorted((p for p in checked["primitives"] if p["entity_uid"] == uid),
-                                 key=lambda p: p["id"])
-                if {p["id"] for p in members} != {p["id"] for p in patch["upsert"]}:
-                    raise StudioValidationError("Restore changes entity ownership", code="MEMBER_ID_CONFLICT")
+                members = normalized_restore_members(uid, body, sketch, patch)
                 if len(restore_previews) >= 32:
                     del restore_previews[next(iter(restore_previews))]
                 restore_previews[versions.ws_hash, uid] = (time.monotonic() + 300, members, meta)
@@ -1231,19 +1274,30 @@ def create_workbench_app(
         except StudioValidationError as exc:
             return _sync_error(exc)
 
-    def restore_source(versions, plan, meta):
+    def restore_patch(versions, plan, meta):
         uid = plan["target_uid"]
         if not uid or not isinstance(meta, dict) or meta.get("entity_uid", uid) != uid:
             raise StudioValidationError("Restore requires one matching target", code="INVALID_RESTORE")
         vid = meta.get("version_id") or meta.get("restored_from")
-        patch = versions.build_restore_patch(uid, version_id=vid, expected_head=meta.get("expected_head"),
-                                             current_sketch=plan["specs"]["sketch"])
-        # Match EntityVersionStore._snapshot: Kit vectors are tuples in memory and arrays on disk.
+        key = (versions.ws_hash, uid)
+        try:
+            patch = versions.build_restore_patch(uid, version_id=vid, expected_head=meta.get("expected_head"),
+                                                 current_sketch=plan["specs"]["sketch"])
+        except StudioValidationError as exc:
+            if exc.code == "VERSION_HEAD_CONFLICT":
+                restore_previews.pop(key, None)
+            raise
+        return vid, patch
+
+    def restore_source(versions, plan, meta, payload):
+        uid = plan["target_uid"]
+        vid, patch = restore_patch(versions, plan, meta)
         proposed = plan["canvas"].get(uid, {}).get("spec", {}).get("members", [])
-        archived = sorted(patch["upsert"], key=lambda p: p["id"])
-        if archived != json.loads(json.dumps(proposed, allow_nan=False)):
+        archived = normalized_restore_members(uid, payload, plan["specs"]["sketch"], patch)
+        # Kit vectors can be tuples in memory and arrays on disk.
+        if json.dumps(archived, sort_keys=True, allow_nan=False) != json.dumps(proposed, sort_keys=True, allow_nan=False):
             raise StudioValidationError("Restore content changed", code="INVALID_RESTORE")
-        return dict(type="restore", restored_from=vid)
+        return vid
 
     @app.post("/api/workbench/studio/incremental/plan")
     def api_incremental_plan() -> tuple[Response, int]:
@@ -1275,6 +1329,8 @@ def create_workbench_app(
                 if (meta is None and preview and preview[0] > now and uid in plan["canvas"]
                         and preview[1] == plan["canvas"][uid]["spec"]["members"]):
                     meta = preview[2]
+                if meta is not None:
+                    restore_patch(versions, plan, meta)
                 plans[token] = {"restore_meta": meta, "target_uid": plan["target_uid"], "canvas_id": canvas_id, "payload": payload, "digest": plan["plan_id"],
                                 "revision": plan["base_revision"], "key": store.key, "expires": now + 300}
                 preview = {k: plan[k] for k in ("target_uid", "base_revision", "mode", "actions", "fallbacks", "conflicts")}
@@ -1315,36 +1371,58 @@ def create_workbench_app(
                 if not isinstance(resolutions, dict):
                     raise StudioValidationError("Expected UID to resolution mapping", code="INVALID_RESOLUTION")
                 resolved = resolve_plan(plan, resolutions)
-                patch = _ue_wins_patch(resolved)
+                patch = _ue_wins_patch(resolved, base)
+                patched_canvas = None
+                if patch:
+                    accepted = {a["entity_uid"] for a in resolved["actions"] if a["action"] == "ue_wins"}
+                    others = [p for p in plan["specs"]["sketch"]["primitives"] if p["entity_uid"] not in accepted]
+                    merged = dict(payload["sketch"], primitives=others + patch["upsert"])
+                    specs = compile_sketch_specs(dict(payload, sketch=merged))
+                    patched_canvas, resolved["dependencies"] = _canvas(specs, store.key["floor_id"])
                 versions = EntityVersionStore(runtime.studio_store, **store.key)
                 meta = cached["restore_meta"]
-                if meta is not None and body.get("restore_meta", meta) != meta:
+                if body.get("restore_meta", meta) != meta:
                     raise StudioValidationError("Restore metadata changed", code="STALE_PLAN")
-                meta = body.get("restore_meta", meta)
-                source = restore_source(versions, plan, meta) if meta is not None else None
+                restore_id = restore_source(versions, plan, meta, payload) if meta is not None else None
                 applied = _apply_studio_uids(runtime, resolved)
                 after = _incremental_probe(runtime, store.key["prefix"]) if applied else probe
-                snapshot = store.commit_snapshot(resolved, after, expected_revision=revision)
+                snapshot = store.commit_snapshot(resolved, after, expected_revision=revision,
+                                                 patched_canvas=patched_canvas)
                 del plans[token]
-                recorded = []
-                for uid in applied:
-                    current = snapshot["last_applied_snapshot"].get(uid, {}).get("canvas")
-                    if not current or not current["spec"]["members"]:
+                recorded, version_warnings = [], []
+                for item in resolved["actions"]:
+                    uid = item["entity_uid"]
+                    restoring = restore_id is not None and uid == plan["target_uid"]
+                    if restoring:
+                        restore_previews.pop((versions.ws_hash, uid), None)
+                        if item["action"] in ("skip", "ue_wins", "preserve_ue"):
+                            continue
+                    elif item["action"] not in ("create", "update"):
                         continue
-                    members = current["spec"]["members"]
-                    previous = base["last_applied_snapshot"].get(uid, {}).get("canvas")
-                    before = previous["spec"]["members"] if previous else None
-                    record = versions.record_transition(
-                        uid, before_members=before or members, after_members=members,
-                        source=source or {"type": "incremental"}, idempotency_key=token)
-                    restore_previews.pop((versions.ws_hash, uid), None)
+                    try:
+                        if restoring:
+                            record = versions.commit_restore_version(
+                                uid, version_id=restore_id, expected_head=meta["expected_head"])
+                        else:
+                            members = snapshot["last_applied_snapshot"][uid]["canvas"]["spec"]["members"]
+                            if not members:
+                                continue
+                            previous = base["last_applied_snapshot"].get(uid, {}).get("canvas")
+                            before = previous["spec"]["members"] if previous else None
+                            record = versions.record_transition(
+                                uid, before_members=before or members, after_members=members,
+                                source={"type": "incremental"}, idempotency_key=token)
+                            restore_previews.pop((versions.ws_hash, uid), None)
+                    except (StudioValidationError, OSError) as exc:
+                        version_warnings.append(f"{uid}: {exc}")
+                        continue
                     recorded.append(dict(entity_uid=uid, version_id=record["version_id"],
                                          rev_num=record["rev_num"], source=record["source"]))
                 preserved = [a["entity_uid"] for a in resolved["actions"] if a["action"] in ("ue_wins", "preserve_ue")]
                 skipped = [a["entity_uid"] for a in resolved["actions"] if a["action"] == "skip"]
                 return jsonify(ok=True, revision=snapshot["revision"], applied=applied, preserved=preserved,
                                skipped=skipped, canvas_patch=patch, partial=bool(skipped),
-                               recorded_versions=recorded), 200
+                               recorded_versions=recorded, version_warnings=version_warnings), 200
         except StudioValidationError as exc:
             return _sync_error(exc)
 
@@ -1413,13 +1491,23 @@ def create_workbench_app(
                 clean_previous=bool(req_params.get("clean_previous", True)),
                 clean_floor_tag=clean_ftag,
             )
+        version_warnings = []
         if ok_flag and compiled.get("recipe_id") == "sketch_blockout":
             try:
                 store, probe, base = _sync_context(runtime, compile_input)
-                refresh_snapshot(store, compile_input, probe, expected_revision=base["revision"])
+                snapshot = refresh_snapshot(store, compile_input, probe, expected_revision=base["revision"])
             except (StudioValidationError, OSError) as exc:
                 # The tool already succeeded. Never invent a baseline from the requested sketch.
                 compiled.setdefault("warnings", []).append(f"增量基准未更新：{exc}")
+            else:
+                versions = EntityVersionStore(runtime.studio_store, **store.key)
+                for uid, pair in snapshot["last_applied_snapshot"].items():
+                    members = pair["canvas"]["spec"]["members"]
+                    if members:
+                        try:
+                            versions.ensure_initial(uid, members)
+                        except (StudioValidationError, OSError) as exc:
+                            version_warnings.append(f"{uid}: {exc}")
         handoff = _build_studio_handoff(compiled, res) if ok_flag else None
         return (
             jsonify(
@@ -1430,6 +1518,7 @@ def create_workbench_app(
                     "result": res,
                     "compiled": compiled,
                     "handoff": handoff,
+                    "version_warnings": version_warnings,
                 }
             ),
             200,

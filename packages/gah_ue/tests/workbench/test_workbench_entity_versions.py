@@ -216,12 +216,12 @@ def test_http_sculpt_restore_history(tmp_path, monkeypatch):
 
         post("execute", **data)
         original = neighbor_hash()
-        assert get()["total"] == 0
+        assert get()["total"] == 1
         for rev, style in enumerate(("scifi", "wasteland"), 2):
             patch = post("sculpt", entity_uid=UID, style=style, **data)["studio_patch"]
             station.update(patch["ops"][0]["fields"])
             pending = plan()
-            assert get()["total"] == (0 if rev == 2 else 2)
+            assert get()["total"] == rev - 1
             result = post("incremental/apply", **pending)
             assert result["recorded_versions"][0]["rev_num"] == rev
             assert neighbor_hash() == original

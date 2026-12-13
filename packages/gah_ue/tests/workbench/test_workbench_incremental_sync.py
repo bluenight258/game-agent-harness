@@ -273,3 +273,82 @@ def test_schema_budget_stays_fixed(scene):
     stats = runtime.get_status_snapshot()["token_stats"]
     assert stats["meta_tool_count"] == 4
     assert stats["meta_schema_tokens"] == 289
+
+
+def test_ue_wins_conflict_preserves_ue_edit_on_subsequent_unrelated_sync(scene):
+    """P0-01: 选 ue_wins 后下一次改无关灯光时，绝不得把被拒绝的旧画板重建覆盖 UE 精修。"""
+    runtime, client, data = scene
+    p_uid = _actor(runtime.get_sim_studio_actors(PREFIX), "p")["entity_uid"]
+    data["sketch"]["primitives"][0]["entity_uid"] = p_uid
+    # 模拟 UE 侧移动柱子 + 画板侧也改柱子形成双端冲突
+    def move_p(actors):
+        a = _actor(actors, "p")
+        a["location"][0] = 350.0
+        a["location"][1] = 260.0
+
+    runtime.mutate_sim_studio_actors(move_p)
+    data["sketch"]["primitives"][0]["x"] = -180.0
+    plan = _post(client, PLAN, data)
+    assert any(c["entity_uid"] == p_uid for c in plan["conflicts"])
+    applied = _post(client, APPLY, _apply(plan, resolutions={p_uid: "ue_wins"}))
+    # 将返回的 canvas_patch 合并入前端画板
+    for item in applied["canvas_patch"]["upsert"]:
+        if item["id"] == "p":
+            data["sketch"]["primitives"][0].update(item)
+    # 下一次仅修改灯光亮度：柱子应为 noop，UE 位置必须保持 [350.0, 260.0]
+    data["sketch"]["primitives"][1]["intensity_cd"] = 480
+    plan2 = _post(client, PLAN, data)
+    p_act = next(a for a in plan2["actions"] if a["entity_uid"] == p_uid)
+    assert p_act["action"] == "noop", p_act
+    _post(client, APPLY, _apply(plan2))
+    after_p = _actor(runtime.get_sim_studio_actors(PREFIX), "p")
+    assert after_p["location"][:2] == [350.0, 260.0]
+
+
+def test_csrf_guard_blocks_cross_origin_and_dns_rebinding_posts(scene):
+    """P1-01: 非回环 Origin / Host / Sec-Fetch-Site: cross-site POST 必须返回 403。"""
+    _runtime, client, data = scene
+    resp_origin = client.post(
+        PLAN, json=data, headers={"Origin": "https://evil.example"}
+    )
+    assert resp_origin.status_code == 403
+    resp_fetch = client.post(
+        PLAN, json=data, headers={"Sec-Fetch-Site": "cross-site"}
+    )
+    assert resp_fetch.status_code == 403
+    resp_host = client.post(
+        PLAN, json=data, headers={"Host": "evil.example:8766"}
+    )
+    assert resp_host.status_code == 403
+
+
+def test_l1_ast_validator_blocks_container_lambdas_and_branch_overflow():
+    """P0-08: 容器内 lambda 与超 32 态多分支合并覆盖均不得绕过禁用 API 拦截。"""
+    from ue_harness import SchemaValidationError, SchemaValidator, ToolCallRequest
+
+    sv = SchemaValidator()
+    for snippet in (
+        'import unreal\nfns = [lambda: "EditorLevelLibrary"]\ngetattr(unreal, fns[0]())\n',
+        'import unreal\nd = {"k": lambda: "EditorLevelLibrary"}\ngetattr(unreal, d["k"]())\n',
+    ):
+        req = ToolCallRequest(
+            call_id="c1", toolset="editor_python", tool_name="execute_python", arguments={"code": snippet}
+        )
+        with pytest.raises(SchemaValidationError) as exc:
+            sv.validate(req)
+        assert exc.value.code == "BANNED_API_EDITOR_LEVEL_LIBRARY"
+
+    branches = "\n".join(
+        [f"if c{i}:\n    v{i} = {i}\nelse:\n    v{i} = {i + 100}" for i in range(6)]
+    )
+    overflow_snippet = (
+        "import unreal\n"
+        + branches
+        + '\nif c_last:\n    t = "EditorLevelLibrary"\nelse:\n    t = "Safe"\ngetattr(unreal, t)\n'
+    )
+    req2 = ToolCallRequest(
+        call_id="c2", toolset="editor_python", tool_name="execute_python", arguments={"code": overflow_snippet}
+    )
+    with pytest.raises(SchemaValidationError) as exc2:
+        sv.validate(req2)
+    assert exc2.value.code == "BANNED_API_EDITOR_LEVEL_LIBRARY"

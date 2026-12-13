@@ -28,3 +28,4 @@ packages/gah_ue/ue5_project/**/Binaries/
 .agents/MEMORY.md
 .DS_Store
 Thumbs.db
+.harness/

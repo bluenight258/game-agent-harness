@@ -16,6 +16,7 @@ import re
 import struct
 import tempfile
 import threading
+import time
 from typing import Any, Iterable, Mapping
 import unicodedata
 import uuid
@@ -3180,9 +3181,11 @@ def _finalize_dyn_mesh(dmc, tm, sem_rgb):
         apply_static_color_block += """                    if spec.get("part_id") and spec.get("material"):
                         comp = spawned.static_mesh_component
                         comp.modify()
-                        comp.set_material(0, _kit_material(spec))
-                        if spec["material"]["dynamic"]:
-                            comp.create_dynamic_material_instance(0)
+                        _kmat = _kit_material(spec)
+                        if _kmat is not None:
+                            comp.set_material(0, _kmat)
+                            if spec["material"]["dynamic"]:
+                                comp.create_dynamic_material_instance(0, _kmat)
 """
 
     cleanup_block = """    if _CFG.get("clean_previous", True):
@@ -3207,15 +3210,19 @@ def _finalize_dyn_mesh(dmc, tm, sem_rgb):
         if existing is None:
             continue
         _tags = [str(t) for t in (existing.tags or [])]
-        if not all(t in _tags for t in ("UEH_Studio", _STUDIO_TAG, _RECIPE_TAG, _scope)):
-            continue
         if _CLEAN_FLOOR_TAG and _CLEAN_FLOOR_TAG not in _tags:
             continue
         _ids = [t for t in _tags if t.startswith("UEH_EntityUid_")]
         if not _wanted.intersection(_ids):
             continue
-        _roles = [t for t in _tags if t.startswith("UEH_Role_")]
         _scopes = [t for t in _tags if t.startswith("UEH_Scope_")]
+        if "UEH_RefineDetail" in _tags and "UEH_Studio" not in _tags:
+            if _scope in _tags and len(_ids) == 1 and len(_scopes) == 1:
+                _victims.append(existing)
+            continue
+        if not all(t in _tags for t in ("UEH_Studio", _STUDIO_TAG, _RECIPE_TAG, _scope)):
+            continue
+        _roles = [t for t in _tags if t.startswith("UEH_Role_")]
         if len(_ids) != 1 or len(_roles) != 1 or len(_scopes) != 1 or _roles[0] == "UEH_Role_":
             raise RuntimeError("INCOMPLETE_PROBE")
         _key = (_ids[0], _roles[0])
@@ -5683,13 +5690,20 @@ class StudioStore:
                 handle.write(data)
                 handle.flush()
                 os.fsync(handle.fileno())
-            os.replace(tmp_path, target)
+            for delay in (0.015, 0.025, 0.04, 0.06, 0.08, None):
+                try:
+                    os.replace(tmp_path, target)
+                    break
+                except PermissionError:
+                    if delay is None:
+                        raise
+                    time.sleep(delay)
         except BaseException:
             tmp_path.unlink(missing_ok=True)
             raise
 
     def _atomic_write_json(self, target: Path, payload: Any) -> None:
-        raw_text = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+        raw_text = json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
         self._atomic_write_bytes(target, raw_text.encode("utf-8"))
 
     def _read_json_or_default(self, path: Path, default: Any) -> Any:

@@ -1029,7 +1029,7 @@ class GeminiRestProvider:
         try:
             resp = sess.post(
                 endpoint,
-                headers={"Content-Type": "application/json"},
+                headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
                 json=payload,
                 timeout=_EXTERNAL_HTTP_TIMEOUT_S,
             )
@@ -1080,7 +1080,7 @@ class GeminiRestProvider:
             )
         root = self._normalize_root(str(settings.get("base_url") or ""))
         model = self._resolve_model(str(settings.get("model") or ""))
-        endpoint = f"{root}/v1beta/models/{model}:generateContent?key={api_key}"
+        endpoint = f"{root}/v1beta/models/{model}:generateContent"
         effective_root = _resolve_sketches_root(self, settings, sketches_root)
         payload = self._build_payload(
             messages, meta_tools, settings, sketches_root=effective_root
@@ -1169,11 +1169,15 @@ class GeminiRestProvider:
                 raise LLMProviderError("未配置 Gemini API Key，请先填写有效的密钥。")
             root = self._normalize_root(str(settings.get("base_url") or ""))
             model = self._resolve_model(str(settings.get("model") or ""))
-            probe_url = f"{root}/v1beta/models/{model}?key={api_key}"
+            probe_url = f"{root}/v1beta/models/{model}"
 
             def _run(sess: requests.Session) -> dict[str, Any]:
                 try:
-                    resp = sess.get(probe_url, timeout=_TEST_CONNECTION_TIMEOUT_S)
+                    resp = sess.get(
+                        probe_url,
+                        headers={"x-goog-api-key": api_key},
+                        timeout=_TEST_CONNECTION_TIMEOUT_S,
+                    )
                 except requests.RequestException as exc:
                     raise LLMProviderError(
                         f"Gemini 接口网络连通性检查失败：{_scrub_secret(str(exc), api_key)}"
@@ -2769,6 +2773,20 @@ class WorkbenchChatEngine:
         base = self.runtime.get_settings(masked=False)
         merged = dict(base)
         if isinstance(settings_override, dict):
+            override_has_key = "api_key" in settings_override and settings_override.get("api_key") is not None
+            override_base = settings_override.get("base_url")
+            override_provider = settings_override.get("provider")
+            base_url_changed = (
+                override_base is not None
+                and str(override_base).strip() != str(base.get("base_url") or "").strip()
+            )
+            provider_changed = (
+                override_provider is not None
+                and str(override_provider).strip() != str(base.get("provider") or "").strip()
+            )
+            if (base_url_changed or provider_changed) and not override_has_key:
+                # 防止切换 base_url/provider 测试连接时把已落盘密钥外泄到新地址
+                merged["api_key"] = ""
             for k, v in settings_override.items():
                 if k == "api_key":
                     if v is not None:

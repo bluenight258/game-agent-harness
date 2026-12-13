@@ -357,7 +357,7 @@ def test_gemini_provider_formats_function_declarations_and_executes_tool(
 
         def _fake_gemini_post(self: requests.Session, url: str, **kwargs: Any) -> _FakeResponse:
             assert self.trust_env is True
-            requests_seen.append({"url": url, "json": kwargs.get("json")})
+            requests_seen.append({"url": url, "headers": kwargs.get("headers") or {}, "json": kwargs.get("json")})
             round_num["i"] += 1
             if round_num["i"] == 1:
                 return _FakeResponse(
@@ -409,8 +409,10 @@ def test_gemini_provider_formats_function_declarations_and_executes_tool(
         assert len(requests_seen) == 2
         first_url = requests_seen[0]["url"]
         assert first_url == (
-            f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_key}"
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
         )
+        assert gemini_key not in first_url
+        assert requests_seen[0]["headers"].get("x-goog-api-key") == gemini_key
         first_body = requests_seen[0]["json"]
         assert "systemInstruction" in first_body
         decls = first_body["tools"][0]["functionDeclarations"]
@@ -862,10 +864,10 @@ def test_loopback_llm_endpoint_disables_trust_env_while_external_keeps_true(
         ("http://127.0.0.1:11434/v1/models", False),
         ("https://api.example.com/v1/chat/completions", True),
         ("https://api.example.com/v1/models", True),
-        ("http://127.0.0.1:18080/v1beta/models/gemini-2.5-flash:generateContent?key=gm-local-1234", False),
-        ("http://127.0.0.1:18080/v1beta/models/gemini-2.5-flash?key=gm-local-1234", False),
-        ("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=gm-ext-1234", True),
-        ("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash?key=gm-ext-1234", True),
+        ("http://127.0.0.1:18080/v1beta/models/gemini-2.5-flash:generateContent", False),
+        ("http://127.0.0.1:18080/v1beta/models/gemini-2.5-flash", False),
+        ("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", True),
+        ("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash", True),
     ]
 
 

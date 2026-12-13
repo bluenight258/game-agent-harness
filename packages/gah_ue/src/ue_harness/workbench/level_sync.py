@@ -149,11 +149,23 @@ def actor_visual_record(actor):
     if any(str(t).startswith("UEH_Part_") for t in actor.get("tags", [])):
         # Keep existing non-kit snapshots byte-compatible with v0.6b.
         fields += ("material", "attenuation_radius")
+    elif "Light" in str(actor.get("actor_class") or ""):
+        fields += ("attenuation_radius",)
     two_decimals = ("location", "rotation", "bounds_origin", "bounds_extent", "size", "light_intensity")
     rec = {
         field: _visual_value(actor.get(field), 2 if field in two_decimals else 4)
         for field in fields
     }
+    rot = rec.get("rotation")
+    if isinstance(rot, list) and len(rot) == 3 and all(isinstance(v, (int, float)) for v in rot):
+        # 将欧拉角统一归约到 (-180, 180]，消除 -180/+180 与 0/360 浮点翻转假冲突
+        norm_rot = []
+        for deg in rot:
+            ang = ((float(deg) + 180.0) % 360.0) - 180.0
+            if abs(ang + 180.0) <= 1e-6:
+                ang = 180.0
+            norm_rot.append(round(ang, 2) or 0.0)
+        rec["rotation"] = norm_rot
     rec["tags"] = sorted(str(t) for t in actor.get("tags", []) if str(t).startswith("UEH_")
                          and not str(t).startswith("UEH_Timestamp_"))
     return rec
@@ -192,10 +204,19 @@ def _material_parameters(mat):
     if mat is None:
         return "unknown"
     lib = unreal.MaterialEditingLibrary
+    # UE 5.x get_*_parameter_names 要求基材质 UMaterial，对 MID/MIC 沿 parent 链溯源获取参数名列表
+    base_mat = mat
+    _hops = 0
+    while isinstance(base_mat, unreal.MaterialInstance) and _hops < 8:
+        parent = _prop(base_mat, "parent")
+        if parent is None:
+            break
+        base_mat = parent
+        _hops += 1
     params = {}
     for kind in ("vector", "scalar", "texture"):
         try:
-            names = getattr(lib, "get_" + kind + "_parameter_names")(mat)
+            names = getattr(lib, "get_" + kind + "_parameter_names")(base_mat)
         except Exception:
             params[kind] = "unknown"
             continue
@@ -259,7 +280,7 @@ for _a in _all_actors:
     else:
         if not _INCLUDE_EXT:
             continue
-        if "UEH_Studio" in _tags:
+        if "UEH_Studio" in _tags or "UEH_RefineDetail" in _tags or "UEH_SculptedPart" in _tags:
             continue
         if _cls_name in _EXCLUDED:
             continue
@@ -314,19 +335,23 @@ for _a, _tags, _is_studio, _cls_name in (_studio_candidates + _ext_candidates):
     if "Light" in _cls_name and "SkyLight" not in _cls_name:
         try:
             _lc = _a.get_component_by_class(unreal.LightComponent)
-            _color = _lc.get_light_color()
-            _light = {
-                "light_type": str(_lc.get_class().get_name()),
-                "light_intensity": round(float(_lc.intensity), 2),
-                "light_units": str(_prop(_lc, "intensity_units", "unknown")),
-                "light_color_hex": "#%02x%02x%02x" % tuple(
-                    round(max(0, min(1, v)) * 255) for v in (_color.r, _color.g, _color.b)
-                ),
-                "light_color": [_color.r, _color.g, _color.b],
-                "attenuation_radius": _prop(_lc, "attenuation_radius", "unknown"),
-                "use_temperature": _prop(_lc, "use_temperature", "unknown"),
-                "color_temp_k": _prop(_lc, "temperature", "unknown"),
-            }
+            if _lc is not None:
+                _color = _lc.get_light_color()
+                _raw_intensity = _prop(_lc, "intensity", None)
+                if _raw_intensity is None:
+                    _raw_intensity = getattr(_lc, "intensity", 0.0)
+                _light = {
+                    "light_type": str(_lc.get_class().get_name()),
+                    "light_intensity": round(float(_raw_intensity), 2),
+                    "light_units": str(_prop(_lc, "intensity_units", "unknown")),
+                    "light_color_hex": "#%02x%02x%02x" % tuple(
+                        round(max(0, min(1, v)) * 255) for v in (_color.r, _color.g, _color.b)
+                    ),
+                    "light_color": [_color.r, _color.g, _color.b],
+                    "attenuation_radius": _prop(_lc, "attenuation_radius", "unknown"),
+                    "use_temperature": _prop(_lc, "use_temperature", "unknown"),
+                    "color_temp_k": _prop(_lc, "temperature", "unknown"),
+                }
         except Exception:
             _truncated = True
 
@@ -427,7 +452,7 @@ _snap = {{
 {"_snap['world'] = _world" if require_world else ""}
 if "RESULT" in globals() and isinstance(RESULT, dict):
     RESULT.update(_snap)
-_line = "UEH_SYNC_SNAP:" + json.dumps(_snap, ensure_ascii=False)
+_line = "UEH_SYNC_SNAP:" + json.dumps(_snap, ensure_ascii=False, default=str)
 unreal.log(_line)
 print(_line)
 '''
@@ -1413,6 +1438,17 @@ def _describe_prim_changes(
             if ang_key in before and ang_key in after:
                 if _angle_diff_deg(float(before[ang_key]), float(after[ang_key])) > angle_tol_deg:
                     changes.append(f"朝向 {float(before[ang_key]):.0f}° → {float(after[ang_key]):.0f}°")
+        if kind == "light":
+            if "intensity_cd" in before and "intensity_cd" in after:
+                if abs(float(after["intensity_cd"]) - float(before["intensity_cd"])) > 0.5:
+                    changes.append(f"亮度 {float(before['intensity_cd']):.0f} → {float(after['intensity_cd']):.0f} cd")
+            b_hex = str(before.get("color_hex") or "").strip().lower()
+            a_hex = str(after.get("color_hex") or "").strip().lower()
+            if b_hex and a_hex and b_hex != a_hex:
+                changes.append(f"灯色 {b_hex} → {a_hex}")
+            if before.get("color_temp_k") is not None and after.get("color_temp_k") is not None:
+                if abs(float(after["color_temp_k"]) - float(before["color_temp_k"])) > 1.0:
+                    changes.append(f"色温 {float(before['color_temp_k']):.0f} → {float(after['color_temp_k']):.0f} K")
     return changes
 
 

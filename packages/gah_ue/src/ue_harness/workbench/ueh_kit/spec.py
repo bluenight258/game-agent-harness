@@ -87,8 +87,16 @@ class KitBlueprint:
     compiler_version: str = COMPILER_VERSION
 
 
+def _safe_detail_val(value):
+    if isinstance(value, float) and not math.isfinite(value):
+        return repr(value)
+    if isinstance(value, int) and not isinstance(value, bool) and value.bit_length() > 64:
+        return f"int({value.bit_length()} bits)"
+    return value
+
+
 def fail(code, path, part_id, actual, limit, fix) -> NoReturn:
-    details = dict(code=code, path=path, part_id=part_id, actual=actual, limit=limit, fix=fix)
+    details = dict(code=code, path=path, part_id=part_id, actual=_safe_detail_val(actual), limit=limit, fix=fix)
     raise StudioValidationError(f"{code} at {path}: {fix}", code=code, details=details)
 
 
@@ -147,7 +155,8 @@ def _part(raw, index, seen):
         return _vec(raw.get(key, ZERO), f"{path}.{key}", pid)
 
     check(isinstance(pid, str) and re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}", pid)
-          and "__" not in pid and not pid.lower().startswith("ueh_") and pid.lower() not in seen,
+          and "__" not in pid and not pid.lower().startswith("ueh_")
+          and "editorlevellibrary" not in pid.lower() and pid.lower() not in seen,
           "part_id", pid, "unique non-reserved part identifier")
     seen.add(pid.lower())
     shape = raw.get("shape")
@@ -158,6 +167,7 @@ def _part(raw, index, seen):
         if text is None and key != "role":
             continue
         check(isinstance(text, str) and text.strip() and re.fullmatch(r"[\w \-·，、]{1,128}", text)
+              and "editorlevellibrary" not in text.lower()
               and not re.search(r"__|ueh_|\b(import|exec|eval|raise|return|del|def|class|pass)\b",
                                 text, re.I), key, text, "plain design text")
     embed = raw.get("allow_embed", False)
@@ -166,16 +176,19 @@ def _part(raw, index, seen):
     for k, v in obj("params", {"radius", "height", "depth", "thickness", "segments", "angle", "start_angle"}).items():
         if k == "segments":
             check(type(v) is int and v >= 3, "params.segments", v, "integer >= 3")
+            if v > 100000:
+                fail("KIT_BUDGET_EXCEEDED", f"{path}.params.segments", pid, v, 100000,
+                     "Reduce segments to a reasonable count")
             params[k] = v
         else:
-            params[k] = _num(v, f"{path}.params.{k}", pid, -1e9 if k == "start_angle" else 1e-6,
-                             360 if k == "angle" else 1e9)
+            params[k] = _num(v, f"{path}.params.{k}", pid, -1e9 if k == "start_angle" else 0.1,
+                             360 if k == "angle" else 1e5)
     diameter = 2 * params.get("radius", 50.)
     size = _vec(raw.get("size", (diameter, diameter, params.get("height", diameter))),
-                f"{path}.size", pid, 1e-6)
+                f"{path}.size", pid, 0.1)
     if "thickness" in params and shape in ("frame", "pipe", "ring", "arch"):
         half_span = min(size[0], size[2] if shape in ("arch", "frame") else size[1]) / 2
-        limit = half_span if shape == "frame" else params.get("radius", half_span)
+        limit = (half_span - 0.05) if shape == "frame" else params.get("radius", half_span)
         check(params["thickness"] < limit, "params.thickness", params["thickness"], f"< {limit}")
     m = obj("material", _names(KitMaterial))
     dynamic = m.get("dynamic", False)
@@ -185,15 +198,15 @@ def _part(raw, index, seen):
     material = KitMaterial(
         color=color, emissive=glow, dynamic=dynamic,
         emissive_strength=_num(m.get("emissive_strength", float(any(glow))),
-                               f"{path}.material.emissive_strength", pid, 0),
+                               f"{path}.material.emissive_strength", pid, 0, 1e4),
         **{k: _num(m.get(k, getattr(KitMaterial, k)), f"{path}.material.{k}", pid, 0, 1)
            for k in ("metallic", "roughness", "opacity")})
     light = None
     if raw.get("light") is not None:
         lgt = obj("light", {"color", "radius", "intensity"})
         light = dict(color=_rgb(lgt.get("color", glow if any(glow) else color), f"{path}.light.color", pid),
-                     radius=_num(lgt.get("radius", 300), f"{path}.light.radius", pid, 1e-6),
-                     intensity=_num(lgt.get("intensity", 1000), f"{path}.light.intensity", pid, 0))
+                     radius=_num(lgt.get("radius", 300), f"{path}.light.radius", pid, 1.0, 1e5),
+                     intensity=_num(lgt.get("intensity", 1000), f"{path}.light.intensity", pid, 0, 1e6))
     array = mirror = None
     axes = ("x", "y", "z")
     if raw.get("array") is not None:
@@ -202,6 +215,9 @@ def _part(raw, index, seen):
         check(kind in ("linear", "radial"), "array.type", kind, "linear or radial")
         check(axis in axes, "array.axis", axis, axes)
         check(type(count) is int and count >= 1, "array.count", count, "positive integer")
+        if count > 10**12:
+            fail("KIT_BUDGET_EXCEEDED", f"{path}.array.count", pid, count, 10**12,
+                 "Reduce array.count within budget")
         array = KitArray(kind, count, _vec(arr.get("step", ZERO), f"{path}.array.step", pid), axis,
                          _num(arr.get("angle", 360), f"{path}.array.angle", pid, -360, 360),
                          _vec(arr.get("center", ZERO), f"{path}.array.center", pid))

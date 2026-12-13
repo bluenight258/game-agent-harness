@@ -435,7 +435,7 @@ else:
 
 if "RESULT" in globals() and isinstance(RESULT, dict):
     RESULT.update(_snap)
-_line = "{_LIVE_LINK_MARKER}" + json.dumps(_snap, ensure_ascii=False)
+_line = "{_LIVE_LINK_MARKER}" + json.dumps(_snap, ensure_ascii=False, default=str)
 unreal.log(_line)
 print(_line)
 '''

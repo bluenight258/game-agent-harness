@@ -32,7 +32,12 @@ def _preflight(bp, batch_parts):
         visiting.add(key)
         n = count(sources[p.parent]) if p.parent else 1
         visiting.remove(key)
-        copies[key] = n * (p.array.count if p.array else 1) * (2 if p.mirror else 1)
+        factor = (p.array.count if p.array else 1) * (2 if p.mirror else 1)
+        if n > bp.budget.max_parts or factor > bp.budget.max_parts or n * factor > bp.budget.max_parts:
+            fail("KIT_BUDGET_EXCEEDED", "budget.max_parts", key,
+                 min(n * factor, bp.budget.max_parts + 1) if factor > 10**12 else n * factor,
+                 bp.budget.max_parts, "Reduce parts or the number of copies and segments")
+        copies[key] = n * factor
         return copies[key]
 
     totals = dict(parts=0, batch_parts=batch_parts, lights=0, transparent=0,

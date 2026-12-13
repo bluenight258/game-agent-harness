@@ -176,6 +176,20 @@ class SystemToolsServer:
 
     def _build_app(self) -> Flask:
         app = Flask(self.app_name)
+        app.config["SERVER_NAME"] = self.host
+
+        @app.before_request
+        def _enforce_loopback_origin() -> tuple[Any, int] | None:
+            host_only = (request.host or "").split(":", 1)[0].strip().lower()
+            allowed_hosts = {"127.0.0.1", "localhost"} if app.testing else {"127.0.0.1"}
+            if host_only not in allowed_hosts:
+                return jsonify({"ok": False, "code": "FORBIDDEN_HOST", "error": "Loopback host required."}), 403
+            if request.headers.get("Sec-Fetch-Site", "").strip().lower() == "cross-site":
+                return jsonify({"ok": False, "code": "FORBIDDEN_ORIGIN", "error": "Cross-site request blocked."}), 403
+            origin = request.headers.get("Origin")
+            if origin is not None and origin != f"http://{request.host}":
+                return jsonify({"ok": False, "code": "FORBIDDEN_ORIGIN", "error": "Cross-origin request blocked."}), 403
+            return None
 
         @app.route("/api/system-tools/", methods=["POST"])
         def handle_system_tools() -> tuple[Any, int]:

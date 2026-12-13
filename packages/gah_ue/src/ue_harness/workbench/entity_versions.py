@@ -1,6 +1,8 @@
 """Durable history for confirmed Studio entities. Restore previews are read-only."""
 from __future__ import annotations
 
+from copy import deepcopy
+from dataclasses import asdict
 import hashlib
 import json
 import threading
@@ -57,12 +59,14 @@ def _restore_target(history, version_id, expected_head):
 
 
 def _append(history, snapshot, label, source):
+    if not isinstance(label, str) or len(label) > 128:
+        raise StudioValidationError("Invalid version label", code="INVALID_LABEL")
     versions = history["versions"]
     # Member order is incidental. Only compare with the head so older states
     # can be restored without moving the head backwards.
     if versions and _index(versions[-1]) == _index(snapshot) and versions[-1]["kit_hash"] == snapshot["kit_hash"]:
         return versions[-1]
-    number = len(versions) + 1
+    number = versions[-1]["rev_num"] + 1 if versions else 1
     record = {
         "version_id": str(uuid.uuid4()), "rev_num": number, "label": label or f"V{number}",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -100,10 +104,33 @@ class EntityVersionStore:
                 or data.get("entity_uid") != uid or not isinstance(data.get("versions"), list)
                 or not isinstance(data.get("idempotency_keys"), dict)):
             raise StudioValidationError("Invalid version history", code="INVALID_HISTORY")
+        ids = set()
+        for record in data["versions"]:
+            if (not isinstance(record, dict) or not all(k in record for k in _CONTENT)
+                    or not isinstance(record.get("version_id"), str) or not record["version_id"]
+                    or record["version_id"] in ids or type(record.get("rev_num")) is not int
+                    or not isinstance(record.get("label"), str) or not isinstance(record.get("source"), dict)
+                    or not isinstance(record.get("created_at_utc"), str) or "parent_version_id" not in record
+                    or record["kind"] not in ("whitebox", "kit")
+                    or (record["kind"] == "kit" and (not isinstance(record["kit_blueprint"], dict)
+                        or not isinstance(record["kit_blueprint"].get("parts"), list)))
+                    or not isinstance(record["primitive_snapshot"], list) or not record["primitive_snapshot"]
+                    or any(not isinstance(p, dict) or not isinstance(p.get("id"), str)
+                           or p.get("entity_uid") != uid for p in record["primitive_snapshot"])):
+                raise StudioValidationError("Invalid version record", code="INVALID_HISTORY")
+            ids.add(record["version_id"])
+        if any(not isinstance(v, str) or v not in ids for v in data["idempotency_keys"].values()):
+            raise StudioValidationError("Invalid version references", code="INVALID_HISTORY")
         return data
 
     def _save(self, history):
         path = self.directory / (history["entity_uid"] + ".json")
+        versions = history["versions"]
+        if len(versions) > 200:
+            del versions[1:-199]
+        retained = {v["version_id"] for v in versions}
+        keys = [(k, v) for k, v in history["idempotency_keys"].items() if v in retained]
+        history["idempotency_keys"] = dict(keys[-256:])
         self.studio._atomic_write_json(path, history)
 
     def _check_floor(self, member):
@@ -143,17 +170,23 @@ class EntityVersionStore:
                 raise StudioValidationError("Wrong Kit owner", code="KIT_OWNERSHIP_VIOLATION")
             if host is None:
                 host = next((p for p in members if p.get("entity_primary")), members[0])
-            if host.get("kit_blueprint") == kit:
-                digest = host.get("kit_hash")
-            compiler = COMPILER_VERSION
-            if not digest:
-                # The compiler's canonical hash excludes placement, envelope and budget.
-                digest = normalize_kit_blueprint(
-                    kit, target_entity_uid=uid, envelope=(1, 1, 1), budget=None,
-                ).kit_hash
+            normalized = normalize_kit_blueprint(
+                kit, target_entity_uid=uid, envelope=(1, 1, 1), budget=None,
+            )
+            digest, compiler = normalized.kit_hash, COMPILER_VERSION
+            kit = dict(version=normalized.version, entity_uid=uid, parts=[asdict(p) for p in normalized.parts])
+            kit = json.loads(json.dumps(kit, allow_nan=False))
             host.update(kit_blueprint=kit, kit_hash=digest)
         return dict(kind="kit" if kit else "whitebox", primitive_snapshot=members,
                     kit_blueprint=kit, kit_hash=digest, compiler_version=compiler)
+
+    def ensure_initial(self, entity_uid, members):
+        uid = _checked_uid(entity_uid)
+        with _LOCK:
+            history = self._load(uid)
+            if not history["versions"]:
+                _append(history, self._snapshot(uid, members, None), "", {"type": "initial"})
+                self._save(history)
 
     def list_versions(self, entity_uid):
         uid = _checked_uid(entity_uid)
@@ -249,7 +282,7 @@ class EntityVersionStore:
         with _LOCK:
             history = self._load(uid)
             target = _restore_target(history, version_id, expected_head)
-            snapshot = {k: target[k] for k in _CONTENT}
+            snapshot = deepcopy({k: target[k] for k in _CONTENT})
             result = _append(history, snapshot, label, {"type": "restore", "restored_from": version_id})
             if _head(history) != expected_head:
                 self._save(history)

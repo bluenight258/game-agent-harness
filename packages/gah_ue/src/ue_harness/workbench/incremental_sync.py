@@ -316,8 +316,9 @@ class IncrementalSyncStore:
         return data
 
     def commit_snapshot(self, plan: Mapping[str, Any], probe: Mapping[str, Any], *,
-                        expected_revision: int) -> dict:
-        return commit_snapshot(self, plan, probe, expected_revision=expected_revision)
+                        expected_revision: int, patched_canvas: Mapping[str, Any] | None = None) -> dict:
+        return commit_snapshot(self, plan, probe, expected_revision=expected_revision,
+                               patched_canvas=patched_canvas)
 
 
 def _expected_actors(plan: Mapping[str, Any], after: dict, sim: bool) -> dict:
@@ -356,7 +357,7 @@ def _verify_rebuild(expected: dict, group: dict | None, sim: bool) -> None:
                 _fail("Unexpected rebuilt actor " + field)
         # UE may wrap yaw to signed degrees and combine yaw/roll at a vertical pitch.
         pitch, yaw, roll = (a - b for a, b in zip(actor["rotation"], spec["rotation"]))
-        if abs(spec["rotation"][0]) == 90:
+        if abs(abs(spec["rotation"][0]) - 90) < 0.5:
             yaw -= math.copysign(1, spec["rotation"][0]) * roll
             roll = 0
         if any(abs((angle + 180) % 360 - 180) > 0.05 for angle in (pitch, yaw, roll)):
@@ -387,7 +388,8 @@ def refresh_snapshot(store: IncrementalSyncStore, payload: Mapping[str, Any], pr
 
 
 def commit_snapshot(store: IncrementalSyncStore, plan: Mapping[str, Any], probe: Mapping[str, Any],
-                    *, expected_revision: int, replace_all: bool = False) -> dict:
+                    *, expected_revision: int, replace_all: bool = False,
+                    patched_canvas: Mapping[str, Any] | None = None) -> dict:
     """Advance only confirmed pairs after an independent, complete post-write readback."""
     with _COMMIT_LOCK:
         base = store.load_snapshot()
@@ -436,6 +438,11 @@ def commit_snapshot(store: IncrementalSyncStore, plan: Mapping[str, Any], probe:
                     _fail("Scene changed after planning", "STALE_PLAN")
             else:
                 _fail("Invalid action", "UNRESOLVED_CONFLICT")
+            if action == "ue_wins":
+                if not u:
+                    pairs.pop(uid, None)
+                    continue
+                c = (patched_canvas or {}).get(uid)
             if c or u:
                 pairs[uid] = {"canvas": c, "ue": u}
             else:
