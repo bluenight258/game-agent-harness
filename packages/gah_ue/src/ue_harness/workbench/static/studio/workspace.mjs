@@ -55,7 +55,7 @@ export function icon(name) {
 }
 
 export function createWorkspace({
-  studio, $, notify, proposal, visibility, objectTools, bridge,
+  studio, $, notify, proposal, kitEditor, visibility, objectTools, bridge,
   setDocked3dVisible, setActiveTool, switchSketchMode,
   getActiveFloor, getActiveParams, getFloorEntityCounts, closeStudioPopovers,
   executeRecipeToUe, invalidateCanvasRectCache, scheduleRenderCanvas, canvasExecutionScope,
@@ -233,6 +233,7 @@ export function createWorkspace({
     const locked = record.lock === "locked";
     const lock = bar.querySelector("#btn-sel-lock");
     const sculptBtn = bar.querySelector("#btn-sel-sculpt");
+    const partsBtn = bar.querySelector("#btn-sel-parts");
     const versionsBtn = bar.querySelector("#btn-sel-versions");
     if (locked) {
       for (const input of bar.querySelectorAll("input, select, button")) {
@@ -265,6 +266,10 @@ export function createWorkspace({
     // 提升核心 v0.6 能力（圈选精修 / 版本历史）到一级属性条，避免深藏在“更多”抽屉中
     if (locked && lock) primary.push(lock);
     const primaryActions = [];
+    if (partsBtn && !locked) {
+      partsBtn.classList.add("sel-primary-action");
+      primaryActions.push(partsBtn);
+    }
     if (sculptBtn && !locked) {
       sculptBtn.classList.add("sel-primary-action");
       primaryActions.push(sculptBtn);
@@ -504,6 +509,7 @@ export function createWorkspace({
     if (!opened) notify("请先关闭当前确认窗口，再重新同步。", "info");
   }
   function generate() {
+    if (kitEditor?.isDirty()) return notify("请先应用或还原部件修改，再同步画板。", "info");
     if (!isEditor()) return executeRecipeToUe();
     if (proposal.hasActiveProposal()) return notify("请先应用或放弃 AI 提案。", "info");
     if (isBusySync()) return notify("当前正在编辑或同步，请稍候。", "info");

@@ -208,6 +208,11 @@ export function createProposal({ $, currentScope, getSketch, simulate, commit, r
     if (preview_geometry && generation && ops.length===1 && proposal.groups.length===1 &&
         ops[0]?.fields?.kit_blueprint && selectedOps(false).length) {
       const host = owner.base.primitives.find(p => p.id===ops[0].id);
+      if (host && Array.isArray(patch.anchor) && Array.isArray(preview_geometry.after)) {
+        owner.kit = {host_id:host.id, member_ids:member_ids || [host.id],
+          entity_uid:patch.target_entity_uid, anchor:patch.anchor, envelope:patch.envelope,
+          parts:preview_geometry.after};
+      }
       const revise = () => {
         if (owner!==active || invalidateIfStale() || isBusy?.()) return;
         discardProposal("已返回精修设置");
@@ -261,13 +266,14 @@ export function createProposal({ $, currentScope, getSketch, simulate, commit, r
     }
     const ops = selectedOps(mode === "all");
     if (!ops.length) return;
-    const { meta } = active;
+    const { meta, kit } = active;
     clear();
-    const result = commit(ops, meta);
+    const result = commit(ops, meta, kit);
     meta.onFinish?.(result, "已接受 " + result.applied + " 项画板改动");
     return result;
   }
 
   return { presentProposal, getPreviewSketch, getOverlayData, hasActiveProposal,
+    getPreviewKit: () => active?.kit && selectedOps(false).length ? active.kit : null,
     acceptProposal, discardProposal, invalidateIfStale };
 }

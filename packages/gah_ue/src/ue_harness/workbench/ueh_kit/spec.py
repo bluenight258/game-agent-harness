@@ -173,8 +173,19 @@ def _part(raw, index, seen):
     embed = raw.get("allow_embed", False)
     check(type(embed) is bool, "allow_embed", embed, "boolean")
     params = {}
-    for k, v in obj("params", {"radius", "height", "depth", "thickness", "segments", "angle", "start_angle"}).items():
-        if k == "segments":
+    param_names = {"radius", "height", "depth", "thickness", "segments", "angle", "start_angle", "segment_colors"}
+    for k, v in obj("params", param_names).items():
+        if k == "segment_colors":
+            check(shape in ("ring", "pipe", "arch", "frame") and isinstance(v, dict)
+                  and 0 < len(v) <= KitBudget.max_parts, "params.segment_colors", v,
+                  "a bounded mapping of segment IDs to RGB colors")
+            colors = {}
+            for key, color in v.items():
+                check(isinstance(key, str) and key.startswith(pid + "__") and len(key) <= 1024,
+                      "params.segment_colors", key, "a segment of this part")
+                colors[key] = _rgb(color, f"{path}.params.segment_colors", pid)
+            params[k] = colors
+        elif k == "segments":
             check(type(v) is int and v >= 3, "params.segments", v, "integer >= 3")
             if v > 100000:
                 fail("KIT_BUDGET_EXCEEDED", f"{path}.params.segments", pid, v, 100000,

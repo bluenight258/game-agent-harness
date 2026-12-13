@@ -549,6 +549,26 @@ body:not(.dev-mode) #studio-selection-bar {
   & .btn-danger-confirm:not(:disabled):hover { color: #ffc7c2; background: #44282b; border-color: #7c3f44; }
 }
 
+#btn-kit-mode[hidden], #btn-kit-sync[hidden] { display: none; }
+body:not(.dev-mode):not(.engine-ready) #btn-kit-mode { display: none; }
+#studio-selection-bar.kit-editing {
+  & .kit-inspector {
+    width: 100%; min-width: 0; display: flex; align-items: center; flex-wrap: wrap;
+    gap: 8px 16px; font-variant-numeric: tabular-nums; font-size: 12px;
+  }
+  & .kit-group, & .kit-axis { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  & .kit-tag { color: var(--mint, #91efcf); font-size: 13px; }
+  & #kit-part { width: clamp(125px, 13vw, 220px); height: 29px; padding: 3px 6px; }
+  & #kit-color { cursor: pointer; padding: 1px; }
+  & .kit-axis { gap: 3px; color: var(--dim); }
+  & .kit-axis input { width: clamp(52px, 4.6vw, 80px); padding: 3px 4px; }
+  & .kit-axis input::-webkit-inner-spin-button { appearance: none; }
+  & .kit-actions { flex-wrap: wrap; }
+  & .kit-hint { color: var(--dim, #c5cdd3); line-height: 1.45; overflow-wrap: anywhere; }
+  & .kit-hint.is-error { color: #ffa59d; }
+  & #btn-kit-apply:enabled { color: #0b2420; background: var(--mint, #91efcf); border-color: transparent; font-weight: 600; }
+}
+
 /* Object visibility and overlap controls share the assistant's dock. */
 body:not(.dev-mode) {
   &.objects-open #collab-chat-pane { display: none; }

@@ -13,7 +13,7 @@ from ue_harness.workbench.incremental_sync import _verify_kit_material
 from ue_harness.workbench.level_sync import (
     build_sim_scene_actors_from_compiled, compute_sketch_diff, reconstruct_sketch_from_actors,
 )
-from ue_harness.workbench.studio import SAMPLE_SKETCHES, StudioValidationError, compile_sketch_specs
+from ue_harness.workbench.studio import SAMPLE_SKETCHES, StudioStore, StudioValidationError, compile_sketch_specs
 
 ROOT = Path(__file__).resolve().parents[2]
 PREFIX = "RoundTrip"
@@ -183,23 +183,106 @@ def test_manual_and_automatic_sync_preserve_unbuilt_floors_and_prompt_only_membe
         assert read[field]["labels"][0]["lock"] == "locked"
 
 
-def test_kit_roundtrip_rejects_missing_parts_before_merge(scene):
-    runtime, client = scene
+def fused_kit_sketch():
     uid = "7daf1451-70ec-4464-b698-24270402d98f"
     kit = dict(version=1, entity_uid=uid, parts=[
         dict(part_id="base", shape="box", size=[100, 100, 20], location=[0, 0, 10]),
         dict(part_id="top", shape="cylinder", size=[50, 50, 20], location=[0, 0, 20], parent="base"),
     ])
-    sketch = dict(mode="topdown_xy", primitives=[
-        dict(id="station", kind="cover", x=100, y=0, z_cm=70, width_cm=200, depth_cm=150,
-             height_cm=120, entity_uid=uid, kit_blueprint=kit),
+    block = dict(kind="custom", name="展台", y=0, z_cm=70, width_cm=200, depth_cm=150,
+                 height_cm=120, entity_uid=uid)
+    return dict(mode="topdown_xy", primitives=[
+        dict(block, id="station", x=100, entity_primary=True, kit_blueprint=kit),
+        dict(block, id="support", x=300),
     ])
+
+
+def test_kit_draft_retries_and_reopened_part_edits_are_lossless(tmp_path):
+    store = StudioStore(tmp_path)
+    body = dict(workspace=store.get_catalog()["draft_workspace"], head_id="", sketch=fused_kit_sketch())
+    first = store.save_draft(body)
+    assert store.save_draft(body) == first  # Response lost, original head ID retried.
+    reopened = store.list_drafts()[0]["sketch"]
+    body.update(head_id=first["id"], sketch=reopened)
+    assert store.save_draft(body) == first
+    child = reopened["primitives"][0]["kit_blueprint"]["parts"][1]
+    child.update(size=[42, 42, 15], location=[5, 2, 17.5], material=dict(color="#33cca1"))
+    edited = store.save_draft(body)
+    assert store.list_drafts() == [edited, first]
+    host, member = edited["sketch"]["primitives"]
+    assert host["entity_uid"] == member["entity_uid"] == host["kit_blueprint"]["entity_uid"]
+    assert "kit_blueprint" not in member
+    part = host["kit_blueprint"]["parts"][1]
+    assert part["parent"] == "base" and part["size"] == child["size"] and part["location"] == child["location"]
+    assert part["material"]["color"] == [51 / 255, 204 / 255, 161 / 255]
+    assert host["kit_hash"] != first["sketch"]["primitives"][0]["kit_hash"]
+    assert compile_sketch_specs(request_for(reopened)) == compile_sketch_specs(request_for(edited["sketch"]))
+
+
+@pytest.mark.parametrize("placeholders", [False, True])
+def test_missing_entire_kit_rejects_pre_sculpt_scene_even_with_unrelated_actors(scene, placeholders):
+    runtime, client = scene
+    sketch = fused_kit_sketch()
+    sketch["primitives"].append(dict(id="p", kind="pillar", x=600, y=0))
+    old = deepcopy(sketch)
+    del old["primitives"][0]["kit_blueprint"]
+    options = dict(spawn_custom_placeholders=placeholders, floor_enabled=False)
+    post(client, "execute", request_for(old, **options))
+    payload = dict(prefix=PREFIX, current_sketch=sketch, spawn_custom_placeholders=placeholders)
+    manual = client.post(ROUTE + "sync-from-ue", json=payload)
+    assert manual.status_code == 400 and manual.get_json()["code"] == "SYNC_TRUNCATED"
+    polled = post(client, "live-sync/poll", payload)
+    assert polled["truncated"] and not polled["changed"] and polled["merged_sketch"] is None
+    preview, warnings = reconstruct_sketch_from_actors(
+        runtime.get_sim_studio_actors(PREFIX), base_sketch=sketch, prefix=PREFIX,
+        spawn_custom_placeholders=placeholders,
+    )
+    expected = compile_sketch_specs(request_for(sketch, **options))["sketch"]
+    assert warnings and preview["primitives"] == expected["primitives"]
+
+
+def test_inactive_floor_does_not_require_kit_actors():
+    sketch = fused_kit_sketch()
+    sketch.update(active_floor_id="F2", floors=[dict(id="F1"), dict(id="F2")])
+    specs = compile_sketch_specs(request_for(sketch, floor_scope="active", floor_enabled=False))
+    restored, warnings = reconstruct_sketch_from_actors(
+        [], base_sketch=sketch, prefix=PREFIX, floor_scope="active", require_complete=True,
+    )
+    assert not warnings and restored == specs["sketch"]
+
+
+def test_explicit_ue_deletion_resolution_removes_the_entire_kit(scene):
+    runtime, client = scene
+    sketch = fused_kit_sketch()
+    uid = sketch["primitives"][0]["entity_uid"]
     data = request_for(sketch, floor_enabled=False)
+    post(client, "execute", data)
+    runtime.mutate_sim_studio_actors(lambda items: [])
+    sketch["primitives"][0]["kit_blueprint"]["parts"][1]["size"] = [45, 45, 20]
+    plan = post(client, "incremental/plan", data)
+    assert [item["entity_uid"] for item in plan["conflicts"]] == [uid]
+    applied = post(client, "incremental/apply", dict(
+        plan_id=plan["plan_id"], base_revision=plan["base_revision"],
+        resolutions={uid: "ue_wins"}, confirm_fallback=False,
+    ))
+    assert applied["canvas_patch"] == {"upsert": [], "delete_uids": [uid]}
+
+
+@pytest.mark.parametrize("kind,placeholders", [("cover", True), ("custom", True), ("custom", False)])
+def test_kit_roundtrip_rejects_missing_parts_before_merge(scene, kind, placeholders):
+    runtime, client = scene
+    sketch = fused_kit_sketch()
+    if kind == "cover":
+        sketch["primitives"] = [dict(sketch["primitives"][0], kind="cover")]
+    data = request_for(sketch, floor_enabled=False, spawn_custom_placeholders=placeholders)
     assert post(client, "execute", data)["readback"]["actor_count"] == 2
-    payload = dict(prefix=PREFIX, current_sketch=sketch)
+    payload = dict(prefix=PREFIX, current_sketch=sketch, spawn_custom_placeholders=placeholders)
     read = post(client, "sync-from-ue", payload)
     assert not read["diff"]["has_changes"]
-    assert compile_sketch_specs(dict(data, sketch=read["synced_sketch"])) == compile_sketch_specs(data)
+    restored = post(client, "sync-apply", dict(
+        current_sketch=sketch, synced_sketch=read["synced_sketch"], merge_mode="replace",
+    ))["merged_sketch"]
+    assert compile_sketch_specs(dict(data, sketch=restored)) == compile_sketch_specs(data)
     runtime.mutate_sim_studio_actors(lambda items: items[:1])
     manual = client.post(ROUTE + "sync-from-ue", json=payload)
     assert manual.status_code == 400 and manual.get_json()["code"] == "SYNC_TRUNCATED"

@@ -1708,5 +1708,7 @@ async function checkSolidViewGuards() {
   checkPreviewSelection();
   await checkSolidViewGuards();
   await checkSculptGeometry();
+  await import(pathToFileURL(path.join(__dirname, "kit_viewport_checks.mjs")));
+  await import(pathToFileURL(path.join(__dirname, "kit_editor_checks.mjs")));
   console.log("studio regression checks passed");
 })().catch(error => { console.error(error); process.exitCode = 1; });

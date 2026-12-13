@@ -158,19 +158,47 @@ function ground(ctx, view, bounds) {
 
 // A painter's sort cannot hide a cylinder cap below a larger overlapping cap.
 // Compare reciprocal camera distances at each covered pixel, also for intersecting parts.
+const depths = new WeakMap();
+const selections = new WeakMap();
 export function rasterizeMeshes(image, scene, view, selected) {
   const {width, height, data} = image;
-  const depth = new Float32Array(width*height);
+  let depth = depths.get(scene);
+  if (depth?.length === width*height) depth.fill(0);
+  else {
+    depth = new Float32Array(width*height);
+    depths.set(scene, depth);
+  }
+  let mask;
+  if (selected && scene.hasKits) {
+    mask = selections.get(scene);
+    if (mask?.length === depth.length) mask.fill(0);
+    else {
+      mask = new Uint8Array(depth.length);
+      selections.set(scene,mask);
+    }
+  }
   function illuminate([x,y,z]) {
     return .66 + .105*z - .05*y + .06*x + .45*Math.max(0,-.43*x-.32*y+.84*z);
   }
+  // As in the WebGL pass, translucent objects read the depth of opaque geometry
+  // but never occlude selectable objects behind them.
+  const glass = [], solid = [];
   for (const mesh of scene.bakedBoxes) {
+    if (mesh.alpha < .6) {
+      const center = mesh.bounds?.center || mesh.worldCorners[0].map((v,i) => (v+mesh.worldCorners[6][i])*.5);
+      glass.push({mesh,depth:dot(center,view.eye)});
+    } else solid.push(mesh);
+  }
+  for (const g of glass.sort((a,b) => a.depth-b.depth)) solid.push(g.mesh);
+  for (const mesh of solid) {
     const points = mesh.worldCorners.map((pt,i) => {
       const [x,y,z] = project(view,pt);
       return {x:x*width/view.width, y:y*height/view.height, d:view.distance/(view.distance-z),
         shade:mesh.worldNormals ? illuminate(mesh.worldNormals[i]) : 0};
     });
-    const chosen = mesh.owner === selected;
+    const chosen = !mesh.kitPart && selected && !mesh.ghost && mesh.owner === selected;
+    const outlined = mesh.kitPart && (mesh.kitPart === selected || mesh.owner === selected) ? 1 : 0;
+    const alpha = mesh.alpha < .6 ? mesh.alpha : 1;
     const [r,g,b] = mesh.rgb;
     for (const {idx,nx,ny,nz} of mesh.worldFaces) {
       const fixed = mesh.worldNormals ? 0 : illuminate([nx,ny,nz]);
@@ -192,16 +220,31 @@ export function rasterizeMeshes(image, scene, view, selected) {
             if (Math.min(s,u,t) < -1e-7) continue;
             const index=y*width+x, z=s*a.d+u*v.d+t*w.d;
             if (depth[index] >= z) continue;
-            depth[index] = z;
+            if (alpha === 1) {
+              depth[index] = z;
+              if (mask) mask[index] = outlined;
+            }
             const intensity = (fixed || (s*a.shade*a.d+u*v.shade*v.d+t*w.shade*w.d)/z)
               * (chosen ? .65 : 1);
-            data[4*index] = r*intensity + (chosen ? 89 : 0);
-            data[4*index+1] = g*intensity + (chosen ? 67 : 0);
-            data[4*index+2] = b*intensity + (chosen ? 22 : 0);
+            const color = 4*index;
+            data[color] = data[color]*(1-alpha) + alpha*(r*intensity + (chosen ? 89 : 0));
+            data[color+1] = data[color+1]*(1-alpha) + alpha*(g*intensity + (chosen ? 67 : 0));
+            data[color+2] = data[color+2]*(1-alpha) + alpha*(b*intensity + (chosen ? 22 : 0));
             data[4*index+3] = 255;
           }
         }
       }
+    }
+  }
+  // Only visible contour pixels are gold. Interiors retain the original
+  // material and lighting, even when a selected shape has hundreds of faces.
+  if (mask) {
+    const step = Math.max(1,Math.round(2*width/view.width));
+    for (let y=0; y<height; y++) for (let x=0; x<width; x++) {
+      const i = y*width+x;
+      if (!mask[i] || (x>=step && x<width-step && y>=step && y<height-step &&
+          mask[i-step] && mask[i+step] && mask[i-width*step] && mask[i+width*step])) continue;
+      data[i*4]=255; data[i*4+1]=214; data[i*4+2]=84;
     }
   }
 }

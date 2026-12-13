@@ -64,3 +64,9 @@ def build_sculpt_preview(specs, compiled, members, anchor):
     current = _current_actors(specs, sources, compiled["entity_uid"])
     return {"before": _meshes(current, anchor, sources),
             "after": _meshes(compiled["actors"], anchor, sources)}
+
+
+def scene_kit(compiled, entity, host, size, anchor):
+    """Use the same anchor-local meshes for the main scene and the proposal."""
+    return dict(entity_uid=entity["entity_uid"], host_id=host["id"], member_ids=entity["member_ids"],
+                envelope=list(size), anchor=list(anchor), parts=_meshes(compiled["actors"], anchor, {}))

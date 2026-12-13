@@ -362,7 +362,7 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
         entry = resp_studio.data.decode("utf-8")
         modules = re.findall(r'from "\./studio/(\w+\.mjs)"', entry)
         assert sorted(modules) == [
-            "entity_tools.mjs", "history.mjs", "incremental.mjs", "objects.mjs", "proposal.mjs", "shortcuts.mjs",
+            "entity_tools.mjs", "history.mjs", "incremental.mjs", "kit_editor.mjs", "objects.mjs", "proposal.mjs", "shortcuts.mjs",
             "state.mjs", "sync.mjs", "templates.mjs", "viewport3d.mjs", "visibility.mjs", "workspace.mjs",
         ]
         sources = [entry]
@@ -371,7 +371,7 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
             assert any(rule.rule == route and "POST" in rule.methods for rule in app.url_map.iter_rules())
             assert client.get(route).status_code == 405
         # The viewport and proposal controller load the comparison renderers transitively.
-        render_modules = {"solid_view.mjs", "sculpt_review.mjs", "sculpt_view.mjs"}
+        render_modules = {"kit_scene.mjs", "solid_view.mjs", "sculpt_review.mjs", "sculpt_view.mjs"}
         for module in [*modules, *sorted(render_modules)]:
             response = client.get("/static/studio/" + module)
             assert response.status_code == 200, module

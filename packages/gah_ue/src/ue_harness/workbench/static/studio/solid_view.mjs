@@ -12,6 +12,7 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec4 color;
 layout(location=3) in vec2 uv;
 layout(location=4) in float objectId;
+uniform vec2 outlineShift;
 uniform float selection;
 flat out int chosen;
 uniform vec3 origin, rightDir, upDir, eyeDir;
@@ -35,7 +36,7 @@ void main() {
     float w = 1. - depth / distanceToEye;
     vec2 xy = vec2(dot(v,rightDir),dot(v,upDir)) * scale;
     float zClip = ${CLIP_A.toFixed(6)} * w + (${CLIP_B.toFixed(6)});
-    gl_Position = vec4(xy + offset*w, zClip, w);
+    gl_Position = vec4(xy + (offset+outlineShift)*w, zClip, w);
   }
   N = normal;
   chosen = int(selection == objectId);
@@ -49,12 +50,17 @@ precision highp float;
 precision highp sampler2DShadow;
 uniform sampler2DShadow shadowMap;
 uniform float dpr;
+uniform vec2 outlineShift;
 in vec3 N, world, shadowPos;
 in vec4 paint;
 in vec2 coord;
 flat in int chosen;
 out vec4 finalColor;
 void main() {
+  if (any(notEqual(outlineShift,vec2(0.)))) {
+    finalColor = vec4(1.,.84,.33,1.);
+    return;
+  }
   vec3 n = normalize(N);
   float direct = max(dot(n, normalize(vec3(-.52,-.38,1.))),0.);
   float light = 1.;
@@ -128,46 +134,69 @@ function program(gl, vert, frag) {
 }
 
 const uv = [[0,0], [1,0], [1,1], [0,1]];
+const STRIDE = 13;
 function mesh(boxes) {
-  const solid = [], glass = [];
+  let opaque = 0, glass = 0;
+  for (const box of boxes) {
+    for (const {idx} of box.worldFaces) {
+      if (box.alpha < .6) glass += (idx.length-2)*3;
+      else opaque += (idx.length-2)*3;
+    }
+  }
+  const buffer = new Float32Array((opaque+glass)*STRIDE);
+  let solidOffset = 0, glassOffset = opaque;
   const glassRanges = [];
   const ids = new Map();
+  const outlines = new Map();
   for (const box of boxes) {
     if (!ids.has(box.owner)) ids.set(box.owner, ids.size + 1);
     const id = ids.get(box.owner);
     const transparent = box.alpha < .6;
-    const output = transparent ? glass : solid;
-    const startVert = transparent ? glass.length / 13 : 0;
+    const startVert = transparent ? glassOffset : solidOffset;
+    let offset = startVert * STRIDE;
     const rgb = box.rgb.map(v => v / 255);
     const alpha = transparent ? box.alpha : box.slab ? -1 : 1;
+    function emit(face,i) {
+      const vertex = face.idx[i], normal = box.worldNormals?.[vertex];
+      const paintEdge = !normal && face.idx.length === 4;
+      buffer.set(box.worldCorners[vertex],offset);
+      buffer[offset+3] = normal ? normal[0] : face.nx;
+      buffer[offset+4] = normal ? normal[1] : face.ny;
+      buffer[offset+5] = normal ? normal[2] : face.nz;
+      buffer.set(rgb,offset+6);
+      buffer[offset+9] = alpha;
+      buffer[offset+10] = paintEdge ? uv[i][0] : .5;
+      buffer[offset+11] = paintEdge ? uv[i][1] : .5;
+      // Kit parts use a separate outline pass, never a material tint.
+      buffer[offset+12] = box.kitPart ? -1 : id;
+      offset += STRIDE;
+    }
     for (const face of box.worldFaces) {
-      if (box.worldNormals) {
-        // Smooth kit meshes have no painted quad edges along their tessellation.
-        for (const i of face.idx.length === 3 ? [0,1,2] : [0,1,2,0,2,3]) {
-          const vertex = face.idx[i];
-          output.push(...box.worldCorners[vertex], ...box.worldNormals[vertex], ...rgb, alpha, .5, .5, id);
-        }
-        continue;
-      }
-      for (const i of [0,1,2,0,2,3]) {
-        output.push(...box.worldCorners[face.idx[i]], face.nx, face.ny, face.nz, ...rgb, alpha, ...uv[i], id);
+      for (let i=2; i<face.idx.length; i++) {
+        emit(face,0); emit(face,i-1); emit(face,i);
       }
     }
     if (transparent) {
-      const count = glass.length / 13 - startVert;
-      const c0 = box.worldCorners[0], c6 = box.worldCorners[6];
+      glassOffset = offset/STRIDE;
+      const c0 = box.bounds?.lo || box.worldCorners[0], c6 = box.bounds?.hi || box.worldCorners[6];
       glassRanges.push({
         offset: startVert,
-        count,
+        count: glassOffset-startVert,
         cx: (c0[0] + c6[0]) * 0.5,
         cy: (c0[1] + c6[1]) * 0.5,
         cz: (c0[2] + c6[2]) * 0.5,
       });
+    } else {
+      solidOffset = offset/STRIDE;
+      if (box.kitPart) {
+        const range = {start:startVert, count:solidOffset-startVert};
+        outlines.set(box.kitPart,[range]);
+        if (!outlines.has(box.owner)) outlines.set(box.owner,[]);
+        outlines.get(box.owner).push(range);
+      }
     }
   }
-  const opaque = solid.length / 13;
-  for (const r of glassRanges) r.offset += opaque;
-  return { ids, buffer: new Float32Array(solid.concat(glass)), opaque, glass: glass.length / 13, glassRanges };
+  return {ids, outlines, buffer, opaque, glass, glassRanges};
 }
 
 function renderer(onContextRestored) {
@@ -181,7 +210,7 @@ function renderer(onContextRestored) {
     const uniforms = (p, names) => Object.fromEntries(names.map(name => [name, gl.getUniformLocation(p,name)]));
     const common = ["sceneCenter","span","sun"];
     const sun = uniforms(shadow, common);
-    const camera = uniforms(main, [...common, "origin","rightDir","upDir","eyeDir","scale","offset","distanceToEye","selection","shadowMap","dpr"]);
+    const camera = uniforms(main, [...common, "origin","rightDir","upDir","eyeDir","scale","offset","distanceToEye","selection","shadowMap","dpr","outlineShift"]);
     const size = 1536;
     depth = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0);
@@ -206,7 +235,7 @@ function renderer(onContextRestored) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     for (const [id, offset, length] of [[0,0,3],[1,3,3],[2,6,4],[3,10,2],[4,12,1]]) {
       gl.enableVertexAttribArray(id);
-      gl.vertexAttribPointer(id,length,gl.FLOAT,false,52,offset*4);
+      gl.vertexAttribPointer(id,length,gl.FLOAT,false,STRIDE*4,offset*4);
     }
     gl.useProgram(main);
     gl.uniform1i(camera.sun, 0);
@@ -271,6 +300,21 @@ function renderer(onContextRestored) {
       gl.uniform1f(camera.distanceToEye,distance);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES,0,counts.opaque);
+      const edges = counts.outlines.get(selected);
+      if (edges) {
+        // Offset only the back faces. The front faces and nearer objects
+        // already own their depth, leaving just the exposed outer silhouette.
+        gl.enable(gl.CULL_FACE);
+        gl.cullFace(gl.FRONT);
+        gl.depthMask(false);
+        for (const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          gl.uniform2f(camera.outlineShift,4*x/width,4*y/height);
+          for (const r of edges) gl.drawArrays(gl.TRIANGLES,r.start,r.count);
+        }
+        gl.uniform2f(camera.outlineShift,0,0);
+        gl.depthMask(true);
+        gl.disable(gl.CULL_FACE);
+      }
       if (counts.glass) {
         gl.enable(gl.BLEND);
         gl.depthMask(false);

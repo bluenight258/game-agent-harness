@@ -553,6 +553,14 @@ def cluster_semantic_entities(sketch: Mapping[str, Any], *, namespace: str = "")
     entities: list[dict[str, Any]] = []
     name_seq: dict[str, int] = {}
 
+    # A compiled kit owns its current members. Touching an unrelated block
+    # with the same label must not adopt it or change the blueprint's owner.
+    kit_owners = {valid_entity_uid(p.get("entity_uid")) for p in prims if p.get("kit_blueprint")}
+    kit_owners.discard("")
+    # Raw API callers can submit the host operation against a pre-fusion
+    # sketch whose secondary members still have unclaimed legacy IDs.
+    distinct = kit_owners | {valid_entity_uid(p.get("entity_uid")) for p in prims if p.get("entity_primary")}
+    distinct.add("")
     for (fid, sem_name), items in buckets.items():
         n = len(items)
         parent = list(range(n))
@@ -576,6 +584,11 @@ def cluster_semantic_entities(sketch: Mapping[str, Any], *, namespace: str = "")
                 pj, fpj = items[j]
                 if bool(pj.get("no_merge")):
                     continue
+                if kit_owners:
+                    left, right = valid_entity_uid(pi.get("entity_uid")), valid_entity_uid(pj.get("entity_uid"))
+                    if left != right and ((left in kit_owners and right in distinct)
+                                          or (right in kit_owners and left in distinct)):
+                        continue
                 if _z_intervals_touch(pi, pj) and _footprints_connected_2d(fpi, fpj):
                     _union(i, j)
 

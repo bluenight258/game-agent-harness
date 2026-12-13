@@ -283,17 +283,20 @@ def _ue_wins_patch(plan: dict[str, Any], base: dict[str, Any]) -> dict[str, Any]
     accepted = {a["entity_uid"] for a in plan["actions"] if a["action"] == "ue_wins"}
     if not accepted:
         return {}
-    actors = [actor for uid in accepted for actor in plan["ue"].get(uid, {}).get("actors", [])]
+    # Explicitly accepted UE deletions go straight to delete_uids. Only surviving
+    # entities should be checked for complete kit geometry during reconstruction.
+    surviving = accepted & plan["ue"].keys()
+    actors = [actor for uid in surviving for actor in plan["ue"][uid].get("actors", [])]
     sketch = plan["specs"]["sketch"]
     previous = base["last_applied_snapshot"]
-    members = [p for uid in sorted(accepted)
+    members = [p for uid in sorted(surviving)
                for p in (previous.get(uid, {}).get("canvas") or plan["canvas"].get(uid) or {})
                .get("spec", {}).get("members", [])]
     sketch = dict(sketch, primitives=members)
     synced, _ = reconstruct_sketch_from_actors(
         actors, base_sketch=sketch, prefix=plan["scope"]["prefix"], require_complete=True,
     )
-    upserts = [p for p in synced["primitives"] if p["entity_uid"] in accepted and p["entity_uid"] in plan["ue"]]
+    upserts = [p for p in synced["primitives"] if p["entity_uid"] in surviving]
     removed = sorted(accepted - plan["ue"].keys())
     return {"upsert": upserts, "delete_uids": removed}
 
@@ -1136,6 +1139,19 @@ def create_workbench_app(
             response, status = _studio_error_response(exc)
             if exc.code in {"SCULPT_PROVIDER_ERROR", "SCULPT_UNSAFE_REPLY", "SCULPT_INVALID_REPLY"}:
                 return response, 502
+            return response, 409 if exc.code == "TARGET_LOCKED" else status
+
+    @app.post("/api/workbench/studio/kit/edit")
+    def api_studio_kit_edit() -> tuple[Response, int]:
+        from .studio_kit_edit import build_kit_edit
+
+        body, error = _read_json_dict()
+        if error:
+            return error
+        try:
+            return jsonify(ok=True, **build_kit_edit(body)), 200
+        except StudioValidationError as exc:
+            response, status = _studio_error_response(exc)
             return response, 409 if exc.code == "TARGET_LOCKED" else status
 
     @app.post("/api/workbench/studio/kit/validate")

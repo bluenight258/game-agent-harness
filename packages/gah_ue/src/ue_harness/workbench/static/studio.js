@@ -5,6 +5,7 @@ import { createHistory } from "./studio/history.mjs";
 import { createSync } from "./studio/sync.mjs";
 import { createEntityTools } from "./studio/entity_tools.mjs";
 import { createIncremental } from "./studio/incremental.mjs";
+import { createKitEditor } from "./studio/kit_editor.mjs";
 import { createViewport3D } from "./studio/viewport3d.mjs";
 import { createProposal, drawProposalDiff } from "./studio/proposal.mjs";
 import { createShortcuts } from "./studio/shortcuts.mjs";
@@ -22,6 +23,7 @@ function startStudio() {
   // 这里只组装各模块，工厂不发起请求或注册监听。目录加载后才创建草稿会话。
   let draftSession = null;
   let workspace = null;
+  let kitEditor = null;
   const {
     pushUndoSnapshot, updateHistoryButtons, syncSingleFloorHeightSlider, preserveSelectionIfExists,
     performUndo, performRedo, bindUndoToken, undoIfCurrent, snapshotWorkspace, workspaceUndoEntry,
@@ -37,11 +39,12 @@ function startStudio() {
     getSketch: () => studio.sketch, simulate: runStudioOps,
     isBusy: () => Boolean(studio.executing || studio.syncApplying || studio.interaction),
     onBeforePresent() {
+      kitEditor?.close();
       entityTools?.close?.();
       incremental?.cancel?.();
       clearSyncDiff?.();
     },
-    commit: (ops, meta) => applyAiOpsToStudio(ops, meta, meta),
+    commit: (ops, meta, kit) => kitEditor.commit(ops, meta, kit),
     refresh() {
       invalidate3dCache();
       const image = $("ue-live-vp-img");
@@ -63,6 +66,10 @@ function startStudio() {
     sanitizeHexColor, getSortedFloors, getFallbackFloorId, getActiveFloor, belongsToFloor,
     simplifyPoints2D, computePointsBounds, getCanvasPalette, roundRectPath, renderCanvas,
     executeRecipeToUe, proposal, drawProposalDiff, pointInPolygon2D, findSelectedRecord, selectPreviewItem, notify, visibility,
+    getSceneKits: sk => kitEditor?.getSceneKits(sk),
+    getSelectedPart: () => kitEditor?.getSelectedPart(),
+    forceLocalParts: () => kitEditor?.forceLocalParts(),
+    focusKitUid: () => kitEditor?.focusKitUid(),
   });
 
   const {
@@ -73,7 +80,7 @@ function startStudio() {
     pushUndoSnapshot, updateHistoryButtons, preserveSelectionIfExists, markSketchChanged,
     scheduleRenderCanvas, triggerLiveViewportAutoRefresh, renderFloorBar, syncModeControls,
     renderSelectionBar, updateCursorStatus, updateExecuteMeta, updateCollabSummaryPill,
-    isPanelBusy: () => Boolean(proposal.hasActiveProposal() || entityTools?.isOpen?.()),
+    isPanelBusy: () => Boolean(proposal.hasActiveProposal() || entityTools?.isOpen?.() || kitEditor?.isOpen()),
   });
 
   const incremental = createIncremental({
@@ -98,7 +105,24 @@ function startStudio() {
     pushUndoSnapshot, preserveSelectionIfExists, renderSelectionBar, markSketchChanged, updateHistoryButtons,
   });
 
+  kitEditor = createKitEditor({
+    studio, $, el, apiJson, notify, visibility, proposal, buildCompilePayload, canvasExecutionScope,
+    renderSelectionBar, selectPreviewItem, compileNow,
+    redraw() {
+      invalidate3dCache();
+      scheduleRenderCanvas();
+    },
+    beforeEdit() {
+      entityTools.close();
+      cancelPendingAutoExec();
+      invalidateViewportRequests();
+    },
+    applyOps: (ops, meta) => applyAiOpsToStudio(ops, meta, meta),
+    syncEntity: targetUid => workspace.syncEntity({targetUid}, incremental.runIncrementalExecute),
+  });
+
   const { bindCanvasShortcuts, bindGlobalShortcuts, handleEscape } = createShortcuts({
+    kitEditor, newEntityUid,
     objectTools: () => objects, visibility,
     proposal, entityTools, cancelIncremental: incremental.cancel, clearSyncDiff, cancelActiveInteraction,
     studio, $, notify, getDraftSession: () => draftSession, setFxInteractiveBusy, scheduleRenderCanvas,
@@ -1502,6 +1526,8 @@ function startStudio() {
     });
 
     const buckets = {};
+    const kitOwners = new Set(sk.primitives.filter(p => p.kit_blueprint && p.entity_uid).map(p => p.entity_uid));
+    const distinct = new Set([...kitOwners, ...sk.primitives.filter(p => p.entity_primary).map(p => p.entity_uid)]);
     sk.primitives.forEach(function (p) {
       if (!p || (p.kind !== "custom" && p.kind !== "cover")) return;
       const nm = cleanSingleLine(p.name || p.label || "", 64).replace(/\s+/g, " ") ||
@@ -1596,6 +1622,9 @@ function startStudio() {
         if (items[i].prim.no_merge) continue;
         for (let j = i + 1; j < n; j += 1) {
           if (items[j].prim.no_merge) continue;
+          const left = items[i].prim.entity_uid, right = items[j].prim.entity_uid;
+          if (left !== right && ((kitOwners.has(left) && (!right || distinct.has(right))) ||
+              (kitOwners.has(right) && (!left || distinct.has(left))))) continue;
           if (zTouch(items[i].prim, items[j].prim) && fpConnected(items[i].fp, items[j].fp)) {
             union(i, j);
           }
@@ -1911,6 +1940,7 @@ function startStudio() {
     reconcileEntityUids(studio.sketch);
     studio.sketchDirtySinceSave = true;
     studio.sketchRevision = (studio.sketchRevision || 0) + 1;
+    kitEditor.changed();
     entityTools.invalidate();
     incremental.invalidate();
     invalidateProposal();
@@ -5181,8 +5211,16 @@ function startStudio() {
 
   function deleteSketchEntity(group, id) {
     if (!group || !id) return false;
+    if (kitEditor.isOpen()) return false;
     const target = studio.sketch[group + "s"]?.find(p => p.id === id);
     if (!target || visibility.mode(target)) return false;
+    if (group === "primitive" && target.entity_uid) {
+      const members = studio.sketch.primitives.filter(p => p.entity_uid === target.entity_uid);
+      if (members.length > 1 && members.some(p => p.kit_blueprint)) {
+        notify("精修物体包含多个图元，不能单独删除其中一个。", "info");
+        return false;
+      }
+    }
     if (target.lock === "locked") {
       notify("请先解锁该物块。", "info");
       return false;
@@ -5251,7 +5289,9 @@ function startStudio() {
   function selectPreviewItem(record, hits, ev) {
     const sk = studio.sketch;
     if (studio.interaction || proposal.hasActiveProposal()) return;
-    if (objects && hits) return objects.choose(hits, ev);
+    const part = record && !ev?.altKey && ev?.kitPart;
+    if (!part && objects && hits) return objects.choose(hits, ev);
+    if (part) objects?.invalidate();
     let selection = null;
     if (record) {
       const group = groupOf(record);
@@ -5263,6 +5303,7 @@ function startStudio() {
       if (studio.activeTool !== "select") setActiveTool("select");
     }
     studio.selectedItem = selection;
+    kitEditor.select(part, ev?.focusKit);
     renderSelectionBar();
     renderCanvas();
   }
@@ -5322,6 +5363,7 @@ function startStudio() {
     const bar = $("studio-selection-bar");
     if (!bar) return;
     const rec = findSelectedRecord();
+    if (kitEditor.render(bar, rec)) return;
     if (!rec || !studio.selectedItem) {
       bar.replaceChildren();
       bar.classList.add("hidden");
@@ -6018,6 +6060,9 @@ function startStudio() {
     if (group === "primitive" && rec.entity_uid) {
       const canSculpt = rec.kind === "custom" || rec.kind === "cover";
       const entityBtns = [];
+      if (studio.sketch.primitives.some(p => p.entity_uid === rec.entity_uid && p.kit_blueprint)) {
+        entityBtns.push(["btn-sel-parts", "编辑部件", kitEditor.open]);
+      }
       if (canSculpt) entityBtns.push(["btn-sel-sculpt", "✨ 圈选精修", entityTools.openSculpt]);
       entityBtns.push(["btn-sel-versions", "🕘 版本历史", entityTools.openVersions]);
       for (const [id, label, open] of entityBtns) {
@@ -7754,12 +7799,13 @@ function startStudio() {
       studio.compileTimer = null;
     }
     const seq = ++studio.compileSeq;
+    const scope = canvasExecutionScope();
     try {
       const res = await apiJson("/api/workbench/studio/compile", {
         method: "POST",
         body: buildCompilePayload(),
       });
-      if (seq !== studio.compileSeq) {
+      if (seq !== studio.compileSeq || scope !== canvasExecutionScope()) {
         return null;
       }
       if (!res.ok || !res.data || !res.data.ok) {
@@ -7769,9 +7815,10 @@ function startStudio() {
       }
       studio.lastCompiled = res.data;
       renderCompiledBundle(res.data);
+      kitEditor.compiled(res.data.scene_kits);
       return res.data;
     } catch (err) {
-      if (seq === studio.compileSeq) {
+      if (seq === studio.compileSeq && scope === canvasExecutionScope()) {
         renderCompileError("编译请求异常：" + err.message);
       }
       return null;
@@ -8023,6 +8070,7 @@ function startStudio() {
   }
 
   async function executeRecipeToUe() {
+    if (kitEditor.isDirty()) return notify("请先应用或还原部件修改，再同步画板。", "info");
     if (proposal.hasActiveProposal()) {
       notify("请先应用或放弃 AI 提案后再同步。", "info");
       return;
@@ -9397,6 +9445,7 @@ function startStudio() {
     }
 
     bindViewportEvents();
+    kitEditor.bind();
     bindWorkspaceToolbar();
     bindGlobalShortcuts();
 
@@ -9575,7 +9624,7 @@ function startStudio() {
     bindCanvasEvents();
     if (document.body?.dataset?.layout === "studio") {
       workspace = createWorkspace({
-        studio, $, notify, proposal, visibility, objectTools: () => objects, bridge,
+        studio, $, notify, proposal, kitEditor, visibility, objectTools: () => objects, bridge,
         setDocked3dVisible, setActiveTool, switchSketchMode,
         getActiveFloor, getActiveParams, getFloorEntityCounts, closeStudioPopovers,
         executeRecipeToUe, invalidateCanvasRectCache, scheduleRenderCanvas, canvasExecutionScope,
@@ -9741,7 +9790,12 @@ function startStudio() {
 
       if (opType === "add_primitive" && opObj.primitive && typeof opObj.primitive === "object") {
         const prim = deepClone(opObj.primitive);
-        delete prim.entity_uid;
+        if (prim.kit_blueprint) {
+          if (!prim.entity_uid || prim.entity_uid !== prim.kit_blueprint.entity_uid ||
+              sk.primitives.some(p => p.entity_uid === prim.entity_uid)) {
+            prim.kit_blueprint.entity_uid = prim.entity_uid = newEntityUid();
+          }
+        } else delete prim.entity_uid;
         delete prim.entity_primary;
         if (!prim.id) prim.id = "ai_" + Math.random().toString(36).slice(2, 8);
         if (!prim.floor_id) prim.floor_id = activeFlId;

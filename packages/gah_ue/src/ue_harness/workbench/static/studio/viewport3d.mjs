@@ -1,9 +1,11 @@
 import { finiteNumberOr } from "./state.mjs";
 import { drawSolidView } from "./solid_view.mjs";
+import { rasterizeMeshes } from "./sculpt_view.mjs";
+import { sceneKits, visibleParts, meshHit, prismMesh, localPoint, uePoint } from "./kit_scene.mjs";
 
 // Invert the shader's perspective projection in CSS pixels. t = 0 is the
 // camera, t = 1 is its target plane. Clip to the same depth range as WebGL.
-function pickSolidBox(data, camera, x, y, stack) {
+function pickSolidBox(data, camera, x, y, stack, result) {
   if (!data?.bakedBoxes?.length || !camera) return null;
   const { origin, distance, eye, right, up, scale, cx, cy } = camera;
   if (!(Number.isFinite(distance) && distance > 0 && Number.isFinite(scale) && scale > 0 &&
@@ -18,8 +20,21 @@ function pickSolidBox(data, camera, x, y, stack) {
   let closest = far;
   const hits = [];
   let picked = null;
+  function consider(box, hit) {
+    if (!(hit >= near && hit < far)) return;
+    if (stack) hits.push({hit, owner:box.owner});
+    if (hit < closest - 1e-6 || (Math.abs(hit - closest) <= 1e-6 && box.owner && !picked)) {
+      closest = hit;
+      picked = box.owner;
+      if (result) result.kitPart = box.kitPart;
+    }
+  }
   for (const box of data.bakedBoxes) {
     if (box.ghost) continue;
+    if (box.bounds) {
+      consider(box, meshHit(box,start,ray,near,far));
+      continue;
+    }
     // Intersect three pairs of parallel planes. Corners 0 and 6 are opposite
     // in the box's own coordinate system, including rotated and narrow walls.
     const a = box.worldCorners[0], b = box.worldCorners[6];
@@ -38,13 +53,7 @@ function pickSolidBox(data, camera, x, y, stack) {
       if (enter > exit) break;
     }
     const hit = enter < near ? exit : enter;
-    if (enter <= exit && hit >= near && hit < far) {
-      if (stack) hits.push({ hit, owner:box.owner });
-      if (hit < closest - 1e-6 || (Math.abs(hit - closest) <= 1e-6 && box.owner && !picked)) {
-        closest = hit;
-        picked = box.owner;
-      }
-    }
+    if (enter <= exit) consider(box, hit);
   }
   if (stack) {
     // 共面命中时让可编辑物体排在 owner===null 的自动楼板之前，避免被楼板误截断
@@ -67,9 +76,31 @@ export function createViewport3D({
   sanitizeHexColor, getSortedFloors, getFallbackFloorId, getActiveFloor, belongsToFloor,
   simplifyPoints2D, computePointsBounds, getCanvasPalette, roundRectPath, renderCanvas,
   executeRecipeToUe, proposal, drawProposalDiff, pointInPolygon2D, findSelectedRecord, selectPreviewItem, notify, visibility,
+  getSceneKits, getSelectedPart, forceLocalParts, focusKitUid,
 }) {
   // The legacy and docked canvases can show the same model through different cameras.
   const frames = new WeakMap();
+  let focus = null, showingParts = false;
+  function localParts() {
+    if (!forceLocalParts?.()) return false;
+    const cache = studio.cache3dData;
+    return cache && cache.sketch === studio.sketch ? cache.hasKits : Boolean(getSceneKits?.(studio.sketch)?.length);
+  }
+
+  function keepPartsVisible() {
+    if (!localParts()) {
+      showingParts = false;
+      return false;
+    }
+    const vp = studio.liveVp;
+    if (showingParts && !vp.ueFrameFresh && !vp.pendingQuality && !vp.hdRefineTimer) return true;
+    showingParts = true;
+    if (vp.inFlight || vp.ueFrameFresh || vp.pendingQuality || vp.hdRefineTimer) invalidateViewportRequests();
+    $("ue-live-vp-img")?.classList.add("hidden");
+    $("ue-live-vp-empty-level-banner")?.classList.add("hidden");
+    updateLiveViewportStatusBar("本地 3D · 点击选择精修部件", "connected");
+    return true;
+  }
 
   function invalidate3dCache() {
     studio.cache3dKey = "";
@@ -249,7 +280,7 @@ export function createViewport3D({
           lights3d.push({ owner: p, x: p.x, y: 0, z: yBase, color: sanitizeHexColor(p.color_hex, "#38bdf8") });
         }
       });
-      return { boxes: boxes, polygons: polygons, labels3d: labels3d, lights3d: lights3d };
+      return { boxes, polygons, labels3d, lights3d, visibleFloors };
     }
 
     const projectOpening = function (wall, item) {
@@ -646,7 +677,7 @@ export function createViewport3D({
       });
     });
 
-    return { boxes: boxes, polygons: polygons, labels3d: labels3d, lights3d: lights3d };
+    return { boxes, polygons, labels3d, lights3d, visibleFloors };
   }
 
   const PREVIEW_3D_FACE_DEFS = [
@@ -664,6 +695,7 @@ export function createViewport3D({
       studio.sketchRevision,
       visibility.revision,
       sk.mode,
+      ...(sk.origin_cm || []),
       sk.active_floor_id || "",
       (sk.primitives || []).length,
       (sk.strokes || []).length,
@@ -683,10 +715,17 @@ export function createViewport3D({
     }
 
     const raw = build3dPreviewBoxes(sk);
+    const kits = sceneKits(sk, getSceneKits?.(sk), owner => sk.mode === "elevation_xz" ||
+      raw.visibleFloors.some(fl => belongsToFloor(owner,fl.id,getFallbackFloorId(sk))));
+    if (kits.replaced.size) {
+      for (const key of ["boxes","polygons","labels3d","lights3d"]) {
+        raw[key] = raw[key].filter(b => !kits.replaced.has(b.owner));
+      }
+    }
     const boxes = raw.boxes;
     const rawPolys = raw.polygons || [];
     let minX = -700, maxX = 700, minY = -500, maxY = 500, minZ = 0, maxZ = 360;
-    if (boxes.length > 0 || rawPolys.length > 0) {
+    if (boxes.length > 0 || rawPolys.length > 0 || kits.meshes.length) {
       minX = Infinity; maxX = -Infinity; minY = Infinity; maxY = -Infinity; minZ = Infinity; maxZ = -Infinity;
     }
 
@@ -780,6 +819,7 @@ export function createViewport3D({
       }
       bakedPolygons.push({
         owner: poly.owner,
+        rgb: poly.rgb,
         botPts: botPts,
         topPts: topPts,
         sides: sides,
@@ -801,6 +841,13 @@ export function createViewport3D({
     }
     for (const b of bakedBoxes) b.worldCorners.forEach(include);
     for (const p of bakedPolygons) p.botPts.forEach(include);
+    for (const {bounds:{lo,hi}} of kits.meshes) {
+      include(lo);
+      include(hi);
+      minX=Math.min(minX,lo[0]); maxX=Math.max(maxX,hi[0]);
+      minY=Math.min(minY,lo[1]); maxY=Math.max(maxY,hi[1]);
+      minZ=Math.min(minZ,lo[2]); maxZ=Math.max(maxZ,hi[2]);
+    }
     const bcx = Number.isFinite(left) ? (left + right) * .5 : 0;
     const bcy = Number.isFinite(front) ? (front + back) * .5 : 0;
     const bcz = Number.isFinite(minZ) && Number.isFinite(maxZ) ? (minZ + maxZ) * 0.5 : 0;
@@ -812,6 +859,8 @@ export function createViewport3D({
 
     const cached = {
       sketch: sk,
+      hasKits: kits.replaced.size > 0,
+      kitBounds: kits.entities,
       revision: studio.sketchRevision,
       bakedBoxes: bakedBoxes,
       bakedPolygons: bakedPolygons,
@@ -826,7 +875,19 @@ export function createViewport3D({
       gridStep: gridStep,
     };
     studio.cache3dKey = key;
-    studio.cache3dData = visibility.section(cached);
+    // section() assumes vertical box edges. Clip rotated and curved parts separately.
+    const scene = visibility.section(cached);
+    if (kits.meshes.length) {
+      scene.bakedBoxes.push(...visibleParts(kits.meshes, visibility));
+      const paths = [];
+      for (const poly of scene.bakedPolygons) {
+        const prism = prismMesh(poly);
+        if (prism) scene.bakedBoxes.push(prism);
+        else paths.push(poly);
+      }
+      scene.bakedPolygons = paths;
+    }
+    studio.cache3dData = scene;
     studio.cache3dData.viewRevision = visibility.revision;
     return studio.cache3dData;
   }
@@ -848,11 +909,19 @@ export function createViewport3D({
     const data = getCached3dPreviewData(sk);
     // 停靠视口的观察中心是 UE 世界坐标，画板使用相对原点的 (Y, X, Z)。
     const view = (opts && opts.view) || studio.view3d;
-    const target = view.target;
-    const origin = sk.origin_cm || [0, 0, 0];
-    const bcx = target ? target[1] - origin[1] : data.bcx;
-    const bcy = target ? target[0] - origin[0] : data.bcy;
-    const bcz = target ? target[2] - origin[2] : data.bcz;
+    const target = view.target ? localPoint(sk, view.target) : [data.bcx,data.bcy,data.bcz];
+    const uid = opts?.docked3d ? focusKitUid?.() : null;
+    const detail = uid && data.kitBounds.get(uid);
+    if (opts?.docked3d) {
+      if (!detail) focus = null;
+      else if (focus?.uid !== uid || focus.sketch !== sk || !view.target) {
+        focus = {uid, sketch:sk, target:target.slice()};
+      }
+      if (focus) {
+        for (let i=0; i<3; i++) target[i] += detail.center[i] - focus.target[i];
+      }
+    }
+    const [bcx,bcy,bcz] = target;
     const minZ = data.minZ;
     const span = data.span;
 
@@ -863,7 +932,10 @@ export function createViewport3D({
     const camDist = span * 2.4;
     const scaleFactor = opts && opts.docked3d ? 1.28 : 0.96;
     const frame = editor ? Math.min(width * 1.54, Math.max(100, height - 64) * 2.05) : Math.min(width, height) * scaleFactor;
-    const baseScale = frame / span * view.zoom;
+    // Keep the whole scene inside the near/far planes during a close-up.
+    const baseScale = detail
+      ? Math.min(width*.82,height*.74) / Math.max(1,detail.span) * view.zoom
+      : frame / span * view.zoom;
     const screenCx = width * 0.5 + view.panX;
     const screenCy = (editor ? (height - 54) * .46 : height * .56) + view.panY;
 
@@ -906,7 +978,8 @@ export function createViewport3D({
       const axisEl = $("orbit-axis");
       const arms = axisEl?.children;
       if (arms && arms.length >= 3) {
-        for (const [i, axis] of [1,0,2].entries()) {
+        const axes = sk.mode === "elevation_xz" ? [0,1,2] : [1,0,2];
+        for (const [i, axis] of axes.entries()) {
           const [line, dot, label] = arms[i].children || [];
           if (!line || !dot || !label) continue;
           const x = rightVec[axis]*32, y = -upVec[axis]*32;
@@ -940,12 +1013,22 @@ export function createViewport3D({
     ctx.stroke();
 
     const selected = proposal.hasActiveProposal() ? null : findSelectedRecord();
+    const part = !proposal.hasActiveProposal() && data.hasKits && getSelectedPart?.();
+    const selectedMesh = part && data.bakedBoxes.find(b => b.kitPart?.entity_uid === part.entity_uid &&
+      b.kitPart?.part_id === part.part_id);
+    const highlight = selectedMesh?.kitPart || selected;
     const camera = {
       width, height, right: rightVec, up: upVec, eye: viewDirWorld, origin: [bcx,bcy,bcz],
       scale: baseScale, distance: camDist, cx: screenCx, cy: screenCy,
     };
-    const solid = editor && drawSolidView(ctx, data, camera, selected);
-    const faces = solid ? null : drawCanvasFaces(ctx, data, projectPt, viewDirWorld, selected);
+    let solid = (editor || data.hasKits) && drawSolidView(ctx, data, camera, highlight);
+    if (!solid && data.hasKits && !data.bakedPolygons.length && ctx.canvas && ctx.getImageData && ctx.putImageData) {
+      const image = ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height);
+      rasterizeMeshes(image,data,camera,highlight);
+      ctx.putImageData(image,0,0);
+      solid = true;
+    }
+    const faces = solid ? null : drawCanvasFaces(ctx, data, projectPt, viewDirWorld, highlight);
     const markers = drawAnnotations(ctx, data, sk, projectPt, opts, width, height, pal, selected);
     if (visibility.peek && !proposal.hasActiveProposal()) {
       // X-ray outline for occluded or ghosted rows in the object list.
@@ -964,6 +1047,14 @@ export function createViewport3D({
       ctx.strokeStyle = "#77ffdc";
       for (const b of [...data.bakedBoxes, ...data.bakedPolygons]) {
         if (b.owner !== visibility.peek) continue;
+        if (b.bounds) {
+          const {lo,hi} = b.bounds;
+          const ring = z => [[lo[0],lo[1],z],[hi[0],lo[1],z],[hi[0],hi[1],z],[lo[0],hi[1],z]];
+          const bot = ring(lo[2]), top = ring(hi[2]);
+          line(bot); line(top);
+          bot.forEach((p,i) => line([p,top[i]]));
+          continue;
+        }
         const bot = b.botPts || b.worldCorners.slice(0,4), top = b.topPts || b.worldCorners.slice(4);
         line(bot);
         line(top);
@@ -982,27 +1073,25 @@ export function createViewport3D({
     for (let i = 0; i < bakedBoxes.length; i += 1) {
       const b = bakedBoxes[i];
       const wc = b.worldCorners;
-      const projCorners = new Array(8);
-      for (let cIdx = 0; cIdx < 8; cIdx += 1) {
+      const projCorners = new Array(wc.length);
+      for (let cIdx = 0; cIdx < wc.length; cIdx += 1) {
         const pt = wc[cIdx];
         projCorners[cIdx] = projectPt(pt[0], pt[1], pt[2]);
       }
       const wf = b.worldFaces;
-      for (let fIdx = 0; fIdx < 6; fIdx += 1) {
+      for (let fIdx = 0; fIdx < wf.length; fIdx += 1) {
         const fd = wf[fIdx];
         const ndotv = fd.nx * v0 + fd.ny * v1 + fd.nz * v2;
         if (ndotv <= -0.05) continue;
-        const p0 = projCorners[fd.idx[0]];
-        const p1 = projCorners[fd.idx[1]];
-        const p2 = projCorners[fd.idx[2]];
-        const p3 = projCorners[fd.idx[3]];
+        const pts = fd.idx.map(i => projCorners[i]);
+        const fill = fd.fill || shadeRgb(b.rgb,.68 + .12*fd.nz + .43*Math.max(0,-.43*fd.nx-.32*fd.ny+.84*fd.nz));
         faces.push({
-          owner: b.owner, ghost: b.ghost,
-          pts: [p0, p1, p2, p3],
-          depth: (p0.depth + p1.depth + p2.depth + p3.depth) * 0.25 - (v2 >= 0 && b.slab && b.worldCorners[0][2] === minZ ? span : 0),
-          fill: fd.fill,
+          owner: b.owner, ghost: b.ghost, kitPart:b.kitPart,
+          pts,
+          depth: pts.reduce((sum,p) => sum+p.depth,0) / pts.length - (v2 >= 0 && b.slab && b.worldCorners[0][2] === minZ ? span : 0),
+          fill,
           alpha: b.alpha,
-          stroke: b.stroke,
+          stroke: b.stroke || fill,
         });
       }
     }
@@ -1058,8 +1147,8 @@ export function createViewport3D({
       ctx.globalAlpha = f.alpha;
       ctx.fillStyle = f.fill;
       ctx.fill();
-      const active = selected && selected === f.owner;
-      if (active) {
+      const active = selected && (selected === f.owner || selected === f.kitPart);
+      if (active && !f.kitPart) {
         ctx.fillStyle = "#ffcc56";
         ctx.globalAlpha = .24;
         ctx.fill();
@@ -1185,22 +1274,28 @@ export function createViewport3D({
         stack.add(m.owner);
       }
     }
-    if (!faces) pickSolidBox(data, camera, x, y, stack);
+    const result = {};
+    const useRay = !faces || (data.hasKits && !data.bakedPolygons.length);
+    if (useRay) pickSolidBox(data, camera, x, y, stack, stack.size ? null : result);
     // Canvas uses painter order for freehand shapes. Test the final painted
     // polygons in reverse, including concave tops and unselectable floor slabs.
-    for (let i = (faces?.length || 0) - 1; i >= 0; i--) {
+    for (let i = useRay ? -1 : faces.length - 1; i >= 0; i--) {
       const f = faces[i];
       if (f.ghost || !pointInPolygon2D(x, y, f.pts.map(pt => [pt.sx, pt.sy]))) continue;
       if (!f.owner) break;
+      if (!stack.size) result.kitPart = f.kitPart;
       stack.add(f.owner);
     }
     const items = [...stack];
-    selectPreviewItem(items[0] || null, items, { clientX, clientY, altKey, canvas });
+    const event = { clientX, clientY, altKey, canvas };
+    if (!altKey && items.length && result.kitPart) event.kitPart = { ...result.kitPart };
+    selectPreviewItem(items[0] || null, items, event);
   }
 
   function renderDocked3dPreviewCanvas() {
     const vp = studio.liveVp;
     if (!vp || !vp.open) return;
+    keepPartsVisible();
     const canvas = $("studio-live-3d-canvas");
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -1235,8 +1330,7 @@ export function createViewport3D({
     if (vp.mode !== "orbit") {
       if (vp.preset === "iso_overview") vp.orbit.pitch_deg = -31;
       const center = getCached3dPreviewData(proposal.getPreviewSketch() || studio.sketch);
-      const origin = studio.sketch.origin_cm || [0, 0, 0];
-      vp.orbit.target = [center.bcy + origin[0], center.bcx + origin[1], center.bcz + origin[2]];
+      vp.orbit.target = uePoint(center.sketch,[center.bcx,center.bcy,center.bcz]);
     }
     vp.mode = "orbit";
   }
@@ -1272,6 +1366,10 @@ export function createViewport3D({
   }
 
   async function requestLiveViewportFrame(quality, overrideOpts) {
+    if (keepPartsVisible()) {
+      renderDocked3dPreviewCanvas();
+      return;
+    }
     if (proposal.hasActiveProposal() || visibility.active()) return;
     const vp = studio.liveVp;
     if (!vp.open) return;
@@ -1336,7 +1434,7 @@ export function createViewport3D({
         body: payload,
       });
       // 若请求在途期间用户发起了新拖拽/滚轮/预设切换、打开了 AI 提案或修改了画布，直接丢弃过期帧，绝不弹回旧视角
-      if (mySeq !== vp.frameSeq || !vp.open || vp.orbitDrag || proposal.hasActiveProposal() || visibility.active() ||
+      if (mySeq !== vp.frameSeq || !vp.open || vp.orbitDrag || proposal.hasActiveProposal() || visibility.active() || keepPartsVisible() ||
           studio.backendMode !== "ue5_live" || !studio.rcOnline || (studio.vpFrameStale && !opts.forceFetch)) {
         return;
       }
@@ -1437,6 +1535,7 @@ export function createViewport3D({
   }
 
   function scheduleLiveViewportHdRefine(delayMs, overrideOpts) {
+    if (localParts()) return;
     const vp = studio.liveVp;
     if (vp.hdRefineTimer) {
       window.clearTimeout(vp.hdRefineTimer);
@@ -1677,8 +1776,9 @@ export function createViewport3D({
           // 沿相机的屏幕上方向平移，顶视时纵向拖拽也能在地面移动。
           const pitchRad = (studio.liveVp.orbit.pitch_deg * Math.PI) / 180;
           const ground = -dy * Math.sin(pitchRad);
-          studio.liveVp.orbit.target[0] = od.origTarget[0] + panScale * (ground * Math.cos(yawRad) - dx * rightX);
-          studio.liveVp.orbit.target[1] = od.origTarget[1] + panScale * (ground * Math.sin(yawRad) - dx * rightY);
+          const north = studio.sketch.mode === "elevation_xz" ? 1 : 0;
+          studio.liveVp.orbit.target[north] = od.origTarget[north] + panScale * (ground * Math.cos(yawRad) - dx * rightX);
+          studio.liveVp.orbit.target[1-north] = od.origTarget[1-north] + panScale * (ground * Math.sin(yawRad) - dx * rightY);
           studio.liveVp.orbit.target[2] = od.origTarget[2] + dy * panScale * Math.cos(pitchRad);
         }
         renderDocked3dPreviewCanvas();
@@ -1689,13 +1789,13 @@ export function createViewport3D({
             Math.round(studio.liveVp.orbit.yaw_deg) +
             "° · Pitch " +
             Math.round(studio.liveVp.orbit.pitch_deg) +
-            (studio.vpFrameStale || !studio.rcOnline || studio.backendMode !== "ue5_live"
+            (studio.vpFrameStale || !studio.rcOnline || studio.backendMode !== "ue5_live" || localParts()
               ? "°（本地实时预览）" : "°（松手刷新 UE5 实景）"),
           "connected"
         );
       });
       const settleOrbit = function (delay) {
-        const live = !studio.vpFrameStale && !proposal.hasActiveProposal() && !visibility.active() &&
+        const live = !studio.vpFrameStale && !proposal.hasActiveProposal() && !visibility.active() && !localParts() &&
           studio.backendMode === "ue5_live" && studio.rcOnline;
         updateLiveViewportStatusBar(live ? "正在刷新 UE5 实景…" : "本地 3D 预览", "connected");
         if (live) scheduleLiveViewportHdRefine(delay);

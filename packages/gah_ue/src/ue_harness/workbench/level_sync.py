@@ -982,18 +982,21 @@ def reconstruct_sketch_from_actors(
         part = _extract_prefixed_tag(tags, "UEH_Part_")
         if part:
             kit_parts.setdefault(_extract_prefixed_tag(tags, "UEH_EntityUid_"), []).append(part)
-    if kit_parts and norm_base:
-        expected: dict[str, list[str]] = {}
+    # An older scene may contain only pre-sculpt placeholders, or no actors
+    # for this UID at all. Check every authored kit on the requested floors.
+    expected: dict[str, list[str]] = {}
+    if norm_base:
         for spec in _compile_sketch_kits(norm_base, floor=active_floor):
             expected.setdefault(spec["entity_uid"], []).append(spec["part_id"])
-        for uid, parts in kit_parts.items():
-            if uid in expected and sorted(parts) != sorted(expected[uid]):
+        for uid, parts in expected.items():
+            if sorted(parts) != sorted(kit_parts.get(uid, [])):
                 message = f"精修实体 {uid} 的部件与画板蓝图不一致，已停止覆盖画板。"
                 if require_complete:
                     raise StudioValidationError(message, code="SYNC_TRUNCATED")
                 warnings.append(message)
+    preserved_kits = expected.keys() | kit_parts.keys()
     for pid, base in base_prim_by_id.items():
-        if pid not in seen_pids and base.get("entity_uid") and base["entity_uid"] in kit_parts:
+        if pid not in seen_pids and base.get("entity_uid") in preserved_kits:
             primitives.append(base)
             seen_pids.add(pid)
 

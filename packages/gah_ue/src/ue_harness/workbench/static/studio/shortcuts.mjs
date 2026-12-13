@@ -1,7 +1,7 @@
 import { deepClone, makeUid } from "./state.mjs";
 
 export function createShortcuts({
-  objectTools, visibility,
+  objectTools, visibility, kitEditor, newEntityUid,
   proposal, entityTools, cancelIncremental, clearSyncDiff, cancelActiveInteraction,
   studio, $, notify, getDraftSession, setFxInteractiveBusy, scheduleRenderCanvas,
   cancelPendingPolyClick, commitFreeformEntity, markSketchChanged, deleteSketchEntity,
@@ -28,8 +28,11 @@ export function createShortcuts({
     if (ev.defaultPrevented || ev.isComposing || ev.keyCode === 229) return false;
     const menuOpen = objectTools?.()?.isMenuOpen?.();
     if (ev.key !== "Escape") {
-      if (!menuOpen) return false;
       const command = (ev.ctrlKey || ev.metaKey) && String(ev.key || "").toLowerCase();
+      // In part mode the underlying selection is a whole entity. Never route
+      // destructive commands to it. Keep native field editing intact.
+      if (!menuOpen && !(kitEditor?.isOpen() && (ev.key === "Delete" ||
+          ev.key === "Backspace" || command === "d"))) return false;
       // Tab 可能移到输入框，仍需拦截保存、命令面板和视图切换，但应允许文本编辑。
       const appWide = command === "s" || command === "k" || (ev.altKey && ["1", "2", "3"].includes(ev.key));
       if (shortcutsBlocked(ev, "global", appWide)) return false;
@@ -42,7 +45,7 @@ export function createShortcuts({
       return true;
     }
     const hasBottomOrInteraction = Boolean(
-      entityTools.isOpen() || studio.incrementalPlan || studio.lastSyncPayload || studio.interaction
+      kitEditor?.isOpen() || entityTools.isOpen() || studio.incrementalPlan || studio.lastSyncPayload || studio.interaction
     );
     if (!menuOpen && !hasBottomOrInteraction && !(consumedEscape && ev.repeat)) return false;
     const ws = $("view-workspace");
@@ -107,11 +110,16 @@ export function createShortcuts({
           const src = findSelectedRecord();
           if (src && !visibility.mode(src) && !visibility.only.size) {
             ev.preventDefault();
+            const members = studio.sketch.primitives.filter(p => p.entity_uid === src.entity_uid);
+            if (members.length > 1 && members.some(p => p.kit_blueprint)) {
+              return notify("不能单独复制精修物体中的一个图元。", "info");
+            }
             const step = Number(studio.sketch.grid_cm || 100);
             const dup = deepClone(src);
             dup.id = makeUid(String(src.kind || "p").slice(0, 2));
             delete dup.copied_from;
             delete dup.entity_uid;
+            if (dup.kit_blueprint) dup.kit_blueprint.entity_uid = dup.entity_uid = newEntityUid();
             delete dup.entity_primary;
             if (dup.kind === "custom" || dup.kind === "cover") {
               dup.no_merge = true;
@@ -282,6 +290,7 @@ export function createShortcuts({
       }
       return true;
     }
+    if (kitEditor?.close()) return true;
     if (entityTools.close()) return true;
     if (studio.incrementalPlan) {
       cancelIncremental();

@@ -1046,6 +1046,7 @@ def normalize_sketch_document(
     default_wall_height_cm: float = 360.0,
     default_wall_thickness_cm: float = 30.0,
     default_door_height_cm: float = 260.0,
+    scene_kits_out: list[dict[str, Any]] | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """校验并归一化 2D SketchDocument（严格数学向上为正坐标系）。"""
     if not isinstance(raw, Mapping):
@@ -1884,7 +1885,7 @@ def normalize_sketch_document(
     if raw.get("canvas_id"):
         normalized["canvas_id"] = _validate_safe_id(raw["canvas_id"], field_name="canvas_id")
     ensure_entity_identities(normalized)
-    _compile_sketch_kits(normalized)
+    _compile_sketch_kits(normalized, scene_kits_out=scene_kits_out)
     return normalized, warnings
 
 
@@ -1902,7 +1903,15 @@ def kit_world_frame(sketch, ent, host):
     return size, anchor
 
 
-def _compile_sketch_kits(sketch, *, scope_hash=None, prefix="UEH", floor=None, batch_parts=0):
+def persisted_kit_blueprint(kit):
+    # Match the draft's JSON representation, including nested vectors and
+    # normalized RGB, so issuing the same save twice is idempotent.
+    parts = json.loads(json.dumps(kit["blueprint"]["parts"], allow_nan=False))
+    return dict(version=1, entity_uid=kit["entity_uid"], parts=parts)
+
+
+def _compile_sketch_kits(sketch, *, scope_hash=None, prefix="UEH", floor=None, batch_parts=0,
+                         scene_kits_out=None):
     """Resolve ownership after fusion. Canvas X/Y map to world Y/X in plan view."""
     hosts = [p for p in sketch["primitives"] if "kit_blueprint" in p]
     if not hosts:
@@ -1926,8 +1935,12 @@ def _compile_sketch_kits(sketch, *, scope_hash=None, prefix="UEH", floor=None, b
         kit = compile_kit_blueprint(host["kit_blueprint"], target_entity_uid=uid,
                                     envelope=size, anchor=anchor, scope=scope_hash, prefix=prefix,
                                     floor_id=fid, batch_parts=batch_parts + len(actors))
+        if scene_kits_out is not None:
+            from .sculpt_preview import scene_kit
+
+            scene_kits_out.append(scene_kit(kit, ent, host, size, anchor))
         host["kit_hash"] = kit["kit_hash"]
-        host["kit_blueprint"] = dict(version=1, entity_uid=uid, parts=list(kit["blueprint"]["parts"]))
+        host["kit_blueprint"] = persisted_kit_blueprint(kit)
         for actor in kit["actors"]:
             actor["source_id"] = host["id"]
             tags = actor["tags"] + [f"UEH_Pid_{host['id']}", f"UEH_Kind_{host['kind']}",
@@ -5398,11 +5411,13 @@ def compile_studio_bundle(
 
     raw_sketch = payload.get("sketch")
     norm_sketch: dict[str, Any] | None = None
+    scene_kits: list[dict[str, Any]] = []
     sketch_summary: dict[str, Any] | None = None
     if raw_sketch is not None:
         if recipe_id == "sketch_blockout":
             norm_sketch, norm_warnings = normalize_sketch_document(
                 raw_sketch,
+                scene_kits_out=scene_kits,
                 default_wall_height_cm=params["default_wall_height_cm"],
                 default_wall_thickness_cm=params["default_wall_thickness_cm"],
                 default_door_height_cm=params["default_door_height_cm"],
@@ -5656,6 +5671,7 @@ def compile_studio_bundle(
         "studio_tag": studio_tag,
         "save_after_write": save_after_write,
         "sketch_summary": sketch_summary,
+        **({"scene_kits": scene_kits} if recipe_id == "sketch_blockout" else {}),
         "warnings": warnings,
     }
 

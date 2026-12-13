@@ -210,6 +210,19 @@ python -m venv .venv
 
 脚本调用 `POST /api/workbench/studio/sculpt` 时，在画板编译请求中加上 `entity_uid`、`generator: "model"`、`proposal_mode: true` 及 `prompt` 或 `style`。省略 `generator` 时沿用本地模板。响应中的 `studio_patch.generation` 记录生成方式和调用次数。`studio_patch.preview_geometry.before` 和 `after` 给出修改前后的网格。位置相对同一 `anchor`，位置与尺寸均为厘米，旋转顺序为 roll、pitch、yaw，单位为度。
 
+#### 在主场景编辑单个部件
+
+在 **3D 预览** 或 **分屏** 里应用精修提案后，场景直接显示新造型。工作台使用和 UE 生成相同的部件尺寸、位置和基础颜色。局部光源、材质和曝光仍以 UE 实际画面为准。
+
+1. 单击造型上的部件，金色轮廓标出选中范围。也可以先在对象列表里选择原物体，点击 **编辑部件**，再用下拉框切换到被挡住的部件。**聚焦** 和 **全景** 用来切换观察距离。
+2. 点击色块调整颜色，或编辑 XYZ 三轴的尺寸和位置。单位是厘米，尺寸按部件旋转前的局部方向计算，位置按 UE 坐标轴相对整个物体的底部中心计算。移动父部件时，其他部件保持原位。越界、悬空、过度相交和锁定会阻止应用。
+3. 检查主场景中的预览。点击 **还原** 可取消这次调整，切换部件或按 Esc 退出也会放弃未应用的修改。点击 **应用到画板** 后才会保存到草稿。每次应用支持一次 Ctrl+Z 撤销和 Ctrl+Y 重做。
+4. 连接 UE5 并完成首次全场同步后，点击 **同步此物体** 并确认。**查看 UE** 可切换到真实引擎画面，**编辑部件** 可切回本地视图。回读会保留已保存的蓝图，无法从 UE 中的手工修改反推单个部件的参数。
+
+单独调整阵列或镜像中的实例时，预览栏会提示是否需要将关联结构拆成独立部件。环形、管道等带相交接缝的结构可以逐段改色。拆分后如果不满足几何约束，就无法单独移动或缩放该段。
+
+脚本可从 `POST /api/workbench/studio/compile` 的 `scene_kits` 读取实体、部件与世界锚点。调用 `POST /api/workbench/studio/kit/edit` 时，沿用同一编译请求并添加 `entity_uid`、`part_id` 和 `changes`。只传要修改的 `size`、`location` 三元数组或 `color` 十六进制色值。接口返回只读提案 `studio_patch` 和目标的预览网格。拆分后用 `studio_patch.edited_part_id` 继续定位部件。
+
 ### 4. 运行测试、消融复现与 10 项实机/仿真基准
 ```powershell
 $env:PYTHONPATH = "src"

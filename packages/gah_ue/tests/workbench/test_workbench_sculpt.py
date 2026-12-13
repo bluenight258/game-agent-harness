@@ -100,6 +100,18 @@ def test_single_uid(scene):
     assert visual(UID) != before[0] and visual(OTHER) == before[1]
 
 
+def test_touching_new_primary_cannot_take_ownership_of_kit(scene):
+    _, client, data = scene
+    a, b = data["sketch"]["primitives"]
+    a.update(no_merge=False, entity_primary=True)
+    patch = post(client, "sculpt", entity_uid=UID, **data)["studio_patch"]
+    a.update(patch["ops"][0]["fields"])
+    b.update(no_merge=False, entity_primary=True, name=a["name"])
+    data["sketch"]["primitives"] = [b, a]
+    (kit,) = post(client, "compile", **data)["scene_kits"]
+    assert kit["entity_uid"] == UID and kit["member_ids"] == ["a"]
+
+
 def test_fused_sculpt_names_the_entire_group_and_respects_member_locks(scene):
     _, client, data = scene
     a, b = data["sketch"]["primitives"]

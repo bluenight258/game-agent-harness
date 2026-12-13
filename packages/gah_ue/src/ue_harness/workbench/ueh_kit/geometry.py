@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from math import atan2, cos, degrees, hypot, radians, sin, sqrt, tan
+import re
 
 XYZ = ((1., 0., 0.), (0., 1., 0.), (0., 0., 1.))
 ZERO = (0., 0., 0.)
@@ -133,8 +134,11 @@ def expand_parts(bp):
         composite = segment_count(p) > 1
         for centre, basis, suffix, parent in resolve(p.part_id):
             for i, (offset, rot, size) in enumerate(_pieces(p)):
+                pid = p.part_id + suffix + (f"__s{i:03d}" if composite else "")
+                tint = p.params.get("segment_colors", {}).get(pid)
                 result.append(replace(
-                    p, part_id=p.part_id + suffix + (f"__s{i:03d}" if composite else ""),
+                    p, part_id=pid,
+                    material=p.material if tint is None else replace(p.material, color=tint),
                     shape="box" if composite else p.shape, size=size,
                     location=_add(centre, _rotate(basis, offset)),
                     rotation=_angles(_compose(basis, rot)), parent=parent,
@@ -164,6 +168,11 @@ def part_aabb(part):
 def instance_id(part):
     head, _, tail = part.part_id.rpartition("__s")
     return head if tail.isdigit() and len(tail) == 3 else part.part_id
+
+
+def source_part_id(part_id):
+    """Drop generated suffixes while preserving a legal trailing underscore."""
+    return re.sub(r"(?:__(?:[lrs][0-9]{3}|m[xyz]))+$", "", part_id)
 
 
 def _unit(axis):
