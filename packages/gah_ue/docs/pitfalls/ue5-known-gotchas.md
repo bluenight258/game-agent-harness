@@ -5,12 +5,12 @@ This document records verified Windows, Python, and Unreal Engine 5.8.4 failure 
 ## 1. WindowsApps `python` / `py` Alias (`os error 1920`)
 - **Symptom**: Invoking bare `python` or `py` in PowerShell or subprocesses hits the broken Windows Store `WindowsApps` execution alias and fails with `os error 1920` or permission errors.
 - **Fix**: Always invoke explicit binaries (`src/ue_harness/config.py`):
-  - Host Python (`3.14.0`): `.\.venv\Scripts\python.exe` (or `.venv\Scripts\python.exe`)
-  - UE Built-in Python (`3.11.x`): `C:\UE58\Engine\Binaries\ThirdParty\Python3\Win64\python.exe`
+  - Host Python 3.11+ (resolved via `Scripts/harness/run_python.ps1`)
+  - UE Built-in Python (`3.11.x`): `<UE_ROOT>\Engine\Binaries\ThirdParty\Python3\Win64\python.exe`
 
-## 2. Space / Non-ASCII Engine Path vs. `C:\UE58` Junction
-- **Symptom**: UE 5.8.4 is installed under a path with spaces and CJK characters (`%GAH_UE_ROOT%`), which breaks UBT/cmd quoting and headless scripts.
-- **Fix**: All harness configs (`UE_ROOT = r"C:\UE58"`) reference the space-free NTFS Junction `C:\UE58`. Note also that `ue5_project\HarnessSandbox` lives inside the Chinese workspace parent path `packages\gah_ue\`, so UTF-8/path compatibility is explicitly tested in M2/M5 smoke checks.
+## 2. Engine discovery and non-ASCII paths
+- Automatic detection checks Epic launcher data, registered installations, standard directories, PATH and the optional `C:\UE58` alias.
+- Use `GAH_UE_ROOT` for a custom install. Pass paths as separate arguments and quote them in shell commands.
 
 ## 3. `localhost` IPv6 (`::1`) & `0.0.0.0` Binding Traps
 - **Symptom**: UE's internal HTTP/LibWebSockets stack fails inconsistently when resolving `localhost` via IPv6 `::1`, and binding MCP/Remote Control to `0.0.0.0` exposes unauthenticated engine control.

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+import re
 import pytest
 
 from gah_evals.hash_manifest import (
@@ -69,6 +70,19 @@ def test_committed_fixtures_match_manifest() -> None:
     assert len(manifest) == 255
     assert not any(".godot/" in k or "/addons/" in k or k.startswith("addons/") for k in manifest)
     assert verify_manifest(root, manifest) == []
+
+
+def test_published_fixtures_and_legacy_sources_use_portable_paths() -> None:
+    """Detect local paths without echoing a private username in assertion output."""
+    package = Path(__file__).parents[1]
+    local_path = re.compile(r"(?i)(?<![\w])[a-z]:[\\/]|/(?:home|Users)/[^/]+/")
+    matches = []
+    for folder in ("fixtures", "legacy_judges"):
+        for path in (package / folder).rglob("*"):
+            if path.suffix in {".json", ".md", ".py", ".gd", ".tscn", ".godot"} and path.is_file():
+                if local_path.search(path.read_text(encoding="utf-8-sig")):
+                    matches.append(path.relative_to(package).as_posix())
+    assert not matches
 
 
 def test_write_manifest_and_cli_round_trip(tmp_path: Path) -> None:

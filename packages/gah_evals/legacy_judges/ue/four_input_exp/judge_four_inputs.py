@@ -19,10 +19,12 @@ import sys
 import tempfile
 from typing import Any
 
-REPO_ROOT = Path(r"packages\gah_ue")
+REPO_ROOT = Path(__file__).resolve().parents[4] / "gah_ue"
+CORE_SRC = REPO_ROOT.parent / "gah_core" / "src"
+sys.path.insert(0, str(CORE_SRC))
 EXP_DIR = Path(__file__).resolve().parent
 SCRATCH_DIR = EXP_DIR.parent
-ARTIFACT_DIR = SCRATCH_DIR.parent
+ARTIFACT_DIR = REPO_ROOT / ".harness" / "legacy_artifacts"
 
 sys.path.insert(0, str(REPO_ROOT / "src"))
 sys.path.insert(0, str(SCRATCH_DIR))
@@ -133,6 +135,7 @@ def audit_script_file(script_path: Path, *, forbid_harness: bool) -> dict[str, A
 
 
 def main() -> int:
+    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
     gt = json.loads((EXP_DIR / "canonical_ground_truth.json").read_text(encoding="utf-8"))
     landmarks = gt["landmarks"]
     ray_probes = gt["ray_probes"]

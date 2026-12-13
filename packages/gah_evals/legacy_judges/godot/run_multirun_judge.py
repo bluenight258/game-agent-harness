@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import os
+import shutil
 import math
 from pathlib import Path
 import statistics
@@ -19,7 +21,8 @@ import subprocess
 import sys
 from typing import Any
 
-REPO_ROOT = Path(r"packages\gah_godot")
+REPO_ROOT = Path(__file__).resolve().parents[3] / "gah_godot"
+sys.path.insert(0, str(REPO_ROOT.parent / "gah_core" / "src"))
 SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
@@ -30,12 +33,14 @@ from godot_harness.studio.refinement import (
     evaluate_refinement_checklist,
 )
 
-GODOT_BIN = r"godot.exe"
+GODOT_BIN = os.environ.get("GODOT_BIN") or shutil.which("godot4") or "godot"
+BRAIN_ROOT = Path(os.environ.get("GAH_TRANSCRIPT_ROOT", REPO_ROOT / ".harness" / "transcripts"))
+SCRIPT_DIR = Path(__file__).resolve().parent
 MR_ROOT = REPO_ROOT / ".harness" / "modality_multirun"
-ART_DIR = Path(r".harness\legacy_artifacts")
+ART_DIR = REPO_ROOT / ".harness" / "legacy_artifacts"
 SCRATCH_DIR = ART_DIR / "scratch"
-VAULT_JUDGE_GD = SCRATCH_DIR / "judge_modality_ablation.gd"
-COURT_JUDGE_GD = SCRATCH_DIR / "judge_courtyard_ablation.gd"
+VAULT_JUDGE_GD = SCRIPT_DIR / "judge_modality_ablation.gd"
+COURT_JUDGE_GD = SCRIPT_DIR / "judge_courtyard_ablation.gd"
 
 ARM_ORDER = ("cond_a_text", "cond_b_sketch_png", "cond_c_primitives", "cond_d_engine_sync")
 
@@ -93,7 +98,7 @@ def _parse_diagnostics(stdout: str, stderr: str) -> dict[str, Any]:
 
 
 def _parse_transcript(subagent_id: str, batch_name: str, arm_key: str) -> dict[str, Any]:
-    tpath = Path(r"%USERPROFILE%\.gemini\antigravity\brain") / subagent_id / ".system_generated" / "logs" / "transcript.jsonl"
+    tpath = BRAIN_ROOT / subagent_id / ".system_generated" / "logs" / "transcript.jsonl"
     if not tpath.is_file():
         return {"error": f"missing transcript {tpath}", "blind_audit_clean": False}
 
@@ -350,12 +355,13 @@ def _aggregate_three_runs(runs: list[dict[str, Any]], arm_key: str) -> dict[str,
 
 
 def main() -> int:
-    vault_gt = json.loads((SCRATCH_DIR / "cyber_vault_ground_truth.json").read_text(encoding="utf-8"))
+    SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
+    vault_gt = json.loads((SCRIPT_DIR / "cyber_vault_ground_truth.json").read_text(encoding="utf-8"))
     vault_locked = list(vault_gt["locked_walls"]) + list(vault_gt["elements"]) + [
         {"name": "DaisStep_1", "lock": "locked", "pos": [0.0, 0.15, -3.05], "size": [2.8, 0.3, 0.5]},
         {"name": "DaisStep_2", "lock": "locked", "pos": [0.0, 0.45, -3.45], "size": [2.8, 0.3, 0.35]},
     ]
-    court_gt = json.loads((SCRATCH_DIR / "courtyard_ground_truth.json").read_text(encoding="utf-8"))
+    court_gt = json.loads((SCRIPT_DIR / "courtyard_ground_truth.json").read_text(encoding="utf-8"))
     court_locked = list(court_gt["locked_baseline"])
 
     vault_r1_json = REPO_ROOT / "evals" / "results" / "modality_ablation_summary.json"

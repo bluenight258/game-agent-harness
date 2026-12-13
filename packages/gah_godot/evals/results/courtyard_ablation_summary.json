@@ -1,6 +1,6 @@
 {
   "level_name": "听雨轩 · 栖云小院",
-  "godot_bin": "godot.exe",
+  "godot_bin": "Godot_v4.6.1-stable_mono_win64_console.exe",
   "ground_truth_landmarks": 10,
   "locked_baseline_count": 18,
   "human_graybox_ref": {
@@ -27,12 +27,12 @@
       },
       "ok": true
     },
-    "png_path": ".harness\\legacy_artifacts\\courtyard_ablation_ref_graybox.png"
+    "png_path": "assets/courtyard_ablation_ref_graybox.png"
   },
   "arms": {
     "cond_a_text": {
       "label": "(a) 纯文字描述 (Text-Only)",
-      "png_path": ".harness\\legacy_artifacts\\courtyard_ablation_a_text.png",
+      "png_path": "assets/courtyard_ablation_a_text.png",
       "tscn_lines": 7056,
       "gd_lines": 205,
       "headless_judge": {
@@ -1709,7 +1709,7 @@
     },
     "cond_b_sketch_png": {
       "label": "(b) 规范草图 PNG (Sketch-PNG + VLM)",
-      "png_path": ".harness\\legacy_artifacts\\courtyard_ablation_b_sketch.png",
+      "png_path": "assets/courtyard_ablation_b_sketch.png",
       "tscn_lines": 7727,
       "gd_lines": 196,
       "headless_judge": {
@@ -2792,7 +2792,7 @@
     },
     "cond_c_primitives": {
       "label": "(c) 结构图元 JSON (Structured Primitives)",
-      "png_path": ".harness\\legacy_artifacts\\courtyard_ablation_c_primitives.png",
+      "png_path": "assets/courtyard_ablation_c_primitives.png",
       "tscn_lines": 5651,
       "gd_lines": 221,
       "headless_judge": {
@@ -3654,7 +3654,7 @@
     },
     "cond_d_engine_sync": {
       "label": "(d) 引擎锁定白模同步 (Engine Sync + Locks)",
-      "png_path": ".harness\\legacy_artifacts\\courtyard_ablation_d_engine_sync.png",
+      "png_path": "assets/courtyard_ablation_d_engine_sync.png",
       "tscn_lines": 7637,
       "gd_lines": 250,
       "headless_judge": {
@@ -4871,7 +4871,7 @@
       "Courtyard-3": "cond_b_sketch_png",
       "Courtyard-4": "cond_c_primitives"
     },
-    "blind_quad": ".harness\\legacy_artifacts\\courtyard_blind_eval_quad.png",
-    "labeled_quad": ".harness\\legacy_artifacts\\courtyard_labeled_quad.png"
+    "blind_quad": "assets/courtyard_blind_eval_quad.png",
+    "labeled_quad": "assets/courtyard_labeled_quad.png"
   }
 }

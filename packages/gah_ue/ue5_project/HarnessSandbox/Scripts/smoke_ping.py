@@ -16,7 +16,7 @@ def main() -> None:
     from harness_ue_payloads import ping_state
 
     payload = ping_state()
-    payload["uproject_dir"] = str(scripts_dir.parent)
+    payload["uproject_dir"] = scripts_dir.parent.relative_to(scripts_dir.parents[2]).as_posix()
     out_file = scripts_dir.parent / "Saved" / "smoke_ping_result.json"
     out_file.parent.mkdir(parents=True, exist_ok=True)
     out_file.write_text(

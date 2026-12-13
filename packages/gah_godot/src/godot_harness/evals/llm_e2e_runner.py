@@ -22,6 +22,7 @@ from godot_harness.adapters.godot_probe import (
 )
 from godot_harness.evals.llm_e2e_session import LlmE2ESession, VALID_EVAL_ARMS
 from godot_harness.evals.llm_e2e_tasks import list_llm_e2e_tasks
+from godot_harness.evals.report_generator import portable_report
 from godot_harness.workbench.llm_client import GeminiProvider, OpenAICompatProvider
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -1008,6 +1009,6 @@ def save_llm_e2e_reports(
     out.mkdir(parents=True, exist_ok=True)
     json_path = out / "llm_e2e_report.json"
     md_path = out / "llm_e2e_report.md"
-    json_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    json_path.write_text(json.dumps(portable_report(report), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     md_path.write_text(render_llm_e2e_markdown(report), encoding="utf-8")
     return json_path, md_path

@@ -8,7 +8,9 @@
 
 **Tech Stack:** Python 3.14、pytest、Pillow、NumPy、requests、Godot 4.6.1 (`--headless`)、Antigravity Subagent (`flash`)。
 
-**Spec:** [2026-12-09-real-llm-e2e-benchmark-design.md](./docs/superpowers/specs/2026-12-09-real-llm-e2e-benchmark-design.md)
+从仓库根目录进入 `packages/gah_godot` 后执行下列命令。`$PY` 使用 `$env:GAH_PYTHON` 指定的 Python 3.11+ 解释器，或当前环境的 `python`。
+
+**Spec:** [2026-12-09-real-llm-e2e-benchmark-design.md](../specs/2026-12-09-real-llm-e2e-benchmark-design.md)
 
 ## Global Constraints
 
@@ -72,7 +74,7 @@
   - `test_openai_compat_multiturn_images_capped_and_safe`: `OpenAICompatProvider._format_messages` 在含 3 条历史图片 `user` 消息时仅保留最近 2 条内联 `image_url`，且非法/不存在图片路径安全跳过不报错。
 
 - [ ] **Step 2: 运行单测确认按预期失败**
-  Run: `Set-Location "."; $env:PYTHONPATH="src"; & "python" -m pytest tests/unit/test_llm_e2e_foundation.py -v`
+  Run: `& $PY -m pytest tests/unit/test_llm_e2e_foundation.py -v`
   Expected: FAIL（新增参数与方法尚未实现）。
 
 - [ ] **Step 3: 实现底座补齐改动**
@@ -88,7 +90,7 @@
   - 在 `llm_client.py` 的 `OpenAICompatProvider._format_messages` 中统计含有效附件的 `user` 消息索引，对最后 `max_image_turns=2` 条编码 `image_url`，其余退化为纯文本。
 
 - [ ] **Step 4: 运行新增单测与既有 158 项全量回归**
-  Run: `Set-Location "."; $env:PYTHONPATH="src"; & "python" -m pytest tests/unit/test_llm_e2e_foundation.py tests/unit/test_adapters_and_bridge.py tests/unit/test_tool_search_and_security.py -v`
+  Run: `& $PY -m pytest tests/unit/test_llm_e2e_foundation.py tests/unit/test_adapters_and_bridge.py tests/unit/test_tool_search_and_security.py -v`
   Expected: 全部 PASS，零回归。
 
 ---
@@ -119,14 +121,14 @@
     - `LLM-06` 在 Playtest 态下触发 `playtest_dirty_saves > 0` 或未保存场景时失败。
 
 - [ ] **Step 2: 运行单测确认失败**
-  Run: `Set-Location "."; $env:PYTHONPATH="src"; & "python" -m pytest tests/unit/test_llm_e2e_tasks.py -v`
+  Run: `& $PY -m pytest tests/unit/test_llm_e2e_tasks.py -v`
   Expected: FAIL (`ModuleNotFoundError`)。
 
 - [ ] **Step 3: 实现 `src/godot_harness/evals/llm_e2e_tasks.py`**
   严格按设计规格 §4.3 编写 6 道题的 `setup_fn`、`prompt`（中性、不泄题）与 `verify_fn`（返回 `{"passed": bool, "score": float, "passed_checks": int, "total_checks": int, "checks": [{"name": str, "passed": bool, "detail": str}, ...]}`）。
 
 - [ ] **Step 4: 运行单测确认全部通过**
-  Run: `Set-Location "."; $env:PYTHONPATH="src"; & "python" -m pytest tests/unit/test_llm_e2e_tasks.py -v`
+  Run: `& $PY -m pytest tests/unit/test_llm_e2e_tasks.py -v`
   Expected: PASS。
 
 ---
@@ -157,7 +159,7 @@
   - `test_cli_subprocess_roundtrip_and_safe_arg_encoding`: 通过子进程调用 `evals/llm_eval_cli.py` 走完 `init -> list-tools -> call (--args-base64 & --args-json & 非法 JSON 容错) -> score`，验证跨进程状态持久化和 Windows 传参稳健性。
 
 - [ ] **Step 2: 运行单测确认失败**
-  Run: `Set-Location "."; $env:PYTHONPATH="src"; & "python" -m pytest tests/unit/test_llm_e2e_session.py -v`
+  Run: `& $PY -m pytest tests/unit/test_llm_e2e_session.py -v`
   Expected: FAIL。
 
 - [ ] **Step 3: 实现 `src/godot_harness/evals/llm_e2e_session.py` 与 `evals/llm_eval_cli.py`**
@@ -166,7 +168,7 @@
   - 注意：`list-tools` 与 `call` 的输出绝不泄露 `verify_fn` 断言或内部 `adapter_state`。
 
 - [ ] **Step 4: 运行单测确认全部通过**
-  Run: `Set-Location "."; $env:PYTHONPATH="src"; & "python" -m pytest tests/unit/test_llm_e2e_session.py -v`
+  Run: `& $PY -m pytest tests/unit/test_llm_e2e_session.py -v`
   Expected: PASS。
 
 ---
@@ -194,7 +196,7 @@
   - `test_godot_headless_cross_verify_mocked_and_zero_residue`: 用注入 `headless_runner` 验证 `verify_sessions_in_godot_headless` 能将 `LLM-01` (3D) 与 `LLM-02` (2D) 场景节点转译并执行无头检查，结束后临时文件零残留 (`clean=True`)。
 
 - [ ] **Step 2: 运行单测确认失败**
-  Run: `Set-Location "."; $env:PYTHONPATH="src"; & "python" -m pytest tests/unit/test_llm_e2e_runner.py -v`
+  Run: `& $PY -m pytest tests/unit/test_llm_e2e_runner.py -v`
   Expected: FAIL。
 
 - [ ] **Step 3: 实现 `src/godot_harness/evals/llm_e2e_runner.py` 与 `evals/run_llm_e2e_eval.py`**
@@ -203,7 +205,7 @@
   - 实现 CLI `evals/run_llm_e2e_eval.py` 并生成结构化中文报告。
 
 - [ ] **Step 4: 运行单测确认全部通过**
-  Run: `Set-Location "."; $env:PYTHONPATH="src"; & "python" -m pytest tests/unit/test_llm_e2e_runner.py -v`
+  Run: `& $PY -m pytest tests/unit/test_llm_e2e_runner.py -v`
   Expected: PASS。
 
 ---
@@ -215,7 +217,7 @@
 - Generate: `evals/results/llm_e2e_report.md`
 
 - [ ] **Step 1: 定义盲测子代理类型并初始化 12 个隔离会话**
-  - 在 `.harness\legacy_artifacts\scratch\llm_e2e_run\` 下为 `LLM-01`–`LLM-06` × (`baseline`, `full_harness`) 初始化 12 个独立会话目录。
+  - 在 `.harness/llm_e2e_run/` 下为 `LLM-01`–`LLM-06` × (`baseline`, `full_harness`) 初始化 12 个独立会话目录。
   - 通过 `define_subagent` 注册严格盲测子代理（`EnableWriteTools: true`，系统提示词严禁读取 `src/`、`evals/`、`tests/`、`docs/` 或 `session.json`，只允许调用 `evals/llm_eval_cli.py list-tools / call` 及在 `full_harness` 用 `read_file` 查看 `captures/*.png`）。
 
 - [ ] **Step 2: 分批并发派发 12 个全新空白上下文的 `flash` 盲测子代理完成做题**
@@ -224,7 +226,7 @@
 
 - [ ] **Step 3: 汇总实测报告并执行本机 Godot 4.6.1 `--headless` 实机交叉校验**
   - 沙盒内运行 `run_llm_e2e_eval.py --provider subagent_aggregate` 生成基线汇总；
-  - 若需要调用本机 `%GODOT_HOME%` 可执行文件进行无头实机交叉校验，在说明原因后单条运行带 `--verify-godot-headless` 的汇总命令，验证真实 Godot 4.6.1 通过且 `clean=True`。
+  - 若需要调用本机 `$env:GAH_GODOT_EXE` 可执行文件进行无头实机交叉校验，在说明原因后单条运行带 `--verify-godot-headless` 的汇总命令，验证真实 Godot 4.6.1 通过且 `clean=True`。
 
 ---
 
@@ -239,5 +241,5 @@
   - 在 `README.md` 补充真实 LLM 端到端对比评测实测结果摘要表与报告链接（数据严格引用 `evals/results/llm_e2e_report.md` 实测值）。
 
 - [ ] **Step 2: 运行全量测试与静态发布门禁**
-  - Run: `Set-Location "."; $env:PYTHONPATH="src"; & "python" -m pytest tests/unit tests/workbench tests/e2e -q`
+  - Run: `& $PY -m pytest tests/unit tests/workbench tests/e2e -q`
   - 验证：既有 158 项 + 全部新增单元测试 **100% PASS**；检查新增 Markdown 文档零裸半角波浪号；确认既有 `evals/results/ablation_results.json` 与 `dual_track_benchmark.json` 未被意外篡改；确认 `godot_project/HarnessSandbox` 无残留临时文件。

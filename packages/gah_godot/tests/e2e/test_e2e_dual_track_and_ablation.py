@@ -149,7 +149,7 @@ def test_dual_track_benchmark_sim_and_graceful_degradation(tmp_path: Path) -> No
         workspace_root=REPO_ROOT,
         probe_fn=lambda _b: GodotProbeResult(
             status="permission_denied",
-            checked_candidates=("E:\\Godot\\godot.exe",),
+            checked_candidates=("Godot/godot.exe",),
             error="Access is denied",
         ),
     )

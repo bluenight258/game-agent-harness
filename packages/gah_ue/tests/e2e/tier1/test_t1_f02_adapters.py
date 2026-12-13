@@ -129,7 +129,7 @@ def test_t1_f02_03_live_bridge_pie_uedpie_path_translation(
 def test_t1_f02_04_headless_adapter_cli_builder_and_uproject_plugins(
     isolated_workspace: Path, ue5_paths
 ) -> None:
-    """E2E-T1-F02-04: UE5HeadlessAdapter builds compliant C:\\UE58 command and validates plugins."""
+    """E2E-T1-F02-04: UE5HeadlessAdapter builds compliant UE 5.8 command and validates plugins."""
     headless_cls = require_symbol(
         "ue_harness.adapters.ue5_headless", "UE5HeadlessAdapter", kind="class"
     )

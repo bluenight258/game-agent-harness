@@ -3,8 +3,23 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
+
+
+def portable_report(data: Any, field: str = "") -> Any:
+    """Keep local paths available to the runner, but omit machine roots in shared reports."""
+    if isinstance(data, dict):
+        return {name: portable_report(value, name) for name, value in data.items()}
+    if isinstance(data, (tuple, list)):
+        return [portable_report(item, field) for item in data]
+    if isinstance(data, str) and field in {"binary_path", "checked_candidates", "image_path", "quad_path"}:
+        path = PureWindowsPath(data)
+        if path.root:
+            if ".harness" in path.parts:
+                return "/".join(path.parts[path.parts.index(".harness"):])
+            return path.name
+    return data
 
 
 def _format_pct(value: float) -> str:
@@ -94,7 +109,7 @@ def generate_ablation_reports(
     json_path = out_dir / "ablation_results.json"
     md_path = out_dir / "ablation_report.md"
 
-    json_text = json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False)
+    json_text = json.dumps(portable_report(report), indent=2, ensure_ascii=False, allow_nan=False)
     json_path.write_text(json_text + "\n", encoding="utf-8")
 
     md_text = build_ablation_markdown(report)
@@ -179,7 +194,7 @@ def generate_dual_track_reports(
     json_path = out_dir / "dual_track_benchmark.json"
     md_path = out_dir / "dual_track_benchmark.md"
 
-    json_text = json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False)
+    json_text = json.dumps(portable_report(report), indent=2, ensure_ascii=False, allow_nan=False)
     json_path.write_text(json_text + "\n", encoding="utf-8")
 
     md_text = build_dual_track_markdown(report)

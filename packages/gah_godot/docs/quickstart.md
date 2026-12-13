@@ -12,11 +12,13 @@
 - **可选引擎**：**Godot 4.2+**（推荐 4.3+ 或 4.6.1，支持 `TileMapLayer` 与 `CSGCombiner3D`；无需 Mono/.NET，也无需编译任何 C++ GDExtension）。
 
 ```powershell
-# 进入仓库根目录
-cd .
+# 从仓库根目录进入本包
+Set-Location .\packages\gah_godot
 
-# 安装依赖（如需编辑模式安装）
-python -m pip install -e ".[all]"
+# 若 python 指向商店别名，请将 GAH_PYTHON 设为有效的 Python 3.11+ 路径。
+# $env:GAH_PYTHON = Join-Path $env:LOCALAPPDATA "Python\bin\python.exe"
+$PY = if ($env:GAH_PYTHON) { $env:GAH_PYTHON } else { "python" }
+& $PY -m pip install -e ../gah_core -e ".[all]"
 ```
 
 ---
@@ -26,8 +28,7 @@ python -m pip install -e ".[all]"
 即使本机未安装 Godot 4.x，或处于无网络/受限沙盒环境中，也可以 100% 运行全套五层护栏、2D/3D 创作工坊、软件 3D 预览、视觉 QA 渲染与双向同步。
 
 ```powershell
-$env:PYTHONPATH = "src"
-$PY = "python"
+$PY = if ($env:GAH_PYTHON) { $env:GAH_PYTHON } else { "python" }
 
 # 1. 运行文档与工程结构验证
 & $PY -m pytest tests/unit/test_docs_and_project.py -q
@@ -49,8 +50,7 @@ $PY = "python"
 桌面工作台通过 Flask（`127.0.0.1:8776`）提供 Web UI 与 Streamable HTTP MCP，并默认使用 PySide6 `QWebEngineView` 打开原生桌面壳（支持零外网、零 CDN 离线运行）：
 
 ```powershell
-$env:PYTHONPATH = "src"
-$PY = "python"
+$PY = if ($env:GAH_PYTHON) { $env:GAH_PYTHON } else { "python" }
 
 # 方式 A：启动 PySide6 原生桌面工作台
 & $PY Scripts/launch_workbench.py
@@ -63,19 +63,18 @@ $PY = "python"
 
 工作台启动后默认暴露 Streamable HTTP MCP 端点 `http://127.0.0.1:8776/mcp`；若客户端使用 `stdio` MCP 传输，可直接将内置桥接脚本配置到 MCP 配置文件（支持未启动工作台时进程内离线降级，启动工作台或活体 Godot 编辑器后自动转发）：
 
+下例假设客户端工作目录为 `packages/gah_godot`。其他目录请使用工作台生成的 MCP 配置，或将 `command` 和脚本路径改为本地完整路径。工作台默认沿用当前 Python 解释器，`GAH_PYTHON` 可覆盖配置中的命令。
+
 ```json
 {
   "mcpServers": {
     "godot-agent-harness": {
       "command": "python",
       "args": [
-        ".\\Scripts\\mcp_stdio_bridge.py",
+        "Scripts/mcp_stdio_bridge.py",
         "--backend",
         "auto"
-      ],
-      "env": {
-        "PYTHONPATH": ".\\src"
-      }
+      ]
     }
   }
 }
@@ -85,14 +84,18 @@ $PY = "python"
 
 ---
 
+<a id="godot-discovery"></a>
+
 ## 四、模式 3：Headless CLI 模式（连接 Godot 4.x 无头校验）
 
-如果你本机已安装 Godot 4.x，可通过环境变量 `GODOT_BIN` 指定可执行文件路径（未设置时 `godot_probe.py` 会自动探测常见安装路径，若受沙盒权限限制或未找到会自动报告状态并降级到 `Sim`）：
+指定 Godot 时，命令行 `--godot-bin` 优先，其次是 `GAH_GODOT_EXE` 和 `GODOT_EXE`。请传入完整可执行文件路径。未指定时，自动探测会依次尝试旧版 `GODOT_BIN`、PATH 以及 Windows 安装目录（Program Files、当前用户的 Programs、仓库所在盘根目录的 Godot 4 便携版）。双轨评测在自动模式下可降级到 Sim。
+
+五个 Windows 演示启动器沿用相同的环境变量，无需 Python。演示工程独立存放，未随 Git 分发。可设置 `GAH_GODOT_DEMOS` 指向包含 `ab_shooter`、`chinese_courtyard_demo` 和 `modality_ablation` 的目录。默认先检查本包的 `.harness`，再检查仓库旁的 `godot_agent_harness/.harness`。传入 `--check` 只核对路径，`--editor` 打开编辑器。
 
 ```powershell
-$env:PYTHONPATH = "src"
-$env:GODOT_BIN = "godot.exe"
-$PY = "python"
+# 可选，示例使用已添加到 PATH 的 Godot
+# $env:GAH_GODOT_EXE = (Get-Command godot4.exe).Source
+$PY = if ($env:GAH_PYTHON) { $env:GAH_PYTHON } else { "python" }
 
 # 自动探测双轨基准：可用时同步运行真实 Godot 校验并零残留清理，受限/不可用时自动降级 Sim
 & $PY evals/run_dual_track_benchmark.py --mode auto
@@ -130,8 +133,7 @@ enabled=PackedStringArray("res://addons/godot_agent_harness/plugin.cfg")
 除确定性 18 项消融与 10 项双轨基准外，仓库内置 6 道多步 2D / 3D 开放关卡构建与修缮任务（`LLM-01` 到 `LLM-06`），支持对比 `baseline`（55 扁平工具 / 无视觉 QA / 无回读护栏）与 `full_harness`（4 元工具 Tool Search + 五层回读护栏 + 视觉 QA 闭环），并可选调用本机 Godot 4.x `--headless` 做真机节点实例化校验：
 
 ```powershell
-$env:PYTHONPATH = "src"
-$PY = "python"
+$PY = if ($env:GAH_PYTHON) { $env:GAH_PYTHON } else { "python" }
 
 # 1. 直连本地 Ollama 或 OpenAI 兼容多模态模型
 & $PY evals/run_llm_e2e_eval.py --provider openai_compat --base-url http://127.0.0.1:11434/v1 --model qwen2.5vl:7b --verify-godot-headless

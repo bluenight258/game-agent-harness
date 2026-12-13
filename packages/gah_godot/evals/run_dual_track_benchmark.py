@@ -16,8 +16,10 @@ os.environ["no_proxy"] = "127.0.0.1"
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = REPO_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
+CORE_SRC_DIR = REPO_ROOT.parent / "gah_core" / "src"
+for _src in (CORE_SRC_DIR, SRC_DIR):
+    if _src.is_dir() and str(_src) not in sys.path:
+        sys.path.insert(0, str(_src))
 
 from godot_harness.evals.dual_track_benchmark import run_dual_track_benchmark  # noqa: E402
 

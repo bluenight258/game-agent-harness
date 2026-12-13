@@ -6,13 +6,13 @@ param(
     [ValidateSet("Win64", "Linux", "Mac")]
     [string]$Platform = "Win64",
     [string]$UProject = "",
-    [string]$UERoot = "C:\UE58",
+    [string]$UERoot = "",
     [string]$LeaseDir = ".harness\state",
     [string]$Owner = "build_with_lease",
     [int]$TimeoutSeconds = 120,
     [switch]$ProjectFiles,
     [switch]$DryRun,
-    [string]$PythonExe = ".\.venv\Scripts\python.exe"
+    [string]$PythonExe = ""
 )
 
 Set-StrictMode -Version Latest
@@ -21,8 +21,37 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $SrcRoot = Join-Path $RepoRoot "src"
 
-if ($env:UE_ROOT -and $env:UE_ROOT.Trim() -ne "") {
-    $UERoot = $env:UE_ROOT.Trim()
+$Resolver = Join-Path $PSScriptRoot "run_python.ps1"
+if (-not $PythonExe) {
+    if (Test-Path -LiteralPath $Resolver) {
+        $PythonExe = & $Resolver
+    } elseif ($env:GAH_PYTHON) {
+        $PythonExe = $env:GAH_PYTHON
+    } else {
+        # This script may be copied on its own for a build plan.
+        $PythonExe = (Get-Command python.exe -CommandType Application -All |
+            Where-Object { $_.Source -notmatch '\\WindowsApps\\' } | Select-Object -First 1).Source
+    }
+}
+
+if (-not $UERoot) {
+    $Locator = Join-Path $SrcRoot "ue_harness\installation.py"
+    if (Test-Path -LiteralPath $Locator) {
+        $PreviousEncoding = [Console]::OutputEncoding
+        try {
+            [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+            $UERoot = & $PythonExe $Locator --root
+        } finally {
+            [Console]::OutputEncoding = $PreviousEncoding
+        }
+    } else {
+        $UERoot = @($env:GAH_UE_ROOT, $env:UE_ROOT, $env:UE5_ROOT) |
+            Where-Object { $_ } | Select-Object -First 1
+    }
+}
+if (-not $UERoot) {
+    if (-not $DryRun) { throw "UE 5.8 not found. Set GAH_UE_ROOT or pass -UERoot." }
+    $UERoot = Join-Path $RepoRoot "UE_5.8"
 }
 
 $TimeoutElevated = $false
@@ -62,6 +91,8 @@ if ($LiveCodingProcs) {
 }
 
 $PrevPythonPath = $env:PYTHONPATH
+$CoreSrc = Join-Path (Split-Path -Parent $RepoRoot) "gah_core\src"
+if (Test-Path -LiteralPath $CoreSrc) { $SrcRoot = "$SrcRoot;$CoreSrc" }
 if ($PrevPythonPath -and $PrevPythonPath.Trim() -ne "") {
     $env:PYTHONPATH = "{0};{1}" -f $SrcRoot, $PrevPythonPath
 }

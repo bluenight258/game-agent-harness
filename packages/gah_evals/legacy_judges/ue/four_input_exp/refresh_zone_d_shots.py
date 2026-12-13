@@ -6,8 +6,11 @@ from pathlib import Path
 import sys
 import tempfile
 
-sys.path.insert(0, r"packages\gah_ue\src")
-sys.path.insert(0, r".harness\legacy_artifacts\scratch")
+REPO_ROOT = Path(__file__).resolve().parents[4] / "gah_ue"
+CORE_SRC = REPO_ROOT.parent / "gah_core" / "src"
+sys.path.insert(0, str(CORE_SRC))
+sys.path.insert(0, str(REPO_ROOT / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from ab_independent_judge import capture_live_shot, extract_marker, rc_exec  # noqa: E402
 from ue_harness.adapters.ue5_live_bridge import UE5LiveBridgeAdapter  # noqa: E402
@@ -20,8 +23,9 @@ from ue_harness.workbench.viewport_capture import (  # noqa: E402
     compute_png_luma_stats,
 )
 
-exp_dir = Path(r".harness\legacy_artifacts\scratch\four_input_exp")
-art_dir = Path(r".harness\legacy_artifacts")
+exp_dir = Path(__file__).resolve().parent
+art_dir = REPO_ROOT / ".harness" / "legacy_artifacts"
+art_dir.mkdir(parents=True, exist_ok=True)
 gt = json.loads((exp_dir / "canonical_ground_truth.json").read_text(encoding="utf-8"))
 rep = json.loads((exp_dir / "judge_four_inputs_report.json").read_text(encoding="utf-8"))
 b = UE5LiveBridgeAdapter()

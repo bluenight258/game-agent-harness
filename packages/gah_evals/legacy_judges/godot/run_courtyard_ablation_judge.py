@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from datetime import datetime
 import json
+import os
+import shutil
 from pathlib import Path
 import random
 import re
@@ -14,7 +16,8 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
-REPO_ROOT = Path(r"packages\gah_godot")
+REPO_ROOT = Path(__file__).resolve().parents[3] / "gah_godot"
+sys.path.insert(0, str(REPO_ROOT.parent / "gah_core" / "src"))
 SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
@@ -25,11 +28,13 @@ from godot_harness.studio.refinement import (
     evaluate_refinement_checklist,
 )
 
-GODOT_BIN = r"godot.exe"
+GODOT_BIN = os.environ.get("GODOT_BIN") or shutil.which("godot4") or "godot"
+BRAIN_ROOT = Path(os.environ.get("GAH_TRANSCRIPT_ROOT", REPO_ROOT / ".harness" / "transcripts"))
+SCRIPT_DIR = Path(__file__).resolve().parent
 EXP_ROOT = REPO_ROOT / ".harness" / "courtyard_ablation"
-ART_DIR = Path(r".harness\legacy_artifacts")
+ART_DIR = REPO_ROOT / ".harness" / "legacy_artifacts"
 SCRATCH_DIR = ART_DIR / "scratch"
-JUDGE_GD = SCRATCH_DIR / "judge_courtyard_ablation.gd"
+JUDGE_GD = SCRIPT_DIR / "judge_courtyard_ablation.gd"
 
 ARMS: dict[str, dict[str, str]] = {
     "cond_a_text": {
@@ -91,7 +96,7 @@ def _run_godot(proj_dir: Path, mode: str, out_png: Path | None = None) -> tuple[
 
 
 def _parse_transcript(subagent_id: str, own_arm: str) -> dict[str, Any]:
-    tpath = Path(r"%USERPROFILE%\.gemini\antigravity\brain") / subagent_id / ".system_generated" / "logs" / "transcript.jsonl"
+    tpath = BRAIN_ROOT / subagent_id / ".system_generated" / "logs" / "transcript.jsonl"
     if not tpath.is_file():
         return {"error": f"transcript missing: {tpath}"}
 
@@ -180,9 +185,11 @@ def _parse_transcript(subagent_id: str, own_arm: str) -> dict[str, Any]:
 
 
 def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    for cand in (r"C:\Windows\Fonts\msyhbd.ttc", r"C:\Windows\Fonts\msyh.ttc", r"C:\Windows\Fonts\arial.ttf"):
-        if Path(cand).is_file():
-            return ImageFont.truetype(cand, size=size)
+    for name in ("msyhbd.ttc", "msyh.ttc", "simhei.ttf", "NotoSansCJK-Regular.ttc", "arial.ttf"):
+        try:
+            return ImageFont.truetype(name, size=size)
+        except OSError:
+            continue
     return ImageFont.load_default()
 
 
@@ -215,7 +222,8 @@ def _build_quad(items: list[tuple[str, Path]], out_paths: list[Path], title: str
 
 
 def main() -> int:
-    gt = json.loads((SCRATCH_DIR / "courtyard_ground_truth.json").read_text(encoding="utf-8"))
+    SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
+    gt = json.loads((SCRIPT_DIR / "courtyard_ground_truth.json").read_text(encoding="utf-8"))
     gt_room = {"room_size_m": gt["courtyard_size_m"], "elements": gt["elements"]}
     locked_baseline = gt["locked_baseline"]
 

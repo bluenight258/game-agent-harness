@@ -62,7 +62,7 @@
 
 - [ ] **Step 2: 运行测试确认失败**
 
-Run: `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_runtime.py -v"`
+Run: `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_runtime.py -v"`
 Expected: FAIL (`ModuleNotFoundError: No module named 'ue_harness.workbench'`).
 
 - [ ] **Step 3: 实现 `src/ue_harness/workbench/runtime.py` 与 `__init__.py`**
@@ -75,7 +75,7 @@ Expected: FAIL (`ModuleNotFoundError: No module named 'ue_harness.workbench'`).
 
 - [ ] **Step 4: 运行测试确认通过**
 
-Run: `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_runtime.py -v"`
+Run: `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_runtime.py -v"`
 Expected: 全部 PASS。
 
 ---
@@ -111,7 +111,7 @@ Expected: 全部 PASS。
 
 - [ ] **Step 2: 运行测试确认失败**
 
-Run: `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_llm.py -v"`
+Run: `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_llm.py -v"`
 Expected: FAIL (`ModuleNotFoundError`).
 
 - [ ] **Step 3: 实现 `src/ue_harness/workbench/llm_client.py`**
@@ -124,7 +124,7 @@ Expected: FAIL (`ModuleNotFoundError`).
 
 - [ ] **Step 4: 运行测试确认通过**
 
-Run: `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_llm.py -v"`
+Run: `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_llm.py -v"`
 Expected: 全部 PASS。
 
 ---
@@ -153,7 +153,7 @@ Expected: 全部 PASS。
 
 - [ ] **Step 2: 运行测试确认失败**
 
-Run: `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_server.py -v"`
+Run: `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_server.py -v"`
 Expected: FAIL (`ModuleNotFoundError`).
 
 - [ ] **Step 3: 实现 `src/ue_harness/workbench/server.py` 并更新 `__init__.py`**
@@ -165,7 +165,7 @@ Expected: FAIL (`ModuleNotFoundError`).
 
 - [ ] **Step 4: 运行测试确认通过**
 
-Run: `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_server.py -v"`
+Run: `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_server.py -v"`
 Expected: 全部 PASS。
 
 ---
@@ -195,14 +195,14 @@ Expected: 全部 PASS。
 
 - [ ] **Step 2: 运行测试确认失败**
 
-Run: `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_ui_assets.py -v"`
+Run: `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_ui_assets.py -v"`
 Expected: FAIL（静态文件尚未创建，返回 404）。
 
 - [ ] **Step 3: 实现 `index.html`、`app.css`、`app.js`**
 
 - [ ] **Step 4: 运行测试确认通过**
 
-Run: `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_ui_assets.py -v"`
+Run: `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_ui_assets.py -v"`
 Expected: 全部 PASS。
 
 ---
@@ -234,14 +234,14 @@ Expected: 全部 PASS。
 
 - [ ] **Step 2: 运行测试确认失败**
 
-Run: `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_launchers.py -v"`
+Run: `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_launchers.py -v"`
 Expected: FAIL (`ModuleNotFoundError` / 文件不存在)。
 
 - [ ] **Step 3: 实现 `desktop_shell.py`、`launch_workbench.py`、`mcp_stdio_bridge.py` 与 `start_workbench.bat`**
 
 - [ ] **Step 4: 运行测试确认通过**
 
-Run: `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_launchers.py -v"`
+Run: `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m pytest tests/workbench/test_workbench_launchers.py -v"`
 Expected: 全部 PASS。
 
 ---
@@ -253,17 +253,17 @@ Expected: 全部 PASS。
 
 - [ ] **Step 1: 运行全套工作台测试**
 
-Run: `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m pytest tests/workbench -v"`
+Run: `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m pytest tests/workbench -v"`
 Expected: 全部 PASS，0 warnings。
 
 - [ ] **Step 2: 验证既有论文审计基线 100% 零破坏**
 
 Run:
-1. `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m pytest tests/unit -q"` -> **162 passed**
-2. `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m pytest tests/tier5 -q"` -> **961 passed**
-3. `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m pytest tests/e2e -m "not ue5_live" -q -W error::pytest.PytestUnknownMarkWarning"` -> **266 passed, 2 deselected**
-4. `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m ue_harness.evals check-paper --root . --format json"` -> **`passed: true`, `errors: []`, `warnings: []`**
-5. `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m ue_harness.skill_validator --root . --format json"` -> **`passed: true`, `errors: []`, `warnings: []`**
+1. `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m pytest tests/unit -q"` -> **162 passed**
+2. `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m pytest tests/tier5 -q"` -> **961 passed**
+3. `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m pytest tests/e2e -m "not ue5_live" -q -W error::pytest.PytestUnknownMarkWarning"` -> **266 passed, 2 deselected**
+4. `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m ue_harness.evals check-paper --root . --format json"` -> **`passed: true`, `errors: []`, `warnings: []`**
+5. `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m ue_harness.skill_validator --root . --format json"` -> **`passed: true`, `errors: []`, `warnings: []`**
 
 - [ ] **Step 3: 沙盒外现场启动原生 `PySide6` 桌面 AI 工作台并与已开启的 `8765` 与 UE 5.8.4 `30010` 联调实测**
 

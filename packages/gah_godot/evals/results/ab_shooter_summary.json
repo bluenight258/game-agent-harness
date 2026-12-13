@@ -1,9 +1,9 @@
 {
-  "godot_bin": "godot.exe",
+  "godot_bin": "Godot_v4.6.1-stable_mono_win64_console.exe",
   "arms": {
     "no_harness": {
       "label": "A 组（无 Harness 裸写）",
-      "project_dir": ".\\.harness\\ab_shooter\\no_harness",
+      "project_dir": ".harness/ab_shooter/no_harness",
       "headless_judge": {
         "returncode": 0,
         "elapsed_s": 2.54,
@@ -253,7 +253,7 @@
             720.0
           ]
         },
-        "png_path": ".harness\\legacy_artifacts\\real_godot_no_harness.png"
+        "png_path": "assets/ab_real_godot_no_harness.png"
       },
       "codebase": {
         "gd_file_count": 7,
@@ -302,7 +302,7 @@
     },
     "with_harness": {
       "label": "B-v1 组（初版 godot_agent_harness）",
-      "project_dir": ".\\.harness\\ab_shooter\\with_harness",
+      "project_dir": ".harness/ab_shooter/with_harness",
       "headless_judge": {
         "returncode": 0,
         "elapsed_s": 2.44,
@@ -567,7 +567,7 @@
             720.0
           ]
         },
-        "png_path": ".harness\\legacy_artifacts\\real_godot_with_harness.png"
+        "png_path": "assets/ab_real_godot_with_harness.png"
       },
       "codebase": {
         "gd_file_count": 6,
@@ -623,7 +623,7 @@
     },
     "with_harness_v2": {
       "label": "B-v2 组（升级版 godot_agent_harness v2）",
-      "project_dir": ".\\.harness\\ab_shooter\\with_harness_v2",
+      "project_dir": ".harness/ab_shooter/with_harness_v2",
       "headless_judge": {
         "returncode": 0,
         "elapsed_s": 2.43,
@@ -880,7 +880,7 @@
             720.0
           ]
         },
-        "png_path": ".harness\\legacy_artifacts\\real_godot_with_harness_v2.png"
+        "png_path": "assets/ab_real_godot_with_harness_v2.png"
       },
       "codebase": {
         "gd_file_count": 6,

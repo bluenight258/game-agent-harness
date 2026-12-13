@@ -59,7 +59,7 @@
    - **沙盒复核透明记录**：在 M5 自动化沙盒会话中再次调用 `Scripts/harness/run_data_validation.py` 与 `smoke_ping.py` 时，受限 Windows AppContainer 沙盒在 `0.79s`–`1.54s` 内提前返回 `rc=0`（未重写引擎日志），申请 `BypassSandbox=true` 超时 60s 未获交互审批。上述边界情况已如实记录于 `evals/results/ue5_smoke/ue5_headless_smoke.json`，并在宿主机提供显式可重跑命令：
 
 ```powershell
-cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe Scripts/harness/run_data_validation.py --uproject ue5_project\HarnessSandbox\HarnessSandbox.uproject --format json"
+cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe Scripts/harness/run_data_validation.py --uproject ue5_project\HarnessSandbox\HarnessSandbox.uproject --format json"
 ```
 
 2. **AAIF 规范与论文一致性校验**：

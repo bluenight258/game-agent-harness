@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 import shutil
 
-REPO_ROOT = Path(r"packages\gah_godot")
+REPO_ROOT = Path(__file__).resolve().parents[3] / "gah_godot"
 VAULT_R1 = REPO_ROOT / ".harness" / "modality_ablation"
 COURT_R1 = REPO_ROOT / ".harness" / "courtyard_ablation"
 MR_ROOT = REPO_ROOT / ".harness" / "modality_multirun"

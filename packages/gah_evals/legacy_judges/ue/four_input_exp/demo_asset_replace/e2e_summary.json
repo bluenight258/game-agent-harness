@@ -87,7 +87,7 @@
       "StaticMesh": 11,
       "MaterialInstanceConstant": 2
     },
-    "out": ".harness\\legacy_artifacts\\scratch\\four_input_exp\\demo_asset_replace\\asset_catalog.json"
+    "out": "packages/gah_evals/legacy_judges/ue/four_input_exp/demo_asset_replace/asset_catalog.json"
   },
   "search_terminal_hits": [
     [
@@ -208,7 +208,7 @@
   },
   "shots": {
     "iso": {
-      "path": ".harness\\legacy_artifacts\\exp5_asset_replace_iso.png",
+      "path": "packages/gah_ue/.harness/legacy_artifacts/exp5_asset_replace_iso.png",
       "luma": {
         "luma_mean": 82.15,
         "luma_std": 34.25,
@@ -217,7 +217,7 @@
       }
     },
     "interior": {
-      "path": ".harness\\legacy_artifacts\\exp5_asset_replace_interior.png",
+      "path": "packages/gah_ue/.harness/legacy_artifacts/exp5_asset_replace_interior.png",
       "luma": {
         "luma_mean": 171.79,
         "luma_std": 59.7,
@@ -226,7 +226,7 @@
       }
     },
     "terminal_closeup": {
-      "path": ".harness\\legacy_artifacts\\exp5_asset_replace_terminal_closeup.png",
+      "path": "packages/gah_ue/.harness/legacy_artifacts/exp5_asset_replace_terminal_closeup.png",
       "luma": {
         "luma_mean": 173.3,
         "luma_std": 49.74,

@@ -11,7 +11,9 @@ import tempfile
 import time
 from typing import Any
 
-REPO_ROOT = Path(r"packages\gah_ue")
+REPO_ROOT = Path(__file__).resolve().parents[3] / "gah_ue"
+CORE_SRC = REPO_ROOT.parent / "gah_core" / "src"
+sys.path.insert(0, str(CORE_SRC))
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from ue_harness.adapters.rc_python_translator import PYTHON_LIB_OBJECT_PATH  # noqa: E402
@@ -25,12 +27,8 @@ from ue_harness.workbench.viewport_capture import (  # noqa: E402
     compute_png_luma_stats,
 )
 
-SCRATCH_DIR = Path(
-    r".harness\legacy_artifacts\scratch"
-)
-ARTIFACT_DIR = Path(
-    r".harness\legacy_artifacts"
-)
+ARTIFACT_DIR = REPO_ROOT / ".harness" / "legacy_artifacts"
+SCRATCH_DIR = ARTIFACT_DIR / "scratch"
 
 
 def rc_exec(bridge: UE5LiveBridgeAdapter, code: str, timeout_s: float = 30.0) -> dict[str, Any]:
@@ -328,6 +326,7 @@ def capture_live_shot(
 
 
 def main() -> int:
+    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
     bridge = UE5LiveBridgeAdapter()
     t0 = time.perf_counter()
 

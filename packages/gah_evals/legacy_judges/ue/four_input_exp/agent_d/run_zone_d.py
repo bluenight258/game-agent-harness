@@ -18,7 +18,9 @@ import time
 from typing import Any
 
 # 固定实验组 (d) 配置：Zone D 原点、前缀与 UE 5.8 Web Remote Control 端口
-CLI_PATH = Path(r"packages\gah_ue\scripts\ue_refine_cli.py")
+HARNESS_ROOT = Path(__file__).resolve().parents[5] / "gah_ue"
+CORE_SRC = HARNESS_ROOT.parent / "gah_core" / "src"
+CLI_PATH = HARNESS_ROOT / "Scripts" / "ue_refine_cli.py"
 OUT_DIR = Path(__file__).resolve().parent
 ORIGIN = "0,19500,0"
 PREFIX = "ExpD_EngineSync"
@@ -44,6 +46,7 @@ def _run_cli_step(
     """调用 ue_refine_cli.py 单步子命令并记录耗时（秒）。"""
     cmd = [sys.executable, str(CLI_PATH), *cli_args]
     t0 = time.perf_counter()
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(CORE_SRC), env.get("PYTHONPATH")]))
     proc = subprocess.run(
         cmd,
         env=env,

@@ -8,7 +8,7 @@
 
 ### 1.1 `WindowsApps` 裸 `python` / `py` `os error 1920` 陷阱
 - **问题现象**：在宿主机 PowerShell 或子进程中直接调用裸 `python` 或 `py` 时，Windows 默认 PATH 会命中 `Microsoft\WindowsApps\python.exe` 空壳别名，直接报错 `The file cannot be accessed by the system (os error 1920)`。
-- **根因定位**：宿主机真实 Python `3.14.0` 位于 `.\.venv\Scripts\python.exe`（且全局未安装 `setuptools`，`ue_harness` 未注册进 `site-packages`），而 UE 5.8.4 内置 Python `3.11.8` 位于 `C:\UE58\Engine\Binaries\ThirdParty\Python3\Win64\python.exe`。
+- **根因定位**：宿主机使用 Python `3.14.0`（全局未安装 `setuptools`，`ue_harness` 未注册进 `site-packages`），而 UE 5.8.4 内置 Python `3.11.8` 位于 `C:\UE58\Engine\Binaries\ThirdParty\Python3\Win64\python.exe`。
 - **工程固化**：在 `ue_harness.config.HOST_PYTHON_EXE`、`ue_harness.config.UE_PYTHON_EXE`、`evals/run_reproducible_evals.py`（自注入 `REPO_ROOT / "src"` 到 `sys.path`）及所有文档代码块中严禁出现裸 `python ` 调用；`PaperConsistencyChecker` 将代码围栏中的裸 `python ` 列为硬性阻断缺陷。
 
 ### 1.2 中文/空格路径与 `C:\UE58` Junction 隔离及启动地图优化

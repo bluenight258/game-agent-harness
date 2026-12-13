@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from datetime import datetime
 import json
+import os
+import shutil
 from pathlib import Path
 import random
 import re
@@ -13,7 +15,8 @@ import sys
 import time
 from typing import Any
 
-REPO_ROOT = Path(r"packages\gah_godot")
+REPO_ROOT = Path(__file__).resolve().parents[3] / "gah_godot"
+sys.path.insert(0, str(REPO_ROOT.parent / "gah_core" / "src"))
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from godot_harness.studio.refinement import (
@@ -23,15 +26,16 @@ from godot_harness.studio.refinement import (
     extract_tscn_structural_nodes,
 )
 
-GODOT_BIN = Path(r"godot.exe")
-BRAIN_ROOT = Path(r"%USERPROFILE%\.gemini\antigravity\brain")
-PARENT_DIR = BRAIN_ROOT / "session-6ed205fdd213"
+GODOT_BIN = os.environ.get("GODOT_BIN") or shutil.which("godot4") or "godot"
+BRAIN_ROOT = Path(os.environ.get("GAH_TRANSCRIPT_ROOT", REPO_ROOT / ".harness" / "transcripts"))
+SCRIPT_DIR = Path(__file__).resolve().parent
+PARENT_DIR = REPO_ROOT / ".harness" / "legacy_artifacts"
 SCRATCH_DIR = PARENT_DIR / "scratch"
 MODALITY_ROOT = REPO_ROOT / ".harness" / "modality_ablation"
 
-JUDGE_GD = SCRATCH_DIR / "judge_modality_ablation.gd"
-CAPTURE_GD = SCRATCH_DIR / "capture_real_godot.gd"
-GROUND_TRUTH_PATH = SCRATCH_DIR / "cyber_vault_ground_truth.json"
+JUDGE_GD = SCRIPT_DIR / "judge_modality_ablation.gd"
+CAPTURE_GD = SCRIPT_DIR / "capture_real_godot.gd"
+GROUND_TRUTH_PATH = SCRIPT_DIR / "cyber_vault_ground_truth.json"
 
 ARMS = {
     "cond_a_text": {
@@ -242,7 +246,7 @@ def _generate_blind_eval_pack(png_by_arm: dict[str, Path]) -> dict[str, Any]:
     grid = Image.new("RGB", (cw * 2 + pad * 3, ch * 2 + pad * 3 + header_h), (12, 16, 26))
     draw = ImageDraw.Draw(grid)
     try:
-        font = ImageFont.truetype(r"C:\Windows\Fonts\msyh.ttc", 18)
+        font = ImageFont.truetype("msyh.ttc", 18)
     except Exception:
         font = ImageFont.load_default()
     draw.text((pad, 6), "CYBER VAULT // 4-Way Modality Blind Evaluation (Unlabeled Candidates 1-4)", fill=(226, 232, 240), font=font)
@@ -267,6 +271,7 @@ def _generate_blind_eval_pack(png_by_arm: dict[str, Path]) -> dict[str, Any]:
 
 
 def main() -> int:
+    SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
     gt = json.loads(GROUND_TRUTH_PATH.read_text(encoding="utf-8"))
     # 锁定结构基线（9 核心元素 + 8 围墙/地板/吊顶 + 2 台阶 = 19 锁定/受保护结构节点）
     locked_baseline = [

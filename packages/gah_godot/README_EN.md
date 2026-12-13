@@ -78,10 +78,11 @@ flowchart LR
 
 ### 1. Offline Pure-Sim Mode (No Godot Required)
 
+Start in the repository root with Python 3.11+. Set `GAH_PYTHON` to your interpreter if necessary. If Windows resolves `python` to a Store alias, use your virtual environment or set `$env:GAH_PYTHON = Join-Path $env:LOCALAPPDATA "Python\bin\python.exe"` for a per-user Python install.
+
 ```powershell
-cd .
-$env:PYTHONPATH = "src"
-$PY = "python"
+Set-Location .\packages\gah_godot
+$PY = if ($env:GAH_PYTHON) { $env:GAH_PYTHON } else { "python" }
 
 # Run full test suite (unit, workbench, and adversarial e2e)
 & $PY -m pytest tests/unit tests/workbench tests/e2e -q
@@ -89,6 +90,8 @@ $PY = "python"
 # Launch offline desktop workbench (add --headless-server for HTTP/MCP only)
 & $PY Scripts/launch_workbench.py
 ```
+
+See [Godot discovery and the demo launchers](docs/quickstart.md#godot-discovery) for `GAH_GODOT_EXE`, `GODOT_EXE` and `GODOT_BIN`.
 
 ### 2. Connecting to Godot 4.x EditorPlugin (Live Mode)
 
@@ -101,8 +104,7 @@ $PY = "python"
 ## Reproducible Ablation & Dual-Track Benchmarks
 
 ```powershell
-$env:PYTHONPATH = "src"
-$PY = "python"
+$PY = if ($env:GAH_PYTHON) { $env:GAH_PYTHON } else { "python" }
 
 # 1. Deterministic 18-task ablation suite (Unprotected Baseline vs. Serial+Readback vs. Full Harness+ToolSearch)
 & $PY evals/run_reproducible_evals.py --seed 42

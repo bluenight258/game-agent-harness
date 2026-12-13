@@ -266,7 +266,7 @@
       },
       "shots": {
         "iso": {
-          "path": ".harness\\legacy_artifacts\\exp4_a_iso.png",
+          "path": "packages/gah_ue/.harness/legacy_artifacts/exp4_a_iso.png",
           "luma": {
             "luma_mean": 94.26,
             "luma_std": 48.49,
@@ -276,7 +276,7 @@
           "ok": true
         },
         "top": {
-          "path": ".harness\\legacy_artifacts\\exp4_a_top.png",
+          "path": "packages/gah_ue/.harness/legacy_artifacts/exp4_a_top.png",
           "luma": {
             "luma_mean": 122.85,
             "luma_std": 74.09,
@@ -286,7 +286,7 @@
           "ok": true
         },
         "interior": {
-          "path": ".harness\\legacy_artifacts\\exp4_a_interior.png",
+          "path": "packages/gah_ue/.harness/legacy_artifacts/exp4_a_interior.png",
           "luma": {
             "luma_mean": 223.13,
             "luma_std": 33.36,
@@ -601,7 +601,7 @@
       },
       "shots": {
         "iso": {
-          "path": ".harness\\legacy_artifacts\\exp4_b_iso.png",
+          "path": "packages/gah_ue/.harness/legacy_artifacts/exp4_b_iso.png",
           "luma": {
             "luma_mean": 80.98,
             "luma_std": 36.16,
@@ -611,7 +611,7 @@
           "ok": true
         },
         "top": {
-          "path": ".harness\\legacy_artifacts\\exp4_b_top.png",
+          "path": "packages/gah_ue/.harness/legacy_artifacts/exp4_b_top.png",
           "luma": {
             "luma_mean": 111.57,
             "luma_std": 67.46,
@@ -621,7 +621,7 @@
           "ok": true
         },
         "interior": {
-          "path": ".harness\\legacy_artifacts\\exp4_b_interior.png",
+          "path": "packages/gah_ue/.harness/legacy_artifacts/exp4_b_interior.png",
           "luma": {
             "luma_mean": 198.0,
             "luma_std": 58.98,
@@ -910,7 +910,7 @@
       },
       "shots": {
         "iso": {
-          "path": ".harness\\legacy_artifacts\\exp4_c_iso.png",
+          "path": "packages/gah_ue/.harness/legacy_artifacts/exp4_c_iso.png",
           "luma": {
             "luma_mean": 82.32,
             "luma_std": 35.42,
@@ -920,7 +920,7 @@
           "ok": true
         },
         "top": {
-          "path": ".harness\\legacy_artifacts\\exp4_c_top.png",
+          "path": "packages/gah_ue/.harness/legacy_artifacts/exp4_c_top.png",
           "luma": {
             "luma_mean": 108.57,
             "luma_std": 59.92,
@@ -930,7 +930,7 @@
           "ok": true
         },
         "interior": {
-          "path": ".harness\\legacy_artifacts\\exp4_c_interior.png",
+          "path": "packages/gah_ue/.harness/legacy_artifacts/exp4_c_interior.png",
           "luma": {
             "luma_mean": 162.55,
             "luma_std": 68.65,
@@ -1219,7 +1219,7 @@
       },
       "shots": {
         "iso": {
-          "path": ".harness\\legacy_artifacts\\exp4_d_iso.png",
+          "path": "packages/gah_ue/.harness/legacy_artifacts/exp4_d_iso.png",
           "luma": {
             "luma_mean": 82.05,
             "luma_std": 34.16,
@@ -1229,7 +1229,7 @@
           "ok": true
         },
         "top": {
-          "path": ".harness\\legacy_artifacts\\exp4_d_top.png",
+          "path": "packages/gah_ue/.harness/legacy_artifacts/exp4_d_top.png",
           "luma": {
             "luma_mean": 108.04,
             "luma_std": 59.42,
@@ -1239,7 +1239,7 @@
           "ok": true
         },
         "interior": {
-          "path": ".harness\\legacy_artifacts\\exp4_d_interior.png",
+          "path": "packages/gah_ue/.harness/legacy_artifacts/exp4_d_interior.png",
           "luma": {
             "luma_mean": 165.47,
             "luma_std": 64.58,
@@ -1255,7 +1255,7 @@
     "all4_aerial": {
       "ok": true,
       "method": "scenecapture2d_fallback",
-      "path": ".harness\\legacy_artifacts\\exp4_all4_aerial.png",
+      "path": "packages/gah_ue/.harness/legacy_artifacts/exp4_all4_aerial.png",
       "bytes": 439995,
       "luma": {
         "luma_mean": 75.11,
@@ -1279,7 +1279,7 @@
     "d_after_match": {
       "ok": true,
       "method": "scenecapture2d_fallback",
-      "path": ".harness\\legacy_artifacts\\exp4_d_after_match.png",
+      "path": "packages/gah_ue/.harness/legacy_artifacts/exp4_d_after_match.png",
       "bytes": 439995,
       "luma": {
         "luma_mean": 77.54,

@@ -4,7 +4,7 @@
 > Every Unreal Engine 5.8.4 action traverses a deterministic five-layer Python control core before reaching simulation or engine endpoints.
 
 ## 1. Mission & Core Constraints
-- **Repository Root**: `packages\gah_ue` (UE 5.8.4 engine NTFS junction at `C:\UE58`).
+- **Repository Root**: `packages/gah_ue` in the monorepo. The launcher discovers UE 5.8 automatically. Use `GAH_UE_ROOT` for custom installs.
 - **Coordinate System**: Strictly left-handed **Z-up / X-forward / Y-right** (`1 UU = 1 cm`, `(Pitch, Yaw, Roll)` degrees, finite non-zero scales).
 - **Game Thread Serial Execution**: Shield upper layers from concurrent LLM calls; all mutations serialize FIFO through `SerialDispatcher`.
 - **Batching Threshold**: Consolidate `>= 5` homogeneous operations into one `execute_python` batch rather than sequential MCP calls.
@@ -13,7 +13,7 @@
   - Remote Control HTTP / WS: `http://127.0.0.1:30010` / `ws://127.0.0.1:30020`
   - Python Remote Execution TCP: `127.0.0.1:6776` (multicast `239.0.0.1:6766`; watch VPN/WSL/Tailscale NIC hijacking)
   - Hidden System Channel: `http://127.0.0.1:8765/api/system-tools/` (0 MCP token cost; never register in `tools/list`)
-- **Python Binaries**: Always invoke `.\.venv\Scripts\python.exe` (or `.venv\Scripts\python.exe`) on host, and `C:\UE58\Engine\Binaries\ThirdParty\Python3\Win64\python.exe` inside UE; never invoke bare `python` or `py` (`WindowsApps` `os error 1920`).
+- **Python Binaries**: Use the resolved Python 3.11+ host interpreter or `.venv\Scripts\python.exe`. The launcher honors `GAH_PYTHON` and skips WindowsApps store stubs. Use the bundled Python only inside UE.
 - **Context & Token Economy**: Default `bEnableToolSearch = true` exposes 4 meta-tools (`list_toolsets`, `describe_toolsets`, `describe_tools`, `call_tool`) over 16 semantic toolsets; serialize Blueprints progressively (`Minimal` -> `Standard` -> `Extended` -> `Complete`, `max_nodes=5000`).
 - **Cold-Reset Persistence**: Track progress in `.harness/state/tasks.json` (SHA-256 sealed) and `.harness/state/progress.log`.
 
@@ -21,7 +21,7 @@
 - **Unit Tests**:
   `.\.venv\Scripts\python.exe -m pytest tests/unit -q`
 - **AAIF Validator (JSON)**:
-  `cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m ue_harness.skill_validator --root . --format json"`
+  `cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m ue_harness.skill_validator --root . --format json"`
 - **UE Project Files (after adding/deleting C++ files)**:
   `C:\UE58\Engine\Binaries\DotNET\UnrealBuildTool\UnrealBuildTool.exe -projectfiles -project="ue5_project\HarnessSandbox\HarnessSandbox.uproject" -game -rocket -progress`
 - **C++ Cold Rebuild (Under `SharedBuildLease`)**:

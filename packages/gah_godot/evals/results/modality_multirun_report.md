@@ -1,8 +1,8 @@
 # 双场景多轮重复（`n = 3`）与跨模型（`flash`）输入模态消融补充报告
 
-> **关联数据文件**：[modality_multirun_summary.json](./evals/results/modality_multirun_summary.json)（新增独立保存，未改动任何已锁定 R1 基线文件）
-> **基线参照**：[input_modality_ablation.md](./evals/results/input_modality_ablation.md)（赛博金库 R1）、[courtyard_modality_ablation.md](./evals/results/courtyard_modality_ablation.md)（听雨轩 R1）
-> **人工搭白模计时工具**：[time_human_graybox.py](./evals/time_human_graybox.py)（实测数据待真实人类计时记录，绝不伪造）
+> **关联数据文件**：[modality_multirun_summary.json](modality_multirun_summary.json)（新增独立保存，未改动任何已锁定 R1 基线文件）
+> **基线参照**：[input_modality_ablation.md](input_modality_ablation.md)（赛博金库 R1）、[courtyard_modality_ablation.md](courtyard_modality_ablation.md)（听雨轩 R1）
+> **人工搭白模计时工具**：[time_human_graybox.py](../time_human_graybox.py)（实测数据待真实人类计时记录，绝不伪造）
 
 ---
 
@@ -123,7 +123,7 @@
 
 $$T_{\text{total}} = T_{\text{human\_prep}} + T_{\text{AI}}$$
 
-同时，**绝不编造任何虚假的人类搭白模实测秒数**。仓库已提供标准化人工秒表采集 CLI [time_human_graybox.py](./evals/time_human_graybox.py)（输出独立保存至 `evals/results/human_graybox_timing.json`），待真实人工在 Godot 编辑器内实际搭建完对应白模并记录秒数后填入最终论文表。在真实人工计时采集前，先基于本次 `inherit n = 3` 的实测 AI 均值给出**透明的参数化盈亏平衡阈值**：
+同时，**绝不编造任何虚假的人类搭白模实测秒数**。仓库已提供标准化人工秒表采集 CLI [time_human_graybox.py](../time_human_graybox.py)（输出独立保存至 `evals/results/human_graybox_timing.json`），待真实人工在 Godot 编辑器内实际搭建完对应白模并记录秒数后填入最终论文表。在真实人工计时采集前，先基于本次 `inherit n = 3` 的实测 AI 均值给出**透明的参数化盈亏平衡阈值**：
 
 | 场景（`inherit n = 3`） | `(c)` AI 均值 | `(d)` AI 均值 | `(d)` AI 阶段净省时 $\Delta T_{\text{AI}}$ | 端到端盈亏平衡条件（$T_{\text{total}}^{(d)} \le T_{\text{total}}^{(c)}$） | 若人类在 Godot 中搭白模耗时为 $T_{\text{human}}^{(d)} = 180 / 300 / 450\text{ s}$ |
 | :--- | :---: | :---: | :---: | :--- | :--- |
@@ -144,4 +144,4 @@ $$T_{\text{total}} = T_{\text{human\_prep}} + T_{\text{AI}}$$
    python evals/time_human_graybox.py --scene cyber_vault --participant P1
    python evals/time_human_graybox.py --scene chinese_courtyard --participant P1
    ```
-2. **多人匿名视觉盲评（目标 `N >= 3`）**：赛博金库当前仅录入 `N = 1` 位人工盲评排序，听雨轩四宫格盲评图已就绪（[courtyard_blind_eval_quad.png](./evals/results/assets/courtyard_blind_eval_quad.png)），论文定稿前需补充至少 3 位盲评员的独立偏好打分与一致性检验（如 Kendall's $W$）。
+2. **多人匿名视觉盲评（目标 `N >= 3`）**：赛博金库当前仅录入 `N = 1` 位人工盲评排序，听雨轩四宫格盲评图已就绪（[courtyard_blind_eval_quad.png](assets/courtyard_blind_eval_quad.png)），论文定稿前需补充至少 3 位盲评员的独立偏好打分与一致性检验（如 Kendall's $W$）。

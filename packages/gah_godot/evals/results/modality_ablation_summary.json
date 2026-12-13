@@ -1,5 +1,5 @@
 {
-  "godot_bin": "godot.exe",
+  "godot_bin": "Godot_v4.6.1-stable_mono_win64_console.exe",
   "ground_truth_elements": 9,
   "locked_baseline_count": 19,
   "human_graybox_ref": {
@@ -33,7 +33,7 @@
         720.0
       ]
     },
-    "png_path": ".harness\\legacy_artifacts\\modality_ref_human_graybox.png"
+    "png_path": "assets/modality_ref_human_graybox.png"
   },
   "arms": {
     "cond_a_text": {
@@ -866,7 +866,7 @@
             720.0
           ]
         },
-        "png_path": ".harness\\legacy_artifacts\\modality_real_a_text.png"
+        "png_path": "assets/modality_real_a_text.png"
       },
       "layout_fidelity": {
         "room_size_error_pct": 0.0,
@@ -1853,7 +1853,7 @@
             720.0
           ]
         },
-        "png_path": ".harness\\legacy_artifacts\\modality_real_b_sketch.png"
+        "png_path": "assets/modality_real_b_sketch.png"
       },
       "layout_fidelity": {
         "room_size_error_pct": 0.0,
@@ -2828,7 +2828,7 @@
             720.0
           ]
         },
-        "png_path": ".harness\\legacy_artifacts\\modality_real_c_primitives.png"
+        "png_path": "assets/modality_real_c_primitives.png"
       },
       "layout_fidelity": {
         "room_size_error_pct": 0.0,
@@ -3697,7 +3697,7 @@
             720.0
           ]
         },
-        "png_path": ".harness\\legacy_artifacts\\modality_real_d_engine_sync.png"
+        "png_path": "assets/modality_real_d_engine_sync.png"
       },
       "layout_fidelity": {
         "room_size_error_pct": 0.0,
@@ -3830,8 +3830,8 @@
     }
   },
   "blind_eval_pack": {
-    "blind_grid_artifact": ".harness\\legacy_artifacts\\modality_blind_eval_quad.png",
-    "blind_grid_repo": ".\\evals\\results\\assets\\modality_blind_eval_quad.png",
+    "blind_grid_artifact": "assets/modality_blind_eval_quad.png",
+    "blind_grid_repo": "assets/modality_blind_eval_quad.png",
     "secret_key": {
       "Blind-1": "cond_a_text",
       "Blind-2": "cond_d_engine_sync",

@@ -15,9 +15,11 @@ import subprocess
 import sys
 from typing import Any
 
-HARNESS_ROOT = Path(r"packages\gah_ue")
+HARNESS_ROOT = Path(__file__).resolve().parents[5] / "gah_ue"
+CORE_SRC = HARNESS_ROOT.parent / "gah_core" / "src"
+sys.path.insert(0, str(CORE_SRC))
 SRC_DIR = HARNESS_ROOT / "src"
-REFINE_CLI = HARNESS_ROOT / "scripts" / "ue_refine_cli.py"
+REFINE_CLI = HARNESS_ROOT / "Scripts" / "ue_refine_cli.py"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
@@ -151,6 +153,7 @@ def _run_refine_cli(subcmd: str, extra_args: list[str], *, out_file: Path) -> di
     """调用 ue_refine_cli.py 子命令并返回落盘 JSON。"""
     cmd = [sys.executable, str(REFINE_CLI), subcmd, *extra_args, "--rc-port", str(RC_PORT), "--out", str(out_file)]
     env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(CORE_SRC), env.get("PYTHONPATH")]))
     proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
     if proc.returncode != 0:
         raise RuntimeError(f"ue_refine_cli.py {subcmd} 失败 (rc={proc.returncode})\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}")

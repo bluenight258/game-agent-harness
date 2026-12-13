@@ -14,9 +14,10 @@ import tempfile
 import time
 from typing import Any
 
-DEFAULT_UE_REPO = r"..\ue5_agent_harness"
+REPO_PARENT = Path(__file__).resolve().parents[2]
+DEFAULT_UE_REPO = str(REPO_PARENT / "ue5_agent_harness")
 DEFAULT_UE_TAG = "v0.5.0"
-DEFAULT_GODOT_REPO = r"..\godot_agent_harness"
+DEFAULT_GODOT_REPO = str(REPO_PARENT / "godot_agent_harness")
 DEFAULT_GODOT_TAG = "v0.5.1-modality-multirun"
 DEFAULT_OUT_PATH = "docs/baseline/baseline_v0.5.json"
 
@@ -240,7 +241,7 @@ def _collect_repo_pytest_baseline(
 
     duration_s = round(parsed_duration if parsed_duration > 0 else wall_elapsed, 2)
     return {
-        "repo": str(repo),
+        "repo": repo.name,
         "tag": tag,
         "commit": commit,
         "collected": collected,

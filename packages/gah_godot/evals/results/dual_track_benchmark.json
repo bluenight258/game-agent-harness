@@ -8,10 +8,10 @@
   "godot_probe": {
     "status": "available",
     "available": true,
-    "binary_path": "E:\\Godot_v4.6.1-stable_mono_win64\\Godot_v4.6.1-stable_mono_win64_console.exe",
+    "binary_path": "Godot_v4.6.1-stable_mono_win64_console.exe",
     "version": "4.6.1.stable.mono.official.14d19694e",
     "checked_candidates": [
-      "E:\\Godot_v4.6.1-stable_mono_win64\\Godot_v4.6.1-stable_mono_win64_console.exe"
+      "Godot_v4.6.1-stable_mono_win64_console.exe"
     ],
     "error": null
   },

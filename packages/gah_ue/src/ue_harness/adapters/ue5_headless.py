@@ -18,8 +18,8 @@ import uuid
 
 from ue_harness.adapters.base import UEEngineAdapter
 from ue_harness.adapters.ue5_live_bridge import validate_loopback_endpoint
-from ue_harness.config import UE_CMD_EXE, UE_ROOT
 from ue_harness.gateway.schema_validator import SchemaValidator
+from ue_harness.installation import EDITOR_CMD, UNAVAILABLE_ROOT, find_ue_root
 from ue_harness.mcp_host.blueprint_serializer import (
     MAX_BLUEPRINT_NODES,
     VALID_SERIALIZATION_DEPTHS,
@@ -45,7 +45,7 @@ _VALID_ACTION_NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 
 class UE5HeadlessAdapter(UEEngineAdapter):
     """
-    真实 UE 5.8.4 (`C:\\UE58\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe`) 无头适配器：
+    真实 UE 5.8 的 UnrealEditor-Cmd.exe 无头适配器：
     - 严格校验 `.uproject` 与 4 大必需插件；
     - 规避 `EditorPythonExecuter` 空格引号截断陷阱（无空格临时脚本路径 + UTF-8 JSON 结果文件）；
     - 全载荷兼容 UE 内置 Python 3.11.8，严格禁用 `EditorLevelLibrary`；
@@ -56,16 +56,18 @@ class UE5HeadlessAdapter(UEEngineAdapter):
         self,
         uproject_path: str | Path,
         *,
-        ue5_root: str | Path = UE_ROOT,
-        unreal_editor_cmd: str | Path = UE_CMD_EXE,
+        ue5_root: str | Path | None = None,
+        unreal_editor_cmd: str | Path | None = None,
         command_runner: Callable[..., Any] | None = None,
         runner: Callable[..., Any] | None = None,
         scratch_dir: str | Path | None = None,
         timeout_s: float = 120.0,
     ) -> None:
         self.uproject_path = Path(uproject_path)
-        self.ue5_root = Path(ue5_root)
-        self.unreal_editor_cmd = Path(unreal_editor_cmd)
+        self.ue5_root = Path(ue5_root) if ue5_root is not None else (find_ue_root() or UNAVAILABLE_ROOT)
+        self.unreal_editor_cmd = (
+            Path(unreal_editor_cmd) if unreal_editor_cmd is not None else self.ue5_root / EDITOR_CMD
+        )
         self._runner = command_runner or runner
         self.scratch_dir: Path | None = Path(scratch_dir) if scratch_dir is not None else None
         self.timeout_s = self._validate_timeout(timeout_s)
@@ -109,7 +111,7 @@ class UE5HeadlessAdapter(UEEngineAdapter):
             )
         if self._runner is None and not self.unreal_editor_cmd.is_file():
             raise FileNotFoundError(
-                f"Missing UnrealEditor-Cmd.exe at: {self.unreal_editor_cmd}"
+                f"Missing UnrealEditor-Cmd.exe at: {self.unreal_editor_cmd}. Check GAH_UE_ROOT."
             )
         return data
 

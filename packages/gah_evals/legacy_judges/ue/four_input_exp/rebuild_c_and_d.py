@@ -8,7 +8,10 @@ import subprocess
 import sys
 
 EXP_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, r"packages\gah_ue\src")
+REPO_ROOT = Path(__file__).resolve().parents[4] / "gah_ue"
+CORE_SRC = REPO_ROOT.parent / "gah_core" / "src"
+sys.path.insert(0, str(CORE_SRC))
+sys.path.insert(0, str(REPO_ROOT / "src"))
 sys.path.insert(0, str(EXP_DIR))
 
 from setup_experiment import _exec_rc, spawn_native_untagged_whitebox_zone_d  # noqa: E402

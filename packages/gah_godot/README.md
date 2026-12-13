@@ -86,10 +86,11 @@ flowchart LR
 
 ### 1. 纯 Sim 离线模式（无需安装 Godot）
 
+以下命令从仓库根目录开始。请使用 Python 3.11+，可通过 `GAH_PYTHON` 指定解释器。Windows 上若 `python` 指向商店别名，可先设置 `$env:GAH_PYTHON = Join-Path $env:LOCALAPPDATA "Python\bin\python.exe"`，或改为虚拟环境的解释器路径。
+
 ```powershell
-cd .
-$env:PYTHONPATH = "src"
-$PY = "python"
+Set-Location .\packages\gah_godot
+$PY = if ($env:GAH_PYTHON) { $env:GAH_PYTHON } else { "python" }
 
 # 运行全部测试（单元 / 工作台 / 端到端对抗测试）
 & $PY -m pytest tests/unit tests/workbench tests/e2e -q
@@ -97,6 +98,8 @@ $PY = "python"
 # 运行离线桌面工作台（PySide6 原生壳；加 --headless-server 仅启 HTTP/MCP 服务）
 & $PY Scripts/launch_workbench.py
 ```
+
+Godot 搜索顺序与五个演示启动器的用法见[快速开始](docs/quickstart.md#godot-discovery)。
 
 ### 2. 连接 Godot 4.x EditorPlugin（Live 模式）
 
@@ -109,8 +112,7 @@ $PY = "python"
 ## 消融实验与双轨评测入口
 
 ```powershell
-$env:PYTHONPATH = "src"
-$PY = "python"
+$PY = if ($env:GAH_PYTHON) { $env:GAH_PYTHON } else { "python" }
 
 # 1. 18 项黄金任务确定性消融实验（对比 Unprotected Baseline / Serial+Readback / Full Harness+ToolSearch）
 & $PY evals/run_reproducible_evals.py --seed 42

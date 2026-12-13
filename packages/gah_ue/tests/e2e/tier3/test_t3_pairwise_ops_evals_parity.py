@@ -439,7 +439,7 @@ def test_t3_pw_20_ue5_headless_l2_l3_l4_cli_payload_and_live_parity(
 def test_t3_pw_20_live_ue5_headless_parity(
     repo_root: Path, isolated_workspace: Path, ue5_paths
 ) -> None:
-    """T3-PW-20 (Live C:\\UE58 variant): Execute real UE 5.8.4 UnrealEditor-Cmd.exe DataValidation parity."""
+    """T3-PW-20 (Live UE 5.8 variant): Execute real UE 5.8.4 UnrealEditor-Cmd.exe DataValidation parity."""
     c = require_bundle(
         {
             "UE5HeadlessAdapter": ("ue_harness.adapters.ue5_headless", "UE5HeadlessAdapter"),

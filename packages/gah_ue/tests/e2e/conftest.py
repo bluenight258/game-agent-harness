@@ -18,12 +18,6 @@ SRC_ROOT = REPO_ROOT / "src"
 if SRC_ROOT.is_dir() and str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
-UE5_ROOT = Path(r"C:\UE58")
-UNREAL_EDITOR_CMD = UE5_ROOT / "Engine" / "Binaries" / "Win64" / "UnrealEditor-Cmd.exe"
-UBT_EXE = UE5_ROOT / "Engine" / "Binaries" / "DotNET" / "UnrealBuildTool" / "UnrealBuildTool.exe"
-UE_PYTHON = UE5_ROOT / "Engine" / "Binaries" / "ThirdParty" / "Python3" / "Win64" / "python.exe"
-HOST_PYTHON = Path(r".\.venv\Scripts\python.exe")
-
 REQUIRED_UE5_PLUGINS = (
     "PythonScriptPlugin",
     "EditorScriptingUtilities",
@@ -82,7 +76,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         "--run-ue5-live",
         action="store_true",
         default=False,
-        help="Execute @pytest.mark.ue5_live tests against real C:\\UE58\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe",
+        help="Run marked live tests against a local UE 5.8 installation (override with GAH_UE_ROOT)",
     )
 
 
@@ -94,7 +88,7 @@ def pytest_configure(config: pytest.Config) -> None:
         "tier2: Tier 2 Boundary Value Analysis E2E tests (F-01..F-16)",
         "tier3: Tier 3 Cross-Feature Pairwise Combinatorial E2E tests",
         "tier4: Tier 4 Real-World Application Scenario E2E tests",
-        "ue5_live: Requires real C:\\UE58 UnrealEditor-Cmd.exe execution (opt-in via --run-ue5-live or UE5_E2E_LIVE=1)",
+        "ue5_live: Requires UE 5.8 UnrealEditor-Cmd.exe execution (opt-in via --run-ue5-live or UE5_E2E_LIVE=1)",
     ]
     for marker_name, desc in FEATURE_DESCRIPTIONS.items():
         markers.append(f"{marker_name}: {desc}")
@@ -116,10 +110,12 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 def pytest_runtest_setup(item: pytest.Item) -> None:
     _ensure_src_sys_path()
     if item.get_closest_marker("ue5_live") is not None and _is_ue5_live_enabled(item.config):
-        if not UNREAL_EDITOR_CMD.is_file():
+        from ue_harness.config import UE_CMD_EXE
+
+        if not Path(UE_CMD_EXE).is_file():
             pytest.fail(
                 f"Live UE5 execution requested (--run-ue5-live / UE5_E2E_LIVE=1), "
-                f"but UnrealEditor-Cmd.exe is missing at: {UNREAL_EDITOR_CMD}",
+                f"but UnrealEditor-Cmd.exe is missing at {UE_CMD_EXE}. Check GAH_UE_ROOT.",
                 pytrace=False,
             )
 
@@ -215,12 +211,16 @@ def e2e_schema_validators() -> SimpleNamespace:
 
 @pytest.fixture(scope="session")
 def ue5_paths(pytestconfig: pytest.Config) -> SimpleNamespace:
-    """Read-only UE 5.8.4 and host Python paths."""
+    """Use the runtime installation and interpreter without loading UE for self-checks."""
+    from ue_harness.config import UE_CMD_EXE, UE_PYTHON_EXE, UE_ROOT
+    from ue_harness.installation import BUILD_TOOL, UNAVAILABLE_ROOT
+
+    root = Path(UE_ROOT or UNAVAILABLE_ROOT)
     return SimpleNamespace(
-        ue5_root=UE5_ROOT,
-        unreal_editor_cmd=UNREAL_EDITOR_CMD,
-        ubt_exe=UBT_EXE,
-        ue_python=UE_PYTHON,
-        host_python=HOST_PYTHON,
+        ue5_root=root,
+        unreal_editor_cmd=Path(UE_CMD_EXE),
+        ubt_exe=root / BUILD_TOOL,
+        ue_python=Path(UE_PYTHON_EXE),
+        host_python=Path(sys.executable),
         live_enabled=_is_ue5_live_enabled(pytestconfig),
     )

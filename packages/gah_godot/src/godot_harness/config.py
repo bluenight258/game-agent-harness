@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import os
+import sys
 from typing import Literal
 
 from gah_core.config import (
@@ -16,7 +18,7 @@ from gah_core.config import (
 )
 from godot_harness.models import BudgetConfig
 
-HOST_PYTHON_EXE = r"python"
+HOST_PYTHON_EXE = os.environ.get("GAH_PYTHON", "").strip().strip('"') or sys.executable or "python"
 
 DEFAULT_ENDPOINTS: dict[str, str] = {
     "mcp": "http://127.0.0.1:8776/mcp",

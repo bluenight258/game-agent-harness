@@ -91,13 +91,15 @@ def test_t1_f16_03_paper_to_empirical_results_numerical_consistency(repo_root: P
 
 
 def test_t1_f16_04_environment_and_endpoint_config_consistency(repo_root: Path) -> None:
-    """E2E-T1-F16-04: UE 5.8.4, C:\\UE58, and 127.0.0.1 ports in docs/paper/ match ue_harness.config."""
+    """E2E-T1-F16-04: Verify paper environment independently of the local UE install path."""
     ue_root = require_symbol("ue_harness.config", "UE_ROOT")
+    discovered_root = require_symbol("ue_harness.installation", "find_ue_root")()
     endpoints = require_symbol("ue_harness.config", "DEFAULT_ENDPOINTS")
     _, corpus = _load_paper_corpus(repo_root)
 
     assert "5.8.4" in corpus
-    assert ue_root in corpus
+    assert str(require_symbol("ue_harness.installation", "LEGACY_ROOT")) in corpus
+    assert ue_root == (str(discovered_root) if discovered_root else "")
     for port in ("8000", "30010", "30020", "6776", "8765"):
         assert any(port in str(v) for v in endpoints.values())
         assert port in corpus, f"Configured loopback port {port} missing from docs/paper/"

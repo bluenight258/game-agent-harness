@@ -19,6 +19,7 @@ from ue_harness.config import (
     UE_ROOT,
 )
 from ue_harness.gateway.budget import BudgetGuard
+from ue_harness.installation import BUILD_TOOL, UNAVAILABLE_ROOT
 from ue_harness.models import (
     BudgetConfig,
     CircuitBreakerOpenError,
@@ -29,7 +30,7 @@ from ue_harness.ops.compiler_parser import parse_compiler_diagnostics
 from ue_harness.ops.lease import SharedBuildLease
 from ue_harness.ops.log_ring import LogRing
 
-DEFAULT_UBT_EXE = rf"{UE_ROOT}\Engine\Binaries\DotNET\UnrealBuildTool\UnrealBuildTool.exe"
+DEFAULT_UBT_EXE = str(Path(UE_ROOT or UNAVAILABLE_ROOT) / BUILD_TOOL)
 
 _REFLECTION_MACRO_RE = re.compile(
     r"\b(UCLASS|UPROPERTY|UFUNCTION|USTRUCT|UENUM|UINTERFACE|GENERATED_BODY|GENERATED_UCLASS_BODY)\b"

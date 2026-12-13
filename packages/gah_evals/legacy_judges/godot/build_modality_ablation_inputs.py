@@ -9,10 +9,11 @@ import shutil
 
 from PIL import Image, ImageDraw, ImageFont
 
-BASE_DIR = Path(r"packages\gah_godot\.harness\modality_ablation")
-SCRATCH_DIR = Path(r".harness\legacy_artifacts\scratch")
-ARTIFACT_DIR = Path(r".harness\legacy_artifacts")
-ADDON_SRC = Path(r"packages\gah_godot\godot_project\HarnessSandbox\addons\godot_agent_harness")
+REPO_ROOT = Path(__file__).resolve().parents[3] / "gah_godot"
+BASE_DIR = REPO_ROOT / ".harness" / "modality_ablation"
+ARTIFACT_DIR = REPO_ROOT / ".harness" / "legacy_artifacts"
+SCRATCH_DIR = ARTIFACT_DIR / "scratch"
+ADDON_SRC = REPO_ROOT / "godot_project" / "HarnessSandbox" / "addons" / "godot_agent_harness"
 
 GROUND_TRUTH = {
     "level_name": "CYBER VAULT // SECTOR 04",
@@ -45,16 +46,11 @@ GROUND_TRUTH = {
 
 
 def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    for cand in (
-        r"C:\Windows\Fonts\msyh.ttc",
-        r"C:\Windows\Fonts\simhei.ttf",
-        r"C:\Windows\Fonts\arial.ttf",
-    ):
-        if Path(cand).is_file():
-            try:
-                return ImageFont.truetype(cand, size=size)
-            except Exception:
-                pass
+    for name in ("msyh.ttc", "simhei.ttf", "NotoSansCJK-Regular.ttc", "arial.ttf"):
+        try:
+            return ImageFont.truetype(name, size=size)
+        except OSError:
+            continue
     return ImageFont.load_default()
 
 
@@ -324,6 +320,7 @@ def main() -> int:
     if BASE_DIR.exists():
         shutil.rmtree(BASE_DIR)
     BASE_DIR.mkdir(parents=True, exist_ok=True)
+    SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
 
     # 1. 保存隐藏真值表到 scratch（所有子代理不可见）
     gt_path = SCRATCH_DIR / "cyber_vault_ground_truth.json"

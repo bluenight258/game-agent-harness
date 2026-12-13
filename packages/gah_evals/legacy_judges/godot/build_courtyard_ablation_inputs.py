@@ -20,9 +20,9 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
-REPO_ROOT = Path(r"packages\gah_godot")
+REPO_ROOT = Path(__file__).resolve().parents[3] / "gah_godot"
 EXP_ROOT = REPO_ROOT / ".harness" / "courtyard_ablation"
-ART_DIR = Path(r".harness\legacy_artifacts")
+ART_DIR = REPO_ROOT / ".harness" / "legacy_artifacts"
 SCRATCH_DIR = ART_DIR / "scratch"
 
 # 复用与听雨轩完全一致的 18 个锁定/受保护结构基线节点
@@ -79,14 +79,11 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 
 
 def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    for cand in (
-        r"C:\Windows\Fonts\msyhbd.ttc",
-        r"C:\Windows\Fonts\msyh.ttc",
-        r"C:\Windows\Fonts\simhei.ttf",
-        r"C:\Windows\Fonts\arial.ttf",
-    ):
-        if Path(cand).is_file():
-            return ImageFont.truetype(cand, size=size)
+    for name in ("msyhbd.ttc", "msyh.ttc", "simhei.ttf", "NotoSansCJK-Regular.ttc", "arial.ttf"):
+        try:
+            return ImageFont.truetype(name, size=size)
+        except OSError:
+            continue
     return ImageFont.load_default()
 
 

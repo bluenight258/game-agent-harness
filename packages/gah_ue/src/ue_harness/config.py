@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import sys
 from typing import Literal
 
 from gah_core.config import (
@@ -14,12 +15,14 @@ from gah_core.config import (
     DESTRUCTIVE_ASSET_COUNT_THRESHOLD,
     HEAVY_TIMEOUT_FLOOR_S,
 )
+from ue_harness.installation import EDITOR_CMD, ENGINE_PYTHON, UNAVAILABLE_ROOT, find_ue_root
 from ue_harness.models import BudgetConfig
 
-HOST_PYTHON_EXE = r".\.venv\Scripts\python.exe"
-UE_ROOT = r"C:\UE58"
-UE_CMD_EXE = r"C:\UE58\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
-UE_PYTHON_EXE = r"C:\UE58\Engine\Binaries\ThirdParty\Python3\Win64\python.exe"
+HOST_PYTHON_EXE = sys.executable
+_INSTALLATION = find_ue_root()
+UE_ROOT = str(_INSTALLATION) if _INSTALLATION else ""
+UE_CMD_EXE = str((_INSTALLATION or UNAVAILABLE_ROOT) / EDITOR_CMD)
+UE_PYTHON_EXE = str((_INSTALLATION or UNAVAILABLE_ROOT) / ENGINE_PYTHON)
 
 DEFAULT_ENDPOINTS: dict[str, str] = {
     "mcp": "http://127.0.0.1:8000/mcp",

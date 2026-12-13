@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 import errno
 import os
@@ -13,14 +13,6 @@ from typing import Any, Literal
 
 ProbeStatus = Literal["available", "not_found", "permission_denied", "unhealthy"]
 
-DEFAULT_WINDOWS_GODOT_CANDIDATES: tuple[str, ...] = (
-    r"godot.exe",
-    r"godot.exe",
-    r"C:\Program Files\Godot\Godot_v4.6.1-stable_win64_console.exe",
-    r"C:\Program Files\Godot\Godot_v4.6.1-stable_win64.exe",
-    r"C:\Program Files\Godot\Godot.exe",
-)
-
 DEFAULT_PATH_NAMES: tuple[str, ...] = (
     "godot4",
     "godot4_console",
@@ -29,6 +21,20 @@ DEFAULT_PATH_NAMES: tuple[str, ...] = (
     "Godot_v4.6.1-stable_mono_win64_console.exe",
     "Godot_v4.6.1-stable_mono_win64.exe",
 )
+
+
+def _windows_candidates(drive_root: Path) -> Iterator[Path]:
+    """Check installed and portable Windows builds, preferring console binaries."""
+    locations = []
+    if base := os.environ.get("ProgramFiles"):
+        locations.append(Path(base) / "Godot")
+    if base := os.environ.get("LOCALAPPDATA"):
+        locations.append(Path(base) / "Programs" / "Godot")
+    locations.extend(drive_root.glob("Godot_v4.*-stable*"))
+    for directory in locations:
+        for pattern in ("Godot_v4.*_console.exe", "Godot_v4.*.exe", "Godot.exe"):
+            yield from directory.glob(pattern)
+
 
 _PERMISSION_ERRNOS: frozenset[int] = frozenset(
     code
@@ -128,8 +134,10 @@ def probe_godot_binary(
     自动探测本机 Godot 4.x 可执行文件，精确区分：
     `"available"` | `"not_found"` | `"permission_denied"` | `"unhealthy"`。
     """
+    if explicit_bin is None:
+        explicit_bin = os.environ.get("GAH_GODOT_EXE") or os.environ.get("GODOT_EXE") or None
     if explicit_bin is not None:
-        raw_explicit = str(explicit_bin).strip()
+        raw_explicit = str(explicit_bin).strip().strip('"')
         if not raw_explicit:
             return GodotProbeResult(
                 status="not_found",
@@ -169,8 +177,9 @@ def probe_godot_binary(
             resolved = None
         if resolved:
             _add(resolved)
-    for win_cand in DEFAULT_WINDOWS_GODOT_CANDIDATES:
-        _add(win_cand)
+    if os.name == "nt":
+        for win_cand in _windows_candidates(Path(Path(__file__).resolve().anchor)):
+            _add(win_cand)
     for extra in extra_candidates:
         _add(extra)
 

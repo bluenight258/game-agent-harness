@@ -1,7 +1,7 @@
 # Godot Agent Harness 真实 LLM 端到端对比评测设计规格书
 
 - **日期**：2026-12-09
-- **所属项目**：`.`
+- **所属项目**：`packages/gah_godot`
 - **选定方案**：方案 A（免 Key 盲测子代理实跑 + 兼容纯 OpenAI 兼容 / Gemini / Ollama 直连复现框架 + 可选本机 Godot 4.6.1 无头校验）
 
 ---

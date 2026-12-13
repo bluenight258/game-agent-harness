@@ -37,7 +37,7 @@ Run unit tests and the AAIF validator using the explicit host Python binary (nev
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests/unit -q
-cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m ue_harness.skill_validator --root . --format json"
+cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m ue_harness.skill_validator --root . --format json"
 ```
 
 See also: [Module Boundaries](../architecture/module-boundaries.md) and [UE5 Known Gotchas](../pitfalls/ue5-known-gotchas.md).

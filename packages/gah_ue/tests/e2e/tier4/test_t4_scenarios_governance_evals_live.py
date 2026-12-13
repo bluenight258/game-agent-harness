@@ -468,7 +468,7 @@ def test_t4_sc_10_ue58_headless_uproject_cli_and_payload_parity(
 def test_t4_sc_10_live_ue58_headless_smoke(
     repo_root: Path, tmp_path: Path, ue5_paths
 ) -> None:
-    """T4-SC-10-LIVE (Opt-in): Real C:\\UE58 UnrealEditor-Cmd.exe headless DataValidation + Python smoke."""
+    """T4-SC-10-LIVE (Opt-in): Real UE 5.8 UnrealEditor-Cmd.exe headless DataValidation + Python smoke."""
     headless_cls = require_symbol(
         "ue_harness.adapters.ue5_headless", "UE5HeadlessAdapter", kind="class"
     )

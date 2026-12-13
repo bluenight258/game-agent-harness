@@ -163,33 +163,30 @@ flowchart LR
 ## 快速开始
 
 ### 1. 环境准备
-需要 **Python 3.11+**（可选安装 `PySide6` 启用原生桌面壳窗口，`Pillow` 启用 360° GIF 编码与增强 HUD；未安装时均具备纯 Python / 浏览器模式零依赖兜底）。
 
-```bash
-git clone https://github.com/bluenight258/ue5-agent-harness.git
-cd ue5-agent-harness
+安装 Python 3.11+。Windows 下从完整仓库根目录双击 `启动_UE5与工作台.bat`，或在本包目录双击 `一键启动工作台.bat` 使用 Sim。缺失的核心依赖会安装到本包的 `.harness` 专用环境。没有 PySide6 时默认使用浏览器。
 
-# 安装核心与测试依赖
-pip install -e ".[dev]"
+也可以手动创建本包的虚拟环境。以下 PowerShell 命令从仓库根目录运行，安装 UE 和共享核心所需的依赖。
 
-# 可选：原生桌面壳窗口与 360° GIF 编码
-pip install PySide6 Pillow
-```
-
-### 2. 启动桌面 AI 工作台（跨机通用方式）
-
-**Windows (PowerShell)：**
 ```powershell
-$env:PYTHONPATH = "src"
-python Scripts/harness/launch_workbench.py
+cd packages/gah_ue
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install "pillow>=11" "jsonschema>=4.20" "PyYAML>=6" "Flask>=3" "requests>=2.31" "pytest>=9"
+# 可选桌面壳
+.\.venv\Scripts\python.exe -m pip install PySide6
 ```
 
-**macOS / Linux（或纯浏览器无头服务模式）：**
-```bash
-PYTHONPATH=src python3 Scripts/harness/launch_workbench.py --headless-server
+### 2. 启动与诊断
+
+在 `packages/gah_ue` 目录运行以下命令。检测顺序与安装目录覆盖方法见[仓库启动说明](../../README.md#在-windows-上启动)。
+
+```powershell
+.\Scripts\harness\start_workbench.bat --doctor
+.\Scripts\harness\start_workbench.bat --self-check --port 0 --system-port 0
+.\Scripts\harness\start_workbench.bat --headless-server --open-browser
 ```
 
-> **说明**：`src/ue_harness/config.py`（`HOST_PYTHON_EXE`、`UE_ROOT`）与 `Scripts/harness/start_workbench.bat` 保留了作者开发机默认路径以维持论文复现与启动器测试哈希一致；在其他机器上请直接使用上方 `PYTHONPATH=src python ...` 启动。若部分 Windows 显卡驱动希望强制软件渲染，可设置 `UEH_QT_SOFTWARE_RENDER=1`。
+使用其他平台或已准备好的 Python 环境时，可直接运行 `python Scripts/harness/launch_workbench.py --headless-server --open-browser`。UE 实机自动发现面向 Windows。Windows 上指定 `GAH_PYTHON` 或 `GAH_UE_ROOT` 后若路径无效，启动器不会悄悄改用另一份安装。
 
 ### 3. 三步体验 v0.4 双向同步、布尔门窗与离线 3D 预览（无需 UE5 / API Key）
 1. 启动后默认处于 **`Sim 仿真` + `Mock 免 Key 演练`**。
@@ -244,9 +241,9 @@ python -m ue_harness.skill_validator --root . --format json
 在独立的 HarnessSandbox 测试副本中打开未保存的临时关卡，退出 PIE，等待本机 Remote Control 就绪。以下脚本从前端读取光庭回廊模板，需安装 Node.js。在 `packages/gah_ue` 目录运行，将 `$project` 改成已打开的工程副本路径。
 
 ```powershell
-$project = 'C:\Temp\IsolatedUE\HarnessSandbox.uproject'
+$project = Join-Path $env:TEMP 'IsolatedUE\HarnessSandbox.uproject'
 $out = Join-Path $env:TEMP ("studio-check-" + [guid]::NewGuid())
-& "$env:LOCALAPPDATA\Python\bin\python.exe" .\evals\run_live_studio_roundtrip.py --project $project --results-dir $out --model deepseek-r1:14b
+.\.venv\Scripts\python.exe .\evals\run_live_studio_roundtrip.py --project $project --results-dir $out --model deepseek-r1:14b
 ```
 
 省略 `--model` 可单独验证画板修改、实机生成、反向合并与再次生成。指定模型时还会生成并自动接受一次测试提案，比较选中实体以外所有 Actor 的路径和视觉记录。脚本使用临时工作台与随机前缀，结束时清理测试 Actor，并核对关卡原有 Actor 路径。它不保存关卡或材质，测试结束后关闭副本即可。结果目录包括 `report.json`、各阶段的 Actor 快照和实机 PNG。

@@ -16,11 +16,13 @@ import subprocess
 import sys
 import tempfile
 
-REPO_ROOT = Path(r"packages\gah_ue")
+REPO_ROOT = Path(__file__).resolve().parents[4] / "gah_ue"
+CORE_SRC = REPO_ROOT.parent / "gah_core" / "src"
+sys.path.insert(0, str(CORE_SRC))
 EXP_DIR = Path(__file__).resolve().parent
 DEMO_DIR = EXP_DIR / "demo_asset_replace"
-ARTIFACT_DIR = EXP_DIR.parent.parent
-REFINE_CLI = REPO_ROOT / "scripts" / "ue_refine_cli.py"
+ARTIFACT_DIR = REPO_ROOT / ".harness" / "legacy_artifacts"
+REFINE_CLI = REPO_ROOT / "Scripts" / "ue_refine_cli.py"
 
 sys.path.insert(0, str(REPO_ROOT / "src"))
 sys.path.insert(0, str(EXP_DIR.parent))
@@ -49,6 +51,7 @@ def _run_cli(args: list[str]) -> dict:
     env["NO_PROXY"] = "127.0.0.1,localhost"
     env["PYTHONUTF8"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(CORE_SRC), env.get("PYTHONPATH")]))
     proc = subprocess.run(
         [sys.executable, str(REFINE_CLI), *args],
         capture_output=True,
@@ -251,6 +254,7 @@ def capture_clean(bridge: UE5LiveBridgeAdapter, cam_loc: list[float], cam_rot: l
 
 
 def main() -> int:
+    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
     DEMO_DIR.mkdir(parents=True, exist_ok=True)
     bridge = UE5LiveBridgeAdapter()
 

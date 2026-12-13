@@ -33,6 +33,7 @@ import time
 from typing import Any, Callable, Sequence
 
 from ue_harness.config import ALLOWED_LOOPBACK_HOST
+from ue_harness.installation import find_editor_exe
 
 _LAUNCH_LOCK = threading.Lock()
 _LAST_LAUNCH_TS: float = 0.0
@@ -47,15 +48,6 @@ _SWP_NOSIZE: int = 0x0001
 _SWP_NOMOVE: int = 0x0002
 _SWP_SHOWWINDOW: int = 0x0040
 _HWND_TOP: int = 0
-
-_DEFAULT_UE5_EXE_CANDIDATES: tuple[str, ...] = (
-    r"C:\UE58\Engine\Binaries\Win64\UnrealEditor.exe",
-    r"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe",
-    r"D:\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe",
-    r"D:\UnrealEngine\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe",
-    r"C:\Program Files\Epic Games\UE_5.7\Engine\Binaries\Win64\UnrealEditor.exe",
-    r"C:\Program Files\Epic Games\UE_5.6\Engine\Binaries\Win64\UnrealEditor.exe",
-)
 
 _UE_PROCESS_NAMES: frozenset[str] = frozenset(
     {
@@ -107,17 +99,13 @@ def _probe_rc_online(rc_port: int = 30010, timeout_s: float = 0.25) -> bool:
 def _is_safe_local_path(raw: str | Path, expected_suffix: str) -> Path | None:
     """校验本地可执行文件或工程文件路径不含控制字符且真实存在。"""
     text = str(raw or "").strip()
-    if not text or any(ord(ch) < 32 for ch in text):
+    if not text or text.startswith(("\\", "//")) or any(ord(ch) < 32 for ch in text):
         return None
     try:
         p = Path(text).expanduser().resolve()
-    except OSError:
+        return p if p.suffix.lower() == expected_suffix.lower() and p.is_file() else None
+    except (OSError, RuntimeError, ValueError):
         return None
-    if p.suffix.lower() != expected_suffix.lower():
-        return None
-    if not p.is_file():
-        return None
-    return p
 
 
 def resolve_ue5_launch_paths(
@@ -127,40 +115,20 @@ def resolve_ue5_launch_paths(
     uproject_override: str | None = None,
 ) -> dict[str, str | None]:
     """按优先级解析本地 UE5 编辑器可执行文件与 HarnessSandbox.uproject 工程路径。"""
-    exe_candidates: list[str] = []
-    if editor_exe_override:
-        exe_candidates.append(editor_exe_override)
-    for env_key in ("UE5_EDITOR_EXE", "UNREAL_EDITOR_EXE", "UE_EDITOR_EXE"):
-        val = os.environ.get(env_key, "").strip()
-        if val:
-            exe_candidates.append(val)
-    exe_candidates.extend(_DEFAULT_UE5_EXE_CANDIDATES)
-
-    resolved_exe: Path | None = None
-    for cand in exe_candidates:
-        ok = _is_safe_local_path(cand, ".exe")
-        if ok is not None:
-            resolved_exe = ok
-            break
-
+    resolved_exe = find_editor_exe(editor_exe_override)
+    project = uproject_override
+    if project is None:
+        project = os.environ.get("UE5_PROJECT_PATH", "").strip() or os.environ.get("UE5_UPROJECT_PATH", "").strip()
     proj_candidates: list[str | Path] = []
-    if uproject_override:
-        proj_candidates.append(uproject_override)
-    for env_key in ("UE5_PROJECT_PATH", "UE5_UPROJECT_PATH"):
-        val = os.environ.get(env_key, "").strip()
-        if val:
-            proj_candidates.append(val)
-    if workspace_root is not None:
-        ws = Path(workspace_root).resolve()
-        proj_candidates.extend(
-            [
-                ws / "ue5_project" / "HarnessSandbox" / "HarnessSandbox.uproject",
-                ws / "packages" / "gah_ue" / "ue5_project" / "HarnessSandbox" / "HarnessSandbox.uproject",
-            ]
-        )
-    # 兜底：基于当前模块位置反推 packages/gah_ue 根目录
-    pkg_root = Path(__file__).resolve().parents[3]
-    proj_candidates.append(pkg_root / "ue5_project" / "HarnessSandbox" / "HarnessSandbox.uproject")
+    if project or uproject_override is not None:
+        # A stale explicit path must not silently open another workspace's project.
+        proj_candidates.append(project)
+    else:
+        relative = Path("ue5_project/HarnessSandbox/HarnessSandbox.uproject")
+        if workspace_root is not None:
+            ws = Path(workspace_root).resolve()
+            proj_candidates.extend((ws / relative, ws / "packages/gah_ue" / relative))
+        proj_candidates.append(Path(__file__).resolve().parents[3] / relative)
 
     resolved_proj: Path | None = None
     for cand in proj_candidates:
@@ -625,7 +593,7 @@ def manage_ue5_window(
                 return {
                     "ok": False,
                     "code": "UE_PATH_MISSING",
-                    "error": "未找到本地 UnrealEditor.exe 或 HarnessSandbox.uproject，请设置环境变量 UE5_EDITOR_EXE / UE5_PROJECT_PATH。",
+                    "error": "未找到本地 UE 5.8 编辑器或 HarnessSandbox.uproject，请检查 GAH_UE_ROOT / UE5_PROJECT_PATH。",
                     **base_payload,
                 }
             launch_res = launch_ue5_editor_process(

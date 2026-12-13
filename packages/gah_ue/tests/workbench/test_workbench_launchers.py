@@ -6,7 +6,6 @@ import inspect
 import json
 import os
 from pathlib import Path
-import re
 import socket
 import subprocess
 from typing import Any
@@ -468,12 +467,12 @@ def test_desktop_shell_imports_and_validates_loopback_url() -> None:
     raw_bat = START_BAT.read_bytes()
     assert not raw_bat.startswith(b"\xef\xbb\xbf"), "Windows .bat must not have UTF-8 BOM"
     bat_text = raw_bat.decode("utf-8")
-    assert HOST_PYTHON_EXE in bat_text
-    assert "launch_workbench.py" in bat_text
-    # 移除显式 HOST_PYTHON_EXE 与 .py 脚本名后，不得残留任何裸 python/py 调用
-    scrubbed = bat_text.replace(HOST_PYTHON_EXE, "").replace("launch_workbench.py", "")
-    assert not re.search(r"\bpython(?:\.exe)?\b", scrubbed, flags=re.IGNORECASE)
-    assert not re.search(r"\bpy\b", scrubbed, flags=re.IGNORECASE)
+    assert "run_python.ps1" in bat_text and "bootstrap.py" in bat_text
+    assert "users\\" not in bat_text.lower()
+    launcher = (SCRIPTS_DIR / "run_python.ps1").read_text(encoding="utf-8")
+    assert "GAH_PYTHON" in launcher and "WindowsApps" in launcher
+    assert (SCRIPTS_DIR / "bootstrap.py").is_file()
+
 
 
 def test_launch_workbench_reuses_external_system_server_without_stopping_it(

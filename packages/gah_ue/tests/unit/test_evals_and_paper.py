@@ -23,7 +23,7 @@ from ue_harness.evals.__main__ import main as evals_cli_main
 from ue_harness.evals.report_generator import verify_paper_consistency as reexported_verify
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-HOST_PYTHON = r".\.venv\Scripts\python.exe"
+HOST_PYTHON = sys.executable
 
 
 def _make_task(idx: int, task_id: str | None = None) -> dict:

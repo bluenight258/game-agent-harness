@@ -4,6 +4,34 @@
 
 > 所有本地调试与系统工具服务均强制绑定回环地址 `127.0.0.1`，不对外网暴露端口。
 
+## 在 Windows 上启动
+
+1. 安装 **Python 3.11 或更高版本**。完整解压仓库，在有写入权限的目录里双击 `启动_UE5与工作台.bat`。
+2. 如果缺少依赖，启动器会在 `packages/gah_ue/.harness/` 中创建独立环境。首次安装需要网络，已装好的环境可以离线复用。不会向系统 Python 安装包。
+3. 找到 **UE 5.8** 时，启动器会打开 HarnessSandbox 和浏览器。等编辑器加载完成再同步画板。未找到匹配引擎时，工作台进入 Sim 仿真。只想试用画板，也可以用 `--sim` 跳过引擎。
+
+在仓库根目录的 PowerShell 中可单独检查环境。`--doctor` 只显示路径与缺少的依赖，不启动服务。`--self-check` 使用临时端口检查 HTTP 和 MCP，完成后自动退出。
+
+```powershell
+.\启动_UE5与工作台.bat --doctor
+.\启动_UE5与工作台.bat --self-check --port 0 --system-port 0
+.\启动_UE5与工作台.bat --sim
+```
+
+| 可选环境变量 | 用途 |
+| --- | --- |
+| `GAH_PYTHON` | 指向完整的 Python 可执行文件。默认会检查虚拟环境、PATH、Python 启动器和常见安装目录。 |
+| `GAH_UE_ROOT` | 指向包含 `Engine` 的 UE 5.8 安装目录。默认检查 Epic 清单、注册表、常见目录、PATH 和旧版链接。 |
+| `GAH_NO_INSTALL=1` | 禁止自动安装。适用于离线环境，可按照 [UE 手动安装说明](packages/gah_ue/README.md#快速开始) 准备依赖。 |
+| `GAH_GODOT_EXE` | 指向 Godot 4 可执行文件。 |
+| `GAH_GODOT_DEMOS` | 指向已有的 Godot 演示工程集合。仓库不包含旧工作区生成的私人演示工程，详见 [Godot 指南](packages/gah_godot/docs/quickstart.md)。 |
+
+引擎和 Python 需要自行安装。使用非标准目录时，可在当前 PowerShell 中先设置环境变量，再运行启动器。`--doctor` 输出可能包含本机用户名，公开反馈前请先遮盖。
+
+## 发布前检查
+
+在仓库根目录运行 `python tools/check_public_paths.py --staged`，检查待提交的完整文件快照。也可以用 `--ref HEAD` 检查一个提交。检查覆盖用户目录、开发机项目路径、智能体对话记录路径和 UE 运行日志，只报告命中的文件及规则。历史实验中的本机路径已替换，未随仓库分发的对话记录位置已移除。该检查不代替密钥扫描。
+
 ## 核心亮点与里程碑
 
 | 里程碑标签 | 主题 | 关键实测成果 |
@@ -58,7 +86,7 @@ python tools/run_all_tests.py --only ue
 python tools/run_all_tests.py --only godot
 ```
 
-### 当前全量回归结果（`v0.2.0-modality-exp`）
+### 历史全量回归结果（`v0.2.0-modality-exp`）
 
 | 子包 | 通过 (`passed`) | 失败 (`failed`) | 跳过 (`skipped`) | 错误 (`errors`) | 对比旧基线 |
 | :--- | :---: | :---: | :---: | :---: | :--- |

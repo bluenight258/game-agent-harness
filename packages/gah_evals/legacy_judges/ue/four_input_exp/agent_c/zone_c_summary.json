@@ -36,7 +36,7 @@
       "editable": 1
     },
     "stamped_count": 52,
-    "out": ".harness\\legacy_artifacts\\scratch\\four_input_exp\\agent_c\\lock_manifest.json"
+    "out": "packages/gah_evals/legacy_judges/ue/four_input_exp/agent_c/lock_manifest.json"
   },
   "step4_lookdev": {
     "material_modes": {
@@ -52,7 +52,7 @@
     "protected_detailed": 11,
     "details_spawned": 72,
     "lights_spawned": 7,
-    "out": ".harness\\legacy_artifacts\\scratch\\four_input_exp\\agent_c\\lookdev_report.json"
+    "out": "packages/gah_evals/legacy_judges/ue/four_input_exp/agent_c/lookdev_report.json"
   },
   "step5_verify_lock": {
     "passed": true,
@@ -61,7 +61,7 @@
     "locked_violation_rate_pct": 0.0,
     "locked_pos_rmse_cm": 0.0,
     "protected_preserved_rate_pct": 100.0,
-    "out": ".harness\\legacy_artifacts\\scratch\\four_input_exp\\agent_c\\verify_report.json"
+    "out": "packages/gah_evals/legacy_judges/ue/four_input_exp/agent_c/verify_report.json"
   },
   "step6_qa_audit": {
     "score": {
@@ -88,6 +88,6 @@
         "cover_aisle_ok_count": 6
       }
     },
-    "out": ".harness\\legacy_artifacts\\scratch\\four_input_exp\\agent_c\\qa_report.json"
+    "out": "packages/gah_evals/legacy_judges/ue/four_input_exp/agent_c/qa_report.json"
   }
 }

@@ -17,7 +17,9 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
-_REPO_ROOT = Path(r"packages\gah_ue")
+_REPO_ROOT = Path(__file__).resolve().parents[4] / "gah_ue"
+CORE_SRC = _REPO_ROOT.parent / "gah_core" / "src"
+sys.path.insert(0, str(CORE_SRC))
 sys.path.insert(0, str(_REPO_ROOT / "src"))
 
 from ue_harness.adapters.rc_python_translator import PYTHON_LIB_OBJECT_PATH  # noqa: E402
@@ -25,7 +27,7 @@ from ue_harness.adapters.ue5_live_bridge import UE5LiveBridgeAdapter  # noqa: E4
 from ue_harness.workbench.gameplay_qa import build_ue_gameplay_qa_script, score_gameplay_qa  # noqa: E402
 
 EXP_DIR = Path(__file__).resolve().parent
-ARTIFACT_DIR = EXP_DIR.parent.parent
+ARTIFACT_DIR = _REPO_ROOT / ".harness" / "legacy_artifacts"
 
 ZONES = {
     "A": {"origin": [0.0, 6000.0, 0.0], "prefix": "ExpA_Text", "label": "(a) 纯文字输入"},
@@ -146,17 +148,11 @@ CANONICAL_STUDIO_SKETCH: dict[str, Any] = {
 
 
 def _load_cjk_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    for path in (
-        r"C:\Windows\Fonts\msyhbd.ttc",
-        r"C:\Windows\Fonts\msyh.ttc",
-        r"C:\Windows\Fonts\simhei.ttf",
-        r"C:\Windows\Fonts\arial.ttf",
-    ):
-        if Path(path).is_file():
-            try:
-                return ImageFont.truetype(path, size=size)
-            except Exception:
-                pass
+    for name in ("msyhbd.ttc", "msyh.ttc", "simhei.ttf", "NotoSansCJK-Regular.ttc", "arial.ttf"):
+        try:
+            return ImageFont.truetype(name, size=size)
+        except OSError:
+            continue
     return ImageFont.load_default()
 
 
@@ -442,6 +438,7 @@ print("EXP_ZONE_D:" + json.dumps({"ok": True, "created_count": len(created)}))
 
 
 def main() -> int:
+    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
     EXP_DIR.mkdir(parents=True, exist_ok=True)
     # 1. 保存标准真值 + 探针 + Studio 草图
     gt_path = EXP_DIR / "canonical_ground_truth.json"

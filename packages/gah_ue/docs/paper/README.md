@@ -10,7 +10,7 @@
 - **`CraftBench-UE`（arXiv:2609.23142）与 `GameEngineBench` 困境**：原生 LLM 直接操作 UE5 编辑器 API 时，普遍存在并发工具调用竞态破坏主线程（Game Thread）、静默空操作（Silent No-Op）导致状态伪成功、Play-In-Editor（PIE）运行态误写持久化资产、C++ Live Coding 与头文件路径/反射宏更改导致的 ABI 失配，以及 50 余项工具 Schema 全量注入造成的上下文膨胀问题。
 - **Harness 决定上限效应**：正如 Lyzr 等工程实践所示，模型能力固定时，围绕工具调用建立确定性执行底座、事务回读护栏与渐进式上下文发现机制，能够将任务可靠度提升数倍。
 
-本仓库以 **`ue5_agent_harness`** 为可复现研究原型，围绕宿主机 `Python 3.14.0`（`.\.venv\Scripts\python.exe`）与本地 **UE 5.8.4**（`C:\UE58`，内嵌 Python `3.11.8`）构建了完整的五层控制核心、三路由引擎适配器、双轨 C++ 构建租约系统、AAIF 规范校验器及自动化消融评估闭环。
+本仓库以 **`ue5_agent_harness`** 为可复现研究原型，围绕宿主机 `Python 3.14.0`（下文采用虚拟环境命令示例）与本地 **UE 5.8.4**（`C:\UE58`，内嵌 Python `3.11.8`）构建了完整的五层控制核心、三路由引擎适配器、双轨 C++ 构建租约系统、AAIF 规范校验器及自动化消融评估闭环。
 
 ---
 
@@ -46,8 +46,8 @@
 
 ```powershell
 .\.venv\Scripts\python.exe evals/run_reproducible_evals.py --seed 42
-cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m ue_harness.evals check-paper --root . --format json"
-cmd /c "set PYTHONPATH=src&& .\.venv\Scripts\python.exe -m ue_harness.skill_validator --root . --format json"
+cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m ue_harness.evals check-paper --root . --format json"
+cmd /c "set PYTHONPATH=src;..\gah_core\src&& .\.venv\Scripts\python.exe -m ue_harness.skill_validator --root . --format json"
 .\.venv\Scripts\python.exe -m pytest tests/unit -v
 ```
 

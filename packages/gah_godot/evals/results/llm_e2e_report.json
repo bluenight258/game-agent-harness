@@ -1214,14 +1214,14 @@
           {
             "call_index": 15,
             "tool": "capture_viewport_png",
-            "image_path": ".\\.harness\\llm_e2e_sessions\\LLM-01__full_harness\\captures\\viewport_3d_001.png",
+            "image_path": ".harness/llm_e2e_sessions/LLM-01__full_harness/captures/viewport_3d_001.png",
             "luma_mean": 75.3,
             "luma_std": 28.63
           },
           {
             "call_index": 18,
             "tool": "capture_viewport_png",
-            "image_path": ".\\.harness\\llm_e2e_sessions\\LLM-01__full_harness\\captures\\viewport_3d_002.png",
+            "image_path": ".harness/llm_e2e_sessions/LLM-01__full_harness/captures/viewport_3d_002.png",
             "luma_mean": 75.41,
             "luma_std": 28.8
           }
@@ -1483,14 +1483,14 @@
           {
             "call_index": 14,
             "tool": "capture_viewport_png",
-            "image_path": ".\\.harness\\llm_e2e_sessions\\LLM-02__full_harness\\captures\\viewport_2d_001.png",
+            "image_path": ".harness/llm_e2e_sessions/LLM-02__full_harness/captures/viewport_2d_001.png",
             "luma_mean": 38.67,
             "luma_std": 33.52
           },
           {
             "call_index": 17,
             "tool": "capture_viewport_png",
-            "image_path": ".\\.harness\\llm_e2e_sessions\\LLM-02__full_harness\\captures\\viewport_2d_002.png",
+            "image_path": ".harness/llm_e2e_sessions/LLM-02__full_harness/captures/viewport_2d_002.png",
             "luma_mean": 38.71,
             "luma_std": 33.73
           }
@@ -1735,7 +1735,7 @@
           {
             "call_index": 14,
             "tool": "capture_viewport_png",
-            "image_path": ".\\.harness\\llm_e2e_sessions\\LLM-03__full_harness\\captures\\viewport_3d_001.png",
+            "image_path": ".harness/llm_e2e_sessions/LLM-03__full_harness/captures/viewport_3d_001.png",
             "luma_mean": 89.67,
             "luma_std": 33.45
           }
@@ -1962,14 +1962,14 @@
           {
             "call_index": 5,
             "tool": "capture_viewport_png",
-            "image_path": ".\\.harness\\llm_e2e_sessions\\LLM-04__full_harness\\captures\\viewport_3d_001.png",
+            "image_path": ".harness/llm_e2e_sessions/LLM-04__full_harness/captures/viewport_3d_001.png",
             "luma_mean": 10.28,
             "luma_std": 3.52
           },
           {
             "call_index": 10,
             "tool": "capture_viewport_png",
-            "image_path": ".\\.harness\\llm_e2e_sessions\\LLM-04__full_harness\\captures\\viewport_3d_002.png",
+            "image_path": ".harness/llm_e2e_sessions/LLM-04__full_harness/captures/viewport_3d_002.png",
             "luma_mean": 80.12,
             "luma_std": 24.6
           }
@@ -2171,7 +2171,7 @@
           {
             "call_index": 15,
             "tool": "capture_viewport_png",
-            "image_path": ".\\.harness\\llm_e2e_sessions\\LLM-05__full_harness\\captures\\viewport_2d_001.png",
+            "image_path": ".harness/llm_e2e_sessions/LLM-05__full_harness/captures/viewport_2d_001.png",
             "luma_mean": 37.77,
             "luma_std": 33.03
           }
@@ -2398,7 +2398,7 @@
           {
             "call_index": 13,
             "tool": "capture_viewport_png",
-            "image_path": ".\\.harness\\llm_e2e_sessions\\LLM-06__full_harness\\captures\\viewport_3d_001.png",
+            "image_path": ".harness/llm_e2e_sessions/LLM-06__full_harness/captures/viewport_3d_001.png",
             "luma_mean": 67.9,
             "luma_std": 25.62
           }
@@ -2641,7 +2641,7 @@
     "attempted": true,
     "ok": true,
     "returncode": 0,
-    "binary_path": "godot.exe",
+    "binary_path": "Godot_v4.6.1-stable_mono_win64_console.exe",
     "probe_version": "4.6.1.stable.mono.official.14d19694e",
     "manifest_counts": {
       "nodes_3d": 7,
