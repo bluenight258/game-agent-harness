@@ -27,12 +27,14 @@ from ue_harness.workbench.llm_client import (
     _scrub_secret,
 )
 from ue_harness.workbench.runtime import WorkbenchRuntime
+from ue_harness.workbench.entity_versions import EntityVersionStore
+from ue_harness.workbench.semantic_fusion import valid_entity_uid
 from ue_harness.workbench.incremental_sync import (
     IncrementalSyncStore, build_incremental_plan, refresh_snapshot, resolve_plan,
 )
 from ue_harness.workbench.studio import (
     StudioValidationError, _run_ast_and_schema_guard, build_incremental_script,
-    compile_sketch_specs, compile_studio_bundle,
+    compile_sketch_specs, compile_studio_bundle, _validate_and_resolve_params,
 )
 from ue_harness.workbench.viewport_capture import capture_workbench_viewport
 
@@ -1081,6 +1083,19 @@ def create_workbench_app(
     def api_studio_catalog() -> tuple[Response, int]:
         return jsonify({"ok": True, **runtime.studio_store.get_catalog()}), 200
 
+    @app.post("/api/workbench/studio/sculpt")
+    def api_studio_sculpt() -> tuple[Response, int]:
+        from .studio_collab import build_sculpt_patch
+
+        body, error = _read_json_dict()
+        if error:
+            return error
+        try:
+            return jsonify(ok=True, studio_patch=build_sculpt_patch(body)), 200
+        except StudioValidationError as exc:
+            response, status = _studio_error_response(exc)
+            return response, 409 if exc.code == "TARGET_LOCKED" else status
+
     @app.post("/api/workbench/studio/kit/validate")
     def api_studio_kit_validate() -> tuple[Response, int]:
         """Preview a proposed envelope only. Execute and plan derive their own from the canvas."""
@@ -1122,9 +1137,113 @@ def create_workbench_app(
 
     def _sync_error(exc: StudioValidationError) -> tuple[Response, int]:
         response, status = _studio_error_response(exc)
-        return response, {"STALE_PLAN": 409, "FALLBACK_CONFIRMATION_REQUIRED": 409,
+        return response, {"VERSION_HEAD_CONFLICT": 409, "VERSION_NOT_FOUND": 404,
+                          "STALE_PLAN": 409, "TARGET_SCOPE_VIOLATION": 409, "FALLBACK_CONFIRMATION_REQUIRED": 409,
                           "INCOMPLETE_PROBE": 422, "SYNC_TRUNCATED": 422,
                           "INCREMENTAL_WRITE_FAILED": 502}.get(exc.code, status)
+
+    entity_path = "/api/workbench/studio/entities/<uid>"
+    restore_previews = {}
+
+    def version_store(body, specs=None):
+        def option(name, default=None):
+            return request.args.get(name, body.get(name, default))
+
+        params = specs["params"] if specs else _validate_and_resolve_params("sketch_blockout", {})
+        prefix = option("prefix", params["prefix"])
+        floor = (specs["sketch"]["active_floor_id"]
+                 if specs and params["floor_scope"] == "active" else "all")
+        world = option("world")
+        if world is None:
+            world = "sim" if runtime.backend_mode == "sim" else _incremental_probe(runtime, prefix)["world"]
+        return EntityVersionStore(runtime.studio_store, prefix=prefix, world=world,
+                                  backend_mode=runtime.backend_mode, floor_id=option("floor_id", floor),
+                                  workspace=option("workspace"))
+
+    @app.get(entity_path + "/versions")
+    def api_entity_versions(uid):
+        try:
+            history = version_store({}).list_versions(uid)
+            for item in history["versions"]:
+                item["has_kit_blueprint"] = item["kind"] == "kit"
+            return jsonify(ok=True, **history), 200
+        except StudioValidationError as exc:
+            return _sync_error(exc)
+
+    @app.get(entity_path + "/versions/<vid>")
+    def api_entity_version(uid, vid):
+        try:
+            versions = version_store({})
+            result = dict(ok=True, entity_uid=uid, version=versions.get_version(uid, vid))
+            if "compare_to" in request.args:
+                result["diff"] = versions.diff_versions(uid, request.args["compare_to"], vid)
+            return jsonify(result), 200
+        except StudioValidationError as exc:
+            return _sync_error(exc)
+
+    def version_input(uid, body):
+        if not valid_entity_uid(uid) or not isinstance(body.get("sketch"), dict):
+            raise StudioValidationError("Expected entity UUID and sketch", code="INVALID_MEMBERS")
+        specs = compile_sketch_specs(body)
+        return version_store(body, specs), specs["sketch"]
+
+    @app.post(entity_path + "/versions")
+    def api_save_entity_version(uid):
+        body, error = _read_json_dict()
+        if error:
+            return error
+        try:
+            with runtime._lock:
+                versions, sketch = version_input(uid, body)
+                members = [p for p in sketch["primitives"] if p["entity_uid"] == uid.lower()]
+                record = versions.save_manual_snapshot(uid, members=members, label=body.get("label", ""),
+                                                       source=body.get("source"))
+                return jsonify(ok=True, entity_uid=uid, version=record), 200
+        except StudioValidationError as exc:
+            return _sync_error(exc)
+
+    @app.post(entity_path + "/restore")
+    def api_restore_entity(uid):
+        body, error = _read_json_dict()
+        if error:
+            return error
+        try:
+            with runtime._lock:
+                versions, sketch = version_input(uid, body)
+                uid = uid.lower()
+                meta = dict(version_id=body.get("version_id"), expected_head=body.get("expected_head"))
+                patch = versions.build_restore_patch(uid, current_sketch=sketch, **meta)
+                others = [p for p in sketch["primitives"] if p["entity_uid"] != uid]
+                # Recompile the merged canvas so historical kits pass today's ownership,
+                # geometry and batch checks before returning a preview.
+                merged = dict(body["sketch"], primitives=others + patch["upsert"])
+                checked = compile_sketch_specs(dict(body, sketch=merged))["sketch"]
+                members = sorted((p for p in checked["primitives"] if p["entity_uid"] == uid),
+                                 key=lambda p: p["id"])
+                if {p["id"] for p in members} != {p["id"] for p in patch["upsert"]}:
+                    raise StudioValidationError("Restore changes entity ownership", code="MEMBER_ID_CONFLICT")
+                if len(restore_previews) >= 32:
+                    del restore_previews[next(iter(restore_previews))]
+                restore_previews[versions.ws_hash, uid] = (time.monotonic() + 300, members, meta)
+                summary = dict(member_count=len(members), has_kit_blueprint=any("kit_blueprint" in p for p in members))
+                return jsonify(ok=True, entity_uid=uid, **meta, restore_meta=meta,
+                               canvas_patch=patch, summary=summary), 200
+        except StudioValidationError as exc:
+            return _sync_error(exc)
+
+    def restore_source(versions, plan, meta):
+        uid = plan["target_uid"]
+        if not uid or not isinstance(meta, dict) or meta.get("entity_uid", uid) != uid:
+            raise StudioValidationError("Restore requires one matching target", code="INVALID_RESTORE")
+        vid = meta.get("version_id") or meta.get("restored_from")
+        patch = versions.build_restore_patch(uid, version_id=vid, expected_head=meta.get("expected_head"),
+                                             current_sketch=plan["specs"]["sketch"])
+        # Match EntityVersionStore._snapshot: Kit vectors are tuples in memory and arrays on disk.
+        proposed = plan["canvas"].get(uid, {}).get("spec", {}).get("members", [])
+        archived = sorted(patch["upsert"], key=lambda p: p["id"])
+        if archived != json.loads(json.dumps(proposed, allow_nan=False)):
+            raise StudioValidationError("Restore content changed", code="INVALID_RESTORE")
+        return dict(type="restore", restored_from=vid)
 
     @app.post("/api/workbench/studio/incremental/plan")
     def api_incremental_plan() -> tuple[Response, int]:
@@ -1141,7 +1260,7 @@ def create_workbench_app(
         try:
             with runtime._lock:
                 store, probe, base = _sync_context(runtime, payload)
-                plan = build_incremental_plan(payload, probe, base)
+                plan = build_incremental_plan(payload, probe, base, target_uid=body.get("target_uid"))
                 token = uuid.uuid4().hex
                 now = time.monotonic()
                 for key, value in list(plans.items()):
@@ -1149,9 +1268,16 @@ def create_workbench_app(
                         del plans[key]
                 if len(plans) >= 32:
                     del plans[next(iter(plans))]
-                plans[token] = {"canvas_id": canvas_id, "payload": payload, "digest": plan["plan_id"],
+                versions = EntityVersionStore(runtime.studio_store, **store.key)
+                meta = body.get("restore_meta")
+                uid = plan["target_uid"]
+                preview = restore_previews.get((versions.ws_hash, uid))
+                if (meta is None and preview and preview[0] > now and uid in plan["canvas"]
+                        and preview[1] == plan["canvas"][uid]["spec"]["members"]):
+                    meta = preview[2]
+                plans[token] = {"restore_meta": meta, "target_uid": plan["target_uid"], "canvas_id": canvas_id, "payload": payload, "digest": plan["plan_id"],
                                 "revision": plan["base_revision"], "key": store.key, "expires": now + 300}
-                preview = {k: plan[k] for k in ("base_revision", "mode", "actions", "fallbacks", "conflicts")}
+                preview = {k: plan[k] for k in ("target_uid", "base_revision", "mode", "actions", "fallbacks", "conflicts")}
                 counts = Counter(a["action"] for a in plan["actions"])
                 return jsonify(ok=True, plan_id=token, summary=dict(counts), **preview), 200
         except StudioValidationError as exc:
@@ -1169,6 +1295,7 @@ def create_workbench_app(
             with runtime._lock:
                 cached = plans.get(token) if isinstance(token, str) else None
                 if (not cached or cached["expires"] <= time.monotonic() or type(revision) is not int
+                        or body.get("target_uid", cached["target_uid"]) != cached["target_uid"]
                         or cached["revision"] != revision or cached["key"]["backend_mode"] != runtime.backend_mode
                         or body.get("canvas_id", cached["canvas_id"]) != cached["canvas_id"]):
                     raise StudioValidationError("Expired or superseded plan", code="STALE_PLAN")
@@ -1176,9 +1303,11 @@ def create_workbench_app(
                 store, probe, base = _sync_context(runtime, payload)
                 if store.key != cached["key"] or base["revision"] != revision:
                     raise StudioValidationError("World or revision changed", code="STALE_PLAN")
-                plan = build_incremental_plan(payload, probe, base)
+                plan = build_incremental_plan(payload, probe, base, target_uid=cached["target_uid"])
                 if plan["plan_id"] != cached["digest"]:
                     raise StudioValidationError("Canvas or scene changed", code="STALE_PLAN")
+                if any(f.get("out_of_scope_uids") for f in plan["fallbacks"]):
+                    raise StudioValidationError("Fallback exceeds target", code="TARGET_SCOPE_VIOLATION")
                 if plan["fallbacks"] and body.get("confirm_fallback") is not True:
                     raise StudioValidationError("Confirm the affected rebuild first",
                                                 code="FALLBACK_CONFIRMATION_REQUIRED")
@@ -1187,14 +1316,35 @@ def create_workbench_app(
                     raise StudioValidationError("Expected UID to resolution mapping", code="INVALID_RESOLUTION")
                 resolved = resolve_plan(plan, resolutions)
                 patch = _ue_wins_patch(resolved)
+                versions = EntityVersionStore(runtime.studio_store, **store.key)
+                meta = cached["restore_meta"]
+                if meta is not None and body.get("restore_meta", meta) != meta:
+                    raise StudioValidationError("Restore metadata changed", code="STALE_PLAN")
+                meta = body.get("restore_meta", meta)
+                source = restore_source(versions, plan, meta) if meta is not None else None
                 applied = _apply_studio_uids(runtime, resolved)
                 after = _incremental_probe(runtime, store.key["prefix"]) if applied else probe
                 snapshot = store.commit_snapshot(resolved, after, expected_revision=revision)
                 del plans[token]
+                recorded = []
+                for uid in applied:
+                    current = snapshot["last_applied_snapshot"].get(uid, {}).get("canvas")
+                    if not current or not current["spec"]["members"]:
+                        continue
+                    members = current["spec"]["members"]
+                    previous = base["last_applied_snapshot"].get(uid, {}).get("canvas")
+                    before = previous["spec"]["members"] if previous else None
+                    record = versions.record_transition(
+                        uid, before_members=before or members, after_members=members,
+                        source=source or {"type": "incremental"}, idempotency_key=token)
+                    restore_previews.pop((versions.ws_hash, uid), None)
+                    recorded.append(dict(entity_uid=uid, version_id=record["version_id"],
+                                         rev_num=record["rev_num"], source=record["source"]))
                 preserved = [a["entity_uid"] for a in resolved["actions"] if a["action"] in ("ue_wins", "preserve_ue")]
                 skipped = [a["entity_uid"] for a in resolved["actions"] if a["action"] == "skip"]
                 return jsonify(ok=True, revision=snapshot["revision"], applied=applied, preserved=preserved,
-                               skipped=skipped, canvas_patch=patch, partial=bool(skipped)), 200
+                               skipped=skipped, canvas_patch=patch, partial=bool(skipped),
+                               recorded_versions=recorded), 200
         except StudioValidationError as exc:
             return _sync_error(exc)
 

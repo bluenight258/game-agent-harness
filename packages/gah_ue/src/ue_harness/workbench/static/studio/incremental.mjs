@@ -69,10 +69,10 @@ export function createIncremental({
     return data;
   }
 
-  function showPreview(plan, startScope) {
+  function showPreview(plan, startScope, options) {
     const node = panel();
     if (!node) throw new Error("找不到增量确认面板，已暂停执行。");
-    const pending = { plan, scope: startScope, selects: new Map(), confirm: null };
+    const pending = { options, plan, scope: startScope, selects: new Map(), confirm: null };
     studio.incrementalPlan = pending;
     node.replaceChildren();
     node.appendChild(el("h3", "", "确认增量生成"));
@@ -162,9 +162,10 @@ export function createIncremental({
     markSketchChanged(false, { keepUeFresh: true });
   }
 
-  async function apply(plan, startScope, resolutions, confirm) {
+  async function apply(plan, startScope, resolutions, confirm, { targetUid, restoreMeta }) {
     const result = await request("apply", {
       plan_id: plan.plan_id, base_revision: plan.base_revision,
+      ...(restoreMeta && { restore_meta: restoreMeta }),
       resolutions, confirm_fallback: confirm,
     });
     studio.execSeq++;
@@ -181,7 +182,7 @@ export function createIncremental({
     const skipped = count(result.skipped);
     const preserved = count(result.preserved);
     const hasUnmerged = (plan.actions || []).some(a => a.action === "preserve_ue");
-    if (result.partial || skipped || hasUnmerged) studio.markPartial();
+    if (targetUid || result.partial || skipped || hasUnmerged) studio.markPartial();
     studio.lastHandoff = null;
     studio.includeHandoff = false;
     updateHandoffBanner();
@@ -228,10 +229,11 @@ export function createIncremental({
     if (!pending || studio.executing || studio.interaction || (pending.confirm && !pending.confirm.checked)) return;
     const resolutions = Object.fromEntries(Array.from(pending.selects, ([uid, sel]) => [uid, sel.value]));
     cancel();
-    return execute(() => apply(pending.plan, pending.scope, resolutions, !!pending.confirm?.checked));
+    return execute(() => apply(pending.plan, pending.scope, resolutions, !!pending.confirm?.checked, pending.options));
   }
 
-  function runIncrementalExecute() {
+  function runIncrementalExecute({ targetUid, restoreMeta } = {}) {
+    const options = { targetUid, restoreMeta };
     if (studio.executing || studio.interaction) return;
     invalidate();
     if (studio.incrementalPlan) {
@@ -242,18 +244,23 @@ export function createIncremental({
       const { recipe_id, params, sketch, canvas_id } = buildCompilePayload();
       const startScope = scope();
       resetSyncScope();
-      const plan = await request("plan", { recipe_id, params, sketch, canvas_id });
+      const plan = await request("plan", { recipe_id, params, sketch, canvas_id,
+        ...(targetUid && { target_uid: targetUid }), ...(restoreMeta && { restore_meta: restoreMeta }) });
       if (scope() !== startScope || studio.interaction) {
         notify("画板已变化，请重新生成。", "info");
         return;
       }
-      if (plan.base_revision === 0) return true;
+      if (plan.base_revision === 0) {
+        if (!targetUid) return true;
+        notify("画板已更新，首次同步请手动生成完整场景。", "info");
+        return;
+      }
       if (!plan.plan_id || !Number.isInteger(plan.base_revision) || plan.base_revision < 1 ||
           !Array.isArray(plan.conflicts) || !Array.isArray(plan.fallbacks)) {
         throw new Error("计划信息不完整，请重新生成。");
       }
-      if (plan.conflicts.length || plan.fallbacks.length) showPreview(plan, startScope);
-      else await apply(plan, startScope, {}, false);
+      if (plan.conflicts.length || plan.fallbacks.length) showPreview(plan, startScope, options);
+      else await apply(plan, startScope, {}, false, options);
     });
   }
 

@@ -354,7 +354,7 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
         entry = resp_studio.data.decode("utf-8")
         modules = re.findall(r'from "\./studio/(\w+\.mjs)"', entry)
         assert sorted(modules) == [
-            "history.mjs", "incremental.mjs", "proposal.mjs", "shortcuts.mjs", "state.mjs", "sync.mjs", "viewport3d.mjs",
+            "entity_tools.mjs", "history.mjs", "incremental.mjs", "proposal.mjs", "shortcuts.mjs", "state.mjs", "sync.mjs", "viewport3d.mjs",
         ]
         sources = [entry]
         for suffix in ("plan", "apply"):
@@ -401,6 +401,10 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
     assert not unknown_routes, f"studio.js 引用了未在 server.py 注册的路由: {unknown_routes}"
 
     expected_studio_routes = {
+        "/api/workbench/studio/sculpt",
+        "/api/workbench/studio/entities/<param>/versions",
+        "/api/workbench/studio/entities/<param>/versions/<param>",
+        "/api/workbench/studio/entities/<param>/restore",
         "/api/workbench/studio/catalog",
         "/api/workbench/studio/compile",
         "/api/workbench/studio/execute",

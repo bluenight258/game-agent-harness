@@ -179,6 +179,8 @@ def build_ue_lookdev_refine_script(
     sculpt_protected: bool = True,
     skip_sculpt_labels: Sequence[str] = (),
     preserve_asset_replaced: bool = False,
+    target_entity_uid: str | None = None,
+    scope_hash: str | None = None,
     accent_color_rgb: Sequence[float] = (0.12, 1.95, 2.55),
 ) -> str:
     """生成 AST 安全的 UE 5.8 程序化 Lookdev + protected 原地雕塑替换 + 分层局部布光脚本。
@@ -190,6 +192,17 @@ def build_ue_lookdev_refine_script(
     - 严禁调用 `save_asset` / `save_current_level`，严禁生成全局灯光；
     - 全部 `unreal.Rotator` 使用显式关键字参数 `(pitch=..., yaw=..., roll=...)`。
     """
+    target_tags = []
+    package = LOOKDEV_PACKAGE_PATH
+    if target_entity_uid is not None:
+        import re
+        from .semantic_fusion import valid_entity_uid
+
+        uid = valid_entity_uid(target_entity_uid)
+        if not uid or not isinstance(scope_hash, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", scope_hash):
+            raise ValueError("Targeted lookdev requires a valid UUID and scope_hash")
+        target_tags = ["UEH_EntityUid_" + uid, "UEH_Scope_" + scope_hash]
+        package += "/" + scope_hash + "/" + uid.replace("-", "")
     ox, oy, oz = [float(v) for v in (origin_cm if len(origin_cm) == 3 else (0.0, 0.0, 0.0))]
     ar, ag, ab = [float(v) for v in (accent_color_rgb if len(accent_color_rgb) == 3 else (0.12, 1.95, 2.55))]
 
@@ -214,7 +227,8 @@ def build_ue_lookdev_refine_script(
         "sculpt_protected": bool(sculpt_protected),
         "skip_sculpt_labels": [str(x) for x in (skip_sculpt_labels or []) if str(x)],
         "preserve_asset_replaced": bool(preserve_asset_replaced),
-        "package_path": LOOKDEV_PACKAGE_PATH,
+        "package_path": package,
+        "target_tags": target_tags,
         "materials": specs_payload,
     }
     b64 = base64.b64encode(json.dumps(cfg, ensure_ascii=False, sort_keys=True).encode("utf-8")).decode("ascii")
@@ -239,6 +253,17 @@ _SKIP_SCULPT_LABELS = set(_CFG.get("skip_sculpt_labels") or [])
 _PRESERVE_REPLACED = bool(_CFG.get("preserve_asset_replaced", False))
 _PKG_PATH = str(_CFG.get("package_path") or "/Game/UEH_Lookdev")
 _MAT_SPECS = dict(_CFG.get("materials") or {{}})
+
+_TARGET_TAGS = _CFG.get("target_tags") or []
+
+def _matches_target(actor):
+    if not _TARGET_TAGS:
+        loc = actor.get_actor_location()
+        return abs(float(loc.x) - _OX) <= _HALF and abs(float(loc.y) - _OY) <= _HALF
+    tags = [str(t) for t in (getattr(actor, "tags", []) or [])]
+    return ("UEH_AssetReplaced" not in tags
+            and [t for t in tags if t.startswith("UEH_EntityUid_")] == [_TARGET_TAGS[0]]
+            and [t for t in tags if t.startswith("UEH_Scope_")] == [_TARGET_TAGS[1]])
 
 _actor_sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 _mel = unreal.MaterialEditingLibrary
@@ -455,7 +480,7 @@ def _spawn_detail_mesh(label, mesh_obj, loc_xyz, scale_xyz, mat_obj, extra_tags,
     for et in extra_tags:
         if et and et not in tags:
             tags.append(et)
-    act.tags = tags
+    act.tags = tags + _TARGET_TAGS
     return act
 
 def _spawn_strut_between(label, p0, p1, radius_cm, mat_obj, extra_tags):
@@ -490,7 +515,7 @@ def _spawn_strut_between(label, p0, p1, radius_cm, mat_obj, extra_tags):
     for et in extra_tags:
         if et and et not in tags:
             tags.append(et)
-    act.tags = tags
+    act.tags = tags + _TARGET_TAGS
     return act
 
 def _spawn_local_light(label, loc_xyz, intensity_cd, color_rgb, radius_cm):
@@ -521,7 +546,7 @@ def _spawn_local_light(label, loc_xyz, intensity_cd, color_rgb, radius_cm):
     tags = ["UEH_RefineDetail", "UEH_Lock_editable", "UEH_Role_light"]
     if _STUDIO_TAG:
         tags.append(_STUDIO_TAG)
-    act.tags = tags
+    act.tags = tags + _TARGET_TAGS
     return act
 
 def _sculpt_sandbag_segment(pfx, idx, actor, mat_sandbag, mat_floor, ref_tag):
@@ -590,7 +615,7 @@ def _sculpt_sandbag_segment(pfx, idx, actor, mat_sandbag, mat_floor, ref_tag):
 
 _mat_objs = {{}}
 _mat_modes = {{}}
-if _APPLY_MATS:
+if _APPLY_MATS and (not _TARGET_TAGS or any(_matches_target(a) for a in _actor_sub.get_all_level_actors() if a is not None)):
     for _mname, _mspec in _MAT_SPECS.items():
         _mobj, _mmode = _ensure_procedural_material(_mname, _mspec)
         _mat_objs[_mname] = _mobj
@@ -611,21 +636,20 @@ with unreal.ScopedEditorTransaction("UEH Procedural Lookdev & Sculpted Refinemen
     for _a in _all_actors:
         if _a is None:
             continue
-        _loc = _a.get_actor_location()
-        if abs(float(_loc.x) - _OX) > _HALF or abs(float(_loc.y) - _OY) > _HALF:
+        if not _matches_target(_a):
             continue
         _tags = [str(t) for t in getattr(_a, "tags", [])]
         _albl = str(_a.get_actor_label())
         if "UEH_RefineDetail" in _tags:
             if _PRESERVE_REPLACED and "UEH_AssetReplaced" in _tags:
                 continue
-            if not _PREFIX or _INCLUDE_UNTAGGED or _STUDIO_TAG in _tags:
+            if _TARGET_TAGS or not _PREFIX or _INCLUDE_UNTAGGED or _STUDIO_TAG in _tags:
                 _actor_sub.destroy_actor(_a)
                 _cleaned_old_details += 1
         elif "UEH_SculptedAnchor" in _tags:
             if _albl in _SKIP_SCULPT_LABELS:
                 continue
-            if not _PREFIX or _INCLUDE_UNTAGGED or _STUDIO_TAG in _tags:
+            if _TARGET_TAGS or not _PREFIX or _INCLUDE_UNTAGGED or _STUDIO_TAG in _tags:
                 _set_proxy_hidden(_a, False)
 
     # 重新采集区域内活跃 Actor
@@ -641,12 +665,11 @@ with unreal.ScopedEditorTransaction("UEH Procedural Lookdev & Sculpted Refinemen
         _cls = _a.get_class().get_name()
         if _cls in _SKIP_CLASSES:
             continue
-        _loc = _a.get_actor_location()
-        if abs(float(_loc.x) - _OX) > _HALF or abs(float(_loc.y) - _OY) > _HALF:
+        if not _matches_target(_a):
             continue
         _tags = [str(t) for t in getattr(_a, "tags", [])]
         _lbl = str(_a.get_actor_label())
-        if _PREFIX and not _INCLUDE_UNTAGGED:
+        if not _TARGET_TAGS and _PREFIX and not _INCLUDE_UNTAGGED:
             if _STUDIO_TAG not in _tags and not _lbl.startswith(_PREFIX):
                 continue
         _tier, _role = _get_tier_and_role(_a, _tags, _lbl, _cls)
@@ -840,7 +863,7 @@ with unreal.ScopedEditorTransaction("UEH Procedural Lookdev & Sculpted Refinemen
                 _protected_detailed += 1
 
     # 4. 自适应分层冷暖布光 + 屋檐青蓝霓虹导引条（使用 Candela 物理单位局部 PointLight）
-    if _REFINE_LIGHTS:
+    if _REFINE_LIGHTS and (not _TARGET_TAGS or _zone_actors):
         _cx_b = 0.5 * (_bmin_x + _bmax_x)
         _cy_b = 0.5 * (_bmin_y + _bmax_y)
         _span_x = max(600.0, _bmax_x - _bmin_x)

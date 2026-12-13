@@ -3,6 +3,7 @@
 import { createStudioState, createDefaultFloor, createEmptySketch, deepClone, finiteNumberOr, makeUid } from "./studio/state.mjs";
 import { createHistory } from "./studio/history.mjs";
 import { createSync } from "./studio/sync.mjs";
+import { createEntityTools } from "./studio/entity_tools.mjs";
 import { createIncremental } from "./studio/incremental.mjs";
 import { createViewport3D } from "./studio/viewport3d.mjs";
 import { createProposal, drawProposalDiff } from "./studio/proposal.mjs";
@@ -70,8 +71,13 @@ function startStudio() {
     captureViewportNow, bridge,
   });
 
+  const entityTools = createEntityTools({
+    studio, $, el, apiJson, notify, proposal, incremental, buildCompilePayload, canvasExecutionScope,
+    pushUndoSnapshot, preserveSelectionIfExists, renderSelectionBar, markSketchChanged, updateHistoryButtons,
+  });
+
   const { bindCanvasShortcuts, bindGlobalShortcuts, handleEscape } = createShortcuts({
-    proposal, cancelIncremental: incremental.cancel,
+    proposal, entityTools, cancelIncremental: incremental.cancel,
     studio, $, notify, getDraftSession: () => draftSession, setFxInteractiveBusy, scheduleRenderCanvas,
     cancelPendingPolyClick, commitFreeformEntity, markSketchChanged, deleteSketchEntity,
     findSelectedRecord, renderSelectionBar, closeInlineLabelEditor, setActiveTool, closeFloorPopover,
@@ -2093,6 +2099,7 @@ function startStudio() {
       return;
     }
     pushUndoSnapshot();
+    entityTools.close();
     studio.sketch.mode = target;
     invalidateProposal();
     if (target === "elevation_xz") {
@@ -2136,6 +2143,7 @@ function startStudio() {
       zones: deepClone(sample.zones || []),
       labels: deepClone(sample.labels || []),
     };
+    entityTools.close();
     proposal.discardProposal("已切换示例，提案失效");
     studio.sketch = normalizeClientSketch(nextSketch);
     if (opts.silent) {
@@ -5101,6 +5109,7 @@ function startStudio() {
   }
 
   function renderSelectionBar() {
+    entityTools.invalidate();
     const bar = $("studio-selection-bar");
     if (!bar) return;
     const rec = findSelectedRecord();
@@ -5764,6 +5773,18 @@ function startStudio() {
     delBtn.addEventListener("click", function () {
       deleteSketchEntity(group, rec.id);
     });
+    if (group === "primitive" && rec.entity_uid) {
+      for (const [id, label, open] of [
+        ["btn-sel-sculpt", "✨ 圈选精修", entityTools.openSculpt],
+        ["btn-sel-versions", "🕘 版本历史", entityTools.openVersions],
+      ]) {
+        const button = el("button", "btn btn-xs", label);
+        button.id = id;
+        button.type = "button";
+        button.onclick = () => open(rec);
+        actions.appendChild(button);
+      }
+    }
     actions.appendChild(delBtn);
     bar.appendChild(actions);
   }
@@ -9359,6 +9380,10 @@ function startStudio() {
         const target = findPrim(opObj.id);
         if (!target || target.lock === "locked") return;
         const fields = opObj.fields;
+        if (fields.kit_blueprint?.entity_uid && fields.kit_blueprint.entity_uid === target.entity_uid) {
+          target.kit_blueprint = deepClone(fields.kit_blueprint);
+          delete target.kit_hash;
+        }
         if (fields.scale_factor !== undefined) {
           const sf = Math.max(0.2, Math.min(5.0, finiteNumberOr(fields.scale_factor, 1.0)));
           if (target.kind === "wall") {

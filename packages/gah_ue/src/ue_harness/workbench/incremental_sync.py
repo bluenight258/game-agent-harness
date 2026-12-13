@@ -184,12 +184,17 @@ def _operation(canvas: dict | None, ue: dict | None) -> str:
 
 
 def build_incremental_plan(payload: Mapping[str, Any], probe: Mapping[str, Any],
-                           base: Mapping[str, Any] | None = None, *, scope_hash: str | None = None) -> dict:
+                           base: Mapping[str, Any] | None = None, *, scope_hash: str | None = None,
+                           target_uid: str | None = None) -> dict:
     """Compile the entire sketch first. plan_id can be checked by replanning under the apply lock."""
     if not isinstance(probe, Mapping):
         _fail("Missing probe")
     if payload.get("recipe_id", "sketch_blockout") != "sketch_blockout":
         _fail("Use the existing recipe execution path", "UNSUPPORTED_RECIPE")
+    if target_uid is not None:
+        target_uid = valid_entity_uid(target_uid)
+        if not target_uid:
+            _fail("Invalid target UID", "INVALID_UID")
     raw = payload.get("sketch")
     if isinstance(raw, Mapping):
         owners = {}
@@ -230,6 +235,11 @@ def build_incremental_plan(payload: Mapping[str, Any], probe: Mapping[str, Any],
             if observed_roles < prior_roles:
                 _fail("Partial multi-role entity readback")
     fallbacks = _fallbacks(old, canvas, deps, base.get("dependencies", {}))
+    if target_uid:
+        if target_uid not in canvas and target_uid not in old:
+            _fail("Unknown target UID", "NOT_FOUND")
+        for fallback in fallbacks:
+            fallback["out_of_scope_uids"] = sorted(set(fallback["affected_uids"]) - {target_uid})
     affected = {uid for f in fallbacks for uid in f["affected_uids"]}
     expected = defaultdict(list)
     for a in build_sim_scene_actors_from_compiled(specs, prefix=scope["prefix"]):
@@ -247,12 +257,14 @@ def build_incremental_plan(payload: Mapping[str, Any], probe: Mapping[str, Any],
             action = "conflict" if edited else _operation(c, u)
         else:
             action = "preserve_ue" if edited else "noop"
+        if target_uid and uid != target_uid and action != "noop":
+            action = "skip"
         actions.append({"entity_uid": uid, "action": action, "canvas_changed": changed,
                         "ue_changed": edited, "fallback": uid in affected})
     revision = base.get("revision", 0)
-    plan_id = _hash([key, scope, revision, deps, actions, {k: v["hash"] for k, v in canvas.items()},
+    plan_id = _hash([key, scope, target_uid, revision, deps, actions, {k: v["hash"] for k, v in canvas.items()},
                      {k: v["hash"] for k, v in ue.items()}])
-    return {"plan_id": plan_id, "base_revision": revision, "scope": scope, "key": key,
+    return {"target_uid": target_uid, "plan_id": plan_id, "base_revision": revision, "scope": scope, "key": key,
             "mode": "fallback" if fallbacks else "incremental", "actions": actions,
             "fallbacks": fallbacks, "conflicts": [a for a in actions if a["action"] == "conflict"],
             "canvas": canvas, "ue": ue, "dependencies": deps, "specs": specs}
@@ -391,6 +403,13 @@ def commit_snapshot(store: IncrementalSyncStore, plan: Mapping[str, Any], probe:
                 or base.get("scope", scope) != scope):
             _fail("Wrong snapshot scope")
         after = _sample(probe, scope)
+        target = plan.get("target_uid")
+        if target:
+            def neighbors(scene):
+                return {uid: group["hash"] for uid, group in scene.items() if uid != target}
+
+            if replace_all or neighbors(after) != neighbors(plan["ue"]):
+                _fail("Non-target scene changed", "STALE_PLAN")
         sim = store.key["backend_mode"] == "sim"
         expected = _expected_actors(plan, after, sim)
         if after.keys() - {a["entity_uid"] for a in plan["actions"]}:

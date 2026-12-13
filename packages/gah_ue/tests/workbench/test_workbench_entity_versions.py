@@ -178,3 +178,96 @@ def test_invalid_transition_never_leaves_partial_v1(store, invalid):
     with pytest.raises(StudioValidationError):
         store.record_transition(UID, before_members=[member()], after_members=invalid)
     assert store.list_versions(UID)["total"] == 0
+
+
+
+def test_http_sculpt_restore_history(tmp_path, monkeypatch):
+    from ue_harness.workbench import WorkbenchRuntime, create_workbench_app, server
+    from ue_harness.workbench.incremental_sync import compute_entity_visual_hash
+
+    api = "/api/workbench/studio/"
+    path = f"entities/{UID}/"
+    station = member(kind="custom", name="Station", width_cm=240, depth_cm=200, height_cm=180, no_merge=True)
+    near = dict(station, id="near", entity_uid=OTHER, x=12)
+    data = dict(recipe_id="sketch_blockout", params=dict(prefix="History", floor_enabled=False),
+                sketch=dict(mode="topdown_xy", primitives=[station, near]))
+
+    with WorkbenchRuntime(tmp_path) as runtime:
+        client = create_workbench_app(runtime).test_client()
+
+        def post(route, status=200, **body):
+            response = client.post(api + route, json=body)
+            assert response.status_code == status, response.json
+            return response.json
+
+        def get(suffix="", **query):
+            response = client.get(api + path + "versions" + suffix, query_string=dict(prefix="History", **query))
+            assert response.status_code == 200, response.json
+            return response.json
+
+        def plan(**extra):
+            result = post("incremental/plan", target_uid=UID, **data, **extra)
+            return {k: result[k] for k in ("plan_id", "base_revision", "target_uid")}
+
+        def neighbor_hash():
+            actors = [a for a in runtime.get_sim_studio_actors("History") if a["entity_uid"] == OTHER]
+            assert actors
+            return compute_entity_visual_hash(actors)
+
+        post("execute", **data)
+        original = neighbor_hash()
+        assert get()["total"] == 0
+        for rev, style in enumerate(("scifi", "wasteland"), 2):
+            patch = post("sculpt", entity_uid=UID, style=style, **data)["studio_patch"]
+            station.update(patch["ops"][0]["fields"])
+            pending = plan()
+            assert get()["total"] == (0 if rev == 2 else 2)
+            result = post("incremental/apply", **pending)
+            assert result["recorded_versions"][0]["rev_num"] == rev
+            assert neighbor_hash() == original
+
+        history = get()
+        assert history["total"] == 3
+        assert [v["has_kit_blueprint"] for v in history["versions"]] == [False, True, True]
+        v1, v2, v3 = [v["version_id"] for v in history["versions"]]
+        assert get("/" + v2, compare_to=v1)["diff"]["kit_hash_changed"]
+        assert get("/" + v3, compare_to=v2)["diff"]["kit_hash_changed"]
+        assert get(world="other")["total"] == 0
+        restore = dict(version_id=v1, expected_head=v3)
+        preview = post(path + "restore", **restore, **data)
+        patch = preview["canvas_patch"]
+        assert patch["delete_uids"] == [UID]
+        assert "kit_blueprint" not in patch["upsert"][0]
+        assert get() == history
+        data["sketch"]["primitives"] = [near] + patch["upsert"]
+        pending = plan()
+        assert get() == history
+        post("incremental/apply", **pending)
+        latest = get()
+        assert latest["total"] == 4 and neighbor_hash() == original
+        v4 = latest["head_version_id"]
+        record = get("/" + v4)["version"]
+        assert record["parent_version_id"] == v3 and record["source"]["restored_from"] == v1
+        assert record["kit_blueprint"] is None
+        assert post(path + "restore", 409, **restore, **data)["code"] == "VERSION_HEAD_CONFLICT"
+        assert post(path + "versions", label="confirmed", **data)["version"]["version_id"] == v4
+        preview = post(path + "restore", version_id=v2, expected_head=v4, **data)
+        data["sketch"]["primitives"] = [near] + preview["canvas_patch"]["upsert"]
+        # A real placement change must still fail before the write.
+        restored = data["sketch"]["primitives"][1]
+        restored["x"] += 1
+        tampered = plan(restore_meta=preview["restore_meta"])
+        assert post("incremental/apply", 400, **tampered)["code"] == "INVALID_RESTORE"
+        assert get() == latest
+        restored["x"] -= 1
+        pending = plan(restore_meta=preview["restore_meta"])
+        assert get() == latest
+
+        def fail_write(*args):
+            raise StudioValidationError("Simulated failure", code="INCREMENTAL_WRITE_FAILED")
+
+        monkeypatch.setattr(server, "_apply_studio_uids", fail_write)
+        post("incremental/apply", 502, **pending)
+        assert get() == latest and neighbor_hash() == original
+        stats = runtime.get_status_snapshot()["token_stats"]
+        assert (stats["meta_tool_count"], stats["meta_schema_tokens"]) == (4, 289)

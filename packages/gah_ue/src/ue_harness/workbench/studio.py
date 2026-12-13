@@ -1871,6 +1871,20 @@ def normalize_sketch_document(
     return normalized, warnings
 
 
+def kit_world_frame(sketch, ent, host):
+    """Shared world envelope and bottom center for proposals and spawning."""
+    ox, oy, oz = sketch["origin_cm"]
+    w, d, h = ent["bbox_width_cm"], ent["bbox_depth_cm"], ent["height_cm"]
+    if sketch["mode"] == "topdown_xy":
+        anchor = (ox + ent["cy"], oy + ent["cx"],
+                  oz + ent["floor_elevation_cm"] + ent["base_z_cm"])
+        size = (d, w, h)
+    else:
+        bottom = max(0., ent["cy"]) - (h / 2 if host["kind"] == "cover" else 0.)
+        anchor, size = (ox + ent["cx"], oy, oz + bottom), (w, d, h)
+    return size, anchor
+
+
 def _compile_sketch_kits(sketch, *, scope_hash=None, prefix="UEH", floor=None, batch_parts=0):
     """Resolve ownership after fusion. Canvas X/Y map to world Y/X in plan view."""
     hosts = [p for p in sketch["primitives"] if "kit_blueprint" in p]
@@ -1880,7 +1894,6 @@ def _compile_sketch_kits(sketch, *, scope_hash=None, prefix="UEH", floor=None, b
     from .ueh_kit.spec import OWNERSHIP, fail
 
     entities = {e["entity_uid"]: e for e in cluster_semantic_entities(sketch)}
-    ox, oy, oz = sketch["origin_cm"]
     actors = []
     seen = set()
     for host in hosts:
@@ -1892,14 +1905,7 @@ def _compile_sketch_kits(sketch, *, scope_hash=None, prefix="UEH", floor=None, b
                  "Keep the blueprint on one member of the fused entity")
         seen.add(uid)
         ent = entities[uid]
-        w, d, h = ent["bbox_width_cm"], ent["bbox_depth_cm"], ent["height_cm"]
-        if sketch["mode"] == "topdown_xy":
-            anchor = (ox + ent["cy"], oy + ent["cx"],
-                      oz + ent["floor_elevation_cm"] + ent["base_z_cm"])
-            size = (d, w, h)
-        else:
-            bottom = max(0., ent["cy"]) - (h / 2 if host["kind"] == "cover" else 0.)
-            anchor, size = (ox + ent["cx"], oy, oz + bottom), (w, d, h)
+        size, anchor = kit_world_frame(sketch, ent, host)
         kit = compile_kit_blueprint(host["kit_blueprint"], target_entity_uid=uid,
                                     envelope=size, anchor=anchor, scope=scope_hash, prefix=prefix,
                                     floor_id=fid, batch_parts=batch_parts + len(actors))

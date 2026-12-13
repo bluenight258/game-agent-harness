@@ -688,6 +688,82 @@ def _power_station(entity):
     ])
 
 
+def _sculpt_blueprint(uid, size, style, prompt):
+    keywords = (("wasteland", "废土"), ("cyber", "赛博", "霓虹"),
+                ("scifi", "科幻", "能源站"), ("industrial", "工业"))
+    theme = next((words[0] for text in (style, prompt) for words in keywords
+                  if any(word in text.lower() for word in words)), "scifi")
+    parts = []
+    centers = {}
+
+    def add(pid, role, shape, center, scale, color, glow=None):
+        material = dict(color=color, metallic=.72, roughness=.8 if theme == "wasteland" else .35)
+        part = dict(part_id=pid, role=role, shape=shape, material=material,
+                    location=[v*d for v, d in zip(center, size)],
+                    size=[v*d for v, d in zip(scale, size)])
+        centers[pid] = part["location"]
+        if pid != "base":
+            parent = "housing" if pid.startswith("rib") else {"lid": "tank", "cap": "reactor"}.get(pid, "base")
+            part["parent"] = parent
+            part["location"] = [v - origin for v, origin in zip(centers[pid], centers[parent])]
+        if glow:
+            material.update(emissive=glow, emissive_strength=4)
+            part["light"] = dict(intensity=180, radius=min(size[:2])*1.3)
+        parts.append(part)
+
+    add("base", "承重底座", "box", (0, 0, .08), (1, 1, .16), "#38383E")
+    if theme == "scifi":
+        add("reactor", "科幻能源核心", "cylinder", (0, 0, .53), (.54, .54, .74), "#134257", "#16DEFF")
+        add("cap", "磁约束顶盖", "cylinder", (0, 0, .95), (.76, .76, .1), "#B5D7EA")
+    elif theme == "cyber":
+        for i, offset in enumerate((-.34, 0, .34)):
+            add("blade"+str(i), "赛博霓虹光柱", "box", (offset, 0, .58), (.17, .62, .84),
+                "#301546", "#FF16B9" if i != 1 else "#25FFF3")
+    elif theme == "wasteland":
+        add("tank", "废土锈蚀储罐", "cylinder", (-.16, 0, .47), (.6, .8, .62), "#984C26")
+        add("stack", "排气烟囱", "cylinder", (.31, 0, .58), (.22, .28, .84), "#534133")
+        add("lid", "铆接罐盖", "box", (-.16, 0, .82), (.64, .84, .08), "#BC7939")
+    else:
+        add("housing", "工业机箱", "box", (0, 0, .49), (.92, .86, .66), "#656D70")
+        for i in range(5):
+            add("rib"+str(i), "警示散热片", "box", ((i-2)*.18, 0, .91), (.09, .8, .18), "#EDAC23")
+    return dict(version=1, entity_uid=uid, parts=parts)
+
+
+def build_sculpt_patch(body):
+    from .studio import StudioValidationError, compile_sketch_specs, kit_world_frame
+    from .ueh_kit import compile_kit_blueprint
+
+    uid = valid_entity_uid(body.get("entity_uid"))
+    if not uid:
+        raise StudioValidationError("Invalid entity_uid", code="INVALID_UID")
+    ctx = compile_sketch_specs(body)["sketch"]
+    members = [p for p in ctx["primitives"] if p["entity_uid"] == uid]
+    if not members:
+        raise StudioValidationError("Unknown target", code="NOT_FOUND")
+    if any(p.get("lock") == "locked" for p in members):
+        raise StudioValidationError("目标实体已锁定", code="TARGET_LOCKED")
+    entity = next((e for e in cluster_semantic_entities(ctx) if e["entity_uid"] == uid), None)
+    if not entity:
+        raise StudioValidationError("Expected a custom or cover entity", code="INVALID_TARGET")
+    host = next((p for p in members if "kit_blueprint" in p), members[0])
+    size, anchor = kit_world_frame(ctx, entity, host)
+    blueprint = _sculpt_blueprint(uid, size, str(body.get("style", "")), str(body.get("prompt", "")))
+    compile_kit_blueprint(blueprint, target_entity_uid=uid, envelope=size, anchor=anchor)
+    for p in ctx["primitives"] + ctx["strokes"]:
+        if p.get("entity_uid") != uid:
+            p["lock"] = "locked"
+    ctx["proposal_mode"] = body.get("proposal_mode", True) is not False
+    op = dict(op="update_primitive", id=host["id"], fields=dict(kit_blueprint=blueprint))
+    patch = validate_and_filter_studio_ops([op], ctx)
+    if patch["ops"] != [op]:
+        raise StudioValidationError("Sculpt validation failed", code="INVALID_SCULPT",
+                                    details={"blocked": patch["blocked_ops"]})
+    patch.update(target_entity_uid=uid, member_ids=entity["member_ids"], envelope=size,
+                 anchor=anchor, lock=entity["lock"], current_kit_blueprint=host.get("kit_blueprint"))
+    return patch
+
+
 def validate_and_filter_studio_ops(
     raw_ops: Sequence[Mapping[str, Any]],
     studio_context: Mapping[str, Any],
@@ -725,8 +801,9 @@ def validate_and_filter_studio_ops(
             )):
                 fail(OWNERSHIP, "primitive.id", None, tid, "custom or cover",
                      "Update an existing semantic block or add a distinct one")
-            compile_kit_blueprint(blueprint, target_entity_uid=entity["entity_uid"],
-                                  envelope=_kit_size(entity))
+            from .studio import kit_world_frame
+            size = kit_world_frame(scene, entity, candidate)[0] if "origin_cm" in scene else _kit_size(entity)
+            compile_kit_blueprint(blueprint, target_entity_uid=entity["entity_uid"], envelope=size)
         except StudioValidationError as exc:
             blocked_ops.append(dict(op=action, id=tid, reason=str(exc), code=exc.code, details=exc.details))
             return False

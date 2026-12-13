@@ -42,7 +42,7 @@ const studioHooks = `
   scheduleCompile = function () { incremental.invalidate(); draftSession?.changed(); };
   window.testStudio = {
     bindCanvasEvents, bindViewportEvents, bindGlobalShortcuts, copyLowerFloorStructure, snapshotWorkspace, restoreWorkspace,
-    drawProposalDiff, proposal, studio, markSketchChanged, performUndo, performRedo, pushUndoSnapshot,
+    drawProposalDiff, proposal, entityTools, studio, markSketchChanged, performUndo, performRedo, pushUndoSnapshot,
     loadSampleSketch, updateCursorStatus, updateCollabSummaryPill,
     setDraftSession(session) { draftSession = session; },
     pollUeLiveSyncOnce, stopUeLiveSyncLoop, requestLiveViewportFrame,
@@ -631,6 +631,59 @@ async function checkInteractions() {
     for (const id of ids) elements[id] = node();
     doc.createElement = node;
     elements["chat-collab-toggle"].checked = true;
+    // v0.6d / v0.6e: real proposal, local restore and keyboard undo.
+    const sculpt = elements["studio-sculpt-panel"] = node();
+    const history = elements["studio-versions-panel"] = node();
+    const all = n => [n, ...n.children.flatMap(all)];
+    const find = id => [...all(sculpt), ...all(history)].find(n => n.id === id);
+    const target = studio.sketch.primitives[0];
+    const requests = [];
+    const previousFetch = context.fetch;
+    const meta = {version_id:"a", expected_head:"b"};
+    hooks.setApi(async (url, {body}) => {
+      requests.push({url,body});
+      const data = url.endsWith("/sculpt") ? {studio_patch:{...patch,target_entity_uid:uid,
+        ops:[{op:"update_primitive",id:"box",fields:{kit_blueprint:{entity_uid:uid}}}],
+        proposal:{...patch.proposal,groups:[{...patch.proposal.groups[0],op_indices:[0]}]}}}
+        : url.includes("compare_to") ? {diff:{added_member_ids:[],removed_member_ids:[],
+          geometry_changes:{box:{}},attribute_changes:{}}}
+        : url.endsWith("/restore") ? {restore_meta:meta,canvas_patch:{upsert:[{...target,x:777}]}}
+        : url.endsWith("/plan") ? {base_revision:0}
+        : {head_version_id:"b",versions:["a","b"].map((version_id,i) =>
+          ({version_id,rev_num:i+1,created_at_utc:"2026-01-01",label:"快照"}))};
+      return {ok:true,status:200,data:{ok:true,...data}};
+    }, {incremental:true});
+    hooks.entityTools.openSculpt(target);
+    const esc = canvasKey("Escape",{stopPropagation(){this.stopped=true;}});
+    assert.ok(esc.stopped && sculpt.hidden && studio.selectedItem.id === "box");
+    hooks.entityTools.openSculpt(target);
+    find("sculpt-prompt-input").value = "加灯";
+    await find("btn-sculpt-submit").onclick();
+    assert.equal(requests[0].body.proposal_mode,true);
+    assert.equal(hooks.proposal.getPreviewSketch().primitives[0].kit_blueprint.entity_uid,uid);
+    hooks.proposal.discardProposal();
+    studio.sketch.primitives.push({...box,id:"neighbor",x:900});
+    hooks.markSketchChanged(false);
+    const before = JSON.stringify(studio.sketch.primitives);
+    const neighbor = JSON.stringify(studio.sketch.primitives[1]);
+    await hooks.entityTools.openVersions(target);
+    find("version-label-input").value = "保存测试";
+    await find("btn-version-save").onclick();
+    assert.equal(requests[2].body.label,"保存测试");
+    await all(history).filter(n => n.textContent === "对比").pop().onclick();
+    assert.match(requests.at(-1).url,/versions\/a\?compare_to=b/);
+    assert.ok(all(history).some(n => n.textContent?.includes("几何变化 1")));
+    await all(history).filter(n => n.textContent === "恢复此版本").pop().onclick();
+    assert.equal(requests.at(-1).body.target_uid,uid);
+    assert.equal(studio.sketch.primitives.find(p => p.id === "box").x,777);
+    assert.equal(JSON.stringify(studio.sketch.primitives.find(p => p.id === "neighbor")),neighbor);
+    key("z");
+    assert.equal(JSON.stringify(studio.sketch.primitives),before);
+    studio.sketch.primitives.pop();
+    studio.selectedItem = {group:"primitive",id:"box"};
+    context.fetch = previousFetch;
+    delete elements["studio-sculpt-panel"];
+    delete elements["studio-versions-panel"];
     const base = JSON.stringify(studio.sketch), depth = studio.undoStack.length;
     const timer = context.window.setTimeout;
     context.window.setTimeout = (fn, delay) => { assert.notEqual(delay, 450); return 1; };

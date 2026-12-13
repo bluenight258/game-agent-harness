@@ -7561,6 +7561,20 @@ body:not(.dev-mode) .studio-selection-actions {
   border-radius: var(--radius-sm);
 }
 
+.entity-panel {
+  flex: 0 0 auto; min-width: 0; max-height: 34vh; overflow: auto;
+  background: var(--accent-cyan-soft); color: var(--text-primary);
+  border: 1px solid var(--border-strong); border-radius: 10px; padding: 10px;
+  font-size: 12px; overflow-wrap: anywhere;
+}
+.entity-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.entity-row input, .entity-row span { flex: 1 1 180px; min-width: 0; }
+.entity-row select { width: auto; }
+.entity-panel article { border-left: 2px solid var(--border-strong); padding: 4px 10px; }
+@media (max-width: 640px) {
+  .entity-row input, .entity-row span { flex-basis: 100%; }
+  .entity-row button { flex: 1 1 auto; }
+}
 #studio-proposal {
   flex: 0 0 auto;
   padding: 8px;

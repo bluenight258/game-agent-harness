@@ -1,7 +1,7 @@
 import { deepClone, makeUid } from "./state.mjs";
 
 export function createShortcuts({
-  proposal, cancelIncremental,
+  proposal, entityTools, cancelIncremental,
   studio, $, notify, getDraftSession, setFxInteractiveBusy, scheduleRenderCanvas,
   cancelPendingPolyClick, commitFreeformEntity, markSketchChanged, deleteSketchEntity,
   findSelectedRecord, renderSelectionBar, closeInlineLabelEditor, setActiveTool, closeFloorPopover,
@@ -11,7 +11,7 @@ export function createShortcuts({
 
   function consumeIncrementalEscape(ev) {
     if (ev.key !== "Escape" || ev.defaultPrevented || ev.isComposing || ev.keyCode === 229) return false;
-    if (!studio.incrementalPlan && !(consumedEscape && ev.repeat)) return false;
+    if (!entityTools.isOpen() && !studio.incrementalPlan && !(consumedEscape && ev.repeat)) return false;
     const ws = $("view-workspace");
     if ((ws && !ws.classList.contains("active")) || document.querySelector?.(".modal:not(.hidden)")) return false;
     ev.preventDefault();
@@ -189,6 +189,7 @@ export function createShortcuts({
   }
 
   function handleEscape() {
+    if (entityTools.close()) return true;
     if (studio.incrementalPlan) {
       cancelIncremental();
       return true;
