@@ -70,7 +70,7 @@ def resolve_semantic_color_rgb(
 ) -> list[float]:
     """根据图元语义、楼层序号与自定义色计算低饱和度白盒 RGB (0..1)。"""
     k = str(kind or "wall").strip().lower()
-    if k in ("custom", "curved_wall", "curved_wall_boolean") and custom_hex:
+    if k in ("custom", "cover", "curved_wall", "curved_wall_boolean") and custom_hex:
         parsed = _hex_to_rgb01_safe(custom_hex)
         if parsed is not None:
             # 略微降低饱和防止白盒过曝

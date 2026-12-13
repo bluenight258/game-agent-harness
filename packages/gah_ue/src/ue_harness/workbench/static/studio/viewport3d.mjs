@@ -1,12 +1,76 @@
 import { finiteNumberOr } from "./state.mjs";
 import { drawSolidView } from "./solid_view.mjs";
 
+// Invert the shader's perspective projection in CSS pixels. t = 0 is the
+// camera, t = 1 is its target plane. Clip to the same depth range as WebGL.
+function pickSolidBox(data, camera, x, y, stack) {
+  if (!data?.bakedBoxes?.length || !camera) return null;
+  const { origin, distance, eye, right, up, scale, cx, cy } = camera;
+  if (!(Number.isFinite(distance) && distance > 0 && Number.isFinite(scale) && scale > 0 &&
+        Number.isFinite(data.span) && data.span > 0)) {
+    return null;
+  }
+  const start = origin.map((v, i) => v + distance * eye[i]);
+  const ray = eye.map((v, i) => ((x - cx) * right[i] - (y - cy) * up[i]) / scale - distance * v);
+  // 与 solid_view.mjs 透视裁剪区间 [0.08, 6.0] 严格同步，且对 distance <= span 永不产生负值
+  const near = 0.08;
+  const far = 6.0;
+  let closest = far;
+  const hits = [];
+  let picked = null;
+  for (const box of data.bakedBoxes) {
+    if (box.ghost) continue;
+    // Intersect three pairs of parallel planes. Corners 0 and 6 are opposite
+    // in the box's own coordinate system, including rotated and narrow walls.
+    const a = box.worldCorners[0], b = box.worldCorners[6];
+    let enter = -Infinity, exit = Infinity;
+    for (const axis of [4, 3, 0]) {
+      const { nx, ny, nz } = box.worldFaces[axis];
+      const lo = (a[0]-start[0])*nx + (a[1]-start[1])*ny + (a[2]-start[2])*nz;
+      const hi = (b[0]-start[0])*nx + (b[1]-start[1])*ny + (b[2]-start[2])*nz;
+      const d = ray[0]*nx + ray[1]*ny + ray[2]*nz;
+      if (Math.abs(d) < 1e-8) {
+        if (Math.min(lo, hi) > 0 || Math.max(lo, hi) < 0) { exit = -Infinity; break; }
+        continue;
+      }
+      enter = Math.max(enter, Math.min(lo/d, hi/d));
+      exit = Math.min(exit, Math.max(lo/d, hi/d));
+      if (enter > exit) break;
+    }
+    const hit = enter < near ? exit : enter;
+    if (enter <= exit && hit >= near && hit < far) {
+      if (stack) hits.push({ hit, owner:box.owner });
+      if (hit < closest - 1e-6 || (Math.abs(hit - closest) <= 1e-6 && box.owner && !picked)) {
+        closest = hit;
+        picked = box.owner;
+      }
+    }
+  }
+  if (stack) {
+    // 共面命中时让可编辑物体排在 owner===null 的自动楼板之前，避免被楼板误截断
+    for (const { owner } of hits.sort((a,b) =>
+      Math.abs(a.hit - b.hit) < 1e-6 ? Number(!a.owner) - Number(!b.owner) : a.hit - b.hit
+    )) {
+      if (!owner) break;
+      stack.add(owner);
+    }
+  }
+  return picked;
+}
+
+function isSafeDataImageUrl(url) {
+  return typeof url === "string" && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(url.trim());
+}
+
 export function createViewport3D({
   studio, $, apiJson, invalidateCanvasRectCache, scheduleRenderCanvas, getActiveParams,
   sanitizeHexColor, getSortedFloors, getFallbackFloorId, getActiveFloor, belongsToFloor,
   simplifyPoints2D, computePointsBounds, getCanvasPalette, roundRectPath, renderCanvas,
-  executeRecipeToUe, proposal, drawProposalDiff,
+  executeRecipeToUe, proposal, drawProposalDiff, pointInPolygon2D, findSelectedRecord, selectPreviewItem, notify, visibility,
 }) {
+  // The legacy and docked canvases can show the same model through different cameras.
+  const frames = new WeakMap();
+
   function invalidate3dCache() {
     studio.cache3dKey = "";
     studio.cache3dData = null;
@@ -106,9 +170,12 @@ export function createViewport3D({
     });
     const fbFid = getFallbackFloorId(sk);
 
-    const pushBox = function (cx, cy, cz, sx, sy, sz, yawDeg, rgb, alpha, strokeCss, slab = false) {
+    // Keep the source record on every part, including every tread and wall segment.
+    // Generated slabs occlude geometry but have no editable source.
+    const pushBox = function (owner, cx, cy, cz, sx, sy, sz, yawDeg, rgb, alpha, strokeCss, slab = false) {
       if (sx <= 1 || sy <= 1 || sz <= 1) return;
       boxes.push({
+        owner,
         cx: cx,
         cy: cy,
         cz: cz,
@@ -137,7 +204,7 @@ export function createViewport3D({
         }
       });
       if (params.floor_enabled !== false) {
-        pushBox((eMinX + eMaxX) * 0.5, 0, -10, Math.max(400, eMaxX - eMinX + 240), 420, 20, 0, useSem ? [48, 58, 76] : [100, 116, 139], 0.86);
+        pushBox(null, (eMinX + eMaxX) * 0.5, 0, -10, Math.max(400, eMaxX - eMinX + 240), 420, 20, 0, useSem ? [48, 58, 76] : [100, 116, 139], 0.86);
       }
       primsElev.forEach(function (p) {
         const yBase = Math.max(0, Number(p.y || 0));
@@ -152,7 +219,7 @@ export function createViewport3D({
             const t0 = i / steps;
             const t1 = (i + 1) / steps;
             const tm = (t0 + t1) * 0.5;
-            pushBox(
+            pushBox(p,
               p.x1 + dx * tm,
               0,
               Math.max(0, p.y1 + dz * tm),
@@ -167,19 +234,19 @@ export function createViewport3D({
         } else if (p.kind === "pillar") {
           const d = Math.max(20, Number(p.radius_cm || 45) * 2);
           const h = Math.max(40, Number(p.height_cm || 360));
-          pushBox(p.x, 0, yBase + h * 0.5, d, d, h, 0, useSem ? [124, 138, 162] : [164, 174, 190], 0.95);
+          pushBox(p, p.x, 0, yBase + h * 0.5, d, d, h, 0, useSem ? [124, 138, 162] : [164, 174, 190], 0.95);
         } else if (p.kind === "cover") {
-          pushBox(p.x, 0, yBase, Number(p.width_cm || 180), Number(p.depth_cm || 60), Number(p.height_cm || 115), 0, useSem ? [34, 160, 134] : [126, 146, 166], 0.94);
+          pushBox(p, p.x, 0, yBase, Number(p.width_cm || 180), Number(p.depth_cm || 60), Number(p.height_cm || 115), 0, useSem ? [34, 160, 134] : [126, 146, 166], 0.94);
         } else if (p.kind === "door" || p.kind === "window") {
           const oh = Number(p.height_cm || (p.kind === "window" ? 140 : 260));
-          pushBox(p.x, 0, yBase + oh * 0.5, Number(p.width_cm || 180), 60, oh, 0, p.kind === "window" ? [56, 189, 248] : [251, 146, 60], 0.42);
+          pushBox(p, p.x, 0, yBase + oh * 0.5, Number(p.width_cm || 180), 60, oh, 0, p.kind === "window" ? [56, 189, 248] : [251, 146, 60], 0.42);
         } else if (p.kind === "custom") {
           const ch = Math.max(25, Number(p.height_cm || 120));
           const cRgb = useSem ? hexToRgb255(p.color_hex, [232, 154, 42]) : [168, 158, 138];
-          pushBox(p.x, 0, yBase + ch * 0.5, Number(p.width_cm || 120), Number(p.depth_cm || 120), ch, 0, cRgb, 0.94);
-          labels3d.push({ x: p.x, y: 0, z: yBase + ch + 28, text: p.name || p.id, color: sanitizeHexColor(p.color_hex, "#f59e0b") });
+          pushBox(p, p.x, 0, yBase + ch * 0.5, Number(p.width_cm || 120), Number(p.depth_cm || 120), ch, 0, cRgb, 0.94);
+          labels3d.push({ owner: p, x: p.x, y: 0, z: yBase + ch + 28, text: p.name || p.id, color: sanitizeHexColor(p.color_hex, "#f59e0b") });
         } else if (p.kind === "light") {
-          lights3d.push({ x: p.x, y: 0, z: yBase, color: sanitizeHexColor(p.color_hex, "#38bdf8") });
+          lights3d.push({ owner: p, x: p.x, y: 0, z: yBase, color: sanitizeHexColor(p.color_hex, "#38bdf8") });
         }
       });
       return { boxes: boxes, polygons: polygons, labels3d: labels3d, lights3d: lights3d };
@@ -276,7 +343,7 @@ export function createViewport3D({
           spanX = Math.max(400, maxX - minX + 200);
           spanY = Math.max(400, maxY - minY + 200);
         }
-        pushBox(
+        pushBox(null,
           (minX + maxX) * 0.5,
           (minY + maxY) * 0.5,
           flZ - 10,
@@ -330,7 +397,7 @@ export function createViewport3D({
         const ops = wallOpenings[wIdx].slice().sort(function (a, b) { return a.s - b.s; });
 
         if (ops.length === 0) {
-          pushBox((w.x1 + w.x2) * 0.5, (w.y1 + w.y2) * 0.5, flZ + wH * 0.5, wLen, wThick, wH, yawDeg, wallRgb, 0.94);
+          pushBox(w, (w.x1 + w.x2) * 0.5, (w.y1 + w.y2) * 0.5, flZ + wH * 0.5, wLen, wThick, wH, yawDeg, wallRgb, 0.94);
           return;
         }
         let cursor = 0;
@@ -343,7 +410,7 @@ export function createViewport3D({
           const s1 = Math.max(s0, Math.min(wLen, entry.s + halfW));
           if (s0 - cursor > 6) {
             const sm = (cursor + s0) * 0.5;
-            pushBox(w.x1 + ux * sm, w.y1 + uy * sm, flZ + wH * 0.5, s0 - cursor, wThick, wH, yawDeg, wallRgb, 0.94);
+            pushBox(w, w.x1 + ux * sm, w.y1 + uy * sm, flZ + wH * 0.5, s0 - cursor, wThick, wH, yawDeg, wallRgb, 0.94);
           }
           const span = s1 - s0;
           if (span > 6) {
@@ -354,18 +421,18 @@ export function createViewport3D({
               const sillH = Math.max(0, Math.min(wH - 40, Number(op.sill_height_cm !== undefined ? op.sill_height_cm : 100)));
               const winH = Math.max(25, Math.min(wH - sillH, Number(op.height_cm || 140)));
               if (sillH > 8) {
-                pushBox(mx, my, flZ + sillH * 0.5, span, wThick, sillH, yawDeg, wallRgb, 0.94);
+                pushBox(w, mx, my, flZ + sillH * 0.5, span, wThick, sillH, yawDeg, wallRgb, 0.94);
               }
               const topZ = sillH + winH;
               if (wH - topZ > 8) {
-                pushBox(mx, my, flZ + topZ + (wH - topZ) * 0.5, span, wThick, wH - topZ, yawDeg, wallRgb, 0.94);
+                pushBox(w, mx, my, flZ + topZ + (wH - topZ) * 0.5, span, wThick, wH - topZ, yawDeg, wallRgb, 0.94);
               }
               // 半透明天蓝玻璃层
-              pushBox(mx, my, flZ + sillH + winH * 0.5, span - 6, Math.max(6, wThick * 0.25), winH - 6, yawDeg, [56, 189, 248], 0.34, "rgba(56, 189, 248, 0.85)");
+              pushBox(op, mx, my, flZ + sillH + winH * 0.5, span - 6, Math.max(6, wThick * 0.25), winH - 6, yawDeg, [56, 189, 248], 0.34, "rgba(56, 189, 248, 0.85)");
             } else {
               const doorH = Math.max(40, Math.min(wH, Number(op.height_cm || 260)));
               if (wH - doorH > 8) {
-                pushBox(mx, my, flZ + doorH + (wH - doorH) * 0.5, span, wThick, wH - doorH, yawDeg, wallRgb, 0.94);
+                pushBox(op, mx, my, flZ + doorH + (wH - doorH) * 0.5, span, wThick, wH - doorH, yawDeg, wallRgb, 0.94);
               }
               // 圆拱门两侧拱肩近似台阶（视觉立即可辨圆拱）
               if (op.style === "arch" && doorH > span * 0.52) {
@@ -375,7 +442,7 @@ export function createViewport3D({
                 const spH = ar * 0.42;
                 [-1, 1].forEach(function (sgn) {
                   const sxOff = sm + sgn * (ar - spSlice * 0.5);
-                  pushBox(w.x1 + ux * sxOff, w.y1 + uy * sxOff, flZ + spZ + ar - spH * 0.5, spSlice, wThick, spH, yawDeg, wallRgb, 0.94);
+                  pushBox(op, w.x1 + ux * sxOff, w.y1 + uy * sxOff, flZ + spZ + ar - spH * 0.5, spSlice, wThick, spH, yawDeg, wallRgb, 0.94);
                 });
               }
             }
@@ -384,7 +451,7 @@ export function createViewport3D({
         });
         if (wLen - cursor > 6) {
           const sm = (cursor + wLen) * 0.5;
-          pushBox(w.x1 + ux * sm, w.y1 + uy * sm, flZ + wH * 0.5, wLen - cursor, wThick, wH, yawDeg, wallRgb, 0.94);
+          pushBox(w, w.x1 + ux * sm, w.y1 + uy * sm, flZ + wH * 0.5, wLen - cursor, wThick, wH, yawDeg, wallRgb, 0.94);
         }
       });
 
@@ -394,7 +461,7 @@ export function createViewport3D({
         const oh = Number(op.height_cm || 140);
         const od = Math.max(18, Number(op.depth_cm || defaultWallT));
         const z0 = op.kind === "window" ? Number(op.sill_height_cm || 100) : 0;
-        pushBox(op.x, op.y, flZ + z0 + oh * 0.5, ow, od, oh, -Number(op.angle_deg || 0), op.kind === "window" ? [56, 189, 248] : [251, 146, 60], 0.45);
+        pushBox(op, op.x, op.y, flZ + z0 + oh * 0.5, ow, od, oh, -Number(op.angle_deg || 0), op.kind === "window" ? [56, 189, 248] : [251, 146, 60], 0.45);
       });
 
       // 其余结构图元
@@ -403,7 +470,7 @@ export function createViewport3D({
         if (p.kind === "pillar") {
           const d = Math.max(20, Number(p.radius_cm || 45) * 2);
           const h = Math.max(40, Number(p.height_cm || flH));
-          pushBox(p.x, p.y, flZ + h * 0.5, d, d, h, 0, useSem ? [124, 138, 162] : [164, 174, 190], 0.95);
+          pushBox(p, p.x, p.y, flZ + h * 0.5, d, d, h, 0, useSem ? [124, 138, 162] : [164, 174, 190], 0.95);
         } else if (p.kind === "cover") {
           const h = Math.max(15, Number(p.height_cm || 115));
           const lzCov = Number(p.z_cm || 0);
@@ -412,7 +479,7 @@ export function createViewport3D({
           if (p.shape_mode === "polygon" && Array.isArray(p.points) && p.points.length >= 3) {
             const simp = simplifyPoints2D(p.points, 12, 24);
             if (simp.length >= 3) {
-              polygons.push({ pts: simp, z0: flZ + lzCov, z1: flZ + lzCov + h, rgb: covRgb, alpha: 0.94, stroke: "rgba(15, 23, 42, 0.55)" });
+              polygons.push({ owner: p, pts: simp, z0: flZ + lzCov, z1: flZ + lzCov + h, rgb: covRgb, alpha: 0.94, stroke: "rgba(15, 23, 42, 0.55)" });
             }
           } else if (p.shape_mode === "polyline" && Array.isArray(p.points) && p.points.length >= 2) {
             const simp = simplifyPoints2D(p.points, 12, 18);
@@ -422,7 +489,7 @@ export function createViewport3D({
               const segLen = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
               if (segLen < 8) continue;
               const yawDeg = (Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * 180) / Math.PI;
-              pushBox((p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, flZ + lzCov + h * 0.5, segLen + cThick * 0.25, cThick, h, yawDeg, covRgb, 0.94);
+              pushBox(p, (p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, flZ + lzCov + h * 0.5, segLen + cThick * 0.25, cThick, h, yawDeg, covRgb, 0.94);
             }
           } else if (p.shape_mode === "circle") {
             const rx = Math.max(10, Number(p.width_cm || 180) * 0.5);
@@ -438,15 +505,15 @@ export function createViewport3D({
                 p.y + lx * Math.sin(rotR) + ly * Math.cos(rotR),
               ]);
             }
-            polygons.push({ pts: cPts, z0: flZ + lzCov, z1: flZ + lzCov + h, rgb: covRgb, alpha: 0.94, stroke: "rgba(15, 23, 42, 0.55)" });
+            polygons.push({ owner: p, pts: cPts, z0: flZ + lzCov, z1: flZ + lzCov + h, rgb: covRgb, alpha: 0.94, stroke: "rgba(15, 23, 42, 0.55)" });
           } else {
-            pushBox(p.x, p.y, flZ + lzCov + h * 0.5, Number(p.width_cm || 180), Number(p.depth_cm || 50), h, -Number(p.angle_deg || 0), covRgb, 0.94);
+            pushBox(p, p.x, p.y, flZ + lzCov + h * 0.5, Number(p.width_cm || 180), Number(p.depth_cm || 50), h, -Number(p.angle_deg || 0), covRgb, 0.94);
           }
           if (p.name) {
-            labels3d.push({ x: p.x, y: p.y, z: flZ + lzCov + h + 24, text: p.name, color: covHex });
+            labels3d.push({ owner: p, x: p.x, y: p.y, z: flZ + lzCov + h + 24, text: p.name, color: covHex });
           }
         } else if (p.kind === "stair") {
-          const stSteps = Math.max(3, Math.min(14, Math.round(Number(p.steps || 8))));
+          const stSteps = Math.max(3, Math.min(16, Math.round(Number(p.steps || 8))));
           const sw = Number(p.width_cm || 150);
           const sd = Number(p.depth_cm || 300);
           const sh = Number(p.height_cm || flH);
@@ -462,7 +529,7 @@ export function createViewport3D({
               const th = rad - dir * ((i / stSteps) * Math.PI * 1.5);
               const sx = p.x + Math.cos(th) * radius * 0.58;
               const sy = p.y + Math.sin(th) * radius * 0.58;
-              pushBox(sx, sy, flZ + lz + (i + 0.5) * riser, radius * 0.85, Math.max(32, radius * 0.42), Math.max(14, riser * 0.72), (th * 180) / Math.PI, stRgb, 0.95);
+              pushBox(p, sx, sy, flZ + lz + (i + 0.5) * riser, radius * 0.85, Math.max(32, radius * 0.42), Math.max(14, riser * 0.72), (th * 180) / Math.PI, stRgb, 0.95);
             }
           } else {
             const riser = sh / stSteps;
@@ -471,14 +538,14 @@ export function createViewport3D({
               const localY = -sd * 0.5 + (i + 0.5) * run;
               const rx = -localY * Math.sin(rad);
               const ry = localY * Math.cos(rad);
-              pushBox(p.x + rx, p.y + ry, flZ + lz + (i + 0.5) * riser, sw, run + 4, Math.max(14, riser), ang, stRgb, 0.95);
+              pushBox(p, p.x + rx, p.y + ry, flZ + lz + (i + 0.5) * riser, sw, run + 4, Math.max(14, riser), ang, stRgb, 0.95);
             }
           }
         } else if (p.kind === "opening") {
           const ow = Number(p.width_cm || 220);
           const od = Number(p.depth_cm || 260);
           // 标出深色洞口边界与低矮护栏
-          pushBox(p.x, p.y, flZ + 2, ow, od, 8, -Number(p.angle_deg || 0), [12, 18, 32], 0.88, "rgba(245, 158, 11, 0.9)");
+          pushBox(p, p.x, p.y, flZ + 2, ow, od, 8, -Number(p.angle_deg || 0), [12, 18, 32], 0.88, "rgba(245, 158, 11, 0.9)");
           if (p.has_railing !== false) {
             const railRgb = useSem ? [218, 116, 56] : [188, 154, 120];
             const railH = 90;
@@ -495,7 +562,7 @@ export function createViewport3D({
               if (sd[0] === p.open_side) return;
               const rx = sd[1] * Math.cos(rad) - sd[2] * Math.sin(rad);
               const ry = sd[1] * Math.sin(rad) + sd[2] * Math.cos(rad);
-              pushBox(p.x + rx, p.y + ry, flZ + railH * 0.5, sd[3], sd[4], railH, ang, railRgb, 0.85);
+              pushBox(p, p.x + rx, p.y + ry, flZ + railH * 0.5, sd[3], sd[4], railH, ang, railRgb, 0.85);
             });
           }
         } else if (p.kind === "custom") {
@@ -505,7 +572,7 @@ export function createViewport3D({
           if (p.shape_mode === "polygon" && Array.isArray(p.points) && p.points.length >= 3) {
             const simp = simplifyPoints2D(p.points, 12, 24);
             if (simp.length >= 3) {
-              polygons.push({ pts: simp, z0: flZ + lz, z1: flZ + lz + ch, rgb: cRgb, alpha: 0.94, stroke: "rgba(255,255,255,0.45)" });
+              polygons.push({ owner: p, pts: simp, z0: flZ + lz, z1: flZ + lz + ch, rgb: cRgb, alpha: 0.94, stroke: "rgba(255,255,255,0.45)" });
             }
           } else if (p.shape_mode === "polyline" && Array.isArray(p.points) && p.points.length >= 2) {
             const simp = simplifyPoints2D(p.points, 12, 18);
@@ -515,7 +582,7 @@ export function createViewport3D({
               const segLen = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
               if (segLen < 8) continue;
               const yawDeg = (Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * 180) / Math.PI;
-              pushBox((p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, flZ + lz + ch * 0.5, segLen + cThick * 0.25, cThick, ch, yawDeg, cRgb, 0.94, "rgba(255,255,255,0.45)");
+              pushBox(p, (p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, flZ + lz + ch * 0.5, segLen + cThick * 0.25, cThick, ch, yawDeg, cRgb, 0.94, "rgba(255,255,255,0.45)");
             }
           } else if (p.shape_mode === "circle") {
             const rx = Math.max(10, Number(p.width_cm || 120) * 0.5);
@@ -531,18 +598,18 @@ export function createViewport3D({
                 p.y + lx * Math.sin(rotR) + ly * Math.cos(rotR),
               ]);
             }
-            polygons.push({ pts: cPts, z0: flZ + lz, z1: flZ + lz + ch, rgb: cRgb, alpha: 0.94, stroke: "rgba(255,255,255,0.45)" });
+            polygons.push({ owner: p, pts: cPts, z0: flZ + lz, z1: flZ + lz + ch, rgb: cRgb, alpha: 0.94, stroke: "rgba(255,255,255,0.45)" });
           } else {
-            pushBox(p.x, p.y, flZ + lz + ch * 0.5, Number(p.width_cm || 120), Number(p.depth_cm || 120), ch, -Number(p.angle_deg || 0), cRgb, 0.94, "rgba(255,255,255,0.45)");
+            pushBox(p, p.x, p.y, flZ + lz + ch * 0.5, Number(p.width_cm || 120), Number(p.depth_cm || 120), ch, -Number(p.angle_deg || 0), cRgb, 0.94, "rgba(255,255,255,0.45)");
           }
-          labels3d.push({ x: p.x, y: p.y, z: flZ + lz + ch + 28, text: p.name || p.id, color: sanitizeHexColor(p.color_hex, "#f59e0b") });
+          labels3d.push({ owner: p, x: p.x, y: p.y, z: flZ + lz + ch + 28, text: p.name || p.id, color: sanitizeHexColor(p.color_hex, "#f59e0b") });
         } else if (p.kind === "light") {
-          lights3d.push({ x: p.x, y: p.y, z: flZ + Number(p.z_cm || 280), color: sanitizeHexColor(p.color_hex, "#38bdf8") });
+          lights3d.push({ owner: p, x: p.x, y: p.y, z: flZ + Number(p.z_cm ?? 320), color: sanitizeHexColor(p.color_hex, "#38bdf8") });
         } else if (p.kind === "spawn") {
-          pushBox(p.x, p.y, flZ + 90, 56, 56, 180, -Number(p.yaw_deg || 0), [16, 185, 129], 0.9);
+          pushBox(p, p.x, p.y, flZ + Number(p.z_cm ?? 100), 56, 56, 180, -Number(p.yaw_deg || 0), [16, 185, 129], 0.9);
         } else if (p.kind === "target") {
           const td = Math.max(30, Number(p.radius_cm || 45) * 2);
-          pushBox(p.x, p.y, flZ + Number(p.z_cm || 150), td, 22, td, 0, [239, 68, 68], 0.94);
+          pushBox(p, p.x, p.y, flZ + Number(p.z_cm ?? 150), td, 22, td, 0, [239, 68, 68], 0.94);
         }
       });
 
@@ -557,7 +624,7 @@ export function createViewport3D({
           if (st.closed && pts.length >= 3) {
             const simp = simplifyPoints2D(pts, 12, 24);
             if (simp.length >= 3) {
-              polygons.push({ pts: simp, z0: flZ, z1: flZ + cH, rgb: cRgb, alpha: 0.9, stroke: "rgba(15, 23, 42, 0.55)" });
+              polygons.push({ owner: st, pts: simp, z0: flZ, z1: flZ + cH, rgb: cRgb, alpha: 0.9, stroke: "rgba(15, 23, 42, 0.55)" });
             }
           } else {
             const cThick = Math.max(14, Number(st.wall_thickness_cm || defaultWallT));
@@ -568,13 +635,13 @@ export function createViewport3D({
               const segLen = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
               if (segLen < 12) continue;
               const yawDeg = (Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * 180) / Math.PI;
-              pushBox((p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, flZ + cH * 0.5, segLen + cThick * 0.25, cThick, cH, yawDeg, cRgb, 0.92);
+              pushBox(st, (p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, flZ + cH * 0.5, segLen + cThick * 0.25, cThick, cH, yawDeg, cRgb, 0.92);
             }
           }
         }
         if (st.label) {
           const sb = computePointsBounds(pts);
-          labels3d.push({ x: sb.cx, y: sb.cy, z: flZ + (canExtrude ? cH : 90) + 22, text: st.label, color: sanitizeHexColor(st.color_hex, "#22d3ee") });
+          labels3d.push({ owner: st, x: sb.cx, y: sb.cy, z: flZ + (canExtrude ? cH : 90) + 22, text: st.label, color: sanitizeHexColor(st.color_hex, "#22d3ee") });
         }
       });
     });
@@ -595,6 +662,7 @@ export function createViewport3D({
     const p = getActiveParams();
     const key = [
       studio.sketchRevision,
+      visibility.revision,
       sk.mode,
       sk.active_floor_id || "",
       (sk.primitives || []).length,
@@ -610,7 +678,7 @@ export function createViewport3D({
       p.smart_custom_geometry ? 1 : 0,
       p.spawn_custom_placeholders === false ? 0 : 1,
     ].join("|");
-    if (studio.cache3dData && studio.cache3dKey === key) {
+    if (studio.cache3dData?.sketch === sk && studio.cache3dKey === key) {
       return studio.cache3dData;
     }
 
@@ -661,6 +729,7 @@ export function createViewport3D({
         };
       }
       bakedBoxes.push({
+        owner: b.owner,
         rgb: b.rgb,
         slab: b.slab,
         worldCorners: worldCorners,
@@ -710,6 +779,7 @@ export function createViewport3D({
         sides.push({ i: i, j: j, nx: nx, ny: ny, fill: shadeRgb(poly.rgb, lightFactor) });
       }
       bakedPolygons.push({
+        owner: poly.owner,
         botPts: botPts,
         topPts: topPts,
         sides: sides,
@@ -733,12 +803,16 @@ export function createViewport3D({
     for (const p of bakedPolygons) p.botPts.forEach(include);
     const bcx = Number.isFinite(left) ? (left + right) * .5 : 0;
     const bcy = Number.isFinite(front) ? (front + back) * .5 : 0;
-    const bcz = (minZ + maxZ) * 0.5;
-    const span = Math.max(600, Math.hypot(maxX - minX, maxY - minY, maxZ - minZ));
-    const gridSpan = Math.max(800, Math.ceil(Math.max(maxX - minX, maxY - minY) / 400) * 200);
+    const bcz = Number.isFinite(minZ) && Number.isFinite(maxZ) ? (minZ + maxZ) * 0.5 : 0;
+    const rawSpan = Math.hypot(maxX - minX, maxY - minY, maxZ - minZ);
+    const span = Number.isFinite(rawSpan) ? Math.max(600, rawSpan) : 600;
+    const rawGrid = Math.ceil(Math.max(maxX - minX, maxY - minY) / 400) * 200;
+    const gridSpan = Number.isFinite(rawGrid) ? Math.max(800, rawGrid) : 800;
     const gridStep = gridSpan > 1600 ? 400 : 200;
 
     const cached = {
+      sketch: sk,
+      revision: studio.sketchRevision,
       bakedBoxes: bakedBoxes,
       bakedPolygons: bakedPolygons,
       labels3d: raw.labels3d,
@@ -752,8 +826,9 @@ export function createViewport3D({
       gridStep: gridStep,
     };
     studio.cache3dKey = key;
-    studio.cache3dData = cached;
-    return cached;
+    studio.cache3dData = visibility.section(cached);
+    studio.cache3dData.viewRevision = visibility.revision;
+    return studio.cache3dData;
   }
 
   function drawPreview3DScene(ctx, width, height, sk, opts) {
@@ -801,6 +876,7 @@ export function createViewport3D({
     const u0 = upVec[0], u1 = upVec[1], u2 = upVec[2];
     const v0 = viewDirWorld[0], v1 = viewDirWorld[1], v2 = viewDirWorld[2];
 
+    const nearDist = Math.max(12, camDist * 0.08);
     const projectPt = function (x, y, z) {
       const dx = x - bcx;
       const dy = y - bcy;
@@ -808,11 +884,14 @@ export function createViewport3D({
       const rx = dx * r0 + dy * r1;
       const ryUp = dx * u0 + dy * u1 + dz * u2;
       const rz = dx * v0 + dy * v1 + dz * v2;
-      const persp = camDist / Math.max(120, camDist - rz);
+      const dist = camDist - rz;
+      const clipped = dist <= nearDist;
+      const persp = camDist / Math.max(nearDist, dist);
       return {
         sx: screenCx + rx * baseScale * persp,
         sy: screenCy - ryUp * baseScale * persp,
         depth: rz,
+        clipped,
       };
     };
 
@@ -824,16 +903,20 @@ export function createViewport3D({
       grid.addColorStop(1, "#8495a600");
       ctx.strokeStyle = grid;
       // UE X points north and Y points east on the drawing plane.
-      const arms = $("orbit-axis").children;
-      for (const [i, axis] of [1,0,2].entries()) {
-        const [line, dot, label] = arms[i].children;
-        const x = rightVec[axis]*32, y = -upVec[axis]*32;
-        line.setAttribute("x2", x);
-        line.setAttribute("y2", y);
-        dot.setAttribute("cx", x);
-        dot.setAttribute("cy", y);
-        label.setAttribute("x", x);
-        label.setAttribute("y", y);
+      const axisEl = $("orbit-axis");
+      const arms = axisEl?.children;
+      if (arms && arms.length >= 3) {
+        for (const [i, axis] of [1,0,2].entries()) {
+          const [line, dot, label] = arms[i].children || [];
+          if (!line || !dot || !label) continue;
+          const x = rightVec[axis]*32, y = -upVec[axis]*32;
+          line.setAttribute("x2", x);
+          line.setAttribute("y2", y);
+          dot.setAttribute("cx", x);
+          dot.setAttribute("cy", y);
+          label.setAttribute("x", x);
+          label.setAttribute("y", y);
+        }
       }
     } else ctx.strokeStyle = pal.gridMinor;
     ctx.lineWidth = 1;
@@ -843,25 +926,55 @@ export function createViewport3D({
     for (let g = -gridSpan; g <= gridSpan; g += gridStep) {
       const a1 = projectPt(bcx + g, bcy - gridSpan, minZ);
       const b1 = projectPt(bcx + g, bcy + gridSpan, minZ);
-      ctx.moveTo(a1.sx, a1.sy);
-      ctx.lineTo(b1.sx, b1.sy);
+      if (!a1.clipped && !b1.clipped) {
+        ctx.moveTo(a1.sx, a1.sy);
+        ctx.lineTo(b1.sx, b1.sy);
+      }
       const a2 = projectPt(bcx - gridSpan, bcy + g, minZ);
       const b2 = projectPt(bcx + gridSpan, bcy + g, minZ);
-      ctx.moveTo(a2.sx, a2.sy);
-      ctx.lineTo(b2.sx, b2.sy);
+      if (!a2.clipped && !b2.clipped) {
+        ctx.moveTo(a2.sx, a2.sy);
+        ctx.lineTo(b2.sx, b2.sy);
+      }
     }
     ctx.stroke();
 
-    const solid = editor && drawSolidView(ctx, data, {
+    const selected = proposal.hasActiveProposal() ? null : findSelectedRecord();
+    const camera = {
       width, height, right: rightVec, up: upVec, eye: viewDirWorld, origin: [bcx,bcy,bcz],
       scale: baseScale, distance: camDist, cx: screenCx, cy: screenCy,
-    });
-    if (!solid) drawCanvasFaces(ctx, data, projectPt, viewDirWorld);
-    drawAnnotations(ctx, data, sk, projectPt, opts, width, height, pal);
+    };
+    const solid = editor && drawSolidView(ctx, data, camera, selected);
+    const faces = solid ? null : drawCanvasFaces(ctx, data, projectPt, viewDirWorld, selected);
+    const markers = drawAnnotations(ctx, data, sk, projectPt, opts, width, height, pal, selected);
+    if (visibility.peek && !proposal.hasActiveProposal()) {
+      // X-ray outline for occluded or ghosted rows in the object list.
+      const line = pts => {
+        const projected = pts.map(xyz => projectPt(...xyz));
+        if (projected.some(pt => pt.clipped)) return;
+        ctx.beginPath();
+        projected.forEach((pt,i) => {
+          if (!i) ctx.moveTo(pt.sx,pt.sy);
+          else ctx.lineTo(pt.sx,pt.sy);
+        });
+        ctx.closePath();
+        ctx.stroke();
+      };
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#77ffdc";
+      for (const b of [...data.bakedBoxes, ...data.bakedPolygons]) {
+        if (b.owner !== visibility.peek) continue;
+        const bot = b.botPts || b.worldCorners.slice(0,4), top = b.topPts || b.worldCorners.slice(4);
+        line(bot);
+        line(top);
+        bot.forEach((p,i) => line([p,top[i]]));
+      }
+    }
+    if (ctx.canvas) frames.set(ctx.canvas, { data, camera, faces, markers });
     ctx.restore();
   }
 
-  function drawCanvasFaces(ctx, data, projectPt, [v0, v1, v2]) {
+  function drawCanvasFaces(ctx, data, projectPt, [v0, v1, v2], selected) {
     const { minZ, span } = data;
     // 投影预烘焙世界顶点并收集可见面（按深度画家排序）
     const faces = [];
@@ -884,8 +997,9 @@ export function createViewport3D({
         const p2 = projCorners[fd.idx[2]];
         const p3 = projCorners[fd.idx[3]];
         faces.push({
+          owner: b.owner, ghost: b.ghost,
           pts: [p0, p1, p2, p3],
-          depth: (p0.depth + p1.depth + p2.depth + p3.depth) * 0.25 - (b.slab && b.worldCorners[0][2] === minZ ? span : 0),
+          depth: (p0.depth + p1.depth + p2.depth + p3.depth) * 0.25 - (v2 >= 0 && b.slab && b.worldCorners[0][2] === minZ ? span : 0),
           fill: fd.fill,
           alpha: b.alpha,
           stroke: b.stroke,
@@ -908,10 +1022,10 @@ export function createViewport3D({
         sumTopD += pTop[k].depth;
       }
       if (v2 > -0.05) {
-        faces.push({ pts: pTop, depth: sumTopD / n, fill: bp.topFill, alpha: bp.alpha, stroke: bp.stroke });
+        faces.push({ owner: bp.owner, ghost: bp.ghost, pts: pTop, depth: sumTopD / n, fill: bp.topFill, alpha: bp.alpha, stroke: bp.stroke });
       }
       if (-v2 > -0.05) {
-        faces.push({ pts: pBot, depth: sumBotD / n, fill: bp.botFill, alpha: bp.alpha, stroke: bp.stroke });
+        faces.push({ owner: bp.owner, ghost: bp.ghost, pts: pBot, depth: sumBotD / n, fill: bp.botFill, alpha: bp.alpha, stroke: bp.stroke });
       }
       for (let si = 0; si < bp.sides.length; si += 1) {
         const sd = bp.sides[si];
@@ -919,6 +1033,7 @@ export function createViewport3D({
         if (ndotv <= -0.05) continue;
         const q0 = pBot[sd.i], q1 = pBot[sd.j], q2 = pTop[sd.j], q3 = pTop[sd.i];
         faces.push({
+          owner: bp.owner, ghost: bp.ghost,
           pts: [q0, q1, q2, q3],
           depth: (q0.depth + q1.depth + q2.depth + q3.depth) * 0.25,
           fill: sd.fill,
@@ -930,7 +1045,6 @@ export function createViewport3D({
 
     faces.sort(function (a, b) { return a.depth - b.depth; });
 
-    ctx.lineWidth = 0.9;
     for (let i = 0; i < faces.length; i += 1) {
       const f = faces[i];
       const fPts = f.pts;
@@ -944,36 +1058,59 @@ export function createViewport3D({
       ctx.globalAlpha = f.alpha;
       ctx.fillStyle = f.fill;
       ctx.fill();
-      ctx.globalAlpha = Math.min(1, f.alpha + 0.05);
-      ctx.strokeStyle = f.stroke;
+      const active = selected && selected === f.owner;
+      if (active) {
+        ctx.fillStyle = "#ffcc56";
+        ctx.globalAlpha = .24;
+        ctx.fill();
+      }
+      ctx.globalAlpha = active ? 1 : Math.min(1, f.alpha + 0.05);
+      ctx.lineWidth = active ? 2.5 : .9;
+      ctx.strokeStyle = active ? "#ffda70" : f.stroke;
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
+    return faces;
   }
 
-  function drawAnnotations(ctx, data, sk, projectPt, opts, width, height, pal) {
+  function drawAnnotations(ctx, data, sk, projectPt, opts, width, height, pal, selected) {
+    const markers = [];
     if (proposal.hasActiveProposal()) {
       const elevation = sk.mode === "elevation_xz";
       const floors = getSortedFloors(sk), active = getActiveFloor(sk);
       const filter = studio.view3d.floorFilter;
       drawProposalDiff(ctx, proposal.getOverlayData(), (p, x, y, z) => {
-        if (elevation) return projectPt(x, 0, y);
+        if (elevation) {
+          const pt = projectPt(x, 0, y);
+          return pt.clipped ? null : pt;
+        }
         const floor = floors.find(fl => fl.id === (p.floor_id || getFallbackFloorId(sk)));
         if (!floor || (filter === "active" ? floor.id !== active.id :
           filter === "cutaway" ? floor.elevation_cm > active.elevation_cm : floor.visible === false)) return null;
-        return projectPt(x, y, Number(floor.elevation_cm || 0) + Number(p.z_cm || 0) + z);
+        const baseZ = typeof visibility?.base === "function"
+          ? visibility.base(p)
+          : Number(floor.elevation_cm || 0) + Number(p.z_cm || 0);
+        const pt = projectPt(x, y, baseZ + z);
+        return pt.clipped ? null : pt;
       }, elevation, true);
     }
 
     // 灯光球体标记
     data.lights3d.forEach(function (lt) {
       const pt = projectPt(lt.x, lt.y, lt.z);
+      if (pt.clipped) return;
+      markers.push({ owner: lt.owner, x: pt.sx, y: pt.sy, radius: 11 });
       ctx.beginPath();
       ctx.arc(pt.sx, pt.sy, 10, 0, Math.PI * 2);
       ctx.fillStyle = lt.color;
       ctx.globalAlpha = 0.25;
       ctx.fill();
       ctx.globalAlpha = 1;
+      if (selected === lt.owner) {
+        ctx.strokeStyle = "#ffda70";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
       ctx.beginPath();
       ctx.arc(pt.sx, pt.sy, 4.5, 0, Math.PI * 2);
       ctx.fillStyle = lt.color;
@@ -989,6 +1126,7 @@ export function createViewport3D({
     const placedLabelYs = [];
     data.labels3d.forEach(function (lb) {
       const pt = projectPt(lb.x, lb.y, lb.z);
+      if (pt.clipped) return;
       let ly = pt.sy;
       placedLabelYs.forEach(function (prevY) {
         if (Math.abs(ly - prevY) < 20) {
@@ -997,11 +1135,12 @@ export function createViewport3D({
       });
       placedLabelYs.push(ly);
       const tw = ctx.measureText(lb.text).width + 10;
+      markers.push({ owner: lb.owner, x: pt.sx, y: ly, width: tw });
       ctx.fillStyle = "rgba(8, 13, 24, 0.86)";
       roundRectPath(ctx, pt.sx - tw * 0.5, ly - 9, tw, 18, 4);
       ctx.fill();
-      ctx.strokeStyle = lb.color;
-      ctx.lineWidth = 1.0;
+      ctx.strokeStyle = selected === lb.owner ? "#ffda70" : lb.color;
+      ctx.lineWidth = selected === lb.owner ? 2 : 1;
       ctx.stroke();
       ctx.fillStyle = "#f8fafc";
       ctx.fillText(lb.text, pt.sx, ly + 3.5);
@@ -1010,7 +1149,7 @@ export function createViewport3D({
 
     // 右下角操作提示（停靠 3D 视口自带精简底部胶囊提示时跳过，彻底杜绝双层文字重叠）
     if (!opts || !opts.hideBottomHint) {
-      const hint = "左键拖拽 360° 旋转 · 右键平移 · 滚轮缩放 · 双击重置视角";
+      const hint = "单击选择 · 左键拖转 · 右键平移 · 滚轮缩放 · 双击重置视角";
       ctx.font = "11px 'Microsoft YaHei UI', sans-serif";
       const hw = ctx.measureText(hint).width + 16;
       ctx.fillStyle = pal.hudBg;
@@ -1021,6 +1160,42 @@ export function createViewport3D({
     }
 
     update3dHudBadge();
+    return markers;
+  }
+
+  function pickPreviewAt(canvas, clientX, clientY, altKey = false) {
+    if (proposal.hasActiveProposal()) {
+      notify("请先接受或放弃 AI 提案，再编辑场景。", "info");
+      return;
+    }
+    const frame = frames.get(canvas);
+    // Compilation can evict the mesh immediately after a valid frame is drawn.
+    if (!frame || frame.data.sketch !== studio.sketch || frame.data.revision !== studio.sketchRevision ||
+        frame.data.viewRevision !== visibility.revision) return;
+    const stack = new Set();
+    const { data, camera, faces, markers } = frame;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+    const x = (clientX - rect.left) * camera.width / rect.width;
+    const y = (clientY - rect.top) * camera.height / rect.height;
+    // Labels and lights are painted on top, including collision-adjusted text.
+    for (let i = markers.length - 1; i >= 0; i--) {
+      const m = markers[i], dx = x - m.x, dy = y - m.y;
+      if (m.radius ? Math.hypot(dx, dy) <= m.radius : Math.abs(dx) <= m.width / 2 && Math.abs(dy) <= 9) {
+        stack.add(m.owner);
+      }
+    }
+    if (!faces) pickSolidBox(data, camera, x, y, stack);
+    // Canvas uses painter order for freehand shapes. Test the final painted
+    // polygons in reverse, including concave tops and unselectable floor slabs.
+    for (let i = (faces?.length || 0) - 1; i >= 0; i--) {
+      const f = faces[i];
+      if (f.ghost || !pointInPolygon2D(x, y, f.pts.map(pt => [pt.sx, pt.sy]))) continue;
+      if (!f.owner) break;
+      stack.add(f.owner);
+    }
+    const items = [...stack];
+    selectPreviewItem(items[0] || null, items, { clientX, clientY, altKey, canvas });
   }
 
   function renderDocked3dPreviewCanvas() {
@@ -1097,7 +1272,7 @@ export function createViewport3D({
   }
 
   async function requestLiveViewportFrame(quality, overrideOpts) {
-    if (proposal.hasActiveProposal()) return;
+    if (proposal.hasActiveProposal() || visibility.active()) return;
     const vp = studio.liveVp;
     if (!vp.open) return;
     const opts = overrideOpts || {};
@@ -1161,7 +1336,7 @@ export function createViewport3D({
         body: payload,
       });
       // 若请求在途期间用户发起了新拖拽/滚轮/预设切换、打开了 AI 提案或修改了画布，直接丢弃过期帧，绝不弹回旧视角
-      if (mySeq !== vp.frameSeq || !vp.open || vp.orbitDrag || proposal.hasActiveProposal() ||
+      if (mySeq !== vp.frameSeq || !vp.open || vp.orbitDrag || proposal.hasActiveProposal() || visibility.active() ||
           studio.backendMode !== "ue5_live" || !studio.rcOnline || (studio.vpFrameStale && !opts.forceFetch)) {
         return;
       }
@@ -1176,6 +1351,10 @@ export function createViewport3D({
 
       const imgEl = $("ue-live-vp-img");
       if (imgEl && !vp.orbitDrag) {
+        if (!isSafeDataImageUrl(data.data_url)) {
+          updateLiveViewportStatusBar("已拦截非位图格式的实景帧数据（保持本地 3D 预览）", "error");
+          return;
+        }
         imgEl.src = data.data_url;
         vp.ueFrameFresh = true;
         imgEl.classList.remove("hidden");
@@ -1454,36 +1633,39 @@ export function createViewport3D({
         ev.preventDefault();
       });
       stage.addEventListener("pointerdown", function (ev) {
-        if (ev.button !== 0 && ev.button !== 2) return;
+        if (studio.liveVp.orbitDrag || (ev.button !== 0 && ev.button !== 2)) return;
         // 点击舞台内覆盖层按钮（如待同步横幅中的「⚡ 同步到 UE5」）时严禁被 3D 拖转接管吞掉 click
         if (ev.target && typeof ev.target.closest === "function" && ev.target.closest("button, a, input, select, #ue-live-vp-dirty-banner")) {
           return;
         }
         ev.preventDefault();
-        invalidateViewportRequests();
-        const isPan = ev.button === 2 || ev.shiftKey;
-        beginOrbit();
-        updateLiveViewportPresetButtons();
-        // 拖动瞬间隐去静态图片，立即展现 60fps 丝滑本地 3D 预览
-        const imgEl = $("ue-live-vp-img");
-        if (imgEl) imgEl.classList.add("hidden");
+        stage.focus({ preventScroll: true });
+        // A click must keep the preset, camera and last rendered frame intact.
         studio.liveVp.orbitDrag = {
-          mode: isPan ? "pan" : "rotate",
+          pointerId: ev.pointerId,
+          mode: ev.button === 2 || ev.shiftKey ? "pan" : "rotate",
           startX: ev.clientX,
           startY: ev.clientY,
-          origYaw: studio.liveVp.orbit.yaw_deg,
-          origPitch: studio.liveVp.orbit.pitch_deg,
-          origTarget: studio.liveVp.orbit.target.slice(0, 3),
+          dragging: false,
         };
-        stage.classList.add("is-dragging");
-        renderDocked3dPreviewCanvas();
         try { stage.setPointerCapture(ev.pointerId); } catch (_e) { /* 忽略 */ }
       });
       stage.addEventListener("pointermove", function (ev) {
         const od = studio.liveVp.orbitDrag;
-        if (!od) return;
+        if (!od || od.pointerId !== ev.pointerId) return;
         const dx = ev.clientX - od.startX;
         const dy = ev.clientY - od.startY;
+        if (!od.dragging) {
+          if (Math.hypot(dx, dy) < 5) return;
+          od.dragging = true;
+          invalidateViewportRequests();
+          beginOrbit();
+          updateLiveViewportPresetButtons();
+          od.origYaw = studio.liveVp.orbit.yaw_deg;
+          od.origPitch = studio.liveVp.orbit.pitch_deg;
+          od.origTarget = studio.liveVp.orbit.target.slice(0, 3);
+          stage.classList.add("is-dragging");
+        }
         if (od.mode === "rotate") {
           studio.liveVp.orbit.yaw_deg = od.origYaw + dx * 0.45;
           studio.liveVp.orbit.pitch_deg = Math.max(-85, Math.min(60, od.origPitch - dy * 0.36));
@@ -1513,19 +1695,33 @@ export function createViewport3D({
         );
       });
       const settleOrbit = function (delay) {
-        const live = !studio.vpFrameStale && !proposal.hasActiveProposal() &&
+        const live = !studio.vpFrameStale && !proposal.hasActiveProposal() && !visibility.active() &&
           studio.backendMode === "ue5_live" && studio.rcOnline;
         updateLiveViewportStatusBar(live ? "正在刷新 UE5 实景…" : "本地 3D 预览", "connected");
         if (live) scheduleLiveViewportHdRefine(delay);
       };
-      const finishOrbitDrag = function () {
-        if (!studio.liveVp.orbitDrag) return;
+      const finishOrbitDrag = function (ev) {
+        const od = studio.liveVp.orbitDrag;
+        if (!od || od.pointerId !== ev.pointerId) return;
         studio.liveVp.orbitDrag = null;
         stage.classList.remove("is-dragging");
-        settleOrbit(180);
+        if (od.dragging) return settleOrbit(180);
+        if (ev.type !== "pointerup" || od.mode !== "rotate" ||
+            Math.hypot(ev.clientX - od.startX, ev.clientY - od.startY) >= 5) return;
+        // A UE still has no depth/ID buffer and may have a different camera.
+        // Switch back explicitly instead of guessing an object behind the photo.
+        const wasLive = studio.liveVp.ueFrameFresh;
+        invalidateViewportRequests();
+        if (wasLive) {
+          renderDocked3dPreviewCanvas();
+          notify("已切回本地 3D，请点击要编辑的物块。", "info");
+          return;
+        }
+        pickPreviewAt($("studio-live-3d-canvas"), ev.clientX, ev.clientY, ev.altKey);
       };
       stage.addEventListener("pointerup", finishOrbitDrag);
       stage.addEventListener("pointercancel", finishOrbitDrag);
+      stage.addEventListener("lostpointercapture", finishOrbitDrag);
 
       stage.addEventListener(
         "wheel",
@@ -1550,7 +1746,7 @@ export function createViewport3D({
   }
 
   return {
-    invalidate3dCache, invalidateViewportRequests, renderSceneStatus, drawPreview3DScene,
+    invalidate3dCache, invalidateViewportRequests, renderSceneStatus, drawPreview3DScene, pickPreviewAt,
     renderDocked3dPreviewCanvas, updateLiveViewportPresetButtons, updateLiveViewportStatusBar,
     requestLiveViewportFrame, triggerLiveViewportAutoRefresh, setDocked3dVisible,
     bindViewportEvents, beginOrbit,

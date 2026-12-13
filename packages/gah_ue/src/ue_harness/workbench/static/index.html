@@ -550,10 +550,13 @@
                       <button type="button" data-view-mode="split" data-icon="split" aria-pressed="false">分屏</button>
                     </div>
                     <div class="view-actions">
+                      <button type="button" class="icon-btn" id="objects-toggle" data-icon="objects" aria-expanded="false" aria-controls="object-panel" aria-label="物体管理器" title="物体管理器 · 搜索、虚化、隔离与高度剖切"></button>
                       <button type="button" class="icon-btn" id="scene-options" data-icon="sliders" aria-expanded="false" aria-controls="view-options" aria-label="视图选项" title="网格、吸附与视图选项"></button>
                       <button type="button" class="icon-btn" id="fit-scene" data-icon="fit" title="居中并适配视图" aria-label="居中并适配视图"></button>
                     </div>
                     <section id="view-options" class="options-pop" hidden aria-label="视图选项">
+                      <strong>画板模式</strong>
+                      <div id="mode-options"></div>
                       <strong>平面编辑</strong>
                       <div id="grid-options"></div>
                       <strong>3D 预览</strong>
@@ -562,6 +565,7 @@
                       <button type="button" class="btn btn-ghost" id="clear-scene">清空画板…</button>
                     </section>
                   </div>
+                  <div id="visibility-strip" class="editor-only" role="toolbar" aria-label="临时视图" hidden></div>
                   <div id="studio-canvas-toolbar" class="studio-canvas-toolbar" role="toolbar" aria-label="画板绘图与编辑工具栏">
                     <div class="studio-tool-group" role="group" aria-label="结构白盒图元工具">
                       <button type="button" class="studio-tool-btn active" data-studio-tool="select" title="选择与拖拽移动图元">选择</button>
@@ -688,7 +692,7 @@
 
                         <!-- 左上角紧凑楼层切换胶囊（与右上角方向指南针呼应，点击下拉展开完整楼层参数） -->
                         <div class="studio-floor-fab-wrap">
-                          <button id="btn-studio-floor-fab" type="button" class="studio-floor-fab" aria-haspopup="true" aria-expanded="false" title="切换编辑楼层、加层或调整层高">
+                          <button id="btn-studio-floor-fab" type="button" class="studio-floor-fab" aria-haspopup="true" aria-expanded="false" aria-controls="studio-floor-bar" title="切换编辑楼层、加层或调整层高">
                             <span id="studio-floor-fab-text">F1 · 360cm</span>
                             <span aria-hidden="true">▾</span>
                           </button>
@@ -816,7 +820,7 @@
                         </div>
                       </div>
 
-                      <div id="ue-live-vp-stage" class="ue-live-vp-stage" tabindex="0" aria-label="可丝滑拖动旋转的 3D 视口画面">
+                      <div id="ue-live-vp-stage" class="ue-live-vp-stage" role="region" tabindex="0" aria-label="3D 预览，单击物块编辑，单击空白处取消选择，拖动旋转视角">
                         <div class="editor-only axis-widget" aria-hidden="true">
                           <svg viewBox="-45 -45 90 90" id="orbit-axis">
                             <g color="#ef8984"><line/><circle r="8"/><text>X</text></g>
@@ -838,7 +842,7 @@
                           <button id="btn-ue-vp-sync-now" type="button" class="btn btn-primary btn-xxs">⚡ 同步到 UE5</button>
                         </div>
                         <div id="ue-live-vp-empty-level-banner" class="ue-live-vp-empty-level-banner hidden"></div>
-                        <div class="ue-live-vp-controls-hint">左键拖转 · 右键/Shift平移 · 滚轮缩放</div>
+                        <div class="ue-live-vp-controls-hint">单击选择 · 左键拖转 · 右键/Shift平移 · 滚轮缩放</div>
                       </div>
 
                       <footer class="ue-live-vp-footer">
@@ -1024,6 +1028,39 @@
             </div>
           </div>
 
+          <section id="object-panel" class="editor-only" aria-label="物体管理器" hidden>
+            <header class="assistant-head">
+              <strong data-icon="objects">物体管理器</strong>
+              <button type="button" class="icon-btn" id="objects-chat" title="返回 AI 助手" aria-label="返回 AI 助手" data-icon="spark"></button>
+              <button type="button" class="icon-btn" id="objects-close" aria-label="关闭物体管理器" title="关闭物体管理器" data-icon="panel"></button>
+            </header>
+            <div id="section-controls">
+              <label><input type="checkbox" id="section-enable">高度剖切</label>
+              <div id="section-level" hidden>
+                <input type="number" id="section-cm" aria-label="剖切高度（厘米）" aria-describedby="section-note" step="1"> cm
+              </div>
+              <input type="range" id="section-slider" aria-label="调整剖切高度" aria-describedby="section-note" step="1" hidden>
+              <small id="section-note" hidden>相对场景原点，仅显示剖面以下的部分</small>
+            </div>
+            <div class="object-filters">
+              <input type="search" class="text-input" id="object-search" placeholder="搜索名称、类型、楼层或分组" aria-label="搜索物体" autocomplete="off">
+              <div id="object-tabs" role="group" aria-label="物体筛选">
+                <button type="button" data-filter="all" aria-pressed="true">全部</button>
+                <button type="button" data-filter="ghost" aria-pressed="false">虚化</button>
+                <button type="button" data-filter="hide" aria-pressed="false">隐藏</button>
+              </div>
+            </div>
+            <div id="object-batch" hidden></div>
+            <form id="object-form" hidden>
+              <label for="object-value" id="object-prompt"></label>
+              <input type="text" class="text-input" id="object-value" maxlength="48" autocomplete="off">
+              <button type="submit" class="btn btn-primary">确定</button>
+              <button type="button" class="btn btn-ghost" id="object-cancel">取消</button>
+            </form>
+            <div id="object-tree"></div>
+            <footer>勾选多项可分组或隔离，双击名称可重命名。</footer>
+          </section>
+          <div id="overlap-menu" class="editor-only" role="group" aria-label="重叠物体" hidden></div>
           <!-- 下半区：合并后的 AI 即时协作对话工作台 -->
           <div id="collab-chat-pane" class="collab-chat-pane">
             <div id="view-chat" class="chat-embedded" aria-label="AI 对话工作台">
@@ -1141,7 +1178,7 @@
                     aria-label="发送给 AI 助手" placeholder="描述你想调整的地方…"
                   ></textarea>
                   <span id="chat-char-count" class="char-counter">0 字符</span>
-                  <button class="editor-only" id="model-button" type="button" data-icon="model" title="模型设置"><span id="model-name">模型设置</span><span data-icon="down"></span></button>
+                  <button class="editor-only" id="model-button" type="button" data-icon="model" aria-haspopup="dialog" title="配置大模型与 API 参数"><span id="model-name">配置模型</span><span data-icon="down"></span></button>
                   <button id="btn-chat-send" type="submit" class="btn btn-primary btn-glow btn-sm" title="发送 (Enter)" aria-label="发送">发送</button>
                 </div>
                 <div class="composer-footer collab-composer-footer">
@@ -1512,7 +1549,7 @@
     <div class="assistant-welcome editor-only">
       <span class="welcome-art" data-icon="spark"></span>
       <h2>想怎么调整场景？</h2>
-      <p id="welcome-hint">描述改动，我会先在画板上预览。<br />确认后再应用到场景。</p>
+      <p id="welcome-hint">输入指令后先看预览，确认后再应用到画板。</p>
       <div class="suggestions">
         <button type="button" data-icon="columns" data-suggest="在中央加 4 根对称柱子">在中央加四根柱子</button>
         <button type="button" data-icon="light" data-suggest="在左边加一盏灯">在左侧加一盏灯</button>
@@ -1520,12 +1557,12 @@
       </div>
     </div>
   </template>
-  <dialog id="editor-dialog" class="editor-dialog" aria-labelledby="dialog-title">
+  <dialog id="editor-dialog" class="editor-dialog" tabindex="-1" aria-labelledby="dialog-title" aria-describedby="dialog-body">
     <h2 id="dialog-title"></h2>
     <div id="dialog-body"></div>
     <form method="dialog">
-      <button class="btn btn-secondary" value="cancel">取消</button>
-      <button class="btn btn-primary" value="confirm" id="dialog-confirm">确定</button>
+      <button type="submit" class="btn btn-secondary" value="cancel" id="dialog-cancel">取消</button>
+      <button type="submit" class="btn btn-primary" value="confirm" id="dialog-confirm">确定</button>
     </form>
   </dialog>
 </body>

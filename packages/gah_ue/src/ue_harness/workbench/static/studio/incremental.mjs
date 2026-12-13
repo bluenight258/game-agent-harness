@@ -242,6 +242,10 @@ export function createIncremental({
   }
 
   function applyPending() {
+    if (proposal?.hasActiveProposal?.()) {
+      notify("请先应用或放弃当前 AI 提案。", "info");
+      return;
+    }
     invalidate();
     const pending = studio.incrementalPlan;
     if (!pending || studio.executing || studio.interaction || (pending.confirm && !pending.confirm.checked)) return;

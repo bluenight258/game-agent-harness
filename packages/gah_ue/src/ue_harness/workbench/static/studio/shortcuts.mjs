@@ -1,6 +1,7 @@
 import { deepClone, makeUid } from "./state.mjs";
 
 export function createShortcuts({
+  objectTools, visibility,
   proposal, entityTools, cancelIncremental, clearSyncDiff, cancelActiveInteraction,
   studio, $, notify, getDraftSession, setFxInteractiveBusy, scheduleRenderCanvas,
   cancelPendingPolyClick, commitFreeformEntity, markSketchChanged, deleteSketchEntity,
@@ -30,8 +31,10 @@ export function createShortcuts({
     );
     if (!hasBottomOrInteraction && !(consumedEscape && ev.repeat)) return false;
     const ws = $("view-workspace");
-    if ((ws && !ws.classList.contains("active")) || document.querySelector?.(".modal:not(.hidden)")) return false;
-    if (hasOpenTopbarPopover()) return false;
+    if ((ws && !ws.classList.contains("active")) ||
+        document.querySelector?.(".modal:not(.hidden)") ||
+        document.querySelector?.("dialog[open]") || $("editor-dialog")?.open) return false;
+    if (hasOpenTopbarPopover() || objectTools?.()?.isMenuOpen?.() || studio.dockOpenGroup) return false;
     ev.preventDefault();
     ev.stopImmediatePropagation?.();
     ev.stopPropagation?.();
@@ -45,6 +48,7 @@ export function createShortcuts({
     const ws = $("view-workspace");
     if (ws ? !ws.classList.contains("active") : scope !== "canvas") return true;
     if (document.querySelector?.(".modal:not(.hidden)")) return true;
+    if (document.querySelector?.("dialog[open]") || $("editor-dialog")?.open) return true;
     return Boolean(ev.target?.closest?.('input, textarea, select, [contenteditable="true"], [contenteditable=""]'));
   }
 
@@ -86,7 +90,7 @@ export function createShortcuts({
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "d") {
         if (studio.selectedItem && studio.selectedItem.group === "primitive") {
           const src = findSelectedRecord();
-          if (src) {
+          if (src && !visibility.mode(src) && !visibility.only.size) {
             ev.preventDefault();
             const step = Number(studio.sketch.grid_cm || 100);
             const dup = deepClone(src);
@@ -146,7 +150,8 @@ export function createShortcuts({
           if (ev.defaultPrevented || ev.isComposing || ev.keyCode === 229 || studio.pendingLabelWorld !== null) return;
           const ws = $("view-workspace");
           if (ws ? !ws.classList.contains("active") : true) return;
-          if (document.querySelector?.(".modal:not(.hidden)")) return;
+          if (document.querySelector?.(".modal:not(.hidden)") ||
+              document.querySelector?.("dialog[open]") || $("editor-dialog")?.open) return;
           if (getDraftSession()) {
             ev.preventDefault();
             ev.stopPropagation?.();
@@ -155,6 +160,7 @@ export function createShortcuts({
           }
         }
         if (shortcutsBlocked(ev, "global")) return;
+        if (hasOpenTopbarPopover()) return;
 
         if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
           if (lowKey === "z") {
@@ -183,6 +189,10 @@ export function createShortcuts({
           return;
         }
         if (ev.altKey) return;
+        if (!studio.interaction && !hasOpenTopbarPopover() && (lowKey === "h" || lowKey === "i")) {
+          if (!ev.repeat && objectTools()?.shortcut(lowKey, ev.shiftKey)) ev.preventDefault();
+          return;
+        }
 
         if (ev.key === "Delete" || ev.key === "Backspace") {
           if (studio.interaction) {
@@ -227,16 +237,22 @@ export function createShortcuts({
   }
 
   function handleEscape() {
-    if (entityTools.close()) return true;
-    if (studio.incrementalPlan) {
-      cancelIncremental();
+    // 严格按自顶向下视觉层级逐层关闭：先瞬态浮层与进行中的交互，再业务面板/提案，最后清空选中
+    if (objectTools?.()?.isMenuOpen?.()) {
+      objectTools().closeMenu();
       return true;
     }
-    if (proposal.hasActiveProposal()) return proposal.discardProposal();
-    if (studio.lastSyncPayload && typeof clearSyncDiff === "function") {
-      clearSyncDiff();
-      return true;
+    let closedPopover = false;
+    const flBar = $("studio-floor-bar");
+    if (flBar && flBar.classList.contains("is-popover-open")) {
+      closeFloorPopover();
+      closedPopover = true;
     }
+    if (studio.dockOpenGroup) {
+      closeDockSubpop();
+      closedPopover = true;
+    }
+    if (closedPopover) return true;
     if (studio.pendingLabelWorld !== null) {
       closeInlineLabelEditor();
       return true;
@@ -249,17 +265,17 @@ export function createShortcuts({
       }
       return true;
     }
-    let closed = false;
-    const flBar = $("studio-floor-bar");
-    if (flBar && flBar.classList.contains("is-popover-open")) {
-      closeFloorPopover();
-      closed = true;
+    if (entityTools.close()) return true;
+    if (studio.incrementalPlan) {
+      cancelIncremental();
+      return true;
     }
-    if (studio.dockOpenGroup) {
-      closeDockSubpop();
-      closed = true;
+    if (proposal.hasActiveProposal()) return proposal.discardProposal();
+    if (studio.lastSyncPayload && typeof clearSyncDiff === "function") {
+      clearSyncDiff();
+      return true;
     }
-    if (closed) return true;
+    if (objectTools()?.escape()) return true;
     if (studio.selectedItem) {
       studio.selectedItem = null;
       renderSelectionBar();

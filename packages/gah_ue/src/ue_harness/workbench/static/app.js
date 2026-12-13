@@ -235,11 +235,9 @@
         actionBtn.textContent = String(actionObj.label);
         actionBtn.classList.remove("hidden");
         actionBtn.onclick = function () {
-          try {
-            actionObj.onClick();
-          } finally {
-            hideToast();
-          }
+          // 先收起当前提示条再执行回调，避免回调内新弹出的提示被 finally 误关闭
+          hideToast();
+          actionObj.onClick();
         };
       } else {
         actionBtn.classList.add("hidden");
@@ -675,8 +673,8 @@
       }
       const model = $("model-name");
       if (model) {
-        model.textContent = state.settings.provider === "mock_demo" ? "本地演示" : state.settings.model || providerDisplayName(state.settings.provider);
-        model.parentElement.title = "模型设置 · " + (provBadge?.textContent || model.textContent);
+        model.textContent = state.settings.provider === "mock_demo" ? "配置模型 · 演示" : state.settings.model || providerDisplayName(state.settings.provider);
+        model.parentElement.title = "点击配置大模型 API Key · " + (provBadge?.textContent || model.textContent);
       }
     }
 
@@ -715,7 +713,7 @@
     window.addEventListener("resize", fit);
     if (window.ResizeObserver) {
       const observer = new window.ResizeObserver(fit);
-      for (const selector of [".topbar", ".topbar-controls", ".studio-draft-tools", ".ue-conn-wrap"]) {
+      for (const selector of [".topbar", ".topbar-controls", ".scene-picker", ".studio-draft-tools", ".ue-conn-wrap"]) {
         const target = document.querySelector(selector);
         if (target) observer.observe(target);
       }
@@ -772,9 +770,12 @@
       });
       if (!res.ok || !res.data || !res.data.ok) {
         const errObj = (res.data && res.data.error) || {};
-        const msg = typeof errObj === "string" ? errObj
+        const rawMsg = typeof errObj === "string" ? errObj
           : errObj.message || "无法连接到 127.0.0.1 UE 5.8.4 实机端口 (30010/8000)";
-        showToast("后端切换失败（仍保持 " + state.backendMode + "）：" + msg, "error");
+        const friendlyMsg = /HTTPConnectionPool|ConnectionRefused|timed out|Max retries exceeded/i.test(rawMsg)
+          ? "未检测到本机 UE 5.8.4（30010 端口未就绪），请先打开 UE5 编辑器。"
+          : rawMsg.slice(0, 140);
+        showToast("无法切换实机（仍保持 " + (state.backendMode === "ue5_live" ? "实机" : "本地仿真") + "）：" + friendlyMsg, "error");
       } else {
         showToast(
           "已切换至 " + (targetMode === "ue5_live" ? "UE 5.8.4 实机" : "Sim 仿真") + " 模式。",
@@ -802,9 +803,14 @@
     return "workspace";
   }
 
-  function switchView(viewName) {
+  function switchView(viewName, opts) {
     if (!viewName) return;
     const resolved = normalizeViewName(viewName);
+    // 编辑器模式下从命令面板或快捷键切往工具台/监控台时，自动开启开发者模式防无侧边栏困死
+    if (resolved !== "workspace" && !document.body.classList.contains("dev-mode")) {
+      const devBtn = $("btn-dev-mode-toggle");
+      if (devBtn) devBtn.click();
+    }
     const apply = function () {
       state.activeView = resolved;
       document.querySelectorAll(".nav-tab").forEach(function (btn) {
@@ -824,7 +830,7 @@
     };
 
     const engine = fx();
-    if (engine && state.activeView !== resolved) {
+    if (engine && !(opts && opts.immediate) && state.activeView !== resolved) {
       engine.withViewTransition(apply);
     } else {
       apply();
@@ -1086,7 +1092,7 @@
   }
 
   function isSafeSketchUrl(url) {
-    return typeof url === "string" && /^\/api\/workbench\/studio\/sketches\/[^?#\s]+\.png$/i.test(url);
+    return typeof url === "string" && /^\/api\/workbench\/studio\/sketches\/[A-Za-z0-9_.-]+\.png$/i.test(url) && !url.includes("..");
   }
 
   function isSafeLightboxUrl(url) {
@@ -1669,6 +1675,10 @@
   }
 
   async function clearChatSession() {
+    if (state.chatBusy) {
+      showToast("AI 正在回复中，请等待本轮完成后再清空会话。", "info");
+      return;
+    }
     try {
       const res = await apiRequest("/api/workbench/chat/clear", {
         method: "POST",
@@ -1676,6 +1686,9 @@
       });
       if (res.ok) {
         state.chatRecords = [];
+        state.pendingChatAttachments = [];
+        state.retryText = "";
+        renderChatAttachmentStrip();
         renderChatMessages();
         showToast("已清空当前会话上下文。", "info");
       }
@@ -2500,8 +2513,11 @@
         });
         const res = await apiRequest(url);
         if (!res.ok || !res.data || !res.data.ok) {
+          state.pollFailCount = (state.pollFailCount || 0) + 1;
+          if (state.pollFailCount >= 2) markWorkbenchDisconnected();
           return;
         }
+        state.pollFailCount = 0;
         const serverLastId = typeof res.data.last_id === "number" ? res.data.last_id : null;
         const incoming = Array.isArray(res.data.events) ? res.data.events : [];
 
@@ -2527,7 +2543,8 @@
 
         applyIncomingEvents(incoming, serverLastId);
       } catch (_err) {
-        // 忽略单次轮询超时，等待下次轮询
+        state.pollFailCount = (state.pollFailCount || 0) + 1;
+        if (state.pollFailCount >= 2) markWorkbenchDisconnected();
       } finally {
         state.pollInFlightPromise = null;
       }
@@ -2545,8 +2562,9 @@
       if (state.pollingEnabled && !document.hidden) {
         pollEvents({ fromTimer: true });
         stateTick += 1;
-        // 若 UE5 30010 尚未就绪（刚启动编辑器），每 4 秒自动刷新状态，UE5 一启动完成立刻自动转绿连接
-        if ((workbenchDisconnected || !state.rcOnline) && stateTick % 2 === 0) {
+        // 离线时每 4 秒探测；UE5 已在线时保持 12 秒低频保活，避免 UE 退出后顶栏永久假绿灯
+        if (((workbenchDisconnected || !state.rcOnline) && stateTick % 2 === 0) ||
+            (state.rcOnline && stateTick % 6 === 0)) {
           refreshState();
         }
       }
@@ -3796,6 +3814,8 @@
 
     // 全局快捷键：Ctrl+K 命令面板、Esc 关闭弹窗、Alt+1..4 速切视图
     document.addEventListener("keydown", function (ev) {
+      if (ev.isComposing || ev.keyCode === 229) return;
+      if (document.querySelector?.("dialog[open]") || $("editor-dialog")?.open) return;
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
         ev.preventDefault();
         if (state.paletteOpen) closeCommandPalette();
@@ -3830,6 +3850,10 @@
         if (ap && !ap.classList.contains("hidden")) {
           ap.classList.add("hidden");
           if (apBtn) apBtn.setAttribute("aria-expanded", "false");
+          return;
+        }
+        if (ev.target && ev.target.closest && ev.target.closest("input, textarea, select, [contenteditable='true']")) {
+          ev.target.blur?.();
           return;
         }
         if (window.UE5Studio && typeof window.UE5Studio.handleEscape === "function") {
@@ -3951,7 +3975,8 @@
           ) {
             connPopover.classList.add("hidden");
             connPillBtn.setAttribute("aria-expanded", "false");
-            if (ev.target && ev.target.id === "studio-canvas") {
+            if (ev.target && (ev.target.id === "studio-canvas" || $("ue-live-vp-stage")?.contains(ev.target))) {
+              ev.preventDefault();
               ev.stopPropagation();
             }
           }
@@ -3968,9 +3993,16 @@
         devModeBtn.classList.toggle("active", on);
         devModeBtn.setAttribute("aria-pressed", on ? "true" : "false");
         devModeBtn.textContent = on ? "退出开发者" : "开发者";
-        // 退出开发者模式时若正停留在工具演练台或日志监控，自动切回主画板防止无侧边栏死锁
+        // 退出开发者模式时若正停留在工具演练台或日志监控，同步切回主画板防止 ViewTransition 异步撕裂
         if (!on && state.activeView !== "workspace") {
-          switchView("workspace");
+          switchView("workspace", { immediate: true });
+        }
+        const ci = $("chat-input");
+        if (ci) ci.style.height = "";
+        if (state.chatRecords.length > 0) renderChatMessages();
+        const eng = fx();
+        if (eng && typeof eng.onDevModeChange === "function") {
+          eng.onDevModeChange(on);
         }
         // 进入开发者模式时，若视口 <1520px 且左右参数/编译栏有展开，自动收起 3D 视口避免五栏挤爆 2D 画布
         if (on && window.innerWidth < 1520) {

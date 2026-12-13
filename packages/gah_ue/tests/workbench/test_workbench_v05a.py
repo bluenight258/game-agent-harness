@@ -165,6 +165,34 @@ def test_drafts_api_validation_retries_and_window_conflict(tmp_path: Path) -> No
         assert runtime.studio_store.list_presets() == []
 
 
+def test_object_tree_metadata_round_trips_without_changing_generation(tmp_path: Path) -> None:
+    store = StudioStore(tmp_path)
+    sketch = _sketch()
+    sketch["primitives"][0].update(editor_name="左侧底座", editor_group="展台", lock="locked")
+    sketch["labels"] = [dict(id="note", text="入口", x=40, y=25, floor_id="F1", editor_group="展台", lock="locked")]
+    saved = store.save_draft(dict(workspace=store.get_catalog()["draft_workspace"], head_id="", sketch=sketch))
+    recovered = StudioStore(tmp_path).list_drafts()[0]["sketch"]
+    assert recovered == saved["sketch"]
+    assert recovered["primitives"][0]["editor_name"] == "左侧底座"
+    assert recovered["primitives"][0]["editor_group"] == recovered["labels"][0]["editor_group"] == "展台"
+    assert recovered["labels"][0]["lock"] == "locked"
+    assert recovered["primitives"][0]["name"] == sketch["primitives"][0]["name"]
+    assert _normalize(recovered) == _normalize(sketch)
+    assert "editor_name" not in _normalize(recovered)["primitives"][0]
+
+
+def test_cover_semantic_color_preserves_custom_hex() -> None:
+    """光庭回廊等带自定义配色的 cover 块直出时必须保留自定义色，不得洗成统一默认绿。"""
+    from ue_harness.workbench.studio_geometry import resolve_semantic_color_rgb
+
+    default_cover = resolve_semantic_color_rgb("cover")
+    sand_cover = resolve_semantic_color_rgb("cover", custom_hex="#efa961")
+    stone_cover = resolve_semantic_color_rgb("cover", custom_hex="#c1cdd2")
+    assert sand_cover != default_cover
+    assert stone_cover != default_cover
+    assert sand_cover[0] > sand_cover[2], "暖沙色应明显偏暖红/黄而非青绿"
+
+
 def test_drafts_rolling_history_tolerates_bad_slots_and_write_failure(tmp_path: Path, monkeypatch) -> None:
     store = StudioStore(tmp_path)
     body = dict(workspace=store.get_catalog()["draft_workspace"], head_id="", sketch=_sketch())

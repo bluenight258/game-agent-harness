@@ -10,9 +10,14 @@ import { createProposal, drawProposalDiff } from "./studio/proposal.mjs";
 import { createShortcuts } from "./studio/shortcuts.mjs";
 import { createWorkspace } from "./studio/workspace.mjs";
 import { editorSamples } from "./studio/templates.mjs";
+import { createObjectTools } from "./studio/objects.mjs";
+import { createVisibility, groupOf, collections } from "./studio/visibility.mjs";
 
 function startStudio() {
   const studio = createStudioState();
+  const visibility = createVisibility(studio);
+  let objects = null;
+  let fadedPlan = null;
 
   // 这里只组装各模块，工厂不发起请求或注册监听。目录加载后才创建草稿会话。
   let draftSession = null;
@@ -31,6 +36,11 @@ function startStudio() {
     $, notify, currentScope: () => window.UE5Studio.getCollabScope(),
     getSketch: () => studio.sketch, simulate: runStudioOps,
     isBusy: () => Boolean(studio.executing || studio.syncApplying || studio.interaction),
+    onBeforePresent() {
+      entityTools?.close?.();
+      incremental?.cancel?.();
+      clearSyncDiff?.();
+    },
     commit: (ops, meta) => applyAiOpsToStudio(ops, meta, meta),
     refresh() {
       invalidate3dCache();
@@ -47,12 +57,12 @@ function startStudio() {
     invalidate3dCache, invalidateViewportRequests, renderSceneStatus, drawPreview3DScene,
     renderDocked3dPreviewCanvas, updateLiveViewportPresetButtons, updateLiveViewportStatusBar,
     requestLiveViewportFrame, triggerLiveViewportAutoRefresh, setDocked3dVisible,
-    bindViewportEvents, beginOrbit,
+    bindViewportEvents, beginOrbit, pickPreviewAt,
   } = createViewport3D({
     studio, $, apiJson, invalidateCanvasRectCache, scheduleRenderCanvas, getActiveParams,
     sanitizeHexColor, getSortedFloors, getFallbackFloorId, getActiveFloor, belongsToFloor,
     simplifyPoints2D, computePointsBounds, getCanvasPalette, roundRectPath, renderCanvas,
-    executeRecipeToUe, proposal, drawProposalDiff,
+    executeRecipeToUe, proposal, drawProposalDiff, pointInPolygon2D, findSelectedRecord, selectPreviewItem, notify, visibility,
   });
 
   const {
@@ -89,6 +99,7 @@ function startStudio() {
   });
 
   const { bindCanvasShortcuts, bindGlobalShortcuts, handleEscape } = createShortcuts({
+    objectTools: () => objects, visibility,
     proposal, entityTools, cancelIncremental: incremental.cancel, clearSyncDiff, cancelActiveInteraction,
     studio, $, notify, getDraftSession: () => draftSession, setFxInteractiveBusy, scheduleRenderCanvas,
     cancelPendingPolyClick, commitFreeformEntity, markSketchChanged, deleteSketchEntity,
@@ -1667,7 +1678,7 @@ function startStudio() {
    * 判断某图元是否支持 8 控制点缩放 + 顶部旋转 Transform Gizmo（俯视 XY 下的矩形/圆形类图元）。
    */
   function supportsTransformGizmo(prim) {
-    if (!prim || studio.sketch.mode === "elevation_xz" || prim.lock === "locked") return false;
+    if (!prim || studio.sketch.mode === "elevation_xz" || prim.lock === "locked" || visibility.mode(prim)) return false;
     if (prim.shape_mode === "polygon" || prim.shape_mode === "polyline") return false;
     return (
       prim.kind === "custom" ||
@@ -1802,7 +1813,7 @@ function startStudio() {
     const srcYs = [targetCy, targetCy - targetHalfH, targetCy + targetHalfH];
 
     (studio.sketch.primitives || []).forEach(function (p) {
-      if (!p || movingSet[p.id] || !belongsToFloor(p, activeFlId, fbFlId)) return;
+      if (!p || movingSet[p.id] || visibility.mode(p) || !belongsToFloor(p, activeFlId, fbFlId)) return;
       const candXs = [];
       const candYs = [];
       if (p.kind === "wall") {
@@ -1892,6 +1903,11 @@ function startStudio() {
 
   function markSketchChanged(skipHistory, opts) {
     const options = opts || {};
+    objects?.invalidate();
+    if (selectedOutsideView()) {
+      studio.selectedItem = null;
+      renderSelectionBar();
+    }
     reconcileEntityUids(studio.sketch);
     studio.sketchDirtySinceSave = true;
     studio.sketchRevision = (studio.sketchRevision || 0) + 1;
@@ -2011,8 +2027,7 @@ function startStudio() {
             restore: restoreWorkspace, notify: notify, presets: () => studio.presets,
             onOffline: () => bridge()?.markDisconnected?.(),
             onOpen: () => {
-              closeDockSubpop();
-              closeFloorPopover();
+              closeStudioPopovers();
               bridge()?.closeGlobalPopovers?.();
             },
             position: menu => bridge()?.fitTopbarPopover?.(menu),
@@ -2205,6 +2220,7 @@ function startStudio() {
     entityTools.close();
     proposal.discardProposal("已切换示例，提案失效");
     studio.sketch = normalizeClientSketch(nextSketch);
+    objects?.reset();
     workspace?.onSample(sample);
     if (opts.silent) {
       reconcileEntityUids(studio.sketch);
@@ -2344,6 +2360,7 @@ function startStudio() {
     studio.presets = Array.isArray(res.data.presets) ? res.data.presets : [];
     studio.activePresetId = res.data.preset ? res.data.preset.id : "";
     renderTopSelectors();
+    workspace?.update();
     notify("预设「" + name + "」已保存。", "success");
     return true;
   }
@@ -2394,6 +2411,7 @@ function startStudio() {
     }
     if (p.sketch && typeof p.sketch === "object") {
       studio.sketch = normalizeClientSketch(deepClone(p.sketch));
+      objects?.reset();
       studio.selectedItem = null;
       hideFloorDeleteConfirm();
       renderSelectionBar();
@@ -2419,6 +2437,7 @@ function startStudio() {
     updateExecuteMeta();
     fitViewportToSketch();
     markSketchChanged(false);
+    workspace?.syncViewForSketch?.();
     updateCollabSummaryPill();
     syncSingleFloorHeightSlider();
   }
@@ -3189,7 +3208,8 @@ function startStudio() {
 
   function getCanvasPalette(forceDarkExport) {
     const theme = document.documentElement.getAttribute("data-theme") || "obsidian";
-    if (!forceDarkExport && theme === "arctic-slate") {
+    const isDev = Boolean(document.body && document.body.classList.contains("dev-mode"));
+    if (!forceDarkExport && isDev && theme === "arctic-slate") {
       return {
         isLight: true,
         bgTop: "#f8fbff",
@@ -3461,7 +3481,7 @@ function startStudio() {
 
     // 2.5 洋葱皮透视层（俯视 XY 下淡显相邻下层结构，虚线不可选中）
     let drewOnion = false;
-    if (lowerFloor) {
+    if (lowerFloor && (!showSelection || !visibility.active())) {
       const lowerSlice = filterSketchByFloor(sk, lowerFloor.id);
       if (
         lowerSlice.primitives.length > 0 ||
@@ -3477,7 +3497,36 @@ function startStudio() {
     }
 
     // 3-6. 当前楼层（或立面全量）实体绘制
-    drawSketchEntitiesPass(ctx, vp, renderSlice, isElev, pal, showSelection, false, sk, targetFloorId);
+    if (showSelection && (visibility.active() || studio.selectedItem || visibility.peek)) {
+      const slice = predicate => Object.fromEntries(collections.map(key => [key, (renderSlice[key] || []).filter(predicate)]));
+      const focus = visibility.peek || findSelectedRecord();
+      if (visibility.ghost.size || visibility.only.size) {
+        const faded = slice(p => visibility.mode(p) === "ghost");
+        // Composite once so overlapping outlines, labels and fills never add
+        // up to an opaque obstruction, even when a shape sets its own alpha.
+        if (!fadedPlan) fadedPlan = document.createElement("canvas");
+        if (fadedPlan.width !== ctx.canvas.width) fadedPlan.width = ctx.canvas.width;
+        if (fadedPlan.height !== ctx.canvas.height) fadedPlan.height = ctx.canvas.height;
+        const layer = fadedPlan.getContext("2d");
+        layer.setTransform(ctx.getTransform());
+        layer.clearRect(0, 0, w, h);
+        drawSketchEntitiesPass(layer, vp, faded, isElev, pal, false, false);
+        ctx.save();
+        ctx.globalAlpha = .15;
+        ctx.drawImage(fadedPlan, 0, 0, w, h);
+        ctx.restore();
+      }
+      const normal = slice(p => !visibility.mode(p));
+      // Suppress fusion labels for parts excluded by the current view.
+      const visibleSketch = visibility.active() ? { ...sk, primitives:sk.primitives.filter(p => !visibility.mode(p)) } : sk;
+      drawSketchEntitiesPass(ctx, vp, normal, isElev, pal, showSelection, false, visibleSketch, targetFloorId);
+      if (focus && visibility.mode(focus) !== "hidden") {
+        const highlighted = slice(p => p === focus);
+        drawSketchEntitiesPass(ctx, vp, highlighted, isElev, visibility.peek ? { ...pal, selection:"#77ffdc" } : pal, true, false);
+      }
+    } else {
+      drawSketchEntitiesPass(ctx, vp, renderSlice, isElev, pal, showSelection, false, sk, targetFloorId);
+    }
 
     // 6.5 智能对齐参考线（拖拽对齐时绘制青色虚线辅助）
     if (!opts.skipInteraction && Array.isArray(studio.activeSnapGuides) && studio.activeSnapGuides.length > 0) {
@@ -3644,7 +3693,9 @@ function startStudio() {
         : { clusters: [], primToCluster: {} };
 
     // 5. 结构图元 primitives
-    (sk.primitives || []).forEach(function (prim) {
+    const painted = showSelection && !isElev
+      ? [...(sk.primitives || [])].sort((a,b) => visibility.base(a) - visibility.base(b)) : sk.primitives || [];
+    painted.forEach(function (prim) {
       const cl = semInfo.primToCluster[prim.id];
       const suppressLabel = Boolean(cl && cl.count >= 2);
       drawSinglePrimitive(
@@ -3725,6 +3776,7 @@ function startStudio() {
   }
 
   function isSelected(kindGroup, id) {
+    if (visibility.peek) return groupOf(visibility.peek) === kindGroup && visibility.peek.id === id;
     return Boolean(studio.selectedItem && studio.selectedItem.group === kindGroup && studio.selectedItem.id === id);
   }
 
@@ -4661,6 +4713,7 @@ function startStudio() {
     const canvas = $("studio-canvas");
     if (!canvas) return;
     workspace?.update();
+    objects?.refresh();
     if (workspace?.isPreview()) {
       updateCollabSummaryPill();
       renderDocked3dPreviewCanvas();
@@ -4726,7 +4779,7 @@ function startStudio() {
     });
 
     sk.primitives.forEach(function (p) {
-      if (!p || (!isElev && !belongsToFloor(p, activeFlId, fbFlId))) return;
+      if (!p || visibility.mode(p) || (!isElev && !belongsToFloor(p, activeFlId, fbFlId))) return;
       const isLocked = p.lock === "locked";
       const expireAt = studio.aiHighlightIds[p.id] || 0;
       const isHighlighted = expireAt > now;
@@ -4961,13 +5014,15 @@ function startStudio() {
   /* =========================================================
      6. 画板交互命中检测、事件与内联属性条
   ========================================================= */
-  function hitTestSketch(wx, wy) {
+  function hitTestSketch(wx, wy, all = false) {
+    const hits = new Map();
+    const add = hit => hits.set(hit.item, hit);
     const tolCm = Math.max(24, 16 / Math.max(0.05, studio.viewport.pxPerCm));
     const isElev = studio.sketch.mode === "elevation_xz";
     const activeFlId = getActiveFloor(studio.sketch).id;
     const fbFlId = getFallbackFloorId(studio.sketch);
     const inActiveScope = function (item) {
-      return isElev || belongsToFloor(item, activeFlId, fbFlId);
+      return !visibility.mode(item) && (isElev || belongsToFloor(item, activeFlId, fbFlId));
     };
 
     const labels = studio.sketch.labels || [];
@@ -4975,7 +5030,7 @@ function startStudio() {
       const lb = labels[i];
       if (!inActiveScope(lb)) continue;
       if (Math.hypot(wx - lb.x, wy - lb.y) <= tolCm * 1.35) {
-        return { group: "label", id: lb.id, item: lb };
+        add({ group: "label", id: lb.id, item: lb });
       }
     }
 
@@ -4992,7 +5047,7 @@ function startStudio() {
           let handle = "body";
           if (dEnd1 <= tolCm) handle = "p1";
           else if (dEnd2 <= tolCm) handle = "p2";
-          return { group: "primitive", id: p.id, item: p, handle: handle };
+          add({ group: "primitive", id: p.id, item: p, handle: handle });
         }
       } else {
         const py = isElev ? Math.max(0, Number(p.y || 0)) : Number(p.y || 0);
@@ -5000,7 +5055,7 @@ function startStudio() {
           const halfW = Math.max(tolCm, Number(p.radius_cm || 45));
           const hCm = Number(p.height_cm || 360);
           if (wx >= p.x - halfW && wx <= p.x + halfW && wy >= py && wy <= py + hCm) {
-            return { group: "primitive", id: p.id, item: p };
+            add({ group: "primitive", id: p.id, item: p });
           }
         } else if (
           !isElev &&
@@ -5011,7 +5066,7 @@ function startStudio() {
         ) {
           const pts = p.points;
           if (p.shape_mode === "polygon" && pts.length >= 3 && pointInPolygon2D(wx, wy, pts)) {
-            return { group: "primitive", id: p.id, item: p };
+            add({ group: "primitive", id: p.id, item: p });
           }
           const edgeTol = p.shape_mode === "polyline" ? Math.max(tolCm, Number(p.thickness_cm || 50) * 0.65) : tolCm;
           const nEdge = p.shape_mode === "polygon" ? pts.length : pts.length - 1;
@@ -5019,7 +5074,7 @@ function startStudio() {
             const pa = pts[ei];
             const pb = pts[(ei + 1) % pts.length];
             if (distPointToSegment(wx, wy, pa[0], pa[1], pb[0], pb[1]).dist <= edgeTol) {
-              return { group: "primitive", id: p.id, item: p };
+              add({ group: "primitive", id: p.id, item: p });
             }
           }
         } else if (p.kind === "custom" || p.kind === "stair" || p.kind === "opening") {
@@ -5029,7 +5084,7 @@ function startStudio() {
             const ch = Math.max(tolCm * 1.5, Number(p.height_cm || 120));
             const halfX = p.kind === "stair" ? Math.max(tolCm, Number(p.depth_cm || 260) * 0.56) : halfW;
             if (Math.abs(wx - p.x) <= halfX && wy >= py - tolCm && wy <= py + ch + tolCm) {
-              return { group: "primitive", id: p.id, item: p };
+              add({ group: "primitive", id: p.id, item: p });
             }
           } else {
             const halfH = Math.max(tolCm, Number(p.depth_cm || 140) * 0.56);
@@ -5042,10 +5097,10 @@ function startStudio() {
               const nx = lx / halfW;
               const ny = ly / halfH;
               if (nx * nx + ny * ny <= 1.15) {
-                return { group: "primitive", id: p.id, item: p };
+                add({ group: "primitive", id: p.id, item: p });
               }
             } else if (Math.abs(lx) <= halfW && Math.abs(ly) <= halfH) {
-              return { group: "primitive", id: p.id, item: p };
+              add({ group: "primitive", id: p.id, item: p });
             }
           }
         } else if (p.kind === "cover" || p.kind === "door" || p.kind === "window") {
@@ -5054,12 +5109,12 @@ function startStudio() {
             if (p.kind === "door" || p.kind === "window") {
               const dh = Number(p.height_cm || (p.kind === "window" ? 140 : 260));
               if (Math.abs(wx - p.x) <= halfW && wy >= py - tolCm && wy <= py + dh + tolCm) {
-                return { group: "primitive", id: p.id, item: p };
+                add({ group: "primitive", id: p.id, item: p });
               }
             } else {
               const halfH = Math.max(tolCm, Number(p.height_cm || 115) * 0.6);
               if (Math.abs(wx - p.x) <= halfW && Math.abs(wy - py) <= halfH) {
-                return { group: "primitive", id: p.id, item: p };
+                add({ group: "primitive", id: p.id, item: p });
               }
             }
           } else {
@@ -5073,16 +5128,16 @@ function startStudio() {
               const nx = lx / halfW;
               const ny = ly / halfH;
               if (nx * nx + ny * ny <= 1.15) {
-                return { group: "primitive", id: p.id, item: p };
+                add({ group: "primitive", id: p.id, item: p });
               }
             } else if (Math.abs(lx) <= halfW && Math.abs(ly) <= halfH) {
-              return { group: "primitive", id: p.id, item: p };
+              add({ group: "primitive", id: p.id, item: p });
             }
           }
         } else {
           const rad = Math.max(tolCm, Number(p.radius_cm || 45));
           if (Math.hypot(wx - p.x, wy - py) <= rad) {
-            return { group: "primitive", id: p.id, item: p };
+            add({ group: "primitive", id: p.id, item: p });
           }
         }
       }
@@ -5095,12 +5150,12 @@ function startStudio() {
       const pts = st.points || [];
       for (let j = 0; j < pts.length; j += 1) {
         if (j === 0 && Math.hypot(wx - pts[0][0], wy - pts[0][1]) <= tolCm) {
-          return { group: "stroke", id: st.id, item: st };
+          add({ group: "stroke", id: st.id, item: st });
         }
         if (j > 0) {
           const d = distPointToSegment(wx, wy, pts[j - 1][0], pts[j - 1][1], pts[j][0], pts[j][1]);
           if (d.dist <= tolCm) {
-            return { group: "stroke", id: st.id, item: st };
+            add({ group: "stroke", id: st.id, item: st });
           }
         }
       }
@@ -5111,15 +5166,27 @@ function startStudio() {
       const z = zones[i];
       if (!inActiveScope(z)) continue;
       if (wx >= z.x && wx <= z.x + z.w && wy >= z.y && wy <= z.y + z.h) {
-        return { group: "zone", id: z.id, item: z };
+        add({ group: "zone", id: z.id, item: z });
       }
     }
 
-    return null;
+    const stack = [...hits.values()];
+    // Height resolves overlapping solids. Stable order breaks ties by paint order.
+    if (!isElev) {
+      const priority = {label:3, primitive:2, stroke:1, zone:0};
+      stack.sort((a,b) => priority[b.group] - priority[a.group] || visibility.base(b.item) - visibility.base(a.item));
+    }
+    return all ? stack : stack[0] || null;
   }
 
   function deleteSketchEntity(group, id) {
     if (!group || !id) return false;
+    const target = studio.sketch[group + "s"]?.find(p => p.id === id);
+    if (!target || visibility.mode(target)) return false;
+    if (target.lock === "locked") {
+      notify("请先解锁该物块。", "info");
+      return false;
+    }
     pushUndoSnapshot();
     let removed = false;
     if (group === "primitive") {
@@ -5176,6 +5243,80 @@ function startStudio() {
     );
   }
 
+  function selectedOutsideView() {
+    const p = findSelectedRecord();
+    return p && visibility.mode(p);
+  }
+
+  function selectPreviewItem(record, hits, ev) {
+    const sk = studio.sketch;
+    if (studio.interaction || proposal.hasActiveProposal()) return;
+    if (objects && hits) return objects.choose(hits, ev);
+    let selection = null;
+    if (record) {
+      const group = groupOf(record);
+      if (!sk[group+"s"]?.includes(record) || !record.id || visibility.mode(record)) return;
+      selection = { group, id: record.id };
+      if (sk.mode === "topdown_xy" && record.floor_id && record.floor_id !== sk.active_floor_id) {
+        switchActiveFloor(record.floor_id);
+      }
+      if (studio.activeTool !== "select") setActiveTool("select");
+    }
+    studio.selectedItem = selection;
+    renderSelectionBar();
+    renderCanvas();
+  }
+
+  function addTransformFields(bar, rec) {
+    const metric = (label, key, fallback, min, max, title) => {
+      const field = document.createElement("input");
+      field.type = "number";
+      field.name = key;
+      field.className = "text-input studio-sel-num";
+      field.step = "1";
+      field.value = String(finiteNumberOr(rec[key], fallback));
+      if (min != null) field.min = String(min);
+      if (max != null) field.max = String(max);
+      field.title = title || label + "（cm）";
+      field.addEventListener("change", () => {
+        const previous = finiteNumberOr(rec[key], fallback);
+        const next = field.valueAsNumber;
+        if (!Number.isFinite(next) || (min != null && next < min) || (max != null && next > max)) {
+          field.value = String(previous);
+          return;
+        }
+        if (next === previous) return;
+        pushUndoSnapshot();
+        rec[key] = next;
+        if ((key === "x" || key === "y") && Array.isArray(rec.points)) {
+          const axis = key === "x" ? 0 : 1;
+          for (const pt of rec.points) pt[axis] += next - previous;
+        }
+        markSketchChanged(false);
+      });
+      bar.appendChild(el("span", "muted-note", label));
+      bar.appendChild(field);
+    };
+    const top = studio.sketch.mode === "topdown_xy";
+    const floor = getActiveFloor(studio.sketch);
+    if (top && rec.kind !== "wall") {
+      // UE X is north and UE Y is east. Values are relative to the sketch origin.
+      metric("X", "y", 0, null, null, "相对原点向北的距离（UE X，cm）");
+      metric("Y", "x", 0, null, null, "相对原点向东的距离（UE Y，cm）");
+    }
+    if (top && ["stair", "light", "target", "spawn"].includes(rec.kind)) {
+      const z = { stair: 0, light: 320, target: 150, spawn: 100 };
+      metric("Z", "z_cm", z[rec.kind], -5000, 10000, "相对楼面的高度（cm）");
+    }
+    if (rec.kind === "wall") metric("厚", "thickness_cm", getActiveParams().default_wall_thickness_cm || 30, 12, 1000);
+    if (rec.kind === "pillar") metric("半径", "radius_cm", 45, 10, 1000);
+    if (rec.kind === "target") metric("半径", "radius_cm", 45, 15, 500);
+    if (top && ["wall", "pillar", "stair"].includes(rec.kind)) {
+      metric("高", "height_cm", floor.height_cm || 360, rec.kind === "wall" ? 50 : 40, 5000);
+    }
+    if (rec.kind === "door") metric("高", "height_cm", getActiveParams().default_door_height_cm || 260, 40, 2000);
+  }
+
   function renderSelectionBar() {
     entityTools.invalidate();
     const bar = $("studio-selection-bar");
@@ -5198,6 +5339,7 @@ function startStudio() {
     const badge = el("span", "mono-badge", workspace?.isEditor() ? name : name + " · " + rec.id);
     badge.title = rec.id;
     bar.appendChild(badge);
+    if (group === "primitive" && workspace) addTransformFields(bar, rec);
 
     if (group === "primitive" && rec.kind === "custom") {
       bar.appendChild(el("span", "muted-note", "名称:"));
@@ -5243,6 +5385,7 @@ function startStudio() {
         if (minV !== null) inp.min = String(minV);
         inp.step = "10";
         inp.className = "text-input studio-sel-num";
+        inp.name = key;
         inp.value = String(finiteNumberOr(rec[key], fallback));
         inp.addEventListener("change", function () {
           const v = parseFloat(inp.value);
@@ -5382,6 +5525,7 @@ function startStudio() {
       chInp.max = "2000";
       chInp.step = "10";
       chInp.className = "text-input studio-sel-num";
+      chInp.name = "height_cm";
       chInp.value = String(finiteNumberOr(rec.height_cm, 115));
       chInp.addEventListener("change", function () {
         const v = parseFloat(chInp.value);
@@ -5398,6 +5542,7 @@ function startStudio() {
       czInp.min = "-5000";
       czInp.step = "10";
       czInp.className = "text-input studio-sel-num";
+      czInp.name = "z_cm";
       czInp.value = String(finiteNumberOr(rec.z_cm, 0));
       czInp.addEventListener("change", function () {
         const v = parseFloat(czInp.value);
@@ -5416,6 +5561,7 @@ function startStudio() {
         ctInp.max = "400";
         ctInp.step = "5";
         ctInp.className = "text-input studio-sel-num";
+        ctInp.name = "thickness_cm";
         ctInp.value = String(finiteNumberOr(rec.thickness_cm, 50));
         ctInp.addEventListener("change", function () {
           const v = parseFloat(ctInp.value);
@@ -5568,6 +5714,7 @@ function startStudio() {
         angInp.type = "number";
         angInp.step = "15";
         angInp.className = "text-input studio-sel-num";
+        angInp.name = angKey;
         angInp.value = String(finiteNumberOr(rec[angKey], 0));
         angInp.addEventListener("change", function () {
           const v = parseFloat(angInp.value);
@@ -5600,6 +5747,7 @@ function startStudio() {
         wInp.min = String(minW);
         wInp.step = "10";
         wInp.className = "text-input studio-sel-num";
+        wInp.name = "width_cm";
         wInp.value = String(rec.width_cm || 180);
         wInp.addEventListener("change", function () {
           const v = parseFloat(wInp.value);
@@ -5620,6 +5768,7 @@ function startStudio() {
         cdInp.min = "20";
         cdInp.step = "10";
         cdInp.className = "text-input studio-sel-num";
+        cdInp.name = "depth_cm";
         cdInp.value = String(rec.depth_cm || 50);
         cdInp.addEventListener("change", function () {
           const v = parseFloat(cdInp.value);
@@ -5655,6 +5804,7 @@ function startStudio() {
         whInp.max = "1200";
         whInp.step = "10";
         whInp.className = "text-input studio-sel-num";
+        whInp.name = "height_cm";
         whInp.value = String(finiteNumberOr(rec.height_cm, 140));
         whInp.addEventListener("change", function () {
           const v = parseFloat(whInp.value);
@@ -5674,6 +5824,7 @@ function startStudio() {
         sillInp.max = "1000";
         sillInp.step = "10";
         sillInp.className = "text-input studio-sel-num";
+        sillInp.name = "sill_height_cm";
         sillInp.value = String(finiteNumberOr(rec.sill_height_cm, 100));
         sillInp.addEventListener("change", function () {
           const v = parseFloat(sillInp.value);
@@ -5695,6 +5846,7 @@ function startStudio() {
         dInp.min = String(minD);
         dInp.step = "10";
         dInp.className = "text-input studio-sel-num";
+        dInp.name = "depth_cm";
         dInp.value = String(rec.depth_cm || 260);
         dInp.addEventListener("change", function () {
           const v = parseFloat(dInp.value);
@@ -5726,6 +5878,7 @@ function startStudio() {
         spInp.max = "16";
         spInp.step = "1";
         spInp.className = "text-input studio-sel-num";
+        spInp.name = "steps";
         spInp.style.width = "48px";
         spInp.value = String(finiteNumberOr(rec.steps, 8));
         spInp.addEventListener("change", function () {
@@ -5808,6 +5961,7 @@ function startStudio() {
         cdInp.min = "0";
         cdInp.step = "20";
         cdInp.className = "text-input studio-sel-num";
+        cdInp.name = "intensity_cd";
         cdInp.value = String(finiteNumberOr(rec.intensity_cd, 320));
         cdInp.addEventListener("change", function () {
           const v = parseFloat(cdInp.value);
@@ -5876,6 +6030,33 @@ function startStudio() {
     }
     actions.appendChild(delBtn);
     bar.appendChild(actions);
+    if (workspace && objects) {
+      const quick = objects.selectionButtons(rec);
+      if (group === "primitive") {
+        workspace.organizeProperties(bar, rec, () => selectPreviewItem(null));
+        bar.querySelector(".selection-more")?.before(quick);
+      } else {
+        if (rec.lock === "locked") {
+          for (const control of bar.querySelectorAll("input, button, select")) control.disabled = true;
+          const unlockBtn = el("button", "btn btn-xs", "🔒 解锁");
+          unlockBtn.type = "button";
+          unlockBtn.title = "解除当前标注/自由描边锁定";
+          unlockBtn.addEventListener("click", () => {
+            pushUndoSnapshot();
+            delete rec.lock;
+            markSketchChanged(false);
+            renderSelectionBar();
+          });
+          bar.append(unlockBtn);
+        }
+        const closeBtn = el("button", "icon-btn editor-only selection-close", "×");
+        closeBtn.type = "button";
+        closeBtn.title = "取消选择 (Esc)";
+        closeBtn.setAttribute("aria-label", "取消选择");
+        closeBtn.addEventListener("click", () => selectPreviewItem(null));
+        bar.append(quick, closeBtn);
+      }
+    }
   }
 
   function closeInlineLabelEditor() {
@@ -6033,14 +6214,7 @@ function startStudio() {
       strokeBar.classList.toggle("hidden", studio.activeTool !== "stroke");
     }
     renderCustomBar();
-    if (studio.activeTool === "custom") {
-      const inp = $("studio-custom-name-input");
-      if (inp && !cleanSingleLine(inp.value, 64)) {
-        setTimeout(function () {
-          inp.focus();
-        }, 15);
-      }
-    }
+    // 切换自定义语义块时不再强抢输入框焦点，避免快捷键 R 后继续按 V/W/E 被误打入文本框
   }
 
   function commitFreeformEntity(targetKind, shapeMode, rawPts, rectBox) {
@@ -6239,10 +6413,16 @@ function startStudio() {
       const tool = studio.activeTool;
       const p = getActiveParams();
       const isElev = studio.sketch.mode === "elevation_xz";
+      if (visibility.only.size && tool !== "select" && tool !== "erase") {
+        notify("按 Esc 退出隔离后再绘制新物体。", "info");
+        return;
+      }
 
       if (tool === "select") {
+        if (proposal.hasActiveProposal()) return;
+        const repeat = objects?.repeatAt(ev);
         // 1. 优先命中当前选中图元的 8 控制点缩放或顶部旋转 Transform Gizmo 手柄
-        const gizmoHit = hitTestGizmoHandle(sx, sy, studio.viewport);
+        const gizmoHit = !ev.altKey && !repeat && hitTestGizmoHandle(sx, sy, studio.viewport);
         if (gizmoHit && gizmoHit.prim) {
           const gp = gizmoHit.prim;
           if (gizmoHit.handle.id === "rotate") {
@@ -6273,16 +6453,26 @@ function startStudio() {
           return;
         }
 
-        const hit = hitTestSketch(rawW.wx, rawW.wy);
+        const hits = hitTestSketch(rawW.wx, rawW.wy, true);
+        const hit = hits.find(h => h.item === findSelectedRecord()) || hits[0];
         if (!hit) {
+          if (repeat) {
+            objects.choose(objects.previous(), { clientX:ev.clientX, clientY:ev.clientY, altKey:ev.altKey, canvas });
+            return;
+          }
           studio.selectedItem = null;
           renderSelectionBar();
           renderCanvas();
           return;
         }
-        studio.selectedItem = { group: hit.group, id: hit.id };
-        renderSelectionBar();
-        if (studio.cameraFollowEnabled && hit.group === "primitive") {
+        // Delay changes to the property bar until release so it cannot move
+        // the canvas during a click, an Alt gesture or a drag.
+        const pendingPick = objects && workspace.isEditor();
+        if (!pendingPick) {
+          studio.selectedItem = { group: hit.group, id: hit.id };
+          renderSelectionBar();
+        }
+        if (studio.cameraFollowEnabled && hit.group === "primitive" && !ev.altKey && !repeat) {
           scheduleAutoFocusUeCamera(hit.id);
         }
 
@@ -6295,7 +6485,7 @@ function startStudio() {
             clusterOrigItems = [];
             clHit.memberIds.forEach(function (mid) {
               const mp = (studio.sketch.primitives || []).find(function (x) { return x.id === mid; });
-              if (mp && mp.lock !== "locked") {
+              if (mp && mp.lock !== "locked" && !visibility.mode(mp)) {
                 clusterOrigItems.push({ id: mp.id, orig: deepClone(mp) });
               }
             });
@@ -6304,6 +6494,8 @@ function startStudio() {
 
         studio.interaction = {
           type: "drag_item",
+          items: pendingPick ? hits.map(h => h.item) : null,
+          clientX: ev.clientX, clientY: ev.clientY, altKey: ev.altKey,
           hit: hit,
           startRawX: rawW.wx,
           startRawY: rawW.wy,
@@ -6588,6 +6780,8 @@ function startStudio() {
       const sx = ev.clientX - rect.left;
       const sy = ev.clientY - rect.top;
       if (it && it.type === "orbit_3d") {
+        if (!it.dragging && Math.hypot(sx - it.startSx, sy - it.startSy) < 5) return;
+        it.dragging = true;
         studio.view3d.yawDeg = (it.origYaw + (sx - it.startSx) * 0.45) % 360;
         studio.view3d.pitchDeg = Math.max(5, Math.min(85, it.origPitch + (sy - it.startSy) * 0.35));
         scheduleRenderCanvas();
@@ -6805,6 +6999,12 @@ function startStudio() {
       }
 
       if (it.type === "drag_item") {
+        if (it.hit.item.lock === "locked" || visibility.mode(it.hit.item)) return;
+        if (it.items && !it.dragging) {
+          if (Math.hypot(ev.clientX-it.clientX,ev.clientY-it.clientY) < 5) return;
+          it.dragging = true;
+          studio.selectedItem = { group:it.hit.group, id:it.hit.id };
+        }
         const dxRaw = rawW.wx - it.startRawX;
         const dyRaw = rawW.wy - it.startRawY;
         const dx = studio.snapEnabled ? snapCoord(dxRaw) : Math.round(dxRaw * 10) / 10;
@@ -6920,7 +7120,7 @@ function startStudio() {
       }
     });
 
-    const finishInteraction = function () {
+    const finishInteraction = function (ev) {
       const it = studio.interaction;
       if (it && it.type === "draw_poly_click") {
         return;
@@ -6930,6 +7130,23 @@ function startStudio() {
       setFxInteractiveBusy(false);
       canvas.classList.remove("tool-pan");
       if (!it) return;
+
+      if (it.type === "drag_item" && it.items) {
+        if (!it.dragging && Math.hypot(ev.clientX-it.clientX, ev.clientY-it.clientY) < 5) {
+          objects.choose(it.items, { clientX:ev.clientX, clientY:ev.clientY, altKey:it.altKey, canvas });
+          renderCanvas();
+          return;
+        }
+        if (!it.pushedUndo) renderSelectionBar();
+      }
+
+      if (it.type === "orbit_3d" && !it.dragging && ev.button === 0) {
+        const rect = canvas.getBoundingClientRect();
+        if (Math.hypot(ev.clientX - rect.left - it.startSx, ev.clientY - rect.top - it.startSy) < 5) {
+          pickPreviewAt(canvas, ev.clientX, ev.clientY, ev.altKey);
+        }
+        return;
+      }
 
       if (it.type === "draw_wall") {
         if (Math.hypot(it.x2 - it.x1, it.y2 - it.y1) >= 10) {
@@ -7497,7 +7714,7 @@ function startStudio() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    notify("已触发同源 PNG 下载：" + sk.filename, "info");
+    notify("已导出当前画板 PNG 图片：" + sk.filename, "info");
   }
 
   /* =========================================================
@@ -7935,13 +8152,21 @@ function startStudio() {
     }
   }
 
+  function isSafeSameOriginSketchAsset(url, allowDownloadQuery) {
+    if (typeof url !== "string") return false;
+    const re = allowDownloadQuery
+      ? /^\/api\/workbench\/studio\/sketches\/(?:sketch|orbit)_[A-Za-z0-9_-]+\.(?:png|gif)(?:\?download=1)?$/i
+      : /^\/api\/workbench\/studio\/sketches\/(?:sketch|orbit)_[A-Za-z0-9_-]+\.(?:png|gif)$/i;
+    return re.test(url.trim());
+  }
+
   function renderViewportPreviewCard() {
     const card = $("studio-viewport-preview-card");
     const thumb = $("studio-viewport-thumb");
     const meta = $("studio-viewport-meta");
     if (!card || !thumb || !meta) return;
     const cap = studio.lastViewportCapture;
-    if (!cap || !cap.url) {
+    if (!cap || !isSafeSameOriginSketchAsset(cap.url, false)) {
       card.classList.add("hidden");
       return;
     }
@@ -8128,16 +8353,22 @@ function startStudio() {
     card.classList.remove("hidden");
     const gifInfo = res.gif || null;
     const quadInfo = res.quad_sketch || null;
-    thumb.src = gifInfo ? gifInfo.url : quadInfo.url;
+    const thumbUrl = gifInfo ? gifInfo.url : quadInfo.url;
+    if (isSafeSameOriginSketchAsset(thumbUrl, false)) {
+      thumb.src = thumbUrl;
+    } else {
+      thumb.removeAttribute("src");
+    }
     const modeTag = res.backend_mode === "ue5_live" ? "UE5 实机" : "Sim 预览";
     const sizeKb = gifInfo ? Math.round((gifInfo.bytes || 0) / 1024) + " KB GIF" : "2×2 PNG";
     meta.textContent = modeTag + " · " + (res.captured_frames || 0) + " 帧 · " + sizeKb;
     if (dlLink) {
-      if (gifInfo && gifInfo.download_url) {
+      if (gifInfo && isSafeSameOriginSketchAsset(gifInfo.download_url, true)) {
         dlLink.href = gifInfo.download_url;
         dlLink.setAttribute("download", gifInfo.filename || "ue5_orbit_turntable.gif");
         dlLink.classList.remove("hidden");
       } else {
+        dlLink.removeAttribute("href");
         dlLink.classList.add("hidden");
       }
     }
@@ -8370,7 +8601,9 @@ function startStudio() {
   }
 
   function closeStudioPopovers() {
+    objects?.closeMenu();
     draftSession?.close();
+    workspace?.closePopovers?.();
     closeDockSubpop();
     closeFloorPopover();
   }
@@ -8384,6 +8617,7 @@ function startStudio() {
     }
     closeFloorPopover();
     draftSession?.close();
+    workspace?.closePopovers?.();
     const br = bridge();
     if (br && typeof br.closeGlobalPopovers === "function") {
       br.closeGlobalPopovers();
@@ -8405,6 +8639,22 @@ function startStudio() {
       pop.appendChild(b);
     });
     pop.classList.remove("hidden");
+    // 编辑器竖排工具条下，将二级子菜单垂直对齐到当前点击的工具组按钮并钳位在视口内
+    if (workspace?.isEditor?.()) {
+      const triggerBtn = document.querySelector('[data-dock-group="' + groupKey + '"]');
+      const dockEl = $("studio-dock-toolbar");
+      if (triggerBtn && dockEl) {
+        const btnTop = triggerBtn.offsetTop + triggerBtn.offsetHeight * 0.5;
+        const popH = pop.offsetHeight || 140;
+        const dockRect = dockEl.getBoundingClientRect();
+        const minTop = Math.max(0, 68 - dockRect.top + popH * 0.5);
+        const maxTop = Math.max(minTop, window.innerHeight - dockRect.top - popH * 0.5 - 12);
+        const clamped = Math.max(minTop, Math.min(btnTop, maxTop));
+        pop.style.top = clamped + "px";
+      }
+    } else {
+      pop.style.top = "";
+    }
     syncDockToolbarState();
   }
 
@@ -8695,6 +8945,7 @@ function startStudio() {
     const clearStrokesBtn = $("btn-studio-clear-strokes");
     if (clearStrokesBtn) {
       clearStrokesBtn.addEventListener("click", function () {
+        if (visibility.active()) return notify("请先恢复全部物体，再清空画板。", "info");
         const isMultiXy = studio.sketch.mode === "topdown_xy" && getSortedFloors(studio.sketch).length >= 2;
         const activeFl = getActiveFloor(studio.sketch);
         const fb = getFallbackFloorId(studio.sketch);
@@ -8741,6 +8992,7 @@ function startStudio() {
     const clearAllBtn = $("btn-studio-clear-all");
     if (clearAllBtn) {
       clearAllBtn.addEventListener("click", function () {
+        if (visibility.active()) return notify("请先恢复全部物体，再清空画板。", "info");
         const isMultiXy = studio.sketch.mode === "topdown_xy" && getSortedFloors(studio.sketch).length >= 2;
         const activeFl = getActiveFloor(studio.sketch);
         const fb = getFallbackFloorId(studio.sketch);
@@ -9303,9 +9555,17 @@ function startStudio() {
     bindCanvasEvents();
     if (document.body?.dataset?.layout === "studio") {
       workspace = createWorkspace({
-        studio, $, notify, proposal, setDocked3dVisible, setActiveTool, switchSketchMode,
+        studio, $, notify, proposal, visibility, objectTools: () => objects, bridge,
+        setDocked3dVisible, setActiveTool, switchSketchMode,
         getActiveFloor, getActiveParams, getFloorEntityCounts, closeStudioPopovers,
         executeRecipeToUe, invalidateCanvasRectCache, scheduleRenderCanvas, canvasExecutionScope,
+        renderSelectionBar,
+      });
+      objects = createObjectTools({
+        studio, $, el, visibility, names: PRIMITIVE_KIND_LABELS, proposal, notify,
+        select: selectPreviewItem, selected: findSelectedRecord, pushUndoSnapshot,
+        markSketchChanged, invalidateViewportRequests, renderSelectionBar, renderCanvas,
+        scheduleRenderCanvas, closeStudioPopovers, getSortedFloors,
       });
     }
     renderFloorBar();
@@ -9377,7 +9637,9 @@ function startStudio() {
         ? [Number(sk.origin_cm[0] || 0), Number(sk.origin_cm[1] || 0), Number(sk.origin_cm[2] || 0)]
         : [0, 0, 0],
       primitives: (sk.primitives || []).slice(0, 200).map(function (p) {
-        return deepClone(p);
+        const copy = deepClone(p);
+        if (visibility.mode(p)) copy.lock = "locked";
+        return copy;
       }),
       strokes: (sk.strokes || []).slice(0, 64).map(function (st) {
         const pts = Array.isArray(st && st.points) ? st.points : [];
@@ -9452,6 +9714,10 @@ function startStudio() {
     ops.forEach(function (opObj) {
       if (!opObj || typeof opObj !== "object") return;
       const opType = String(opObj.op || "").toLowerCase();
+      if (opObj.id && visibility.active()) {
+        const target = findPrim(opObj.id);
+        if (target && visibility.mode(target)) return;
+      }
 
       if (opType === "add_primitive" && opObj.primitive && typeof opObj.primitive === "object") {
         const prim = deepClone(opObj.primitive);
@@ -9569,7 +9835,7 @@ function startStudio() {
         sk.primitives = (sk.primitives || []).filter(function (p) {
           if (!p) return false;
           if (!belongsToFloor(p, targetFl, fbFl)) return true;
-          return p.lock === "locked";
+          return p.lock === "locked" || Boolean(visibility.mode(p));
         });
         if (sk.primitives.length === oldLength) return;
         selectionChanged = true;
@@ -9738,8 +10004,8 @@ function startStudio() {
   }
   if (typeof document !== "undefined" && document.readyState === "loading" && typeof document.addEventListener === "function") {
     document.addEventListener("DOMContentLoaded", autoActivateStudioIfVisible, { once: true });
-  } else if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
-    window.requestAnimationFrame(autoActivateStudioIfVisible);
+  } else {
+    autoActivateStudioIfVisible();
   }
 }
 

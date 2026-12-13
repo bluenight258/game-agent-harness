@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 const vm = require("node:vm");
 const loadStudio = require("./studio_vm.cjs");
 // 保留 node studio_regressions.js 入口。Node 目前需要该开关才能在 VM 内链接 ESM。
@@ -43,7 +44,8 @@ const studioHooks = `
   window.testStudio = {
     bindCanvasEvents, bindViewportEvents, bindGlobalShortcuts, copyLowerFloorStructure, snapshotWorkspace, restoreWorkspace,
     drawProposalDiff, proposal, entityTools, studio, markSketchChanged, performUndo, performRedo, pushUndoSnapshot,
-    loadSampleSketch, updateCursorStatus, updateCollabSummaryPill,
+    loadSampleSketch, updateCursorStatus, updateCollabSummaryPill, visibility, hitTestSketch,
+    runStudioOps, deleteSketchEntity,
     setDraftSession(session) { draftSession = session; },
     pollUeLiveSyncOnce, stopUeLiveSyncLoop, requestLiveViewportFrame,
     beginOrbit, renderDocked3dPreviewCanvas, syncFromUE, applySyncToCanvas, executeRecipeToUe,
@@ -60,7 +62,8 @@ async function setup() {
     if (name === "viewport3d.mjs") {
       const marker = "function drawPreview3DScene(ctx, width, height, sk, opts) {";
       assert.ok(source.includes(marker));
-      return source.replace(marker, marker + "\n    if (window.captureView) return window.captureView(ctx, width, height, sk, opts);");
+      return source.replace(marker, "window.pickSolidBox = pickSolidBox;\n" + marker +
+        "\n    if (window.captureView) return window.captureView(ctx, width, height, sk, opts);");
     }
     return source;
   });
@@ -263,9 +266,9 @@ async function checkExecScope() {
   elements["ue-live-vp-img"] = { classList: { add() {}, remove() {}, toggle() {} } };
   let vpJob = deferResponse();
   delayedVp();
-  vpJob.finish({ data_url: "partial-frame", orbit: { yaw_deg: 43, pitch_deg: -24, target: [0, 0, 140] } });
+  vpJob.finish({ data_url: "data:image/png;base64,iVBORw0KGgo=", orbit: { yaw_deg: 43, pitch_deg: -24, target: [0, 0, 140] } });
   await new Promise(r => setImmediate(r));
-  assert.equal(elements["ue-live-vp-img"].src, "partial-frame", "局部直出后 3D 视口应自动刷出 UE5 实景帧");
+  assert.equal(elements["ue-live-vp-img"].src, "data:image/png;base64,iVBORw0KGgo=", "局部直出后 3D 视口应自动刷出 UE5 实景帧");
 
   // 局部直出期间若用户又改了画板，过期保护必须拦截旧帧与旧自动刷新
   const execJob = deferResponse();
@@ -409,7 +412,7 @@ async function checkViewport() {
   studio.backendMode = "ue5_live";
   studio.rcOnline = true;
   studio.markSynced();
-  const frame = { data_url: "test-frame", orbit: { yaw_deg: 0, pitch_deg: 0, target: [110, 220, 0] } };
+  const frame = { data_url: "data:image/png;base64,QUJDRA==", orbit: { yaw_deg: 0, pitch_deg: 0, target: [110, 220, 0] } };
   elements["ue-live-vp-img"] = { classList: { add() {}, remove() {}, toggle() {} } };
   let job = deferResponse();
   const stale = hooks.requestLiveViewportFrame("hd", { forceFetch: true });
@@ -422,7 +425,16 @@ async function checkViewport() {
   const pending = hooks.requestLiveViewportFrame("hd");
   job.finish(frame);
   await pending;
-  assert.equal(elements["ue-live-vp-img"].src, "test-frame");
+  assert.equal(elements["ue-live-vp-img"].src, "data:image/png;base64,QUJDRA==");
+  // 非法/SVG/外链 data_url 必须被白名单拦截，不得写入 img.src
+  for (const badUrl of ["https://evil.example/a.png", "javascript:alert(1)", "data:image/svg+xml;base64,PHN2Zz4="]) {
+    const prevSrc = elements["ue-live-vp-img"].src;
+    job = deferResponse();
+    const badReq = hooks.requestLiveViewportFrame("hd");
+    job.finish({ data_url: badUrl });
+    await badReq;
+    assert.equal(elements["ue-live-vp-img"].src, prevSrc, "非法实景帧 URL 必须被拦截: " + badUrl);
+  }
   assert.equal(vp.orbit.target[2], 0);
   const previous = JSON.stringify(studio.view3d);
   elements["studio-live-3d-canvas"] = {
@@ -496,9 +508,10 @@ async function checkInteractions() {
     assert.ok(image.classList.contains("hidden"));
     const job = deferResponse();
     delayed();
-    job.finish({ data_url: mode });
+    const validUrl = "data:image/png;base64," + Buffer.from(mode).toString("base64");
+    job.finish({ data_url: validUrl });
     await new Promise(r => setImmediate(r));
-    assert.equal(image.src, mode);
+    assert.equal(image.src, validUrl);
     assert.equal(badge.textContent, "UE5 局部实景");
     assert.ok(studio.ueDirty);
   }
@@ -510,9 +523,10 @@ async function checkInteractions() {
     button.click();
     context.window.requestAnimationFrame = request;
     assert.equal(job.payload.quality, "hd");
-    job.finish({ data_url: "hd" });
+    const hdUrl = "data:image/png;base64,SEQtRlJBTUU=";
+    job.finish({ data_url: hdUrl });
     await new Promise(r => setImmediate(r));
-    assert.equal(image.src, "hd");
+    assert.equal(image.src, hdUrl);
     assert.ok(studio.ueDirty);
   }
   studio.markLocalEdit();
@@ -803,6 +817,113 @@ async function checkInteractions() {
   assert.equal(label.textContent, "工作台断连");
   assert.ok(!chat.state.chatRecords.at(-1).authFailure);
   assert.ok(!chat.state.chatBusy);
+}
+
+function checkPreviewSelection() {
+  delete context.window.captureView;
+  context.document.documentElement = { getAttribute: () => "obsidian" };
+  const canvas = elements["studio-live-3d-canvas"];
+  const stage = elements["ue-live-vp-stage"];
+  const noop = () => {};
+  const ctx = { canvas, setTransform:noop, save:noop, restore:noop, fillRect:noop,
+    beginPath:noop, moveTo:noop, lineTo:noop, closePath:noop, fill:noop, stroke:noop };
+  canvas.getContext = () => ctx;
+  canvas.getBoundingClientRect = () => ({ left:100, top:50, width:400, height:300 });
+  const base = { ...box, x:0, y:0 };
+  const top = { ...base, id:"upper", depth_cm:20, angle_deg:45, z_cm:140, height_cm:50 };
+  studio.sketch = { ...studio.sketch, mode:"topdown_xy", active_floor_id:"F1", strokes:[],
+    floors:[{ id:"F1", height_cm:360, elevation_cm:0 }], primitives:[top,base] };
+  studio.backendMode = "sim";
+  studio.selectedItem = null;
+  studio.activeTool = "select";
+  studio.markLocalEdit();
+  const vp = studio.liveVp;
+  Object.assign(vp, { open:true, mode:"preset", preset:"topdown_check", ueFrameFresh:false });
+  Object.assign(vp.orbit, { yaw_deg:0, pitch_deg:-90, distance_cm:1300 });
+  hooks.renderDocked3dPreviewCanvas();
+  const data = studio.cache3dData;
+  const camera = { origin:[0,0,100], right:[1,0,0], up:[0,1,0], eye:[0,0,1],
+    scale:1, distance:data.span*2.4, cx:200, cy:168 };
+  const pick = (x,y) => context.window.pickSolidBox(data, camera, 200+x, 168+y);
+  assert.equal(pick(0,0), top, "点击重叠面取最近物块，不能依赖图元顺序");
+  assert.equal(pick(20,20), top);
+  assert.equal(pick(20,-20), base, "旋转后包围矩形中的空隙应透出底层");
+  assert.equal(pick(75,0), null, "自动生成的地面不可编辑");
+  // 极近距 distance <= span 不得使 far 变负而让拾取失效
+  const nearCam = { ...camera, distance: data.span * 0.5 };
+  assert.equal(context.window.pickSolidBox(data, nearCam, 200, 168), top, "distance <= span 时 3D 拾取仍须命中");
+  // 共面楼板（owner===null）不得吞掉同深度的可编辑物体
+  const slabFirst = {
+    ...data,
+    bakedBoxes: [
+      { ...data.bakedBoxes.find(b => b.owner === top), owner: null },
+      ...data.bakedBoxes,
+    ],
+  };
+  const coplanarStack = new Set();
+  assert.equal(context.window.pickSolidBox(slabFirst, camera, 200, 168, coplanarStack), top, "共面楼板不得截断可编辑实体");
+  assert.ok(coplanarStack.has(top));
+
+  const count = studio.undoStack.length;
+  const press = { button:0, pointerId:1, clientX:300, clientY:218, preventDefault(){} };
+  const release = { ...press, type:"pointerup" };
+  studio.cache3dData = null; // scheduleCompile may evict a perfectly current painted frame.
+  stage.pointerdown(press);
+  stage.pointermove({ ...press, clientX:302 });
+  stage.pointerup(release);
+  assert.equal(studio.selectedItem?.id, "upper", "Canvas 备用预览也可选择");
+  assert.equal(vp.mode, "preset", "轻微抖动不能改变镜头");
+  const blank = { ...release, clientX:110 };
+  stage.pointerdown(blank);
+  stage.pointercancel({ ...blank, type:"pointercancel" });
+  assert.equal(studio.selectedItem.id, "upper");
+  stage.pointerdown(blank);
+  stage.pointerup(blank);
+  assert.equal(studio.selectedItem, null);
+  stage.pointerdown(press);
+  stage.pointermove({ ...press, clientX:370 });
+  stage.pointerup(release);
+  assert.equal(vp.mode, "orbit");
+  assert.equal(studio.selectedItem, null, "拖动后回到起点也不能误选");
+  assert.equal(studio.undoStack.length, count, "选择和转动视角不写入历史");
+
+  const { visibility, hitTestSketch, runStudioOps, deleteSketchEntity } = hooks;
+  const stack = () => Array.from(hitTestSketch(0, 0, true), h => h.id);
+  const before = JSON.stringify(studio.sketch);
+  assert.deepEqual(stack(), ["upper","box"], "同层优先按 Z，不依赖创建顺序");
+  visibility.apply("ghost", [top]);
+  assert.deepEqual(stack(), ["box"]);
+  const ghost = visibility.section(data);
+  assert.equal(ghost.bakedBoxes.find(b => b.owner === top).alpha, .15);
+  assert.equal(context.window.pickSolidBox(ghost, camera, 200,168), base, "3D 穿透与 2D 命中一致");
+  assert.equal(deleteSketchEntity("primitive",top.id), false);
+  const copy = JSON.parse(before);
+  runStudioOps(copy, [
+    {op:"move_primitive",id:top.id,dx:100}, {op:"delete_primitive",id:top.id},
+    {op:"clear_primitives",floor_id:"F1"},
+  ]);
+  assert.equal(copy.primitives.length,1);
+  assert.equal(copy.primitives[0].id,top.id);
+  assert.equal(copy.primitives[0].x,0);
+  visibility.apply("restore", [top]);
+  visibility.apply("isolate", [base,top]);
+  assert.equal(visibility.only.size, 2);
+  visibility.apply("isolate", [base]);
+  assert.deepEqual(stack(), ["box"]);
+  visibility.apply("isolate");
+  visibility.apply("hide", [base]);
+  assert.deepEqual(stack(), ["upper"]);
+  visibility.apply("restore", [base]);
+  visibility.apply("cut", [], 60);
+  assert.deepEqual(stack(), ["box"]);
+  const cut = visibility.section(data);
+  assert.equal(cut.bakedBoxes.some(b => b.owner === top), false);
+  assert.equal(cut.bakedBoxes.find(b => b.owner === base).worldCorners[6][2],60);
+  visibility.reset();
+  assert.equal(visibility.section(data),data);
+  assert.deepEqual(stack(), ["upper","box"]);
+  assert.equal(JSON.stringify(studio.sketch),before, "临时视图不得写回草图");
+  assert.equal(studio.undoStack.length,count);
 }
 
 async function checkDrafts() {
@@ -1278,12 +1399,46 @@ async function checkDrafts() {
     assert.equal(studio.lastSyncPayload, null);
     assert.equal(studio.selectedItem?.id, "p_b3");
 
+    // 5. 浮层 Esc 优先级：楼层弹层打开时按 Esc 先关弹层，绝不误弃 AI 提案
+    const flBar = elements["studio-floor-bar"] = fakeElement();
+    flBar.classList.add("is-popover-open");
+    port.presentAiProposal({
+      ops: [{ op: "add_primitive", primitive: { id: "prop_p1", kind: "pillar", floor_id: "F1", x: 10, y: 10, height_cm: 300, radius_cm: 20 } }],
+      proposal: { groups: [{ group_id: "g1", title: "加柱", op_indices: [0] }], counts: { added: 1, modified: 0, removed: 0 }, blocked: [] },
+    });
+    assert.equal(port.hasActiveProposal(), true);
+    assert.equal(port.handleEscape(), true);
+    assert.equal(flBar.classList.contains("is-popover-open"), false, "应优先关闭楼层浮层");
+    assert.equal(port.hasActiveProposal(), true, "不得误弃仍在预览的 AI 提案");
+    assert.equal(port.handleEscape(), true);
+    assert.equal(port.hasActiveProposal(), false, "再按一次 Esc 才放弃提案");
+    delete elements["studio-floor-bar"];
+
+    // 6. <dialog open> 打开期间全局快捷键不得删除底层选中图元
+    elements["editor-dialog"] = { ...fakeElement(), open: true };
+    const beforeDelCount = studio.sketch.primitives.length;
+    if (typeof context.document.keydown === "function") {
+      context.document.keydown({ key: "Delete", target: fakeElement(), preventDefault() {}, stopPropagation() {} });
+    }
+    assert.equal(studio.sketch.primitives.length, beforeDelCount, "模态 dialog 打开期间 Delete 不得穿透删图元");
+    delete elements["editor-dialog"];
+
     studio.sketch.primitives = savedPrims;
     studio.selectedItem = savedSel;
     hooks.markSketchChanged(false);
   }
 
   await checkBatch3Hardening();
+}
+
+async function checkSolidViewGuards() {
+  const { drawSolidView } = await import(pathToFileURL(path.join(staticDir, "studio", "solid_view.mjs")));
+  const fakeCtx = { canvas: { width: 0, height: 0 }, drawImage() {} };
+  const dummyData = { bakedBoxes: [{}], bakedPolygons: [], span: 1000 };
+  const dummyView = { width: 400, height: 300, distance: 2000, scale: 1 };
+  assert.equal(drawSolidView(fakeCtx, dummyData, dummyView), false, "0 尺寸画布应安全退回 Canvas 2D");
+  assert.equal(drawSolidView({ canvas: { width: 400, height: 300 } }, { ...dummyData, span: NaN }, dummyView), false, "NaN span 应安全退回");
+  assert.equal(drawSolidView({ canvas: { width: 400, height: 300 } }, { ...dummyData, bakedPolygons: [{}] }, dummyView), false, "含自由多边形应保留 Canvas 2D 路径");
 }
 
 (async function () {
@@ -1298,5 +1453,7 @@ async function checkDrafts() {
   await checkViewport();
   await checkInteractions();
   await checkDrafts();
+  checkPreviewSelection();
+  await checkSolidViewGuards();
   console.log("studio regression checks passed");
 })().catch(error => { console.error(error); process.exitCode = 1; });

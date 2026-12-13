@@ -16,8 +16,8 @@ export function createEntityTools({
         !studio.sketch.primitives.some(
           p => p.id === active.id && p.entity_uid === active.uid))) close();
   }
-  function button(id, text, onclick) {
-    const b = el("button", "btn btn-xs", text);
+  function button(id, text, onclick, variant = "btn-secondary") {
+    const b = el("button", "btn " + variant + " btn-xs", text);
     if (id) b.id = id;
     b.type = "button";
     b.onclick = onclick;
@@ -95,7 +95,7 @@ export function createEntityTools({
     const opened = open(rec, $("studio-sculpt-panel"));
     if (!opened) return;
     const {uid,row,input,request} = opened;
-    const style = el("select", "text-input");
+    const style = el("select", "select-input compact");
     style.id = "sculpt-style";
     style.title = "精修风格";
     for (const [value,label] of Object.entries({
@@ -120,8 +120,8 @@ export function createEntityTools({
         },
       });
     });
-    row.append(style, input, button("btn-sculpt-submit", "生成精修提案", submit),
-      button("btn-sculpt-cancel", "取消", close));
+    row.append(style, input, button("btn-sculpt-submit", "生成精修提案", submit, "btn-primary"),
+      button("btn-sculpt-cancel", "取消", close, "btn-ghost"));
     input.focus?.();
   }
   function openVersions(rec) {
@@ -153,8 +153,8 @@ export function createEntityTools({
       }
       return load();
     });
-    row.append(input, button("btn-version-save", "保存当前快照", save),
-      button("btn-versions-close", "关闭", close));
+    row.append(input, button("btn-version-save", "保存当前快照", save, "btn-primary"),
+      button("btn-versions-close", "关闭", close, "btn-ghost"));
     panel.append(list);
     function load() {
       const query = buildQuery();
@@ -204,7 +204,7 @@ export function createEntityTools({
             notify("画板已恢复至 " + title + "，可按 Ctrl+Z 撤销。", "success");
             return incremental.runIncrementalExecute({targetUid:uid, restoreMeta:restore_meta});
           });
-          line.append(button("", "对比", compare), button("", "恢复此版本", restore));
+          line.append(button("", "对比", compare, "btn-secondary"), button("", "恢复此版本", restore, "btn-primary"));
           item.append(line, output);
           list.append(item);
         }

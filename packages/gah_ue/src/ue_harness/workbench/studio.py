@@ -5945,6 +5945,17 @@ class StudioStore:
             sketch_doc: dict[str, Any] | None = None
             if data.get("sketch") is not None:
                 sketch_doc, _warnings = normalize_sketch_document(data["sketch"])
+                # Editor names and folders are draft/preset metadata only. Do not
+                # change semantic fusion, compiled geometry or actor identities.
+                for collection in ("primitives", "strokes", "zones", "labels"):
+                    by_id = {str(item.get("id")): item for item in data["sketch"].get(collection, [])}
+                    for item in sketch_doc[collection]:
+                        source = by_id.get(item["id"], {})
+                        for key in ("editor_name", "editor_group"):
+                            if source.get(key):
+                                item[key] = _clean_single_line_text(source[key], field_name=key, max_len=48)
+                        if collection != "primitives" and source.get("lock") == "locked":
+                            item["lock"] = "locked"
 
             enabled_ids = data.get("enabled_block_ids")
             if enabled_ids is not None:

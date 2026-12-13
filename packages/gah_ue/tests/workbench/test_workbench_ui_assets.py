@@ -362,8 +362,8 @@ def test_studio_js_and_view_are_offline_xss_safe_and_route_aligned(tmp_path: Pat
         entry = resp_studio.data.decode("utf-8")
         modules = re.findall(r'from "\./studio/(\w+\.mjs)"', entry)
         assert sorted(modules) == [
-            "entity_tools.mjs", "history.mjs", "incremental.mjs", "proposal.mjs", "shortcuts.mjs",
-            "state.mjs", "sync.mjs", "templates.mjs", "viewport3d.mjs", "workspace.mjs",
+            "entity_tools.mjs", "history.mjs", "incremental.mjs", "objects.mjs", "proposal.mjs", "shortcuts.mjs",
+            "state.mjs", "sync.mjs", "templates.mjs", "viewport3d.mjs", "visibility.mjs", "workspace.mjs",
         ]
         sources = [entry]
         for suffix in ("plan", "apply"):
@@ -560,6 +560,52 @@ def test_workspace_gallery_is_an_editable_engine_sketch() -> None:
     assert len({p["id"] for p in sketch["primitives"]}) == len(sketch["primitives"])
     compiled = compile_studio_bundle({"recipe_id": "sketch_blockout", "sketch": sketch})
     assert compiled["ast_check"]["passed"] and compiled["estimated_actor_count"] > 0
+
+
+def test_all_static_assets_obey_offline_security_and_dom_id_contracts() -> None:
+    """全目录静态安全红线（涵盖 studio_drafts.js / workspace.css / objects.mjs / visibility.mjs）与 DOM ID 契约校验。"""
+    html_text = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    parser = _TagAuditParser()
+    parser.feed(html_text)
+    parser.close()
+
+    banned_dom_patterns = (
+        "innerHTML",
+        "outerHTML",
+        "insertAdjacentHTML",
+        "document.write(",
+        "new Function(",
+        "window.prompt(",
+        "window.confirm(",
+        "window.alert(",
+        "javascript:",
+    )
+    for asset in sorted(STATIC_DIR.rglob("*")):
+        if not asset.is_file() or asset.suffix.lower() not in {".html", ".css", ".js", ".mjs"}:
+            continue
+        text = asset.read_text(encoding="utf-8")
+        for pat in banned_dom_patterns:
+            assert pat not in text, f"{asset.name} 命中禁用 DOM/危险 API: {pat}"
+        if asset.suffix.lower() in {".html", ".css"}:
+            assert not re.search(r"https?://", text, flags=re.IGNORECASE), f"{asset.name} 不应包含外链"
+
+    # 校验 workspace.mjs / objects.mjs / studio_drafts.js / proposal.mjs / entity_tools.mjs 中全部 $("id") 存在于 index.html
+    for rel in (
+        "studio_drafts.js",
+        "studio/workspace.mjs",
+        "studio/objects.mjs",
+        "studio/proposal.mjs",
+        "studio/entity_tools.mjs",
+    ):
+        src = (STATIC_DIR / rel).read_text(encoding="utf-8")
+        missing = sorted(
+            {
+                m.group(1)
+                for m in re.finditer(r'\$\("([\w-]+)"\)', src)
+                if m.group(1) not in parser.ids
+            }
+        )
+        assert not missing, f"{rel} 引用了 index.html 中不存在的元素 ID: {missing}"
 
 
 def test_qtwebengine_anti_flicker_flags_and_compositor_guards() -> None:

@@ -83,8 +83,9 @@ export function createSync({
         });
         row.appendChild(chk);
 
-        const badgeTxt = item.change_type === "added" ? "新增" : item.change_type === "removed" ? "删除" : "修改";
-        row.appendChild(el("span", "studio-sync-item-badge " + item.change_type, badgeTxt));
+        const safeType = item.change_type === "added" ? "added" : item.change_type === "removed" ? "removed" : "modified";
+        const badgeTxt = safeType === "added" ? "新增" : safeType === "removed" ? "删除" : "修改";
+        row.appendChild(el("span", "studio-sync-item-badge " + safeType, badgeTxt));
         row.appendChild(
           el(
             "span",
@@ -130,6 +131,10 @@ export function createSync({
 
   async function applySyncToCanvas(mergeMode) {
     if (studio.syncApplying || studio.incrementalPlan) return;
+    if (isPanelBusy?.()) {
+      notify("请先关闭当前精修/提案面板，再应用同步。", "info");
+      return;
+    }
     const payload = studio.lastSyncPayload;
     if (!payload || !payload.synced_sketch) return;
     const stale = function () {
@@ -234,8 +239,12 @@ export function createSync({
     studio.ueWindowBusy = true;
     const openBtn = $("btn-studio-open-ue");
     const splitBtn = $("btn-studio-split-ue");
+    const connOpenBtn = $("btn-conn-open-ue");
+    const connSplitBtn = $("btn-conn-split-ue");
     if (openBtn) openBtn.disabled = true;
     if (splitBtn) splitBtn.disabled = true;
+    if (connOpenBtn) connOpenBtn.disabled = true;
+    if (connSplitBtn) connSplitBtn.disabled = true;
     try {
       const res = await apiJson("/api/workbench/ue/window", {
         method: "POST",
@@ -261,6 +270,8 @@ export function createSync({
       studio.ueWindowBusy = false;
       if (openBtn) openBtn.disabled = false;
       if (splitBtn) splitBtn.disabled = false;
+      if (connOpenBtn) connOpenBtn.disabled = false;
+      if (connSplitBtn) connSplitBtn.disabled = false;
     }
   }
 
@@ -536,6 +547,10 @@ export function createSync({
     if (studio.syncLoading || studio.syncApplying) return;
     if (studio.incrementalPlan) {
       notify("请先应用或取消增量计划，再从 UE 同步。", "info");
+      return;
+    }
+    if (isPanelBusy?.()) {
+      notify("请先关闭当前精修/提案面板，再从 UE 同步。", "info");
       return;
     }
     if (studio.sketch && studio.sketch.mode === "elevation_xz") {

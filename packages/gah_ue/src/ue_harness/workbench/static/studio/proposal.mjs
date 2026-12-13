@@ -64,7 +64,7 @@ export function drawProposalDiff(ctx, overlay, project, elevation, threeD = fals
   ctx.restore();
 }
 
-export function createProposal({ $, currentScope, getSketch, simulate, commit, refresh, notify, isBusy }) {
+export function createProposal({ $, currentScope, getSketch, simulate, commit, refresh, notify, isBusy, onBeforePresent }) {
   let active = null;
   const getPreviewSketch = () => active?.previewSketch || null;
   const getOverlayData = () => active?.overlay || null;
@@ -153,6 +153,7 @@ export function createProposal({ $, currentScope, getSketch, simulate, commit, r
   }
 
   function presentProposal(patch, meta = {}) {
+    onBeforePresent?.();
     if (active) discardProposal("已由新提案替换");
     const { ops, proposal } = deepClone(patch);
     active = { baseScope: currentScope(), base: deepClone(getSketch()), ops, proposal, meta,

@@ -19,6 +19,7 @@
     // 刷新版本列表不能顺带批准本窗口用旧内容覆盖其他窗口的修改。
     let baseId = null, readSeq = 0, conflict = false, busy = false;
     let restoring = false, retryOnReconnect = false;
+    let warnedAboutMetadata = false;
     let last = JSON.stringify(snapshot());
 
     // 旧版工作区草稿和浏览器暂存无画板 ID。恢复时沿用同一工作区标识，避免取版本号作为画板身份。
@@ -55,6 +56,8 @@
     function status(label, message) {
       save.textContent = label;
       save.title = message + "（Ctrl+S 保存草稿）";
+      const stateTag = label === "冲突" ? "conflict" : label === "已保存" ? "saved" : label === "重试" ? "error" : "pending";
+      save.setAttribute?.("data-draft-state", stateTag);
       hint.textContent = message;
     }
 
@@ -277,6 +280,29 @@
         baseId = data.draft.id;
         conflict = false;
         history = [data.draft, ...history.filter(d => d.id !== baseId)].slice(0, 5);
+        // A server started before the object panel update still serves current
+        // JS, but its older normalizer can silently drop names and folders.
+        // Keep the recoverable browser draft until the server echoes them.
+        const incomplete = ["primitives", "strokes", "labels", "zones"].some(key => {
+          const saved = new Map((data.draft.sketch?.[key] || []).map(p => [p.id,p]));
+          return (sent.entry.sketch?.[key] || []).some(p => {
+            const other = saved.get(p.id);
+            return (p.editor_group && p.editor_group !== other?.editor_group) ||
+              (p.editor_name && p.editor_name !== other?.editor_name) ||
+              (p.lock === "locked" && other?.lock !== "locked");
+          });
+        });
+        if (incomplete) {
+          if (pending === sent) {
+            const message = (sent.localOK ? "完整草稿已暂存在本浏览器。" : "请保留当前页面。") +
+              "工作台服务未保存全部物体属性，请重启服务后再次保存。";
+            status(sent.localOK ? "暂存" : "重试", message);
+            if (!warnedAboutMetadata) notify(message, "info");
+            warnedAboutMetadata = true;
+          }
+          render();
+          return;
+        }
         removeIfUnchanged(sent.backup);
         if (pending === sent || sent.key !== localKey) removeIfUnchanged(sent);
         if (pending === sent) {
@@ -294,7 +320,12 @@
           const refreshError = await refresh();
           status("冲突", refreshError ? "版本列表刷新失败，请重新打开草稿菜单。" :
             "另一窗口已保存。可采用工作区版本并保留本机副本，或将当前画板另存为新版本。");
-          show(true);
+          const modalOpen = Boolean(document.querySelector?.(".modal:not(.hidden)") || document.querySelector?.("dialog[open]"));
+          if (modalOpen) {
+            notify("检测到草稿冲突，请关闭当前弹窗后点击顶栏「冲突」处理。", "info");
+          } else {
+            show(true);
+          }
         } else {
           failed(error);
           // 每次传输失败最多自动补存一次。显式另存、版本冲突与校验失败不自动重放。
@@ -401,6 +432,7 @@
     }, true);
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape" && !event.isComposing && !menu.classList.contains("hidden")) {
+        if (document.querySelector?.(".modal:not(.hidden)") || document.querySelector?.("dialog[open]")) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         close();

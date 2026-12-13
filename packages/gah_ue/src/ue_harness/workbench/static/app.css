@@ -6754,10 +6754,26 @@ body:not(.dev-mode) .studio-col-center {
   min-height: 0;
 }
 
-/* 开发者模式楼层条挂载在画布内部时默认恢复常规顶条排版 */
-body.dev-mode #studio-floor-bar {
-  position: static;
-  margin-bottom: 4px;
+/* 开发者模式楼层条挂载在画布内部时与极简模式统一采用画布左上角悬浮弹层，防止被 overflow:hidden 裁切到画布外 */
+body.dev-mode #studio-floor-bar:not(.is-popover-open) {
+  display: none;
+}
+
+body.dev-mode #studio-floor-bar.is-popover-open {
+  position: absolute;
+  left: 10px;
+  top: 44px;
+  bottom: auto;
+  z-index: 36;
+  max-width: min(560px, calc(100% - 20px));
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-surface-solid);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 /* 自由画笔上下文工具条（极简与开发者模式均可单行展示） */
@@ -7100,7 +7116,7 @@ body:not(.dev-mode) #studio-floor-bar.is-popover-open {
 }
 
 #studio-floor-bar .studio-floor-unit {
-  margin-left: 2px;
+  margin-left: 4px;
 }
 
 /* 3D 视口内未同步草图浮条（明确告知已切 60fps 本地实时预览，杜绝松手“诈尸回滚”） */
@@ -7564,6 +7580,10 @@ body:not(.dev-mode) .studio-selection-actions {
   padding-left: 0;
   background: transparent;
   box-shadow: none;
+}
+
+#draft-list .draft-entry {
+  text-align: left;
 }
 
 .entity-panel {

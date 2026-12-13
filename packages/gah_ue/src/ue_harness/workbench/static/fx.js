@@ -721,9 +721,13 @@
     return "#38bdf8";
   }
 
+  function isDevMode() {
+    return Boolean(document.body && document.body.classList.contains("dev-mode"));
+  }
+
   function stepOscilloscope(nowMs) {
     osc.rafId = 0;
-    if (document.hidden || fxState.fxTier === "minimal") {
+    if (document.hidden || fxState.fxTier === "minimal" || !isDevMode()) {
       return;
     }
     if (fxState.busyDepth > 0) {
@@ -765,7 +769,7 @@
       window.cancelAnimationFrame(osc.rafId);
       osc.rafId = 0;
     }
-    if (fxState.fxTier !== "minimal" && !document.hidden) {
+    if (fxState.fxTier !== "minimal" && !document.hidden && isDevMode()) {
       osc.rafId = window.requestAnimationFrame(stepOscilloscope);
     }
   }
@@ -1037,8 +1041,8 @@
       fxState.pointerX = Math.max(0, Math.min(1, ev.clientX / Math.max(1, window.innerWidth)));
       fxState.pointerY = Math.max(0, Math.min(1, ev.clientY / Math.max(1, window.innerHeight)));
 
-      // QtWebEngine 与均衡/省电档完全跳过全局径向渐变重绘，将鼠标移动 DOM 读写降至 0
-      if (IS_QT_WEBENGINE || fxState.fxTier !== "ultra" || fxState.reducedMotion || fxState.busyDepth > 0) {
+      // 编辑器模式、QtWebEngine 与均衡/省电档完全跳过全局径向渐变重绘，将鼠标移动 DOM 读写降至 0
+      if (!isDevMode() || IS_QT_WEBENGINE || fxState.fxTier !== "ultra" || fxState.reducedMotion || fxState.busyDepth > 0) {
         clearLastSpotlight();
         if (lastTiltCard) {
           lastTiltCard.style.transform = "";
@@ -1088,8 +1092,8 @@
     document.addEventListener(
       "pointermove",
       function (ev) {
-        // QtWebEngine 静态背景档在无激活交互时无需每帧排入 rAF
-        if (IS_QT_WEBENGINE && fxState.fxTier !== "ultra") {
+        // 编辑器模式与 QtWebEngine 静态背景档无需每帧排入 rAF
+        if (!isDevMode() || (IS_QT_WEBENGINE && fxState.fxTier !== "ultra")) {
           return;
         }
         pendingEv = ev;
@@ -1113,7 +1117,7 @@
 
   function initRipples() {
     document.addEventListener("pointerdown", function (ev) {
-      if (fxState.fxTier === "minimal" || !ev.target || !ev.target.closest) return;
+      if (!isDevMode() || fxState.fxTier === "minimal" || !ev.target || !ev.target.closest) return;
       const target = ev.target.closest(".btn, .prompt-pill, .nav-tab, .seg-btn, .scenario-card");
       if (!target || target.disabled) return;
       const rect = target.getBoundingClientRect();
@@ -1143,7 +1147,7 @@
     const rail = document.getElementById("nav-active-rail");
     if (!nav || !rail) return;
     const active = nav.querySelector(".nav-tab.active");
-    if (!active) return;
+    if (!active || active.offsetHeight === 0) return;
     rail.style.transform = "translateY(" + active.offsetTop + "px)";
     rail.style.height = active.offsetHeight + "px";
   }
@@ -1529,10 +1533,29 @@
     });
   }
 
+  function onDevModeChange(isDev) {
+    if (isDev) {
+      window.requestAnimationFrame(function () {
+        resizeAmbientCanvas();
+        refreshOscCanvasCache();
+        syncAllSliders();
+        startAmbientLoop();
+        startOscLoop();
+      });
+    } else {
+      if (osc.rafId) {
+        window.cancelAnimationFrame(osc.rafId);
+        osc.rafId = 0;
+      }
+      fxState.pulses.length = 0;
+    }
+  }
+
   window.UE5WorkbenchFX = {
     withViewTransition: withViewTransition,
     setTheme: setTheme,
     setFxTier: setFxTier,
+    onDevModeChange: onDevModeChange,
     setSoundEnabled: setSoundEnabled,
     setBusy: setBusy,
     onViewSwitched: onViewSwitched,
